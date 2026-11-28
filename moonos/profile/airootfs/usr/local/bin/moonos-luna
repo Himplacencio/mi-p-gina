@@ -386,11 +386,10 @@ def comando_voz(texto, conf, archivo=None):
         piper = [str(PIPER), "--model", str(f), "--length_scale", f"{1 / vel:.2f}", "--quiet"]
         if archivo:
             return [piper + ["--output_file", archivo]], texto
-        try:
-            rate = json.loads(Path(str(f) + ".json").read_text())["audio"]["sample_rate"]
-        except (OSError, ValueError, KeyError):
-            rate = 22050
-        return [piper + ["--output_raw"], ["pw-play", "--rate", str(rate), "--channels", "1", "--format", "s16", "-"]], texto
+        # Piper escribe un .wav y luego se reproduce (pw-play no sabe leer audio «crudo» por una tubería)
+        reproducir = ('f=$(mktemp --suffix=.wav); "$@" --output_file "$f" && '
+                      '{ pw-play "$f" || paplay "$f" || aplay -q "$f"; }; rm -f "$f"')
+        return [["bash", "-c", reproducir, "luna"] + piper], texto
     if shutil.which("espeak-ng"):
         esp = ["espeak-ng", "-v", "es-419", "-s", str(int(165 * vel))]
         return [esp + (["-w", archivo] if archivo else [])], texto
