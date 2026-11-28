@@ -170,7 +170,10 @@ class Bienvenida(QMainWindow):
         self.setWindowTitle("Bienvenida a MoonOS")
         if Path(LOGO).exists():
             self.setWindowIcon(QIcon(LOGO))
-        self.resize(1000, 660)
+        # que la ventana no tape el dock de abajo (si lo toca, el dock deja de flotar)
+        pant = QApplication.primaryScreen()
+        alto = pant.availableGeometry().height() - 190 if pant else 660
+        self.resize(1000, max(480, min(660, alto)))
         root = QWidget(); root.setObjectName("root"); self.setCentralWidget(root)
         lay = QHBoxLayout(root); lay.setContentsMargins(0, 0, 0, 0); lay.setSpacing(0)
 
