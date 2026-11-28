@@ -25,6 +25,7 @@ TMP = tempfile.mkdtemp(prefix='luna-')
 
 BURBUJA = (540, 370, 880, 300)      # la burbuja de Luna en la grabación (1920x1080)
 BURBUJA_OSD = (520, 380, 900, 560)  # la burbuja y el aviso de volumen debajo
+TEXTO = (700, 395, 640, 250)        # zoom al texto de la burbuja (lo que pediste y lo que responde)
 TERMINAL = (340, 220, 1260, 660)    # la ventana de la terminal
 # Planos: (inicio, fin, fuente, desde, hasta, (x, y, w, h), zoom inicial, zoom final)
 #   fuente: ruta de video/imagen o «tarjeta:revela» / «tarjeta:cierre»
@@ -35,12 +36,12 @@ SHOTS = [
     (10.68, 16.00, L, 1.6, 5.4, BURBUJA, 1.00, 1.08),                          # Super + J y escribe
     (16.00, 20.15, L, 5.4, 11.5, (0, 0, 1920, 1080), 1.00, 1.10),              # «abre la tienda» → la Tienda
     (20.15, 23.90, L, 17.0, 23.0, BURBUJA_OSD, 1.00, 1.10),                    # sube el volumen
-    (23.90, 27.10, L, 28.8, 34.5, BURBUJA, 1.00, 1.10),                        # pausa la música
-    (27.10, 32.75, L, 39.8, 50.5, BURBUJA, 1.00, 1.08),                        # ¿cuánta RAM?
-    (32.75, 36.70, L, 53.7, 58.4, BURBUJA, 1.00, 1.06),                        # «muestra mi sistema»
+    (23.90, 27.10, L, 28.8, 34.5, TEXTO, 1.00, 1.10),                        # pausa la música
+    (27.10, 32.75, L, 39.8, 50.5, TEXTO, 1.00, 1.08),                        # ¿cuánta RAM?
+    (32.75, 36.70, L, 53.7, 58.4, TEXTO, 1.00, 1.06),                        # «muestra mi sistema»
     (36.70, 44.00, L, 60.0, 65.8, TERMINAL, 1.00, 1.10),                       # la terminal: el comando + fastfetch
-    (44.00, 48.30, L, 68.5, 78.5, BURBUJA, 1.00, 1.08),                        # apagar: pregunta antes
-    (48.30, 52.00, L, 81.3, 90.2, BURBUJA, 1.00, 1.10),                        # «borra todo» → no
+    (44.00, 48.30, L, 68.5, 78.5, TEXTO, 1.00, 1.08),                        # apagar: pregunta antes
+    (48.30, 52.00, L, 81.3, 90.2, TEXTO, 1.00, 1.10),                        # «borra todo» → no
     (52.00, 58.00, 'tarjeta:revela', 2.6, 8.6, None, 1, 1),                    # sin internet
     (58.00, 64.55, L, 93.0, 108.5, (0, 0, 1920, 1080), 1.00, 1.12),            # sus ajustes
     (64.55, 70.30, os.path.join(FOTOS, 'presentacion.png'), 0, 0, None, 1.00, 1.08),  # se presenta al instalar
