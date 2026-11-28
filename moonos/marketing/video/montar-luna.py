@@ -23,7 +23,9 @@ VOZ = os.path.join(HERE, 'voz-luna.mp3')
 W, H, FPS = 1080, 1920, 30
 TMP = tempfile.mkdtemp(prefix='luna-')
 
-BURBUJA = (250, 270, 790, 300)      # la burbuja de Luna en la grabación (1920x1080)
+BURBUJA = (540, 370, 880, 300)      # la burbuja de Luna en la grabación (1920x1080)
+BURBUJA_OSD = (520, 380, 900, 560)  # la burbuja y el aviso de volumen debajo
+TERMINAL = (340, 220, 1260, 660)    # la ventana de la terminal
 # Planos: (inicio, fin, fuente, desde, hasta, (x, y, w, h), zoom inicial, zoom final)
 #   fuente: ruta de video/imagen o «tarjeta:revela» / «tarjeta:cierre»
 #   desde/hasta: tramo de la fuente; si dura más que el plano se acelera para que calce
@@ -32,11 +34,11 @@ SHOTS = [
     (4.13, 10.68, 'tarjeta:revela', 0, 6.55, None, 1, 1),                     # aparece Luna
     (10.68, 16.00, L, 1.6, 5.4, BURBUJA, 1.00, 1.08),                          # Super + J y escribe
     (16.00, 20.15, L, 5.4, 11.5, (0, 0, 1920, 1080), 1.00, 1.10),              # «abre la tienda» → la Tienda
-    (20.15, 23.90, L, 16.0, 23.5, (1000, 0, 920, 760), 1.00, 1.12),            # sube el volumen
-    (23.90, 27.10, L, 28.0, 35.0, (1280, 0, 640, 420), 1.00, 1.15),            # pausa la música (barra de arriba)
+    (20.15, 23.90, L, 17.0, 23.0, BURBUJA_OSD, 1.00, 1.10),                    # sube el volumen
+    (23.90, 27.10, L, 28.8, 34.5, BURBUJA, 1.00, 1.10),                        # pausa la música
     (27.10, 32.75, L, 39.8, 50.5, BURBUJA, 1.00, 1.08),                        # ¿cuánta RAM?
-    (32.75, 36.70, L, 53.7, 58.6, BURBUJA, 1.00, 1.06),                        # «muestra mi sistema»
-    (36.70, 44.00, L, 58.6, 65.8, (0, 0, 1300, 900), 1.00, 1.10),              # la terminal: el comando + fastfetch
+    (32.75, 36.70, L, 53.7, 58.4, BURBUJA, 1.00, 1.06),                        # «muestra mi sistema»
+    (36.70, 44.00, L, 60.0, 65.8, TERMINAL, 1.00, 1.10),                       # la terminal: el comando + fastfetch
     (44.00, 48.30, L, 68.5, 78.5, BURBUJA, 1.00, 1.08),                        # apagar: pregunta antes
     (48.30, 52.00, L, 81.3, 90.2, BURBUJA, 1.00, 1.10),                        # «borra todo» → no
     (52.00, 58.00, 'tarjeta:revela', 2.6, 8.6, None, 1, 1),                    # sin internet
