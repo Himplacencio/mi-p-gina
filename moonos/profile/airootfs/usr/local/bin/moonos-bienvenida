@@ -573,6 +573,14 @@ def main():
     if not is_live() and (CONF / "no-bienvenida").exists() and "--siempre" not in sys.argv:
         return 0
     app = QApplication(sys.argv)
+    # Iconos de línea de MoonOS en vez de emojis (si el módulo no está, se ven los emojis)
+    for _d in ("/usr/share/moonos/iconos", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "share", "moonos", "iconos")):
+        if os.path.exists(os.path.join(_d, "iconos.py")):
+            sys.path.insert(0, _d); break
+    try:
+        import iconos; iconos.vigilar(app)
+    except Exception as _e:
+        print("iconos:", _e, file=sys.stderr)
     app.setApplicationName("Bienvenida a MoonOS")
     app.setDesktopFileName("moonos-bienvenida")
     app.setStyleSheet(STYLE)

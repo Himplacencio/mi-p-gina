@@ -50,6 +50,7 @@ cp -a "$HERE/profile/." "$PROFILE/"
 msg "Descargando lo que necesita Luna (asistente de voz)"
 pacman -S --noconfirm --needed unzip curl >/dev/null
 bash "$HERE/luna-recursos.sh" "$PROFILE/airootfs"
+bash "$HERE/tienda-logos.sh" "$PROFILE/airootfs"
 
 # Usar los mismos modos de arranque que el releng de esta versión de archiso
 # (la lista puede ocupar varias líneas, así que se lee cargando el archivo)

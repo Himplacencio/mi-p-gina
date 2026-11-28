@@ -978,6 +978,14 @@ def main():
         if c.get("configurada") or es_live():
             return 0
     app = QApplication(sys.argv)
+    # Iconos de línea de MoonOS en vez de emojis (si el módulo no está, se ven los emojis)
+    for _d in ("/usr/share/moonos/iconos", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "share", "moonos", "iconos")):
+        if os.path.exists(os.path.join(_d, "iconos.py")):
+            sys.path.insert(0, _d); break
+    try:
+        import iconos; iconos.vigilar(app)
+    except Exception as _e:
+        print("iconos:", _e, file=sys.stderr)
     app.setApplicationName("Luna"); app.setDesktopFileName("moonos-luna")
     app.setStyleSheet(ESTILO)
     if Path(ICONO).exists():

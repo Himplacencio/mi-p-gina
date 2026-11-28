@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 from PyQt6.QtCore import Qt, QProcess, QTimer
-from PyQt6.QtGui import QIcon
+from PyQt6.QtGui import QIcon, QPixmap
 from PyQt6.QtWidgets import (QApplication, QButtonGroup, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
                              QInputDialog, QMainWindow, QProgressBar, QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
@@ -24,6 +24,7 @@ LOGO = "/usr/share/pixmaps/moonos.png"
 FLATHUB = "https://dl.flathub.org/repo/flathub.flatpakrepo"
 
 # (nombre, id de Flathub, comando si viene instalada en MoonOS, emoji, color, descripción)
+LOGOS = "/usr/share/moonos/tienda-logos"
 CATALOGO = {
     "🎮  Juegos": [
         ("Steam", "com.valvesoftware.Steam", "steam", "🎮", "#1b2838", "La tienda de juegos más grande. Ya viene en MoonOS con el modo juego."),
@@ -181,8 +182,18 @@ class AppCard(QFrame):
         self.setObjectName("card")
         self.setMinimumWidth(300)
         lay = QHBoxLayout(self); lay.setContentsMargins(14, 14, 14, 14); lay.setSpacing(14)
-        tile = QLabel(emoji); tile.setFixedSize(56, 56); tile.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        tile.setStyleSheet(f"background: {color}; border-radius: 14px; font-size: 26px;")
+        # Logo real de la app (descargado de Flathub al construir MoonOS); si no está, su inicial
+        tile = QLabel(); tile.setFixedSize(56, 56); tile.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        logo = os.path.join(LOGOS, f"{app_id}.png")
+        if os.path.exists(logo):
+            pm = QPixmap(logo)
+            r = tile.devicePixelRatioF() or 1.0
+            pm = pm.scaled(int(48 * r), int(48 * r), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            pm.setDevicePixelRatio(r); tile.setPixmap(pm)
+            tile.setStyleSheet("background: rgba(255,255,255,0.06); border-radius: 14px;")
+        else:
+            tile.setText(name[:1].upper())
+            tile.setStyleSheet(f"background: {color}; border-radius: 14px; font-size: 24px; font-weight: 800; color: white;")
         lay.addWidget(tile, 0, Qt.AlignmentFlag.AlignTop)
         col = QVBoxLayout(); col.setSpacing(4)
         top = QHBoxLayout(); n = QLabel(name); n.setObjectName("appname"); top.addWidget(n)
@@ -476,6 +487,14 @@ class Tienda(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
+    # Iconos de línea de MoonOS en vez de emojis (si el módulo no está, se ven los emojis)
+    for _d in ("/usr/share/moonos/iconos", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "share", "moonos", "iconos")):
+        if os.path.exists(os.path.join(_d, "iconos.py")):
+            sys.path.insert(0, _d); break
+    try:
+        import iconos; iconos.vigilar(app)
+    except Exception as _e:
+        print("iconos:", _e, file=sys.stderr)
     app.setApplicationName("Tienda MoonOS")
     app.setDesktopFileName("moonos-tienda")
     app.setStyleSheet(STYLE)
