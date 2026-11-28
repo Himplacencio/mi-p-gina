@@ -143,6 +143,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
 /* Features */
 .features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+kbd { font-family: ui-monospace, "JetBrains Mono", monospace; font-size: .85em; padding: 1px 6px; border: 1px solid rgba(201,184,255,.35); border-bottom-width: 2px; border-radius: 6px; background: rgba(255,255,255,.06); }
 .feature { padding: 26px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); display: grid; gap: 10px; align-content: start; min-width: 0; }
 .feature .ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(169, 150, 255, 0.14); color: var(--lavender); }
 .feature .ico svg { width: 22px; height: 22px; }
@@ -318,9 +319,9 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
       </div>
       <div class="screen-stage">
         <div class="screen" id="screen">
-          <img src="web/escritorio-real.jpg" alt="Captura real del escritorio de MoonOS: barra superior con menú, reloj y bandeja; widgets de vidrio con reloj, fase lunar, calendario y música; y el dock de apps abajo sobre el fondo de luna" width="1280" height="800">
+          <img src="web/escritorio-real.jpg" alt="Captura real del escritorio de MoonOS: barra fina arriba con la fecha y la hora, Luna respondiendo «Son las 19:30» en su burbuja de vidrio y el dock de vidrio flotando abajo sobre el fondo Seda lunar" width="1280" height="720">
         </div>
-        <p class="screen-caption" id="screen-caption">Captura real de MoonOS · escritorio usando 1,1 GB de RAM</p>
+        <p class="screen-caption" id="screen-caption">Captura real de MoonOS · Luna y el dock de vidrio</p>
       </div>
     </div>
     <div class="hero-foot">
@@ -368,6 +369,26 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
           <h3>KDE Plasma, ligero</h3>
           <p>Plasma en versión ligera: Firefox, el gestor de archivos Dolphin, Konsole, el reproductor Haruna y Flatpak, sin programas de relleno. Usa menos de 1,5 GB de RAM, en tema oscuro y en español desde el primer arranque.</p>
+        </article>
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+          <h3>Luna, tu asistente de voz</h3>
+          <p>Pulsa <kbd>Super</kbd> + <kbd>J</kbd> y pídele cosas en español: «abre Steam», «sube el volumen», «¿cuánta RAM estoy usando?». Funciona sin internet: tu voz nunca sale de tu PC. También puedes escribirle.</p>
+        </article>
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg></div>
+          <h3>Actualizaciones sin complicaciones</h3>
+          <p>MoonOS revisa solo si hay algo nuevo y te avisa una vez al día. Actualizas el sistema y tus apps con un botón, sin terminal. Nunca se reinicia sin preguntarte y no te molesta mientras juegas.</p>
+        </article>
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></div>
+          <h3>Tienda de apps</h3>
+          <p>Spotify, Discord, Chrome, OBS, Heroic (Epic y GOG) y miles más con un clic, desde Flathub. Las apps van aisladas del sistema, así que no pueden dañar MoonOS.</p>
+        </article>
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 7h18M8 17h8"/></svg></div>
+          <h3>Diseño de vidrio</h3>
+          <p>Barra fina arriba y dock de vidrio flotante abajo, con iconos propios. ¿Prefieres otro estilo? Desde la Bienvenida vuelves al clásico, pones widgets o cambias el fondo con un clic. Y en PCs modestos el «Modo PC antiguo» se activa solo.</p>
         </article>
       </div>
     </div>
@@ -490,7 +511,7 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
         <details><summary>¿Puedo instalarlo junto a Windows?</summary><p>Sí. El instalador ofrece “Instalar junto a Windows”: reduce la partición de Windows y al encender el PC eliges qué sistema usar.</p></details>
         <details><summary>¿Funcionan mis juegos de Windows?</summary><p>Muchos sí, gracias a Proton (en Steam) y a Lutris. Algunos juegos con antitrampas no funcionan en Linux. Consulta tu juego en protondb.com antes de cambiarte.</p></details>
         <details><summary>¿Qué pasa con mi tarjeta NVIDIA antigua?</summary><p>El modo Live usa el driver NVIDIA “open”, que necesita una GTX 16xx o más nueva. Con tarjetas más antiguas el Live puede quedarse en pantalla negra. Una vez instalado, chwd elige el driver correcto.</p></details>
-        <details><summary>¿Cómo se actualiza?</summary><p>Con <code>sudo pacman -Syu</code>. Las actualizaciones llegan directamente de los repositorios de Arch Linux y CachyOS, de forma continua (rolling release).</p></details>
+        <details><summary>¿Cómo se actualiza?</summary><p>Solo: MoonOS revisa una vez al día y te avisa con una notificación. Abres «Actualizaciones», pulsas «Actualizar ahora» y listo; nunca se reinicia sin preguntarte. No hace falta descargar una ISO nueva. Las actualizaciones llegan de los repositorios de Arch Linux y CachyOS (rolling release). Si prefieres la terminal, también puedes usar <code>sudo pacman -Syu</code>.</p></details>
       </div>
     </div>
   </section>

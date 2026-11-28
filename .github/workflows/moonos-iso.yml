@@ -155,7 +155,8 @@ jobs:
             # GitHub limita cada archivo a 2 GB: se divide la ISO en partes
             split -b 1900M -d -a 1 "$ISO" "$ISO.part"
             FILES=("$ISO".part* "$ISO.sha256")
-            JOIN=$'\n\n**La ISO viene en partes.** Descárgalas todas en la misma carpeta y únelas:\n- Linux/macOS: `cat '"$ISO"'.part* > '"$ISO"'`\n- Windows: `copy /b '"$(ls "$ISO".part* | paste -sd'+' | sed 's/+/ + /g')"' '"$ISO"'`'
+            PARTES="$(ls "$ISO".part* | paste -sd'+' | sed 's/+/ + /g')"
+            JOIN="$(printf '\n\n**La ISO viene en partes.** Descárgalas todas en la misma carpeta y únelas:\n- Linux/macOS: `cat %s.part* > %s`\n- Windows: `copy /b %s %s`' "$ISO" "$ISO" "$PARTES" "$ISO")"
           fi
           NOTES="⚠️ **Versión Beta**: MoonOS todavía está en pruebas. Pruébalo primero en una máquina virtual o en un PC sin datos importantes, y cuéntanos cualquier falla en la página de MoonOS.
 

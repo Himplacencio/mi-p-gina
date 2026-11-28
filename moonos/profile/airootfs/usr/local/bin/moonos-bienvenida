@@ -97,8 +97,10 @@ def hardware():
         pass
     ram = "?"
     try:
-        kb = int(re.search(r"MemTotal:\s+(\d+)", Path("/proc/meminfo").read_text()).group(1))
-        ram = f"{kb / 1048576:.1f} GB".replace(".", ",")
+        mi = Path("/proc/meminfo").read_text()
+        kb = int(re.search(r"MemTotal:\s+(\d+)", mi).group(1))
+        libre = int(re.search(r"MemAvailable:\s+(\d+)", mi).group(1))
+        ram = f"{kb / 1048576:.1f} GB en total · MoonOS está usando {(kb - libre) / 1048576:.1f} GB".replace(".", ",")
     except (OSError, AttributeError):
         pass
     cpu = "?"
@@ -200,6 +202,7 @@ class Bienvenida(QMainWindow):
             scroll = QScrollArea(); scroll.setWidgetResizable(True); scroll.setWidget(page)
             self.stack.addWidget(scroll)
         self.navs.button(0).setChecked(True)
+        QTimer.singleShot(2500, self.auto_pc_antiguo)
         sl.addStretch(1)
         if not self.live:
             self.autostart = QCheckBox("Mostrar al iniciar")
@@ -219,7 +222,9 @@ class Bienvenida(QMainWindow):
     # ---------- utilidades ----------
     def notify(self, text):
         self.toast.setText("✓  " + text); self.toast.show()
-        QTimer.singleShot(2600, self.toast.hide)
+        if not hasattr(self, "_ocultar"):  # un solo temporizador: un aviso nuevo no se corta por el anterior
+            self._ocultar = QTimer(self); self._ocultar.setSingleShot(True); self._ocultar.timeout.connect(self.toast.hide)
+        self._ocultar.start(max(2600, len(text) * 55))
 
     def page(self):
         w = QWidget(); w.setObjectName("page"); v = QVBoxLayout(w); v.setContentsMargins(32, 28, 32, 20); v.setSpacing(14)
@@ -398,7 +403,9 @@ class Bienvenida(QMainWindow):
                                              "AnimationDurationFactor", "0.5" if on else "1", detached=False),
                                          kwin_reconfigure(), self.notify("Animaciones " + ("rápidas" if on else "normales"))))
         viejo = QCheckBox("Modo PC antiguo: sin desenfoque ni animaciones y con fondo fijo (más fluido en PCs lentos)")
+        viejo.setChecked((CONF / "pc-antiguo").exists())
         viejo.toggled.connect(self.modo_pc_antiguo)
+        self.viejo = viejo
         c.lay.addWidget(wob); c.lay.addWidget(fast); c.lay.addWidget(viejo)
         v.addWidget(c)
 
@@ -467,7 +474,20 @@ class Bienvenida(QMainWindow):
         kwin_reconfigure()
         if on:  # el fondo animado gasta tarjeta gráfica todo el rato
             run("plasma-apply-wallpaperimage", FONDO_SEDA)
+        try:  # recordar la elección (y no volver a activarlo solo)
+            CONF.mkdir(parents=True, exist_ok=True)
+            (CONF / "pc-antiguo-decidido").touch()
+            (CONF / "pc-antiguo").touch() if on else (CONF / "pc-antiguo").unlink(missing_ok=True)
+        except OSError:
+            pass
         self.notify("Modo PC antiguo " + ("activado 🐢→🚀" if on else "desactivado"))
+
+    def auto_pc_antiguo(self):
+        """En un PC con poca RAM o pocos núcleos ya instalado, se activa solo la primera vez (se puede quitar)."""
+        if is_live() or not pc_modesto() or (CONF / "pc-antiguo-decidido").exists():
+            return
+        self.viejo.setChecked(True)
+        self.notify("Tu PC es modesto: activé el Modo PC antiguo para que vaya más fluido. Puedes quitarlo en «Hazlo tuyo».")
 
     def kwin_plugin(self, key, on, label):
         run("kwriteconfig6", "--file", "kwinrc", "--group", "Plugins", "--key", key, "true" if on else "false", detached=False)

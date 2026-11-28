@@ -454,6 +454,15 @@ def puede_escuchar():
     return (LIB / "libvosk.so").exists() and MODELO.is_dir() and shutil.which("pw-record") is not None
 
 
+def hay_microfono():
+    """¿Hay algún micrófono conectado? (las fuentes «.monitor» son la salida de los parlantes, no cuentan)"""
+    try:
+        out = subprocess.run(["pactl", "list", "short", "sources"], capture_output=True, text=True, timeout=4).stdout
+    except Exception:
+        return True  # si no se puede saber, se intenta igual
+    return any(l.split()[1:2] and not l.split()[1].endswith(".monitor") for l in out.splitlines() if l.strip())
+
+
 def escuchar_archivo(ruta):
     with wave.open(ruta, "rb") as w:
         o = Oido(w.getframerate())
@@ -715,6 +724,11 @@ class Burbuja(QWidget):
     def escuchar(self):
         if not puede_escuchar():
             self.decir("No tengo micrófono o reconocimiento de voz aquí. Escríbeme abajo.", hablar_tambien=False)
+            return
+        if not hay_microfono():
+            self.orbe.estado = "quieta"; self.estado.setText("LUNA")
+            self.decir("No encuentro un micrófono conectado. Escríbeme abajo y lo hago igual.", hablar_tambien=False)
+            self.entrada.setFocus()
             return
         if self.hilo and self.hilo.isRunning():
             return
