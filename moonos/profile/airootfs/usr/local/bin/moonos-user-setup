@@ -27,24 +27,26 @@ plasma_js() {
 # Barras de vidrio claro (tipo macOS): tema de Plasma «MoonOS Vidrio» = Breeze oscuro con
 # el fondo de las barras cambiado por /usr/share/moonos/vidrio/panel-background.svg
 vidrio="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/desktoptheme/moonos-vidrio"
-for base in /usr/share/plasma/desktoptheme/breeze-dark /usr/share/plasma/desktoptheme/default; do
-    [[ -d "$base" ]] || continue
-    rm -rf "$vidrio"; mkdir -p "$(dirname "$vidrio")"; cp -r "$base" "$vidrio"
+# Breeze oscuro en Plasma 6 casi no trae dibujos propios (los toma de «default»), así que se
+# copia «default» completo y encima los colores de breeze-dark.
+if [[ -d /usr/share/plasma/desktoptheme/default ]]; then
+    rm -rf "$vidrio"; mkdir -p "$(dirname "$vidrio")"
+    cp -r /usr/share/plasma/desktoptheme/default "$vidrio"
+    [[ -f /usr/share/plasma/desktoptheme/breeze-dark/colors ]] && cp /usr/share/plasma/desktoptheme/breeze-dark/colors "$vidrio/colors"
     for d in widgets translucent/widgets opaque/widgets; do
-        if [[ -d "$vidrio/$d" ]]; then
-            rm -f "$vidrio/$d"/panel-background.svg*
-            cp /usr/share/moonos/vidrio/panel-background.svg "$vidrio/$d/panel-background.svg"
-        fi
+        mkdir -p "$vidrio/$d"
+        rm -f "$vidrio/$d"/panel-background.svg*
+        cp /usr/share/moonos/vidrio/panel-background.svg "$vidrio/$d/panel-background.svg"
     done
+    rm -f "$vidrio"/metadata.*
     cat > "$vidrio/metadata.json" <<'JSON'
 { "KPlugin": { "Id": "moonos-vidrio", "Name": "MoonOS Vidrio", "Description": "Barras de vidrio claro de MoonOS",
   "Authors": [{ "Name": "MoonOS" }], "License": "GPL-2.0-or-later", "Version": "1.0" },
   "X-Plasma-API-Minimum-Version": "6.0" }
 JSON
-    rm -f "$vidrio/metadata.desktop"
+    rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}"/plasma-svgelements* "${XDG_CACHE_HOME:-$HOME/.cache}"/ksvg-elements* 2>/dev/null
     plasma-apply-desktoptheme moonos-vidrio >/dev/null 2>&1 || true
-    break
-done
+fi
 
 # Estilo de inicio por defecto: MoonOS Dock (en «Hazlo tuyo» se puede volver al clásico)
 if [[ -f /usr/share/moonos/estilos/dock.js ]]; then
