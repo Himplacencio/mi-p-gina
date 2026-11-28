@@ -642,6 +642,7 @@ class Burbuja(QWidget):
         self.pendiente = None
         self.hilo = None
         self.oreja = None
+        self.escribiendo = False
         self.voz = None
 
         caja = QHBoxLayout(self); caja.setContentsMargins(26, 22, 22, 22); caja.setSpacing(18)
@@ -690,8 +691,13 @@ class Burbuja(QWidget):
             self.close()
         elif e.text() and e.text().isprintable() and not self.entrada.hasFocus():
             # Empezaste a escribir: Luna deja de escuchar y lo pone en la caja de texto
+            self.escribiendo = True
             if self.oreja:
                 self.oreja.parar = True
+                try:
+                    self.oreja.listo.disconnect(self._oido)
+                except TypeError:
+                    pass
             self.orbe.estado = "quieta"; self.estado.setText("LUNA")
             self.entrada.setFocus(); self.entrada.insert(e.text())
         else:
@@ -713,6 +719,7 @@ class Burbuja(QWidget):
         if self.hilo and self.hilo.isRunning():
             return
         self.cerrar_luego.stop(); self._limpiar_extra()
+        self.escribiendo = False
         self.orbe.estado = "escuchando"; self.estado.setText("TE ESCUCHO…")
         self.dicho.hide(); self.resp.setText("Habla ahora…"); QTimer.singleShot(0, self._ajustar)
         self.hilo = QThread(self); self.oreja = Oreja()
@@ -730,7 +737,7 @@ class Burbuja(QWidget):
         QTimer.singleShot(0, self._ajustar)
 
     def _oido(self, texto):
-        if self.entrada.text():  # la persona prefirió escribir
+        if self.escribiendo or self.entrada.text():  # la persona prefirió escribir
             return
         if not texto.strip():
             self.orbe.estado = "quieta"; self.estado.setText("LUNA")
@@ -746,7 +753,7 @@ class Burbuja(QWidget):
             return
         self.entrada.clear(); self._limpiar_extra()
         self.dicho.setText(f"«{texto}»"); self.dicho.show(); QTimer.singleShot(0, self._ajustar)
-        self.orbe.estado = "pensando"; self.estado.setText("PENSANDO…")
+        self.orbe.estado = "pensando"; self.estado.setText("PENSANDO…"); self.resp.setText("…")
         QTimer.singleShot(350, lambda: self._responder(entender(texto)))
 
     def _responder(self, a):
