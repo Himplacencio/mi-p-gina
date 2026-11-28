@@ -35,13 +35,13 @@ SHOTS = [
     (4.13, 10.68, 'tarjeta:revela', 0, 6.55, None, 1, 1),                     # aparece Luna
     (10.68, 16.00, L, 1.6, 5.4, BURBUJA, 1.00, 1.08),                          # Super + J y escribe
     (16.00, 20.15, L, 5.4, 11.5, (0, 0, 1920, 1080), 1.00, 1.10),              # «abre la tienda» → la Tienda
-    (20.15, 23.90, L, 17.0, 23.0, BURBUJA_OSD, 1.00, 1.10),                    # sube el volumen
-    (23.90, 27.10, L, 28.8, 34.5, TEXTO, 1.00, 1.10),                        # pausa la música
-    (27.10, 32.75, L, 39.8, 50.5, TEXTO, 1.00, 1.08),                        # ¿cuánta RAM?
+    (20.15, 23.90, L, 19.7, 23.5, BURBUJA_OSD, 1.00, 1.10),                    # sube el volumen
+    (23.90, 27.10, L, 31.5, 35.0, TEXTO, 1.00, 1.10),                        # pausa la música
+    (27.10, 32.75, L, 44.4, 50.5, TEXTO, 1.00, 1.08),                        # ¿cuánta RAM?
     (32.75, 36.70, L, 53.7, 58.4, TEXTO, 1.00, 1.06),                        # «muestra mi sistema»
     (36.70, 44.00, L, 60.0, 65.8, TERMINAL, 1.00, 1.10),                       # la terminal: el comando + fastfetch
-    (44.00, 48.30, L, 68.5, 78.5, TEXTO, 1.00, 1.08),                        # apagar: pregunta antes
-    (48.30, 52.00, L, 81.3, 90.2, TEXTO, 1.00, 1.10),                        # «borra todo» → no
+    (44.00, 48.30, L, 72.6, 78.5, TEXTO, 1.00, 1.08),                        # apagar: pregunta antes
+    (48.30, 52.00, L, 84.2, 90.2, TEXTO, 1.00, 1.10),                        # «borra todo» → no
     (52.00, 58.00, 'tarjeta:revela', 2.6, 8.6, None, 1, 1),                    # sin internet
     (58.00, 64.55, L, 93.0, 108.5, (0, 0, 1920, 1080), 1.00, 1.12),            # sus ajustes
     (64.55, 70.30, os.path.join(FOTOS, 'presentacion.png'), 0, 0, None, 1.00, 1.08),  # se presenta al instalar
