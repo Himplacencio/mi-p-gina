@@ -36,6 +36,13 @@ rm -rf /etc/pacman.d/gnupg
 pacman-key --init
 pacman-key --populate
 
+log "Registrando lo propio de MoonOS en pacman (para que se actualice solo)"
+pkg="$(ls /usr/share/moonos/paquete/moonos-base-*.pkg.tar.* 2>/dev/null | head -1)"
+if [[ -n "$pkg" ]]; then
+    pacman -U --noconfirm --overwrite '*' "$pkg" || log "No se pudo registrar moonos-base (se actualizará más adelante)"
+fi
+rm -rf /usr/share/moonos/paquete
+
 log "Desinstalando el instalador y herramientas del Live"
 remove_pkgs cachyos-calamares mkinitcpio-archiso edk2-shell
 

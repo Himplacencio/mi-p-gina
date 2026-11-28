@@ -52,6 +52,13 @@ pacman -S --noconfirm --needed unzip curl >/dev/null
 bash "$HERE/luna-recursos.sh" "$PROFILE/airootfs"
 bash "$HERE/tienda-logos.sh" "$PROFILE/airootfs"
 
+# Paquete moonos-base: al instalar, MoonOS lo registra en pacman para que lo propio de
+# MoonOS (Bienvenida, Luna, Tienda…) se actualice desde el repositorio de MoonOS
+msg "Armando el paquete moonos-base"
+pacman -S --noconfirm --needed base-devel >/dev/null
+bash "$HERE/paquete/hacer-paquete.sh" "$HERE/profile/airootfs" "$PROFILE/airootfs/usr/share/moonos/paquete" \
+    "${MOONOS_PKGVER:-$(TZ=UTC date +%Y.%m.%d.%H%M)}"
+
 # Usar los mismos modos de arranque que el releng de esta versión de archiso
 # (la lista puede ocupar varias líneas, así que se lee cargando el archivo)
 releng_bootmodes="bootmodes=($(bash -c 'declare -A file_permissions; source "$1" >/dev/null; printf "%q " "${bootmodes[@]}"' _ "$RELENG/profiledef.sh"))"

@@ -43,10 +43,12 @@ jobs:
       - name: Construir la ISO dentro de Arch Linux
         run: |
           sudo mkdir -p /mnt/moonos
+          # misma versión del paquete moonos-base que publica el repositorio (fecha del commit)
+          PKGVER="$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y.%m.%d.%H%M)"
           sudo docker run --rm --privileged \
             -v "$PWD":/src:ro \
             -v /mnt/moonos:/work \
-            -e WORK=/work/tmp -e OUT=/work/out -e MOONOS_LIVIANA=${{ inputs.liviana && '1' || '0' }} \
+            -e WORK=/work/tmp -e OUT=/work/out -e MOONOS_LIVIANA=${{ inputs.liviana && '1' || '0' }} -e MOONOS_PKGVER="$PKGVER" \
             archlinux:latest bash /src/moonos/build.sh
           sudo rm -rf /mnt/moonos/tmp
           sudo chmod -R a+r /mnt/moonos/out
