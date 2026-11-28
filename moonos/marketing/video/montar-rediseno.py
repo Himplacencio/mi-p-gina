@@ -16,16 +16,17 @@ AHORA = os.path.join(MK, 'escritorio-vidrio.png')
 LUNA = os.path.join(MK, 'escritorio-vidrio-luna.png')
 SEDA = os.path.join(MK, '..', 'profile', 'airootfs', 'usr', 'share', 'wallpapers', 'MoonOS-Seda', 'contents', 'images', '2560x1440.jpg')
 HAZLO = os.path.join(MK, 'bienvenida-hazlo-tuyo.png')
+REC = os.path.join(MK, 'arranque-real', 'diseno.mp4')   # grabación real (modo «diseno»)
 SHOTS = [
     (0.00, 5.55, ANTES, 0, 0, None, 1.00, 1.10),
     (5.55, 7.83, ANTES, 0, 0, (0, 0, 1280, 800), 1.10, 1.20),
     (7.83, 11.90, ANTES, 0, 0, (0, 0, 760, 300), 1.00, 1.10),
-    (11.90, 17.30, AHORA, 0, 0, (820, 0, 460, 72), 1.00, 1.10),
-    (17.30, 21.95, AHORA, 0, 0, (360, 722, 560, 78), 1.00, 1.10),
-    (21.95, 25.20, SEDA, 0, 0, None, 1.00, 1.15),
-    (25.20, 28.90, LUNA, 0, 0, (240, 240, 800, 290), 1.00, 1.08),
+    (11.90, 17.30, REC, 35.0, 40.4, (1380, 0, 540, 64), 1.00, 1.06),      # barra fina arriba
+    (17.30, 21.95, REC, 32.5, 37.2, (560, 840, 800, 240), 1.00, 1.08),       # se cierra la Bienvenida: dock flotante
+    (21.95, 25.20, REC, 66.0, 69.3, (0, 0, 1920, 1080), 1.00, 1.12),       # fondo Seda lunar
+    (25.20, 28.90, REC, 53.0, 62.5, (520, 380, 880, 290), 1.00, 1.06),     # Luna: pregunta la hora y responde
     (28.90, 35.90, HAZLO, 0, 0, None, 1.00, 1.08),
-    (35.90, 39.16, AHORA, 0, 0, None, 1.00, 1.10),
+    (35.90, 39.16, REC, 41.5, 48.0, (0, 0, 1280, 760), 1.00, 1.06),       # el menú
 ]
 CAPTIONS = [
     (0.00, 5.55, 'me di cuenta de que mi<br>sistema se veía antiguo 😬'),
