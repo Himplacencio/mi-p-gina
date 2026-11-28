@@ -256,7 +256,7 @@ class Bienvenida(QMainWindow):
             p = QPushButton("🎨  Personalizar MoonOS"); p.setObjectName("primary")
             p.clicked.connect(lambda: (self.stack.setCurrentIndex(1), self.navs.button(1).setChecked(True)))
             upd = QPushButton("⬆️  Actualizar el sistema")
-            upd.clicked.connect(lambda: run("konsole", "--hold", "-e", "sudo", "pacman", "-Syu"))
+            upd.clicked.connect(lambda: run("/usr/local/bin/moonos-actualizar"))
             tienda = QPushButton("🛍️  Tienda de apps")
             tienda.clicked.connect(lambda: run("/usr/local/bin/moonos-tienda"))
             v.addWidget(h); v.addWidget(l); v.addSpacing(6); v.addWidget(row(p, tienda, upd))

@@ -1,0 +1,9 @@
+[Unit]
+Description=MoonOS: revisar si hay actualizaciones (solo avisa, no instala nada)
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/moonos-actualizar --revisar
+Nice=10
+IOSchedulingClass=idle
