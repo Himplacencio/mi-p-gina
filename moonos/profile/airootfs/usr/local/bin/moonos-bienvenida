@@ -554,7 +554,8 @@ def splash_moonos():
 def main():
     # En las grabaciones de demostración (moonos.demo=musica) no se abre sola
     try:
-        if "moonos.demo=musica" in Path("/proc/cmdline").read_text() and "--siempre" not in sys.argv:
+        cmdline = Path("/proc/cmdline").read_text()
+        if any(f"moonos.demo={m}" in cmdline for m in ("musica", "luna")) and "--siempre" not in sys.argv:
             return 0
     except OSError:
         pass

@@ -11,6 +11,8 @@ Modos:
             «free -h» tecla por tecla; solo graba esa parte
   musica    con el reproductor de demostración: graba la barra de vidrio y
             el widget de música, y usa las teclas multimedia
+  luna      con «moonos.demo=luna»: abre a Luna con Super + J y le escribe pedidos
+            (abrir la Tienda, volumen, música, RAM, fastfetch, apagar, «borra todo», ajustes)
   recorrido con «moonos.demo=recorrido»: la Bienvenida pasa sola por sus
             páginas y abre la Tienda (Comandos); luego el escritorio y el menú
 
@@ -76,6 +78,28 @@ elif mode == "musica":
     rec_from = 84.0
     actions = [(92.0, "audionext"), (98.0, "audioplay"), (101.0, "audioplay"), (105.0, "audioprev")]
     total = max(total, 110.0)
+elif mode == "luna":
+    rec_from = 72.0
+    actions = []
+    t = 74.0
+    for pedido, espera, despues in [
+        ("abre la tienda", 8.0, ["alt-f4"]),
+        ("sube el volumen", 7.0, []),
+        ("pausa la musica", 7.0, []),
+        ("cuanta ram estoy usando", 6.5, ["esc"]),
+        ("muestra mi sistema", 8.0, ["ret"]),
+        ("apaga el computador", 6.0, ["esc"]),
+        ("borra todo", 6.0, ["esc"]),
+        ("abre tus ajustes", 9.0, []),
+    ]:
+        actions.append((t, "meta_l-j"))
+        a, fin = type_text(pedido + "\n", t + 1.6)
+        actions += a
+        t = fin + espera
+        for k in despues:
+            actions.append((t, k)); t += 1.5
+        t += 1.0
+    total = max(total, t + 2.0)
 elif mode == "recorrido":
     rec_from = 45.0  # desde la pantalla de carga de MoonOS
     total = max(total, 140.0)
@@ -97,5 +121,5 @@ while (now := time.time() - t0) < total:
     else:
         time.sleep(0.05)
 
-json.dump({"frames": frames, "duracion": total - rec_from, "modo": mode}, open(f"{out_dir}/frames.json", "w"))
+json.dump({"frames": frames, "duracion": total - rec_from, "modo": mode, "desde": rec_from}, open(f"{out_dir}/frames.json", "w"))
 print(f"{len(frames)} capturas en {total - rec_from:.0f} s (modo {mode})")

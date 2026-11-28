@@ -10,7 +10,7 @@ on:
         description: 'Cuántos segundos grabar desde que se enciende'
         default: '42'
       modo:
-        description: 'arranque (encendido completo), terminal (fastfetch y free -h) musica (barra y widget de música) o recorrido (Bienvenida, Tienda, dock y menú)'
+        description: 'arranque (encendido completo), terminal (fastfetch y free -h) musica (barra y widget de música) recorrido (Bienvenida, Tienda, dock y menú) o luna (el asistente de voz)'
         default: 'arranque'
 
 permissions:
@@ -42,7 +42,7 @@ jobs:
           sudo apt-get install -y -qq qemu-system-x86 xorriso ffmpeg >/dev/null
           ISO="$(ls /tmp/iso/*.iso)"
           EXTRA=""
-          case "${{ inputs.modo }}" in musica|recorrido) EXTRA="moonos.demo=${{ inputs.modo }}";; esac
+          case "${{ inputs.modo }}" in musica|recorrido|luna) EXTRA="moonos.demo=${{ inputs.modo }}";; esac
           LABEL="$(xorriso -indev "$ISO" -pvd_info 2>/dev/null | sed -n 's/^Volume Id *: *//p')"
           mkdir -p /tmp/rec
           xorriso -osirrox on -indev "$ISO" \
@@ -55,9 +55,11 @@ jobs:
             -device virtio-vga,xres=1920,yres=1080 -display none \
             -nic user,model=virtio-net-pci \
             -monitor unix:/tmp/rec/monitor.sock,server,nowait \
+            -audiodev wav,id=snd0,path=/tmp/rec/audio.wav -device intel-hda -device hda-output,audiodev=snd0 \
             -daemonize -pidfile /tmp/rec/qemu.pid
           sudo python3 .github/scripts/grabar-arranque.py /tmp/rec/monitor.sock /tmp/rec/frames "${{ inputs.segundos }}" "${{ inputs.modo }}"
           sudo kill "$(cat /tmp/rec/qemu.pid)" || true
+          sleep 3
 
       - name: Montar el video en tiempo real
         run: |
@@ -77,6 +79,13 @@ jobs:
           ffmpeg -v error -y -f concat -safe 0 -i lista.txt \
             -vf "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p" -c:v libx264 -crf 18 -preset slow "$OUT/${{ inputs.modo }}.mp4"
           cp frames.json "$OUT/tiempos-${{ inputs.modo }}.json"
+          # Sonido de la máquina (la voz de Luna, etc.), alineado con el video
+          if [ -s /tmp/rec/audio.wav ]; then
+            DESDE="$(python3 -c "import json; print(json.load(open('frames.json')).get('desde', 0))")"
+            ffmpeg -v error -y -ss "$DESDE" -i /tmp/rec/audio.wav -ac 2 -ar 44100 "$OUT/${{ inputs.modo }}-audio.wav" || true
+            ffmpeg -v error -y -i "$OUT/${{ inputs.modo }}.mp4" -i "$OUT/${{ inputs.modo }}-audio.wav" -map 0:v -map 1:a \
+              -c:v copy -c:a aac -shortest "$OUT/${{ inputs.modo }}-con-sonido.mp4" || true
+          fi
           ls -lh "$OUT"
 
       - name: Guardar la grabación en el repositorio

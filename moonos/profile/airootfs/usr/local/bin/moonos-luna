@@ -238,6 +238,14 @@ def entender(dicho):
     if tiene(r"\bayuda\b|que (puedes|sabes) hacer|que haces|comandos"):
         return r("Esto es lo que sé hacer. Prueba con cualquiera.", ayuda=True)
 
+    # --- lo que Luna nunca hace ---
+    if tiene(r"borra(r)? todo|elimina(r)? todo|formatea|rm -rf|destruye|hackea|virus"):
+        return r("Eso no lo hago: podría borrar tus cosas o dañar el sistema. ¡Pídeme otra cosa! 😅")
+
+    # --- sus propios ajustes ---
+    if tiene(r"(tus|sus) ajustes|configura(r|te)?( a)? luna|configuracion de luna|cambia(r)? (tu|la) voz|ajustes de luna"):
+        return r("Abro mis ajustes: ahí puedes cambiar mi voz y más.", run=[sys.argv[0] if sys.argv[0].startswith("/") else "/usr/local/bin/moonos-luna", "--ajustes"])
+
     # --- energía (siempre se pregunta antes) ---
     if tiene(r"\b(apaga|apagar|apagate)\b.*\b(pc|computador|computadora|equipo|ordenador|sistema|todo)\b|^apaga(r)?$"):
         return r("¿Seguro que quieres apagar el computador?", run=["systemctl", "poweroff"], confirmar="Sí, apagar")
@@ -359,6 +367,7 @@ def ejecutar(accion):
 # ======================================================================
 def para_decir(texto):
     """Ajustes para que la voz lo lea bien."""
+    texto = "".join(ch for ch in texto if ord(ch) < 0x2600)  # sin emojis
     t = texto.replace("MoonOS", "Mun O Ese").replace("RAM", "ram").replace("Super + J", "Super más jota")
     return re.sub(r"(\d+):(\d\d)", lambda m: f"{m.group(1)} y {int(m.group(2))}" if m.group(2) != "00" else m.group(1), t)
 
@@ -679,6 +688,12 @@ class Burbuja(QWidget):
     def keyPressEvent(self, e):
         if e.key() == Qt.Key.Key_Escape:
             self.close()
+        elif e.text() and e.text().isprintable() and not self.entrada.hasFocus():
+            # Empezaste a escribir: Luna deja de escuchar y lo pone en la caja de texto
+            if self.oreja:
+                self.oreja.parar = True
+            self.orbe.estado = "quieta"; self.estado.setText("LUNA")
+            self.entrada.setFocus(); self.entrada.insert(e.text())
         else:
             super().keyPressEvent(e)
 
@@ -715,6 +730,8 @@ class Burbuja(QWidget):
         QTimer.singleShot(0, self._ajustar)
 
     def _oido(self, texto):
+        if self.entrada.text():  # la persona prefirió escribir
+            return
         if not texto.strip():
             self.orbe.estado = "quieta"; self.estado.setText("LUNA")
             self.resp.setText("No te escuché bien. Toca 🎙 para intentarlo otra vez, o escríbeme.")
