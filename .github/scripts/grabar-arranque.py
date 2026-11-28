@@ -100,6 +100,15 @@ elif mode == "luna":
             actions.append((t, k)); t += 1.5
         t += 1.0
     total = max(total, t + 2.0)
+elif mode == "diseno":
+    # Diseño de vidrio: arranque normal (fondo Seda lunar, se abre la Bienvenida),
+    # se cierra la Bienvenida para ver el escritorio limpio y el dock flotante,
+    # se abre el menú y luego Luna.
+    rec_from = 50.0
+    actions = [(84.0, "alt-f4"), (92.0, "meta_l"), (98.0, "esc"), (103.0, "meta_l-j")]
+    a, t = type_text("que hora es\n", 105.5)
+    actions += a + [(t + 6.0, "esc")]
+    total = max(total, t + 10.0)
 elif mode == "recorrido":
     rec_from = 45.0  # desde la pantalla de carga de MoonOS
     total = max(total, 140.0)
