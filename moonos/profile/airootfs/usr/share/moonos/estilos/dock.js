@@ -1,4 +1,4 @@
-// Estilo «MoonOS Dock»: barra superior + dock centrado + widgets de vidrio en el escritorio.
+// Estilo «MoonOS Dock» (tipo macOS): barra superior fina, dock de vidrio centrado y escritorio limpio.
 // Se ejecuta con el intérprete de scripts de Plasma (evaluateScript).
 // Las barras se crean desde cero: modificar la barra original de Plasma la dejaba invisible.
 var APPS = ['preferred://filemanager', 'preferred://browser', 'applications:steam.desktop',
@@ -14,19 +14,27 @@ function lanzadores(tareas) {
 
 panels().forEach(function (p) { p.remove(); });
 
-// 1) Barra superior
+// 1) Barra superior fina (estilo macOS): luna y menú de la app a la izquierda;
+//    música, bandeja y fecha + hora en una línea a la derecha
 var top = new Panel;
 top.location = 'top';
-top.height = Math.round(gridUnit * 1.7);
+top.height = Math.round(gridUnit * 1.35);
 try { top.floating = false; top.opacity = 'translucent'; } catch (e) {}
 var menu = top.addWidget('org.kde.plasma.kickoff');
 try { menu.currentConfigGroup = ['General']; menu.writeConfig('icon', '/usr/share/pixmaps/moonos.png'); } catch (e) {}
 top.addWidget('org.kde.plasma.appmenu');
 top.addWidget('org.kde.plasma.panelspacer');
-top.addWidget('org.kde.plasma.digitalclock');
-top.addWidget('org.kde.plasma.panelspacer');
 top.addWidget('org.moonos.musica');
 top.addWidget('org.kde.plasma.systemtray');
+var reloj = top.addWidget('org.kde.plasma.digitalclock');
+try {
+    reloj.currentConfigGroup = ['Appearance'];
+    reloj.writeConfig('showDate', true);
+    reloj.writeConfig('dateFormat', 'custom');
+    reloj.writeConfig('customDateFormat', 'ddd d MMM');
+    reloj.writeConfig('dateDisplayFormat', 1);      // la fecha al lado de la hora, en una línea
+    reloj.reloadConfig();
+} catch (e) {}
 
 // 2) Dock abajo: solo las apps, centrado, flotante y de vidrio
 var dock = new Panel;
@@ -35,13 +43,10 @@ dock.height = Math.round(gridUnit * 3.4);
 lanzadores(dock.addWidget('org.kde.plasma.icontasks'));
 try { dock.lengthMode = 'fit'; dock.alignment = 'center'; dock.floating = true; dock.opacity = 'translucent'; } catch (e) {}
 
-// 3) Widgets de vidrio en el escritorio (pantalla principal), dejando libre
-//    la columna de iconos de la izquierda (p. ej. «Instalar MoonOS»)
-var d = desktopForScreen(0) || desktops()[0];
-if (d && d.widgets('org.moonos.reloj').length === 0) {
-    var g = gridUnit;
-    d.addWidget('org.moonos.reloj', g * 7, g * 3, g * 15, g * 10.5);
-    d.addWidget('org.moonos.luna', g * 23, g * 3, g * 17, g * 10.5);
-    d.addWidget('org.moonos.calendario', g * 7, g * 14.5, g * 33, g * 12);
-    d.addWidget('org.moonos.musica', g * 7, g * 27.5, g * 33, g * 11.5);
-}
+// 3) Escritorio limpio: los widgets de vidrio (reloj, luna, calendario, música) se
+//    activan en Bienvenida → Hazlo tuyo (scripts widgets.js y sin-widgets.js)
+desktops().forEach(function (d) {
+    ['org.moonos.reloj', 'org.moonos.luna', 'org.moonos.calendario', 'org.moonos.musica'].forEach(function (t) {
+        d.widgets(t).forEach(function (w) { w.remove(); });
+    });
+});

@@ -26,6 +26,7 @@ FALLAS = "https://github.com/Himplacencio/mi-p-gina/issues?q=label%3Afalla"
 REPORTAR = "https://github.com/Himplacencio/mi-p-gina/issues/new?template=falla.yml"
 LOGO = "/usr/share/pixmaps/moonos.png"
 FONDO_ESTATICO = "/usr/share/wallpapers/MoonOS/contents/images/1920x1080.png"
+FONDO_SEDA = "/usr/share/wallpapers/MoonOS-Seda/contents/images/2560x1440.jpg"
 FONDO_ANIMADO = "org.moonos.lunaanimada"
 DRY = os.environ.get("MOONOS_DRY") == "1"
 CONF = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "moonos"
@@ -317,26 +318,31 @@ class Bienvenida(QMainWindow):
                                       "Usa un poco más de recursos que el fondo fijo.")
         g = QButtonGroup(self)
         anim = QPushButton("✨  Luna animada"); fija = QPushButton("🌙  Luna clásica"); mia = QPushButton("🖼️  Elegir imagen…")
-        for b in (anim, fija):
+        seda = QPushButton("🌊  Seda lunar")
+        for b in (seda, anim, fija):
             b.setCheckable(True); g.addButton(b)
-        fija.setChecked(True)
+        seda.setChecked(True)
+        seda.clicked.connect(lambda: (run("plasma-apply-wallpaperimage", FONDO_SEDA), self.notify("Fondo Seda lunar")))
         anim.clicked.connect(self.fondo_animado)
         fija.clicked.connect(lambda: (run("plasma-apply-wallpaperimage", FONDO_ESTATICO), self.notify("Fondo clásico")))
         mia.clicked.connect(self.fondo_propio)
-        c.lay.addWidget(row(anim, fija, mia))
+        c.lay.addWidget(row(seda, anim, fija, mia))
         v.addWidget(c)
 
         # Estilo del escritorio
-        c = Card("Estilo del escritorio", "MoonOS Dock pone una barra arriba, un dock centrado abajo y widgets de vidrio "
-                                          "(reloj, fase lunar, calendario y música) en el escritorio.")
+        c = Card("Estilo del escritorio", "MoonOS Dock pone una barra fina arriba (con la fecha y la hora a la derecha) "
+                                          "y un dock de vidrio centrado abajo, con el escritorio limpio.")
         g0 = QButtonGroup(self)
-        e_cla = QPushButton("▭  Clásico (barra abajo)"); e_dock = QPushButton("🌙  MoonOS Dock (barra arriba + dock + widgets)")
+        e_cla = QPushButton("▭  Clásico (barra abajo)"); e_dock = QPushButton("🌙  MoonOS Dock (barra arriba + dock de vidrio)")
         for b in (e_cla, e_dock):
             b.setCheckable(True); g0.addButton(b)
         e_dock.setChecked(True)  # MoonOS Dock es el estilo de inicio
         e_cla.clicked.connect(lambda: self.estilo("clasico", "Estilo clásico"))
         e_dock.clicked.connect(lambda: self.estilo("dock", "Estilo MoonOS Dock 🌙"))
         c.lay.addWidget(row(e_cla, e_dock))
+        wid = QCheckBox("Widgets de vidrio en el escritorio (reloj, fase lunar, calendario y música)")
+        wid.toggled.connect(lambda on: (self.estilo("widgets" if on else "sin-widgets", "Widgets " + ("activados ✨" if on else "quitados"))))
+        c.lay.addWidget(wid)
         v.addWidget(c)
 
         # Panel
@@ -457,7 +463,7 @@ class Bienvenida(QMainWindow):
             "0" if on else "1", detached=False)
         kwin_reconfigure()
         if on:  # el fondo animado gasta tarjeta gráfica todo el rato
-            run("plasma-apply-wallpaperimage", "/usr/share/wallpapers/MoonOS/contents/images/1920x1080.png")
+            run("plasma-apply-wallpaperimage", FONDO_SEDA)
         self.notify("Modo PC antiguo " + ("activado 🐢→🚀" if on else "desactivado"))
 
     def kwin_plugin(self, key, on, label):
@@ -547,8 +553,10 @@ def firewall_activo():
 
 
 def splash_moonos():
-    """Al cambiar de tema, KDE vuelve a su pantalla de carga: se deja la de MoonOS."""
+    """Al cambiar de tema, KDE vuelve a su pantalla de carga y a sus barras: se dejan las de MoonOS."""
     run("kwriteconfig6", "--file", "ksplashrc", "--group", "KSplash", "--key", "Theme", "org.moonos.splash", detached=False)
+    if (Path.home() / ".local/share/plasma/desktoptheme/moonos-vidrio").is_dir():
+        run("plasma-apply-desktoptheme", "moonos-vidrio", detached=False)
 
 
 def main():

@@ -24,6 +24,28 @@ plasma_js() {
     busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$1" >/dev/null 2>&1 || true
 }
 
+# Barras de vidrio claro (tipo macOS): tema de Plasma «MoonOS Vidrio» = Breeze oscuro con
+# el fondo de las barras cambiado por /usr/share/moonos/vidrio/panel-background.svg
+vidrio="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/desktoptheme/moonos-vidrio"
+for base in /usr/share/plasma/desktoptheme/breeze-dark /usr/share/plasma/desktoptheme/default; do
+    [[ -d "$base" ]] || continue
+    rm -rf "$vidrio"; mkdir -p "$(dirname "$vidrio")"; cp -r "$base" "$vidrio"
+    for d in widgets translucent/widgets opaque/widgets; do
+        if [[ -d "$vidrio/$d" ]]; then
+            rm -f "$vidrio/$d"/panel-background.svg*
+            cp /usr/share/moonos/vidrio/panel-background.svg "$vidrio/$d/panel-background.svg"
+        fi
+    done
+    cat > "$vidrio/metadata.json" <<'JSON'
+{ "KPlugin": { "Id": "moonos-vidrio", "Name": "MoonOS Vidrio", "Description": "Barras de vidrio claro de MoonOS",
+  "Authors": [{ "Name": "MoonOS" }], "License": "GPL-2.0-or-later", "Version": "1.0" },
+  "X-Plasma-API-Minimum-Version": "6.0" }
+JSON
+    rm -f "$vidrio/metadata.desktop"
+    plasma-apply-desktoptheme moonos-vidrio >/dev/null 2>&1 || true
+    break
+done
+
 # Estilo de inicio por defecto: MoonOS Dock (en «Hazlo tuyo» se puede volver al clásico)
 if [[ -f /usr/share/moonos/estilos/dock.js ]]; then
     plasma_js "$(cat /usr/share/moonos/estilos/dock.js)"
@@ -45,7 +67,7 @@ panels().forEach(function (p) {
 if grep -q 'moonos.demo=' /proc/cmdline 2>/dev/null; then
     plasma_js "desktops().forEach(function (d) { d.wallpaperPlugin = 'org.moonos.lunaanimada'; d.currentConfigGroup = ['Wallpaper', 'org.moonos.lunaanimada', 'General']; });"
 else
-    plasma-apply-wallpaperimage /usr/share/wallpapers/MoonOS/contents/images/1920x1080.png >/dev/null 2>&1 || true
+    plasma-apply-wallpaperimage /usr/share/wallpapers/MoonOS-Seda/contents/images/2560x1440.jpg >/dev/null 2>&1 || true
 fi
 
 mkdir -p "$(dirname "$flag")"
