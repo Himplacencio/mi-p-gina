@@ -40,7 +40,9 @@ PlasmoidItem {
         virtualDesktop: escritorios.currentDesktop
         activity: actividades.currentActivity
         launcherList: Plasmoid.configuration.launchers
-        onLauncherListChanged: Plasmoid.configuration.launchers = launcherList
+        // guardar en la configuración solo si cambió de verdad (si no, se avisan en círculo)
+        onLauncherListChanged: if (JSON.stringify(launcherList) !== JSON.stringify(Plasmoid.configuration.launchers))
+                                   Plasmoid.configuration.launchers = launcherList
     }
 
     HoverHandler {
