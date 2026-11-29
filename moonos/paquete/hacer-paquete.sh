@@ -72,7 +72,7 @@ arch=(any)
 url="https://moonoslinux.com/"
 license=(GPL-3.0-or-later)
 depends=(python python-pyqt6 flatpak pacman-contrib libnotify krename
-         cups cups-filters print-manager system-config-printer hplip avahi nss-mdns)
+         cups cups-filters print-manager system-config-printer hplip avahi nss-mdns plasma-systemmonitor)
 install=moonos-base.install
 options=(!strip !debug)
 package() {
