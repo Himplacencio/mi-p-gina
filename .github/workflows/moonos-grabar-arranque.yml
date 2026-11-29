@@ -10,7 +10,7 @@ on:
         description: 'Cuántos segundos grabar desde que se enciende'
         default: '42'
       modo:
-        description: 'arranque (encendido completo), terminal (fastfetch y free -h) musica (barra y widget de música) recorrido (Bienvenida, Tienda, dock y menú) luna (el asistente de voz) diseno (escritorio de vidrio, menú y Luna) o novedades (Luna conversa, Turbo y color)'
+        description: 'arranque (encendido completo), terminal (fastfetch y free -h) musica (barra y widget de música) recorrido (Bienvenida, Tienda, dock y menú) luna (el asistente de voz) diseno (escritorio de vidrio, menú y Luna) o novedades (Luna conversa, Turbo y color) o instalador (el instalador paso a paso)'
         default: 'arranque'
 
 permissions:
@@ -39,10 +39,11 @@ jobs:
       - name: Encender MoonOS en QEMU y grabar la pantalla
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-system-x86 xorriso ffmpeg >/dev/null
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils xorriso ffmpeg >/dev/null
+          qemu-img create -f qcow2 /tmp/disco.qcow2 40G   # disco vacío (para grabar el instalador)
           ISO="$(ls /tmp/iso/*.iso)"
           EXTRA=""
-          case "${{ inputs.modo }}" in musica|recorrido|luna|novedades) EXTRA="moonos.demo=${{ inputs.modo }}";; esac
+          case "${{ inputs.modo }}" in musica|recorrido|luna|novedades|instalador) EXTRA="moonos.demo=${{ inputs.modo }}";; esac
           LABEL="$(xorriso -indev "$ISO" -pvd_info 2>/dev/null | sed -n 's/^Volume Id *: *//p')"
           mkdir -p /tmp/rec
           xorriso -osirrox on -indev "$ISO" \
@@ -52,6 +53,7 @@ jobs:
             -kernel /tmp/rec/vmlinuz -initrd /tmp/rec/initrd.img \
             -append "archisobasedir=arch archisolabel=$LABEL $EXTRA" \
             -drive file="$ISO",media=cdrom,readonly=on \
+            -drive file=/tmp/disco.qcow2,if=virtio,format=qcow2 \
             -device virtio-vga,xres=1920,yres=1080 -display none \
             -nic user,model=virtio-net-pci \
             -monitor unix:/tmp/rec/monitor.sock,server,nowait \

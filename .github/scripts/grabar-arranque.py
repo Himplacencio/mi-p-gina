@@ -132,6 +132,28 @@ elif mode == "novedades":
             actions.append((t, k)); t += 1.5
         t += 1.0 if "color" not in pedido else 3.5
     total = max(total, t + 3.0)
+elif mode == "instalador":
+    # El instalador (Calamares) paso a paso, en un disco virtual vacío (arranca con moonos.demo=instalador:
+    # «Borrar disco» viene elegido para no necesitar el ratón)
+    rec_from = 82.0
+    actions = [(84.0, "alt-f4"), (87.0, "ctrl-alt-t")]
+    a, t = type_text("moonos-install\n", 91.0); actions += a
+    t += 14.0                       # abre el instalador (bienvenida)
+    for espera in (7.0, 7.0, 7.0):  # bienvenida → ubicación → teclado → discos
+        actions.append((t, "alt-s")); t += espera
+    actions.append((t, "alt-s")); t += 7.0          # discos («Borrar disco») → usuarios
+    a, t = type_text("luna moon", t); actions += a   # nombre (el usuario y el equipo se completan solos)
+    t += 1.0
+    for k in ("tab", "tab", "tab"):
+        actions.append((t, k)); t += 0.6
+    a, t = type_text("moonos123", t); actions += a   # contraseña
+    actions.append((t, "tab")); t += 0.6
+    a, t = type_text("moonos123", t); actions += a   # repetir contraseña
+    t += 2.0
+    actions.append((t, "alt-s")); t += 7.0          # usuarios → resumen
+    actions.append((t, "alt-i")); t += 4.0          # «Instalar»
+    actions.append((t, "alt-i")); t += 3.0          # confirmar «Instalar ahora»
+    total = max(total, t + 240.0)                    # la instalación avanzando (con su presentación)
 elif mode == "recorrido":
     rec_from = 45.0  # desde la pantalla de carga de MoonOS
     total = max(total, 140.0)

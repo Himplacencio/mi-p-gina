@@ -15,5 +15,9 @@ fi
 sudo sed -i -E "s#source: \"[^\"]*airootfs\.sfs\"#source: \"$SFS\"#; s#source: \"[^\"]*vmlinuz[^\"]*\"#source: \"$KERNEL\"#" \
     /etc/calamares/modules/unpackfs.conf
 echo "Instalador: sistema desde $SFS, kernel desde $KERNEL"
+# Grabación del tutorial (moonos.demo=instalador): el disco virtual vacío ya viene con «Borrar disco» elegido
+if grep -q 'moonos.demo=instalador' /proc/cmdline; then
+    sudo sed -i -E 's/^initialPartitioningChoice:.*/initialPartitioningChoice: erase/' /etc/calamares/modules/partition.conf
+fi
 sudo timedatectl set-ntp true 2>/dev/null || true
 exec sudo -E calamares -D6 >/tmp/moonos-install.log 2>&1
