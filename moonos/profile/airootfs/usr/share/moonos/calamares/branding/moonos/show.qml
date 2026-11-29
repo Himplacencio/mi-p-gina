@@ -12,6 +12,9 @@ Presentation {
         onTriggered: presentation.goToNextSlide()
     }
 
+    // fondo oscuro detrás de las diapositivas (sin esto queda un borde blanco alrededor)
+    Rectangle { anchors.fill: parent; color: "#14122b"; z: -1 }
+
     function onActivate() { presentation.currentSlide = 0; }
     function onLeave() { }
 
