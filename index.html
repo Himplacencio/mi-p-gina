@@ -557,10 +557,14 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
         <textarea id="rp-desc" placeholder="Cuéntanos qué hiciste y qué esperabas que pasara."></textarea>
       </label>
       <label>Tu equipo (opcional)
-        <input id="rp-pc" placeholder="Ej.: NVIDIA RTX 3060, Ryzen 5 5600, 16 GB" autocomplete="off">
+        <input id="rp-pc" maxlength="200" placeholder="Ej.: NVIDIA RTX 3060, Ryzen 5 5600, 16 GB" autocomplete="off">
       </label>
-      <a class="btn btn-primary" id="rp-go" href="#" target="_blank" rel="noopener" aria-disabled="true">Enviar el reporte en GitHub</a>
-      <p class="rp-note">Se abrirá GitHub con tu reporte ya escrito: solo pulsa «Create». Necesitas una cuenta gratuita de GitHub. Los reportes son públicos, así que no pongas datos personales.</p>
+      <label>Versión de MoonOS (opcional)
+        <input id="rp-ver" maxlength="60" placeholder="Ej.: 2026.11.29-116 (está en la Bienvenida)" autocomplete="off">
+      </label>
+      <input id="rp-sitio" name="sitio" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+      <button class="btn btn-primary" id="rp-go" type="submit" aria-disabled="true">Enviar reporte</button>
+      <p class="rp-note" id="rp-estado" role="status">No necesitas cuenta. Revisamos cada reporte antes de que aparezca en la lista. Es público: no pongas tu nombre, correo ni datos personales.</p>
     </form>
   </div>
 </dialog>
@@ -671,16 +675,31 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
     .then(renderIssues)
     .catch(() => { $("rp-list").innerHTML = `<p class="rp-empty">No se pudieron cargar los reportes ahora mismo. Puedes verlos en <a href="https://github.com/${REPO}/issues?q=label%3Afalla" target="_blank" rel="noopener">GitHub</a>.</p>`; });
 
-  const updateReportLink = () => {
-    const t = $("rp-title-in").value.trim(), d = $("rp-desc").value.trim();
-    const go = $("rp-go");
-    if (!t || !d) { go.setAttribute("aria-disabled", "true"); go.href = "#"; return; }
-    const q = new URLSearchParams({ template: "falla.yml", title: "[Falla] " + t, categoria: $("rp-cat").value, descripcion: d, equipo: $("rp-pc").value.trim() });
-    go.href = `https://github.com/${REPO}/issues/new?${q}`;
-    go.removeAttribute("aria-disabled");
-  };
-  ["rp-cat", "rp-title-in", "rp-desc", "rp-pc"].forEach(id => $(id).addEventListener("input", updateReportLink));
-  $("rp-form").addEventListener("submit", e => e.preventDefault());
+  /* Reportar sin cuenta: el reporte va al servicio de MoonOS en Cloudflare (moonos/web/fallas-worker.js),
+     que lo guarda en GitHub para revisarlo. Si ese servicio no responde, se ofrece GitHub como antes. */
+  const FALLAS_API = "https://api.moonoslinux.com/falla";
+  const listo = () => $("rp-title-in").value.trim().length >= 5 && $("rp-desc").value.trim().length >= 10;
+  const updateReport = () => listo() ? $("rp-go").removeAttribute("aria-disabled") : $("rp-go").setAttribute("aria-disabled", "true");
+  ["rp-cat", "rp-title-in", "rp-desc", "rp-pc", "rp-ver"].forEach(id => $(id).addEventListener("input", updateReport));
+  $("rp-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!listo() || $("rp-go").disabled) return;
+    const datos = { categoria: $("rp-cat").value, titulo: $("rp-title-in").value.trim(), descripcion: $("rp-desc").value.trim(),
+                    equipo: $("rp-pc").value.trim(), version: $("rp-ver").value.trim(), sitio: $("rp-sitio").value };
+    const estado = $("rp-estado"), go = $("rp-go");
+    go.disabled = true; go.textContent = "Enviando…";
+    try {
+      const r = await fetch(FALLAS_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw { mensaje: j.error };
+      $("rp-form").reset(); updateReport();
+      estado.innerHTML = "<b>¡Gracias! Tu reporte llegó.</b> Lo revisamos y, si es una falla, aparecerá en «Ver fallas».";
+    } catch (err) {
+      const q = new URLSearchParams({ template: "falla.yml", title: "[Falla] " + datos.titulo, categoria: datos.categoria, descripcion: datos.descripcion, equipo: datos.equipo });
+      estado.innerHTML = `${esc((err && err.mensaje) || "No se pudo enviar ahora mismo.")} Puedes intentarlo más tarde o <a href="https://github.com/${REPO}/issues/new?${q}" target="_blank" rel="noopener">enviarlo en GitHub</a> (necesita cuenta).`;
+    }
+    go.disabled = false; go.textContent = "Enviar reporte";
+  });
 
   /* Copiar huella */
   document.querySelectorAll("[data-copiar]").forEach(b => b.addEventListener("click", async () => {
