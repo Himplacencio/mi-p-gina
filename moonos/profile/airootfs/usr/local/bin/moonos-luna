@@ -475,19 +475,36 @@ COLORES = {"rosa": "#ff7ab6", "rosado": "#ff7ab6", "violeta": "#a996ff", "morado
 
 
 def aplicar_color(col, tinte=0.3):
-    """Color de acento + todo el sistema teñido con él (igual que en la Bienvenida)."""
+    """Color de acento + todo el sistema teñido con él (lo usan Luna y la Bienvenida).
+    El tinte se hace sobre el esquema de colores que la persona tenía (MoonOS, Breeze oscuro o claro)."""
     if not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
         os.environ["QT_QPA_PLATFORM"] = "offscreen"  # plasma-apply-colorscheme es de Qt: sin pantalla, una invisible
-    actual = subprocess.run(["kreadconfig6", "--file", "kdeglobals", "--group", "General", "--key", "ColorScheme"],
-                            capture_output=True, text=True).stdout.strip()
     if tinte <= 0:
         return subprocess.run(["plasma-apply-colorscheme", "--accent-color", col]).returncode
-    base = "BreezeLight" if "Light" in actual or "Claro" in actual else "BreezeDark"
-    modo = "Claro" if "Light" in base else "Oscuro"
-    nombre = f"MoonOSTenido{modo}" + ("B" if actual.endswith("A") else "A")
-    texto = Path(f"/usr/share/color-schemes/{base}.colors").read_text()
-    texto = re.sub(r"(?m)^Name=.*$", f"Name=MoonOS teñido ({modo.lower()})", texto, count=1)
-    texto = re.sub(r"(?m)^TintFactor=.*\n", "", texto).replace("[General]\n", f"[General]\nTintFactor={tinte}\n", 1)
+    actual = subprocess.run(["kreadconfig6", "--file", "kdeglobals", "--group", "General", "--key", "ColorScheme"],
+                            capture_output=True, text=True).stdout.strip()
+    guardado = CONF.parent / "color-base"
+    if actual.startswith("MoonOSTenido"):  # ya estaba teñido: se usa el esquema de antes
+        base = guardado.read_text().strip() if guardado.exists() else "MoonOS"
+    else:
+        base = actual or "MoonOS"
+        try:
+            guardado.parent.mkdir(parents=True, exist_ok=True); guardado.write_text(base)
+        except OSError:
+            pass
+    origen = next((p for p in (Path.home() / f".local/share/color-schemes/{base}.colors",
+                               Path(f"/usr/share/color-schemes/{base}.colors"),
+                               Path("/usr/share/color-schemes/MoonOS.colors"),
+                               Path("/usr/share/color-schemes/BreezeDark.colors")) if p.exists()), None)
+    if origen is None:
+        return subprocess.run(["plasma-apply-colorscheme", "--accent-color", col]).returncode
+    nombre = "MoonOSTenido" + ("B" if actual.endswith("A") else "A")  # Plasma no reaplica un esquema que ya está puesto
+    texto = origen.read_text()
+    texto = re.sub(r"(?m)^Name=.*$", "Name=MoonOS teñido", texto, count=1)
+    texto = re.sub(r"(?m)^ColorScheme=.*$", f"ColorScheme={nombre}", texto, count=1)
+    texto = re.sub(r"(?m)^TintFactor=.*\n", "", texto)
+    texto = texto.replace("[General]\n", f"[General]\nTintFactor={tinte}\n", 1) if "[General]\n" in texto \
+        else texto + f"\n[General]\nTintFactor={tinte}\n"
     d = Path.home() / ".local/share/color-schemes"; d.mkdir(parents=True, exist_ok=True)
     (d / f"{nombre}.colors").write_text(texto)
     return subprocess.run(["plasma-apply-colorscheme", nombre, "--accent-color", col]).returncode
