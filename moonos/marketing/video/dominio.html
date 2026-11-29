@@ -1,0 +1,82 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0b0920;font-family:Inter,"Noto Sans",sans-serif}
+#fondo{position:absolute;inset:0;background:url(../../profile/airootfs/usr/share/wallpapers/MoonOS-Seda/contents/images/2560x1440.jpg) center/cover;filter:blur(18px) brightness(.55);transform:scale(1.1)}
+.escena{position:absolute;inset:0;display:none}
+/* navegador */
+.nav{position:absolute;left:70px;right:70px;top:640px;border-radius:34px;background:rgba(20,17,46,.92);border:2px solid rgba(201,184,255,.28);
+     box-shadow:0 40px 120px rgba(0,0,0,.55);overflow:hidden}
+.barra{display:flex;align-items:center;gap:18px;padding:26px 28px;background:rgba(255,255,255,.05);border-bottom:2px solid rgba(255,255,255,.06)}
+.puntos i{display:inline-block;width:20px;height:20px;border-radius:50%;margin-right:10px;background:#ff5f57}
+.puntos i:nth-child(2){background:#febc2e}.puntos i:nth-child(3){background:#28c840}
+.url{flex:1;height:76px;border-radius:38px;background:#0f0d26;border:2px solid #39337a;display:flex;align-items:center;padding:0 30px;
+     font-size:40px;color:#f4f0ff;font-weight:600;letter-spacing:.3px}
+.url .cand{color:#7be3b0;margin-right:16px;font-size:34px}
+.url .cursor{display:inline-block;width:4px;height:46px;background:#c9b8ff;margin-left:4px;vertical-align:middle}
+.cuerpo{height:520px;display:flex;align-items:center;justify-content:center;color:#8f89bd;font-size:34px}
+.cuerpo img{width:100%;display:block}
+/* subtítulos (como los otros videos) */
+.sub{position:absolute;left:40px;right:40px;top:230px;text-align:center;font-weight:800;font-size:62px;line-height:1.18;color:#fff;
+     -webkit-text-stroke:11px #000;paint-order:stroke fill;letter-spacing:-.5px}
+/* cierre */
+#cierre canvas{position:absolute;left:390px;top:520px}
+.dom{position:absolute;left:0;right:0;top:880px;text-align:center;font-size:104px;font-weight:800;color:#f6f2ff;letter-spacing:-3px}
+.dom span{color:#c9b8ff}
+.lema{position:absolute;left:0;right:0;top:1030px;text-align:center;font-size:42px;color:#d8d0ff;font-weight:500}
+.chip{position:absolute;left:50%;transform:translateX(-50%);top:1150px;font-size:38px;font-weight:700;color:#120e2e;background:#a996ff;
+      padding:18px 40px;border-radius:999px}
+</style></head><body><div id="fondo"></div>
+<div class="escena" id="intro">
+  <div class="nav"><div class="barra"><span class="puntos"><i></i><i></i><i></i></span>
+    <div class="url"><span class="cand">🔒</span><span id="escrito"></span><span class="cursor" id="cur"></span></div></div>
+    <div class="cuerpo" id="cuerpo-intro">Escribe una dirección…</div></div>
+</div>
+<div class="escena" id="demo">
+  <div class="nav" style="top:540px;left:36px;right:36px"><div class="barra"><span class="puntos"><i></i><i></i><i></i></span>
+    <div class="url"><span class="cand">🔒</span>moonoslinux.com/moonos/demo</div></div>
+    <div class="cuerpo" style="height:auto"><img id="img-demo" src="DEMO"></div></div>
+</div>
+<div class="escena" id="cierre"><canvas id="luna" width="300" height="300"></canvas>
+  <div class="dom">moonos<span>linux</span>.com</div>
+  <div class="lema" id="lema">Gratis · Basado en Arch Linux · En español</div>
+  <div class="chip" id="chip">el link está en mi perfil</div>
+</div>
+<div class="sub" id="sub"></div>
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const smooth = (a, b, t) => { const u = clamp((t - a) / (b - a)); return u * u * (3 - 2 * u); };
+function luna(t) {
+  const c = $('luna'), x = c.getContext('2d'), R = 120, S = 300; x.clearRect(0, 0, S, S);
+  const g = x.createRadialGradient(150, 150, 0, 150, 150, 150);
+  g.addColorStop(0, `rgba(169,150,255,${.45 + .1 * Math.sin(t * 2)})`); g.addColorStop(1, 'rgba(169,150,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  x.fillStyle = 'rgba(169,150,255,.22)'; x.beginPath(); x.arc(150, 150, R, 0, 7); x.fill();
+  const o = document.createElement('canvas'); o.width = o.height = S; const l = o.getContext('2d'); l.fillStyle = '#f4efff';
+  l.beginPath(); l.arc(150, 150, R, 0, 7); l.fill(); l.globalCompositeOperation = 'destination-out';
+  l.beginPath(); l.arc(150 + R * .45, 150 - R * .32, R * .86, 0, 7); l.fill(); x.drawImage(o, 0, 0);
+}
+// escena: intro | demo | cierre ; t = segundos dentro de la escena ; sub = subtítulo (html)
+window.render = (escena, t, sub) => {
+  for (const e of ['intro', 'demo', 'cierre']) $(e).style.display = e === escena ? 'block' : 'none';
+  $('sub').innerHTML = sub || '';
+  if (escena === 'intro') {
+    const txt = 'moonoslinux.com', n = Math.round(clamp((t - .5) / 2.8) * txt.length);
+    $('escrito').textContent = txt.slice(0, n);
+    $('cur').style.opacity = (Math.floor(t * 2.5) % 2) ? 0 : 1;
+    const listo = t > 3.6;
+    $('cuerpo-intro').textContent = listo ? 'Cargando…' : 'Escribe una dirección…';
+    const z = 1 + .04 * smooth(0, 4.4, t);
+    document.querySelector('#intro .nav').style.transform = `scale(${z})`;
+  } else if (escena === 'demo') {
+    document.querySelector('#demo .nav').style.transform = `scale(${1 + .05 * smooth(0, 5, t)})`;
+  } else {
+    luna(t);
+    $('luna').style.opacity = smooth(0, .5, t);
+    document.querySelector('.dom').style.opacity = smooth(.2, .8, t);
+    $('lema').style.opacity = smooth(.6, 1.2, t);
+    $('chip').style.opacity = smooth(1.9, 2.4, t);
+  }
+};
+window.listo = document.fonts.ready;
+</script></body></html>
