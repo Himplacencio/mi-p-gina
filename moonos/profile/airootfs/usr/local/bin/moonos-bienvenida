@@ -22,6 +22,7 @@ from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QFileDialog,
 
 VERSION = "Beta"
 WEB = "https://moonoslinux.com/"
+DISCORD = "https://discord.gg/aM3cs5Bpw"
 FALLAS = "https://github.com/Himplacencio/mi-p-gina/issues?q=label%3Afalla"
 REPORTAR = "https://github.com/Himplacencio/mi-p-gina/issues/new?template=falla.yml"
 LOGO = "/usr/share/pixmaps/moonos.png"
@@ -608,8 +609,8 @@ class Bienvenida(QMainWindow):
                    "los reportes son públicos y se marcan como «en proceso» o «solucionado».")
         l.setObjectName("lead"); l.setWordWrap(True); v.addWidget(l)
         c = Card()
-        for label, url in [("🐛  Reportar una falla", REPORTAR), ("📋  Ver fallas y soluciones", FALLAS),
-                           ("🌐  Página de MoonOS", WEB)]:
+        for label, url in [("💬  Únete al Discord de MoonOS", DISCORD), ("🐛  Reportar una falla", REPORTAR),
+                           ("📋  Ver fallas y soluciones", FALLAS), ("🌐  Página de MoonOS", WEB)]:
             b = QPushButton(label); b.clicked.connect(lambda _=False, url=url: QDesktopServices.openUrl(QUrl(url)))
             c.lay.addWidget(row(b))
         v.addWidget(c); v.addStretch(1)
