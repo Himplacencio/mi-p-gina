@@ -154,6 +154,18 @@ elif mode == "instalador":
     actions.append((t, "alt-i")); t += 4.0          # «Instalar»
     actions.append((t, "alt-i")); t += 3.0          # confirmar «Instalar ahora»
     total = max(total, t + 240.0)                    # la instalación avanzando (con su presentación)
+elif mode == "dock":
+    # El dock de MoonOS: el mouse pasa por encima de los íconos (crecen y se levantan).
+    # El mouse de la VM es relativo: primero se lleva a la esquina de abajo a la izquierda y
+    # luego se mueve de a poco hacia la derecha y de vuelta (cruza el dock sí o sí).
+    rec_from = 80.0
+    actions = [(84.0, "alt-f4"), (88.0, "!mouse_move -4000 -4000"), (88.6, "!mouse_move 0 4000"),
+               (89.2, "!mouse_move 0 -12")]
+    t = 90.0
+    for paso in list(range(140)) + list(range(140)):
+        actions.append((t, "!mouse_move %d 0" % (6 if t < 90.0 + 140 * 0.09 else -6))); t += 0.09
+    actions.append((t + 1.0, "!mouse_move 0 -400"))
+    total = max(total, t + 4.0)
 elif mode == "recorrido":
     rec_from = 45.0  # desde la pantalla de carga de MoonOS
     total = max(total, 140.0)
@@ -166,7 +178,8 @@ frames = []
 t0 = time.time()
 while (now := time.time() - t0) < total:
     while actions and actions[0][0] <= now:
-        cmd(f"sendkey {actions.pop(0)[1]}")
+        k = actions.pop(0)[1]
+        cmd(k[1:] if k.startswith("!") else f"sendkey {k}")
     if now >= rec_from:
         name = f"f_{len(frames):05d}.ppm"
         cmd(f"screendump {out_dir}/{name}")

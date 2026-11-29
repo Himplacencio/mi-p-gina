@@ -6,7 +6,12 @@
 #   - estilo «MoonOS Dock»: barra arriba (con música), dock de vidrio centrado
 #     y widgets de vidrio en el escritorio
 flag="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-user-setup-done"
-[[ -e "$flag" ]] && exit 0
+if [[ -e "$flag" ]]; then
+    # Ya configurado antes: solo cambiar el dock viejo por el nuevo (una vez), con las mismas apps.
+    # (Se activa cuando el dock nuevo esté probado en una máquina virtual: MOONOS_DOCK_NUEVO=1)
+    [[ "${MOONOS_DOCK_NUEVO:-0}" == 1 && -x /usr/local/bin/moonos-dock-nuevo ]] && exec /usr/local/bin/moonos-dock-nuevo
+    exit 0
+fi
 
 # Esperar a que el escritorio (plasmashell) esté listo, máximo ~60 s
 for _ in $(seq 1 60); do
@@ -58,7 +63,7 @@ sleep 3
 plasma_js "
 var APPS = 'preferred://filemanager,preferred://browser,applications:steam.desktop,applications:moonos-tienda.desktop,applications:moonos-luna.desktop,applications:org.kde.konsole.desktop';
 panels().forEach(function (p) {
-    p.widgets('org.kde.plasma.icontasks').forEach(function (w) {
+    p.widgets('org.kde.plasma.icontasks').concat(p.widgets('org.moonos.dock')).forEach(function (w) {
         w.currentConfigGroup = ['General'];
         var l = String(w.readConfig('launchers', ''));
         if (l.indexOf('moonos-tienda') < 0) { w.writeConfig('launchers', APPS); w.reloadConfig(); }

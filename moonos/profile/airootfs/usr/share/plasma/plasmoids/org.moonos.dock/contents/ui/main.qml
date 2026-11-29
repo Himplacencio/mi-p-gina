@@ -1,0 +1,170 @@
+/* Dock de MoonOS: las apps fijadas y abiertas; al pasar el mouse los íconos crecen y se levantan
+   (el de debajo del puntero más, los vecinos un poco). Clic: abrir / cambiar / minimizar.
+   Clic del medio: otra ventana. Clic derecho: nueva ventana, fijar o quitar del dock, cerrar. */
+import QtQuick
+import QtQuick.Layouts
+import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.extras as PlasmaExtras
+import org.kde.kirigami as Kirigami
+import org.kde.taskmanager as TaskManager
+
+PlasmoidItem {
+    id: root
+    preferredRepresentation: fullRepresentation
+
+    // el ícono en reposo deja espacio arriba para levantarse sin salirse del dock
+    readonly property int icono: Math.max(16, Math.round(Math.min(height, Kirigami.Units.gridUnit * 4) * 0.55))
+    readonly property int celda: Math.round(icono * 1.32)
+    readonly property real zoom: Plasmoid.configuration.zoom
+    property real mouseX: -1000          // posición del mouse sobre el dock (-1000 = fuera)
+
+    Layout.minimumWidth: fila.implicitWidth
+    Layout.preferredWidth: fila.implicitWidth
+    Layout.maximumWidth: fila.implicitWidth
+    Layout.fillHeight: true
+
+    TaskManager.VirtualDesktopInfo { id: escritorios }
+    TaskManager.ActivityInfo { id: actividades }
+
+    TaskManager.TasksModel {
+        id: tareas
+        groupMode: TaskManager.TasksModel.GroupApplications
+        groupInline: false
+        sortMode: TaskManager.TasksModel.SortManual
+        launchInPlace: true
+        separateLaunchers: false
+        hideActivatedLaunchers: true
+        filterByVirtualDesktop: true
+        filterByActivity: true
+        virtualDesktop: escritorios.currentDesktop
+        activity: actividades.currentActivity
+        launcherList: Plasmoid.configuration.launchers
+        onLauncherListChanged: Plasmoid.configuration.launchers = launcherList
+    }
+
+    HoverHandler {
+        id: encima
+        onPointChanged: root.mouseX = hovered ? point.position.x : -1000
+        onHoveredChanged: if (!hovered) root.mouseX = -1000
+    }
+
+    Row {
+        id: fila
+        anchors.centerIn: parent
+        height: parent.height
+
+        Repeater {
+            model: tareas
+
+            delegate: Item {
+                id: tarea
+                required property var model
+                required property int index
+
+                width: root.celda
+                height: fila.height
+
+                readonly property var indice: tareas.makeModelIndex(index)
+                readonly property bool esLanzador: model.IsLauncher === true
+                readonly property bool activa: model.IsActive === true
+                // cuánto crece: 1 lejos del mouse, «zoom» justo debajo (curva suave hasta 2 celdas)
+                readonly property real cercania: {
+                    var c = tarea.x + fila.x + width / 2;
+                    var d = Math.abs(root.mouseX - c) / (root.celda * 2.2);
+                    return d >= 1 ? 0 : (Math.cos(d * Math.PI) + 1) / 2;
+                }
+                readonly property real escala: 1 + (root.zoom - 1) * cercania
+
+                Kirigami.Icon {
+                    id: imagen
+                    source: tarea.model.decoration
+                    width: root.icono
+                    height: root.icono
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    // abajo, dejando lugar para el puntito; sube al crecer
+                    y: parent.height - height - Math.round(root.icono * 0.24) - rebote
+                    transformOrigin: Item.Bottom
+                    scale: tarea.escala
+                    active: encima.hovered && tarea.cercania > 0.6
+                    property real rebote: 0
+
+                    Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+
+                    // la app está abriendo: rebota
+                    SequentialAnimation on rebote {
+                        running: tarea.model.IsStartup === true
+                        loops: Animation.Infinite
+                        NumberAnimation { from: 0; to: root.icono * 0.3; duration: 260; easing.type: Easing.OutQuad }
+                        NumberAnimation { to: 0; duration: 260; easing.type: Easing.InQuad }
+                    }
+                }
+
+                // puntito de «abierta» (más largo si es la ventana activa)
+                Rectangle {
+                    visible: !tarea.esLanzador
+                    width: tarea.activa ? root.icono * 0.36 : Math.max(4, root.icono * 0.1)
+                    height: Math.max(4, root.icono * 0.1)
+                    radius: height / 2
+                    color: tarea.activa ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                    opacity: tarea.activa ? 1 : 0.7
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: Math.round(root.icono * 0.07)
+                    Behavior on width { NumberAnimation { duration: 150 } }
+                }
+
+                PlasmaCore.ToolTipArea {
+                    anchors.fill: parent
+                    mainText: tarea.model.AppName || tarea.model.display || ""
+                    subText: tarea.model.ChildCount > 1 ? tarea.model.ChildCount + " ventanas" : ""
+                    location: Plasmoid.location
+                }
+
+                TapHandler {
+                    acceptedButtons: Qt.LeftButton
+                    onTapped: {
+                        if (tarea.esLanzador || tarea.model.IsStartup)
+                            tareas.requestActivate(tarea.indice);
+                        else if (tarea.activa && tarea.model.ChildCount <= 1)
+                            tareas.requestToggleMinimized(tarea.indice);
+                        else
+                            tareas.requestActivate(tarea.indice);
+                    }
+                }
+                TapHandler {
+                    acceptedButtons: Qt.MiddleButton
+                    onTapped: tareas.requestNewInstance(tarea.indice)
+                }
+                TapHandler {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: menu.openRelative()
+                }
+
+                PlasmaExtras.Menu {
+                    id: menu
+                    visualParent: tarea
+
+                    PlasmaExtras.MenuItem {
+                        text: "Nueva ventana"
+                        icon: "list-add"
+                        onClicked: tareas.requestNewInstance(tarea.indice)
+                    }
+                    PlasmaExtras.MenuItem {
+                        readonly property url url: tarea.model.LauncherUrlWithoutIcon
+                        readonly property bool fijada: tareas.launcherPosition(url) >= 0
+                        text: fijada ? "Quitar del dock" : "Fijar en el dock"
+                        icon: fijada ? "window-unpin" : "window-pin"
+                        onClicked: fijada ? tareas.requestRemoveLauncher(url) : tareas.requestAddLauncher(url)
+                    }
+                    PlasmaExtras.MenuItem {
+                        visible: !tarea.esLanzador
+                        text: tarea.model.ChildCount > 1 ? "Cerrar todas" : "Cerrar"
+                        icon: "window-close"
+                        onClicked: tareas.requestClose(tarea.indice)
+                    }
+                }
+            }
+        }
+    }
+}

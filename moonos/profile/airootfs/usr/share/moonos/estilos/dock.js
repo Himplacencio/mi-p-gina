@@ -36,11 +36,15 @@ try {
     reloj.reloadConfig();
 } catch (e) {}
 
-// 2) Dock abajo: solo las apps, centrado, flotante y de vidrio
+// 2) Dock abajo: solo las apps, centrado, flotante y de vidrio. Usa el dock de MoonOS
+//    (los íconos crecen y se levantan con el mouse); si no está, el de Plasma.
 var dock = new Panel;
 dock.location = 'bottom';
-dock.height = Math.round(gridUnit * 3.4);
-lanzadores(dock.addWidget('org.kde.plasma.icontasks'));
+dock.height = Math.round(gridUnit * 3.6);
+var tareas = null;
+if (knownWidgetTypes.indexOf('org.moonos.dock') >= 0) tareas = dock.addWidget('org.moonos.dock');
+if (!tareas) tareas = dock.addWidget('org.kde.plasma.icontasks');
+lanzadores(tareas);
 try { dock.lengthMode = 'fit'; dock.alignment = 'center'; dock.floating = true; dock.opacity = 'translucent'; } catch (e) {}
 
 // 3) Escritorio limpio: los widgets de vidrio (reloj, luna, calendario, música) se

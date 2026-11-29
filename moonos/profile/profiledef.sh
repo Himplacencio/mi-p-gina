@@ -36,4 +36,5 @@ file_permissions=(
   ["/usr/local/bin/moonos-tienda"]="0:0:755"
   ["/usr/local/bin/moonos-turbo"]="0:0:755"
   ["/usr/local/bin/moonos-user-setup"]="0:0:755"
+  ["/usr/local/bin/moonos-dock-nuevo"]="0:0:755"
 )
