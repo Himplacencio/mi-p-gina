@@ -1,4 +1,4 @@
-"""Video vertical «MoonOS ya tiene servidor de Discord» (sin voz: en TikTok se le pone un sonido).
+"""Video vertical «MoonOS ya tiene servidor de Discord», con la voz voz-discord.mp3.
 
 Escenas de discord.html: título, el servidor (canales), qué puedes hacer y «únete».
 Uso: python3 montar-discord.py [salida.mp4]
@@ -12,7 +12,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'moonos-discord-tiktok.mp4')
 FPS = 30
-ESCENAS = [('titulo', 3.0), ('servidor', 4.2), ('hacer', 4.6), ('unete', 4.2)]
+ESCENAS = [('titulo', 4.1), ('servidor', 4.9), ('hacer', 7.4), ('unete', 3.1)]   # calzan con voz-discord.mp3
 TMP = tempfile.mkdtemp(prefix='discord-')
 
 jobs, k = [], 0
@@ -28,7 +28,7 @@ node = """const { chromium } = require('playwright'); const jobs = require(proce
 subprocess.run(['node', '-e', node, f'{TMP}/jobs.json', os.path.join(HERE, 'discord.html')], check=True)
 total = sum(d for _, d in ESCENAS)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', str(FPS), '-i', f'{TMP}/f_%05d.png',
-                '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-shortest', '-t', str(total),
+                '-i', os.path.join(HERE, 'voz-discord.mp3'), '-t', str(total),
                 '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k',
                 '-movflags', '+faststart', OUT], check=True)
 print(f'Video: {OUT} ({total:.1f} s)')
