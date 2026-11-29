@@ -1,0 +1,84 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0b0920;font-family:Inter,"Noto Sans",sans-serif;color:#f4f0ff}
+#fondo{position:absolute;inset:0;background:url(../../profile/airootfs/usr/share/wallpapers/MoonOS-Seda/contents/images/2560x1440.jpg) center/cover;filter:blur(18px) brightness(.5);transform:scale(1.1)}
+.escena{position:absolute;inset:0;display:none}
+.paso{position:absolute;left:0;right:0;top:470px;text-align:center;font-size:40px;font-weight:800;letter-spacing:6px;color:#c9b8ff}
+/* título */
+#titulo canvas{position:absolute;left:390px;top:600px}
+.t1{position:absolute;left:0;right:0;top:960px;text-align:center;font-size:96px;font-weight:800;letter-spacing:-2px}
+.t2{position:absolute;left:0;right:0;top:1090px;text-align:center;font-size:46px;color:#d8d0ff}
+/* USB */
+.usb{position:absolute;left:340px;top:620px;width:400px;height:560px}
+.usb .cuerpo{position:absolute;left:60px;top:170px;width:280px;height:390px;border-radius:40px;background:linear-gradient(160deg,#a996ff,#5b4bd1);box-shadow:0 30px 80px rgba(120,100,255,.4)}
+.usb .metal{position:absolute;left:120px;top:20px;width:160px;height:170px;border-radius:14px 14px 0 0;background:linear-gradient(#e6e6ee,#a9a9b8)}
+.usb .metal i{position:absolute;top:50px;width:36px;height:30px;background:#55556a;border-radius:4px}
+.usb .gb{position:absolute;left:60px;top:330px;width:280px;text-align:center;font-size:64px;font-weight:800;color:#fff}
+.chips{position:absolute;left:0;right:0;top:1240px;display:flex;justify-content:center;gap:30px}
+.chip{font-size:46px;font-weight:800;padding:22px 46px;border-radius:999px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.3)}
+.aviso{position:absolute;left:90px;right:90px;top:1420px;text-align:center;font-size:42px;font-weight:700;color:#ffd6a0;
+       background:rgba(255,140,60,.14);border:2px solid rgba(255,160,80,.5);border-radius:26px;padding:26px}
+/* teclas */
+.marcas{position:absolute;left:80px;right:80px;top:600px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.marca{display:flex;justify-content:space-between;align-items:center;padding:26px 34px;border-radius:24px;background:rgba(22,20,46,.9);
+       border:2px solid rgba(201,184,255,.2);font-size:42px;font-weight:700}
+.tecla{font-family:"JetBrains Mono","DejaVu Sans Mono",monospace;font-size:40px;font-weight:800;color:#120e2e;background:#e9e4ff;
+       border-radius:14px;padding:8px 20px;border-bottom:6px solid #a996ff}
+.menu{position:absolute;left:110px;right:110px;top:1300px;border-radius:20px;background:#0a0a18;border:3px solid #5a5a7a;overflow:hidden;
+      font-family:"DejaVu Sans Mono",monospace;font-size:36px}
+.menu .cab{background:#2b2b44;padding:16px 24px;color:#ddd}
+.menu div.op{padding:16px 24px;color:#ccc}
+.menu div.op.sel{background:#a996ff;color:#120e2e;font-weight:800}
+.sb{position:absolute;left:90px;right:90px;top:1640px;text-align:center;font-size:34px;color:#d8d0ff}
+/* cierre */
+#cierre canvas{position:absolute;left:390px;top:600px}
+.dom{position:absolute;left:0;right:0;top:960px;text-align:center;font-size:104px;font-weight:800;letter-spacing:-3px}
+.dom span{color:#c9b8ff}
+.lema{position:absolute;left:0;right:0;top:1110px;text-align:center;font-size:44px;color:#d8d0ff}
+</style></head><body><div id="fondo"></div>
+<div class="escena" id="titulo"><canvas id="luna1" width="300" height="300"></canvas>
+  <div class="t1">Instalar MoonOS</div><div class="t2">paso a paso · gratis</div></div>
+<div class="escena" id="usb"><div class="paso">PASO 3</div>
+  <div class="usb"><div class="metal"><i style="left:30px"></i><i style="left:94px"></i></div><div class="cuerpo"></div><div class="gb">8 GB+</div></div>
+  <div class="chips"><span class="chip" id="c1">Ventoy</span><span class="chip" id="c2">Rufus</span></div>
+  <div class="aviso" id="aviso">⚠️ Se borra todo lo que tenga el USB</div></div>
+<div class="escena" id="teclas"><div class="paso">PASO 4 · MENÚ DE ARRANQUE</div>
+  <div class="marcas" id="marcas"></div>
+  <div class="menu" id="menu"><div class="cab">Elige un dispositivo de arranque</div>
+    <div class="op">Windows Boot Manager</div><div class="op sel" id="opusb">USB: SanDisk 16 GB</div><div class="op">Configuración (BIOS)</div></div>
+  <div class="sb" id="sb">Si no arranca: desactiva «Secure Boot» en la BIOS</div></div>
+<div class="escena" id="cierre"><canvas id="luna2" width="300" height="300"></canvas>
+  <div class="dom">moonos<span>linux</span>.com</div><div class="lema">¿Dudas? Déjalas en los comentarios 💬</div></div>
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const smooth = (a, b, t) => { const u = clamp((t - a) / (b - a)); return u * u * (3 - 2 * u); };
+const MARCAS = [['HP', 'F9'], ['Lenovo', 'F12'], ['Acer', 'F12'], ['Dell', 'F12'], ['Asus', 'F8 / Esc'], ['MSI', 'F11'], ['Gigabyte', 'F12'], ['Toshiba', 'F12']];
+$('marcas').innerHTML = MARCAS.map(([m, k], i) => `<div class="marca" id="m${i}">${m}<span class="tecla">${k}</span></div>`).join('');
+function luna(id, t) {
+  const c = $(id), x = c.getContext('2d'), R = 120, S = 300; x.clearRect(0, 0, S, S);
+  const g = x.createRadialGradient(150, 150, 0, 150, 150, 150);
+  g.addColorStop(0, `rgba(169,150,255,${.45 + .1 * Math.sin(t * 2)})`); g.addColorStop(1, 'rgba(169,150,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  x.fillStyle = 'rgba(169,150,255,.22)'; x.beginPath(); x.arc(150, 150, R, 0, 7); x.fill();
+  const o = document.createElement('canvas'); o.width = o.height = S; const l = o.getContext('2d'); l.fillStyle = '#f4efff';
+  l.beginPath(); l.arc(150, 150, R, 0, 7); l.fill(); l.globalCompositeOperation = 'destination-out';
+  l.beginPath(); l.arc(150 + R * .45, 150 - R * .32, R * .86, 0, 7); l.fill(); x.drawImage(o, 0, 0);
+}
+const ap = (el, u) => { el.style.opacity = u; el.style.transform = `translateY(${(1 - u) * 40}px)`; };
+window.render = (escena, t) => {
+  for (const e of ['titulo', 'usb', 'teclas', 'cierre']) $(e).style.display = e === escena ? 'block' : 'none';
+  if (escena === 'titulo') { luna('luna1', t); ap(document.querySelector('.t1'), smooth(.1, .6, t)); ap(document.querySelector('.t2'), smooth(.5, 1, t)); }
+  if (escena === 'usb') {   // 0-3 USB, 3.5-6.7 Ventoy/Rufus, 7.2+ aviso
+    const u = document.querySelector('.usb'); u.style.transform = `scale(${.9 + .1 * smooth(0, .6, t)})`; u.style.opacity = smooth(0, .4, t);
+    ap($('c1'), smooth(3.4, 3.9, t)); ap($('c2'), smooth(3.8, 4.3, t)); ap($('aviso'), smooth(7.1, 7.6, t));
+  }
+  if (escena === 'teclas') { // 0-10 marcas, 10.3+ elige el USB
+    MARCAS.forEach((_, i) => ap($('m' + i), smooth(1.2 + i * .45, 1.6 + i * .45, t)));
+    ap($('menu'), smooth(9.6, 10.1, t)); $('opusb').style.boxShadow = t > 10.4 ? '0 0 0 4px #fff inset' : 'none';
+    ap($('sb'), smooth(10.6, 11.1, t));
+  }
+  if (escena === 'cierre') { luna('luna2', t); ap(document.querySelector('.dom'), smooth(.1, .6, t)); ap(document.querySelector('.lema'), smooth(.5, 1, t)); }
+};
+window.listo = document.fonts.ready;
+</script></body></html>
