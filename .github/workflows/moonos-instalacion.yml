@@ -52,7 +52,7 @@ jobs:
           if [ "${{ matrix.modo }}" = uefi ]; then
             cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd 2>/dev/null || cp /usr/share/OVMF/OVMF_VARS.fd vars.fd
             CODE="$(ls /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd 2>/dev/null | head -1)"
-            FIRM=(-drive "if=pflash,format=raw,readonly=on,file=$CODE" -drive "if=pflash,format=raw,file=vars.fd")
+            FIRM=(-machine q35 -drive "if=pflash,format=raw,readonly=on,file=$CODE" -drive "if=pflash,format=raw,file=vars.fd")
           fi
           COMUN=(-enable-kvm -cpu host -smp 4 -m 4096 -device virtio-vga -display none -nic user,model=virtio-net-pci
                  -drive file=disco.qcow2,if=virtio,format=qcow2
