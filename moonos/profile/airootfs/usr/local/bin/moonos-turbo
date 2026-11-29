@@ -25,7 +25,9 @@ kw = lambda archivo, grupo, clave, valor: ["kwriteconfig6", "--file", archivo, "
 AJUSTES = [
     ("energia", 1, "Perfil de energía en «Rendimiento»",
      "El procesador y la tarjeta gráfica trabajan a su máxima velocidad (gasta más batería).",
-     [["powerprofilesctl", "set", "performance"]], [["powerprofilesctl", "set", "balanced"]], True),
+     # si el PC no tiene modo «rendimiento» (pasa en algunos PCs y en máquinas virtuales), se salta sin error
+     [["sh", "-c", "powerprofilesctl list | grep -q performance || exit 0; powerprofilesctl set performance"]],
+     [["powerprofilesctl", "set", "balanced"]], True),
     ("indexador", 1, "Pausar la búsqueda de archivos",
      "El buscador de archivos deja de revisar tu disco en segundo plano.",
      [["balooctl6", "suspend"]], [["balooctl6", "resume"]], True),

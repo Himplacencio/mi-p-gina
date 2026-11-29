@@ -120,8 +120,9 @@ elif mode == "novedades":
         ("cuanto es 25 por 4", 5.0, []),
         ("pon un temporizador de 5 minutos", 5.0, ["esc"]),
         ("activa el turbo", 10.0, ["alt-f4"]),
-        ("cambia el color a rosa", 7.0, []),
-        ("cambia el color a menta", 7.0, ["esc"]),
+        ("abre los archivos", 6.0, []),
+        ("cambia el color a rosa", 5.0, ["esc"]),
+        ("cambia el color a menta", 5.0, ["esc"]),
     ]:
         actions.append((t, "meta_l-j"))
         a, fin = type_text(pedido + "\n", t + 1.6)
@@ -129,7 +130,7 @@ elif mode == "novedades":
         t = fin + espera
         for k in despues:
             actions.append((t, k)); t += 1.5
-        t += 1.0
+        t += 1.0 if "color" not in pedido else 3.5
     total = max(total, t + 3.0)
 elif mode == "recorrido":
     rec_from = 45.0  # desde la pantalla de carga de MoonOS
