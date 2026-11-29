@@ -1,0 +1,109 @@
+name: Prueba de instalación de MoonOS
+
+# Instala la última versión publicada en un disco virtual (en modo UEFI y en modo BIOS/Legacy),
+# reinicia desde ese disco y revisa que el sistema instalado arranque y llegue al login.
+# Se ejecuta sola después de cada ISO nueva y también a mano.
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Construir ISO de MoonOS"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  instalar:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        modo: [uefi, bios]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descargar la última ISO publicada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/iso && cd /tmp/iso
+          gh release download -R "$GITHUB_REPOSITORY" --pattern '*.iso*'
+          if ls *.iso.part* >/dev/null 2>&1; then
+            ISO="$(ls *.iso.part0 | sed 's/\.part0$//')"
+            cat "$ISO".part* > "$ISO" && rm -f "$ISO".part*
+          fi
+          sha256sum -c *.sha256
+
+      - name: Instalar y arrancar el sistema instalado (${{ matrix.modo }})
+        id: prueba
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf xorriso python3-pil socat >/dev/null
+          mkdir -p /tmp/vm && cd /tmp/vm
+          ISO="$(ls /tmp/iso/*.iso | head -1)"
+          LABEL="$(xorriso -indev "$ISO" -pvd_info 2>/dev/null | sed -n 's/^Volume Id *: *//p')"
+          xorriso -osirrox on -indev "$ISO" -extract /arch/boot/x86_64/vmlinuz-linux-zen vmlinuz \
+            -extract /arch/boot/x86_64/initramfs-linux-zen.img initrd.img
+          qemu-img create -f qcow2 disco.qcow2 40G
+          FIRM=()
+          if [ "${{ matrix.modo }}" = uefi ]; then
+            cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd 2>/dev/null || cp /usr/share/OVMF/OVMF_VARS.fd vars.fd
+            CODE="$(ls /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd 2>/dev/null | head -1)"
+            FIRM=(-drive "if=pflash,format=raw,readonly=on,file=$CODE" -drive "if=pflash,format=raw,file=vars.fd")
+          fi
+          COMUN=(-enable-kvm -cpu host -smp 4 -m 4096 -device virtio-vga -display none -nic user,model=virtio-net-pci
+                 -drive file=disco.qcow2,if=virtio,format=qcow2
+                 -serial unix:/tmp/vm/serie.sock,server,nowait -monitor unix:/tmp/vm/monitor.sock,server,nowait)
+          shot() { echo "screendump /tmp/vm/$1.ppm" | sudo socat - UNIX-CONNECT:/tmp/vm/monitor.sock >/dev/null; sleep 2; }
+
+          echo "### 1) Instalar desde el modo Live"
+          sudo qemu-system-x86_64 "${FIRM[@]}" "${COMUN[@]}" -kernel vmlinuz -initrd initrd.img \
+            -append "archisobasedir=arch archisolabel=$LABEL console=tty0 console=ttyS0,115200" \
+            -drive file="$ISO",media=cdrom,readonly=on -daemonize -pidfile qemu.pid
+          sudo chmod 666 /tmp/vm/*.sock
+          if python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-instalar-test.py" instalar serie.sock instalacion.log "${{ matrix.modo }}"; then
+            INST=ok
+          else
+            INST=fallo; shot 1-instalacion-fallo
+          fi
+          for i in $(seq 1 60); do sudo kill -0 "$(sudo cat qemu.pid)" 2>/dev/null || break; sleep 2; done
+          sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true; sleep 3
+
+          ARR=no-probado
+          if [ "$INST" = ok ]; then
+            echo "### 2) Arrancar desde el disco instalado"
+            sudo rm -f serie.sock monitor.sock
+            sudo qemu-system-x86_64 "${FIRM[@]}" "${COMUN[@]}" -boot c -daemonize -pidfile qemu.pid
+            sudo chmod 666 /tmp/vm/*.sock
+            (sleep 25; shot 2-grub) &
+            (sleep 150; shot 3-pantalla-de-inicio) &
+            if python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-instalar-test.py" arrancar serie.sock arranque.log; then ARR=ok; else ARR=fallo; fi
+            shot 4-final
+            sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true
+          fi
+          for f in /tmp/vm/*.ppm; do [ -e "$f" ] && sudo python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[1][:-4]+'.png')" "$f" && sudo rm -f "$f"; done
+          echo "instalacion=$INST" >> "$GITHUB_OUTPUT"; echo "arranque=$ARR" >> "$GITHUB_OUTPUT"
+          { echo "### Instalación ${{ matrix.modo }}"; echo "- Instalar: $INST"; echo "- Arrancar el sistema instalado: $ARR"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$INST" = ok ] && [ "$ARR" = ok ]
+
+      - name: Guardar los resultados en el repositorio
+        if: always()
+        run: |
+          [ -d /tmp/vm ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          D=moonos/test-results/instalacion-${{ matrix.modo }}
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard FETCH_HEAD
+            rm -rf "$D"; mkdir -p "$D"
+            sudo cp /tmp/vm/*.png /tmp/vm/*.log "$D/" 2>/dev/null || true
+            sudo chown -R "$(id -u)" "$D"
+            echo "Ejecución: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID · instalar: ${{ steps.prueba.outputs.instalacion }} · arrancar: ${{ steps.prueba.outputs.arranque }}" > "$D/LEEME.txt"
+            git add -A "$D"
+            git commit -q -m "Resultados de la prueba de instalación (${{ matrix.modo }}) [skip ci]" || exit 0
+            git push origin HEAD:main && break
+            sleep $((RANDOM % 10 + 3))
+          done

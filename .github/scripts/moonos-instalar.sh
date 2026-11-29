@@ -1,0 +1,97 @@
+#!/bin/bash
+# Prueba automática: instala MoonOS en /dev/vda desde el modo Live, con los mismos pasos que hace el
+# instalador (Calamares) y en el mismo orden: particiones, btrfs con subvolúmenes, copia del sistema,
+# kernel, usuario, moonos-postinstall, servicios, mkinitcpio y GRUB.
+# Uso (como root, en el modo Live): moonos-instalar.sh uefi|bios
+set -uxo pipefail
+MODO="${1:?uefi o bios}"
+D=/dev/vda
+fallo() { echo "INSTALACION-FALLO: $*"; exit 1; }
+
+# --- particiones (como «Borrar disco») ---
+wipefs -af "$D"
+if [[ "$MODO" == uefi ]]; then
+    printf 'label: gpt\n,1024M,U\n,,L\n' | sfdisk "$D" || fallo "sfdisk"
+    EFI=${D}1
+else  # GPT con «BIOS boot partition» para GRUB
+    printf 'label: gpt\n,1M,21686148-6449-6E6F-744E-656564454649\n,,L\n' | sfdisk "$D" || fallo "sfdisk"
+fi
+ROOT=${D}2
+blockdev --rereadpt "$D" 2>/dev/null; udevadm settle; sleep 2
+[[ "$MODO" == uefi ]] && { mkfs.fat -F32 -n EFI "$EFI" || fallo "mkfs.fat"; }
+mkfs.btrfs -f -L MoonOS "$ROOT" || fallo "mkfs.btrfs"
+
+# --- montaje (mount.conf: subvolúmenes @, @home, @cache, @log) ---
+mount "$ROOT" /mnt || fallo "mount"
+for s in @ @home @cache @log; do btrfs subvolume create "/mnt/$s"; done
+umount /mnt
+mount -o subvol=/@,compress=zstd "$ROOT" /mnt
+mkdir -p /mnt/home /mnt/var/cache /mnt/var/log
+mount -o subvol=/@home,compress=zstd "$ROOT" /mnt/home
+mount -o subvol=/@cache,compress=zstd "$ROOT" /mnt/var/cache
+mount -o subvol=/@log,compress=zstd "$ROOT" /mnt/var/log
+if [[ "$MODO" == uefi ]]; then mkdir -p /mnt/boot/efi; mount "$EFI" /mnt/boot/efi; fi
+
+# --- unpackfs: el sistema y el kernel (también si se copió a la RAM) ---
+SFS=/run/archiso/bootmnt/arch/x86_64/airootfs.sfs; [[ -f $SFS ]] || SFS=/run/archiso/copytoram/airootfs.sfs
+KERNEL=/run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux-zen
+[[ -f $KERNEL ]] || KERNEL="$(ls /usr/lib/modules/"$(uname -r)"/vmlinuz)"
+echo "--- copiando el sistema ($SFS)"
+unsquashfs -f -q -d /mnt "$SFS" >/dev/null || fallo "unsquashfs"
+cp "$KERNEL" /mnt/boot/vmlinuz-linux-zen || fallo "kernel"
+
+# --- shellprocess@moonos_prep y montajes para el chroot ---
+rm -f /mnt/etc/resolv.conf; cp -L /etc/resolv.conf /mnt/etc/resolv.conf
+for f in proc sys dev run; do mount --rbind "/$f" "/mnt/$f"; done
+[[ "$MODO" == uefi ]] && mount -t efivarfs efivarfs /mnt/sys/firmware/efi/efivars 2>/dev/null
+
+# --- machineid, fstab, locale, usuario, displaymanager (sin autologin) ---
+chroot /mnt systemd-machine-id-setup
+U_ROOT=$(blkid -s UUID -o value "$ROOT")
+{
+    echo "UUID=$U_ROOT /          btrfs subvol=/@,compress=zstd,noatime 0 0"
+    echo "UUID=$U_ROOT /home      btrfs subvol=/@home,compress=zstd,noatime 0 0"
+    echo "UUID=$U_ROOT /var/cache btrfs subvol=/@cache,compress=zstd,noatime 0 0"
+    echo "UUID=$U_ROOT /var/log   btrfs subvol=/@log,compress=zstd,noatime 0 0"
+    [[ "$MODO" == uefi ]] && echo "UUID=$(blkid -s UUID -o value "$EFI") /boot/efi vfat umask=0077 0 2"
+} > /mnt/etc/fstab
+echo moonos > /mnt/etc/hostname
+chroot /mnt useradd -m -G wheel,audio,video,storage,input -s /bin/bash prueba
+echo "prueba:prueba" | chroot /mnt chpasswd
+echo "%wheel ALL=(ALL:ALL) NOPASSWD: ALL" > /mnt/etc/sudoers.d/10-prueba
+
+# --- shellprocess@moonos: el script de MoonOS después de instalar ---
+echo "--- moonos-postinstall"
+chroot /mnt /usr/local/bin/moonos-postinstall || fallo "moonos-postinstall"
+
+# --- services-systemd ---
+for s in NetworkManager.service bluetooth.service sddm.service power-profiles-daemon.service fstrim.timer moonos-drivers.service; do
+    chroot /mnt systemctl enable "$s" || echo "aviso: no se pudo activar $s"
+done
+
+# --- initcpiocfg + initcpio ---
+sed -i -E 's/^HOOKS=.*/HOOKS=(base udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck)/' /mnt/etc/mkinitcpio.conf
+echo "--- mkinitcpio"
+chroot /mnt mkinitcpio -P || fallo "mkinitcpio"
+ls -l /mnt/boot
+
+# --- grubcfg + bootloader (con salida por la consola serie para la prueba) ---
+G=/mnt/etc/default/grub
+sed -i -E 's/^#?GRUB_TIMEOUT=.*/GRUB_TIMEOUT=3/; s/^#?GRUB_DISABLE_SUBMENU=.*/GRUB_DISABLE_SUBMENU=true/' "$G"
+sed -i -E 's/^#?GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet nowatchdog console=tty0 console=ttyS0,115200"/' "$G"
+sed -i -E 's/^#?GRUB_TERMINAL_OUTPUT=.*/GRUB_TERMINAL_OUTPUT="console serial"/' "$G"
+grep -q '^GRUB_SERIAL_COMMAND=' "$G" || echo 'GRUB_SERIAL_COMMAND="serial --unit=0 --speed=115200"' >> "$G"
+grep -q '^GRUB_DISTRIBUTOR=' "$G" && sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="MoonOS"/' "$G"
+echo "--- grub ($MODO)"
+if [[ "$MODO" == uefi ]]; then
+    chroot /mnt grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=MoonOS --removable || fallo "grub-install"
+else
+    chroot /mnt grub-install --target=i386-pc "$D" || fallo "grub-install"
+fi
+chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg || fallo "grub-mkconfig"
+echo "--- entradas de GRUB"
+grep -E "^menuentry|linux\s|initrd\s" /mnt/boot/grub/grub.cfg | head -12
+
+sync
+umount -R /mnt || umount -lR /mnt
+echo "INSTALACION-OK"
