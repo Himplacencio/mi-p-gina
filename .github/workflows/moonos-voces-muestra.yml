@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Generar muestras
         run: |
-          sudo apt-get install -y -qq ffmpeg >/dev/null
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
           mkdir -p /tmp/p && cd /tmp/p
           curl -fsSL -o piper.tgz https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_x86_64.tar.gz
           tar -xzf piper.tgz
