@@ -153,6 +153,9 @@ APPS = [
     (r"chrome", "Chrome", "com.google.Chrome.desktop", True),
     (r"brave", "Brave", "com.brave.Browser.desktop", True),
     (r"vlc", "VLC", "org.videolan.VLC.desktop", True),
+    (r"krename|renombra(r)?( archivos)?( en masa)?|cambiar (el )?nombre de (varios|muchos) archivos", "KRename",
+     "org.kde.krename.desktop", False),
+    (r"antivirus|clamtk", "ClamTk", "com.gitlab.davem.ClamTk.desktop", True),
 ]
 DIRS_APPS = [Path.home() / ".local/share/flatpak/exports/share/applications", Path("/var/lib/flatpak/exports/share/applications"),
              Path("/usr/local/share/applications"), Path("/usr/share/applications"), Path.home() / ".local/share/applications"]
@@ -585,6 +588,8 @@ def charla_extra(t, r, tiene):
         return r("Modo oscuro activado.", run=["plasma-apply-colorscheme", "BreezeDark"])
     if tiene(r"modo claro|tema claro|ponlo claro"):
         return r("Modo claro activado.", run=["plasma-apply-colorscheme", "BreezeLight"])
+    if tiene(r"renombra(r)? .*archivos|renombrar en masa|cambiar (el )?nombre de (varios|muchos|todos)"):
+        return r("Te abro KRename: agrega los archivos y elige cómo nombrarlos.", abrir="org.kde.krename.desktop")
     if tiene(r"cambia(r)? (el )?fondo|fondo de pantalla"):
         return r("Te abro la Bienvenida, en «Hazlo tuyo» eliges el fondo.", abrir="moonos-bienvenida.desktop")
     if tiene(r"novedades|que hay de nuevo|que trae la actualizacion"):
@@ -657,7 +662,7 @@ def entender(dicho):
         return r("Esto es lo que sé hacer. Prueba con cualquiera.", ayuda=True)
 
     # --- lo que Luna nunca hace ---
-    if tiene(r"borra(r)? todo|elimina(r)? todo|formatea|rm -rf|destruye|hackea|virus"):
+    if tiene(r"borra(r)? todo|elimina(r)? todo|formatea|rm -rf|destruye|hackea|(crea|haz|hazme|manda|programa|instala)(r)? un virus"):
         return r("Eso no lo hago: podría borrar tus cosas o dañar el sistema. ¡Pídeme otra cosa! 😅")
 
     # --- sus propios ajustes ---
@@ -735,6 +740,8 @@ def entender(dicho):
         return r(grafica())
     if tiene(r"bateria|carga"):
         return r(bateria())
+    if tiene(r"\bturbo\b|optimiza(r)? (el |mi )?(pc|computador|sistema)|mas fps|que vaya mas rapido"):
+        return r("Te abro Turbo MoonOS: elige el nivel y aprieta «Activar Turbo».", run=["/usr/local/bin/moonos-turbo"])
     if tiene(r"modo juego|gamemode"):
         return r(modo_juego())
     if tiene(r"captura|pantallazo|screenshot"):

@@ -315,10 +315,21 @@ class Bienvenida(QMainWindow):
             b = QPushButton(); b.setObjectName("swatch"); b.setCheckable(True); b.setToolTip(name)
             b.setStyleSheet(f"QPushButton#swatch {{ background: {col}; }}")
             b.clicked.connect(lambda _=False, col=col, name=name: (
-                run("plasma-apply-colorscheme", "--accent-color", col), self.notify(f"Color {name}")))
+                self.aplicar_acento(col), self.notify(f"Color {name}")))
             g.addButton(b); sw.append(b)
         sw[0].setChecked(True)
         c.lay.addWidget(row(*sw))
+        # Tinte: el color elegido también tiñe ventanas, barras y menús (variantes del mismo color)
+        tl = QLabel("¿Cuánto se tiñe el resto del sistema con ese color?"); tl.setObjectName("muted"); c.lay.addWidget(tl)
+        gt = QButtonGroup(self); bt = []
+        for txt, f in (("Solo detalles", 0.0), ("Teñido suave", 0.18), ("Teñido fuerte", 0.38)):
+            b = QPushButton(txt); b.setCheckable(True); gt.addButton(b); bt.append(b)
+            b.clicked.connect(lambda _=False, f=f, txt=txt: (setattr(self, "tinte", f),
+                                                              self.aplicar_acento(getattr(self, "acento", ACCENTS[0][1])),
+                                                              self.notify(txt)))
+        self.tinte = 0.0
+        bt[0].setChecked(True)
+        c.lay.addWidget(row(*bt))
         v.addWidget(c)
 
         # Fondo
@@ -409,6 +420,23 @@ class Bienvenida(QMainWindow):
         c.lay.addWidget(wob); c.lay.addWidget(fast); c.lay.addWidget(viejo)
         v.addWidget(c)
 
+        # Kernel
+        c = Card("Kernel", "El kernel es el corazón del sistema. MoonOS usa linux-zen, afinado para juegos (responde rápido y "
+                           "con menos tirones). Puedes agregar el kernel LTS como respaldo: es el más estable, y si algún día "
+                           "una actualización da problemas, lo eliges en el menú de arranque y listo.")
+        self.kernels = QLabel(""); self.kernels.setObjectName("muted"); c.lay.addWidget(self.kernels)
+        lts = QPushButton("Instalar el kernel LTS de respaldo")
+        lts.clicked.connect(lambda: run("konsole", "--hold", "-e", "bash", "-c",
+                                        "sudo pacman -S --needed linux-lts linux-lts-headers && "
+                                        "sudo grub-mkconfig -o /boot/grub/grub.cfg && "
+                                        "echo && echo 'Listo: al encender, en el menú elige «Opciones avanzadas» para usar el kernel LTS.'"))
+        lts.setEnabled(not is_live())
+        c.lay.addWidget(row(lts))
+        if is_live():
+            n = QLabel("Disponible después de instalar MoonOS."); n.setObjectName("muted"); c.lay.addWidget(n)
+        v.addWidget(c)
+        QTimer.singleShot(300, self.mostrar_kernels)
+
         # Seguridad
         c = Card("Seguridad 🔒", "El firewall bloquea las conexiones que intentan entrar a tu PC sin permiso. "
                                  "Internet, Steam y tus juegos funcionan igual (Steam Remote Play queda permitido).")
@@ -465,6 +493,40 @@ class Bienvenida(QMainWindow):
             caja.blockSignals(True); caja.setChecked(not on); caja.blockSignals(False)
             self.notify("No se cambió el firewall")
 
+    def mostrar_kernels(self):
+        nombres = {"linux-zen": "zen (juegos)", "linux-lts": "LTS (estable)", "linux": "normal de Arch",
+                   "linux-cachyos": "CachyOS"}
+        try:
+            out = subprocess.run(["pacman", "-Q", *nombres], capture_output=True, text=True, timeout=10).stdout
+            hay = [nombres[l.split()[0]] for l in out.splitlines() if l.split() and l.split()[0] in nombres]
+        except (OSError, subprocess.SubprocessError):
+            hay = []
+        self.kernels.setText(("Instalados: " + ", ".join(hay)) if hay else "")
+
+    def aplicar_acento(self, col):
+        """Pone el color de acento y, si se eligió, tiñe todo el esquema de colores con él."""
+        self.acento = col
+        if not getattr(self, "tinte", 0):
+            run("plasma-apply-colorscheme", "--accent-color", col)
+            return
+        actual = subprocess.run(["kreadconfig6", "--file", "kdeglobals", "--group", "General", "--key", "ColorScheme"],
+                                capture_output=True, text=True).stdout.strip() if not DRY else ""
+        base = "BreezeLight" if "Light" in actual or "Claro" in actual else "BreezeDark"
+        # se alterna entre dos nombres: Plasma no vuelve a aplicar un esquema que ya está puesto
+        modo = "Claro" if "Light" in base else "Oscuro"
+        nombre = f"MoonOSTenido{modo}" + ("B" if actual.endswith("A") else "A")
+        try:
+            texto = Path(f"/usr/share/color-schemes/{base}.colors").read_text()
+            texto = re.sub(r"(?m)^Name=.*$", f"Name=MoonOS teñido ({'claro' if 'Light' in base else 'oscuro'})", texto, count=1)
+            texto = re.sub(r"(?m)^TintFactor=.*\n", "", texto)
+            texto = texto.replace("[General]\n", f"[General]\nTintFactor={self.tinte}\n", 1)
+            d = Path.home() / ".local/share/color-schemes"; d.mkdir(parents=True, exist_ok=True)
+            (d / f"{nombre}.colors").write_text(texto)
+        except OSError:
+            run("plasma-apply-colorscheme", "--accent-color", col)
+            return
+        run("plasma-apply-colorscheme", nombre, "--accent-color", col)
+
     def modo_pc_antiguo(self, on):
         """Apaga (o vuelve a prender) lo que más carga a la tarjeta gráfica: desenfoque, transparencias y animaciones."""
         for key in ("blurEnabled", "contrastEnabled"):
@@ -517,6 +579,11 @@ class Bienvenida(QMainWindow):
         tie.clicked.connect(lambda: run("/usr/local/bin/moonos-tienda"))
         steam.clicked.connect(lambda: run("gtk-launch", "steam")); lut.clicked.connect(lambda: run("lutris"))
         c.lay.addWidget(row(steam, lut, tie)); v.addWidget(c)
+        c = Card("Turbo MoonOS 🚀", "Optimiza tu PC para jugar en 3 niveles: Suave, Equilibrado o Máximo. "
+                                   "Eliges qué ajustes usar y con un botón vuelves a lo normal.")
+        tb = QPushButton("🚀  Abrir Turbo MoonOS"); tb.setObjectName("primary")
+        tb.clicked.connect(lambda: run("/usr/local/bin/moonos-turbo"))
+        c.lay.addWidget(row(tb)); v.addWidget(c)
         c = Card("Extras opcionales", "Se instalan desde internet en una terminal.")
         pc = QPushButton("Instalar ProtonUp-Qt (versiones de Proton-GE: más compatibilidad en Steam)")
         pc.clicked.connect(lambda: run("konsole", "--hold", "-e", "flatpak", "install", "--user", "-y", "flathub",

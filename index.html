@@ -453,8 +453,9 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
             <a class="btn btn-primary" id="dl-main" href="https://github.com/Himplacencio/mi-p-gina/releases/latest" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Ver versiones en GitHub</a>
           </div>
           <ol class="pasos" id="dl-pasos" hidden>
-            <li><b>Descarga las dos partes</b> con los botones de arriba, en la misma carpeta (por ejemplo, Descargas). GitHub no deja subir archivos de más de 2 GB, por eso viene en dos pedazos.</li>
-            <li><b>En Windows:</b> abre esa carpeta, escribe <code>cmd</code> en la barra de direcciones de arriba y presiona Enter. Pega este comando y presiona Enter:
+            <li><b>Descarga todo</b> con los botones de arriba, en la misma carpeta (por ejemplo, Descargas). GitHub no deja subir archivos de más de 2 GB, por eso la ISO viene en dos pedazos.</li>
+            <li id="paso-bat" hidden><b>En Windows (lo más fácil):</b> abre <code>Unir-MoonOS.bat</code> con doble clic. Une las partes y revisa que la ISO quedó perfecta. Si aparece «Windows protegió tu PC», elige «Más información» → «Ejecutar de todas formas».</li>
+            <li><b>En Windows, a mano:</b> abre esa carpeta, escribe <code>cmd</code> en la barra de direcciones de arriba y presiona Enter. Pega este comando y presiona Enter:
               <div class="hash"><code id="paso-win"></code><button type="button" data-copiar="paso-win">Copiar</button></div></li>
             <li><b>En Linux o Mac:</b> abre una terminal en esa carpeta y pega:
               <div class="hash"><code id="paso-linux"></code><button type="button" data-copiar="paso-linux">Copiar</button></div></li>
@@ -725,6 +726,11 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
       };
       if (iso) add(iso, "Descargar ISO", true);
       else parts.forEach((p, i) => add(p, `Descargar parte ${i + 1} de ${parts.length}`, i === 0));
+      const unir = rel.assets.find(a => a.name === "Unir-MoonOS.bat");
+      const huella = rel.assets.find(a => /\.sha256$/.test(a.name));
+      if (!iso && unir) add(unir, "Unir en Windows (doble clic)", false);
+      if (!iso && huella) add(huella, "Huella (.sha256)", false);
+      if (unir) { $("paso-bat").hidden = false; }
       $("dl-note").innerHTML = `Todas las versiones y notas en <a href="${rel.html_url}" target="_blank" rel="noopener">GitHub Releases</a>.`;
       const m = (rel.body || "").match(/\b[0-9a-f]{64}\b/);
       if (m) $("sha").textContent = m[0];

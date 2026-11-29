@@ -34,5 +34,6 @@ file_permissions=(
   ["/usr/lib/moonos-luna/piper/piper"]="0:0:755"
   ["/usr/local/bin/moonos-postinstall"]="0:0:755"
   ["/usr/local/bin/moonos-tienda"]="0:0:755"
+  ["/usr/local/bin/moonos-turbo"]="0:0:755"
   ["/usr/local/bin/moonos-user-setup"]="0:0:755"
 )

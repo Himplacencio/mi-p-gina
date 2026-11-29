@@ -157,9 +157,10 @@ jobs:
           else
             # GitHub limita cada archivo a 2 GB: se divide la ISO en partes
             split -b 1900M -d -a 1 "$ISO" "$ISO.part"
-            FILES=("$ISO".part* "$ISO.sha256")
+            cp "$GITHUB_WORKSPACE/moonos/unir/Unir-MoonOS.bat" .
+            FILES=("$ISO".part* "$ISO.sha256" Unir-MoonOS.bat)
             PARTES="$(ls "$ISO".part* | paste -sd'+' | sed 's/+/ + /g')"
-            JOIN="$(printf '\n\n**La ISO viene en partes.** Descárgalas todas en la misma carpeta y únelas:\n- Linux/macOS: `cat %s.part* > %s`\n- Windows: `copy /b %s %s`' "$ISO" "$ISO" "$PARTES" "$ISO")"
+            JOIN="$(printf '\n\n**La ISO viene en partes.** Descarga todo en la misma carpeta y únelas:\n- **Windows (lo más fácil):** descarga también `Unir-MoonOS.bat` y ábrelo con doble clic. Une las partes y revisa que la ISO quedó perfecta. Si Windows avisa «Windows protegió tu PC», elige «Más información» → «Ejecutar de todas formas».\n- Linux/macOS: `cat %s.part* > %s`\n- Windows a mano: `copy /b %s %s`' "$ISO" "$ISO" "$PARTES" "$ISO")"
           fi
           NOTES="⚠️ **Versión Beta**: MoonOS todavía está en pruebas. Pruébalo primero en una máquina virtual o en un PC sin datos importantes, y cuéntanos cualquier falla en la página de MoonOS.
 

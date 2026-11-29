@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""Turbo MoonOS: optimiza el PC para jugar en 3 niveles (Suave, Equilibrado y Máximo).
+
+Cada nivel trae una lista de ajustes con casillas: puedes quitar los que no quieras.
+«Volver a lo normal» deshace todo lo que aplicó Turbo. Nada de esto es permanente ni toca
+archivos del sistema: son ajustes de tu usuario (y el perfil de energía).
+
+Pruebas: MOONOS_DRY=1 no cambia nada; MOONOS_SHOT=archivo guarda una captura y sale.
+"""
+import json
+import os
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+DRY = os.environ.get("MOONOS_DRY") == "1"
+ESTADO = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "moonos" / "turbo.json"
+LOGO = "/usr/share/pixmaps/moonos.png"
+FONDO_FIJO = "/usr/share/wallpapers/MoonOS-Seda/contents/images/2560x1440.jpg"
+
+kw = lambda archivo, grupo, clave, valor: ["kwriteconfig6", "--file", archivo, "--group", grupo, "--key", clave, valor]  # noqa: E731
+
+# (id, nivel, nombre, explicación, comandos para aplicar, comandos para deshacer, ¿marcado por defecto?)
+AJUSTES = [
+    ("energia", 1, "Perfil de energía en «Rendimiento»",
+     "El procesador y la tarjeta gráfica trabajan a su máxima velocidad (gasta más batería).",
+     [["powerprofilesctl", "set", "performance"]], [["powerprofilesctl", "set", "balanced"]], True),
+    ("indexador", 1, "Pausar la búsqueda de archivos",
+     "El buscador de archivos deja de revisar tu disco en segundo plano.",
+     [["balooctl6", "suspend"]], [["balooctl6", "resume"]], True),
+    ("actualizaciones", 1, "Pausar la revisión de actualizaciones",
+     "MoonOS no busca actualizaciones mientras juegas (vuelve al quitar Turbo).",
+     [["systemctl", "--user", "stop", "moonos-actualizar.timer"]], [["systemctl", "--user", "start", "moonos-actualizar.timer"]], True),
+    ("desenfoque", 2, "Quitar desenfoque y transparencias",
+     "Las ventanas y barras dejan de usar el efecto vidrio, que gasta tarjeta gráfica.",
+     [kw("kwinrc", "Plugins", "blurEnabled", "false"), kw("kwinrc", "Plugins", "contrastEnabled", "false")],
+     [kw("kwinrc", "Plugins", "blurEnabled", "true"), kw("kwinrc", "Plugins", "contrastEnabled", "true")], True),
+    ("animaciones_rapidas", 2, "Animaciones más rápidas",
+     "Las ventanas se abren y cierran en la mitad del tiempo.",
+     [kw("kdeglobals", "KDE", "AnimationDurationFactor", "0.5")], [kw("kdeglobals", "KDE", "AnimationDurationFactor", "1")], True),
+    ("fondo", 2, "Fondo de pantalla fijo",
+     "Si usas la luna animada, se cambia por un fondo fijo (la animación gasta tarjeta gráfica).",
+     [["plasma-apply-wallpaperimage", FONDO_FIJO]], [], True),
+    ("sin_animaciones", 3, "Sin animaciones",
+     "Todo aparece al instante. Se nota menos bonito, pero es lo más rápido.",
+     [kw("kdeglobals", "KDE", "AnimationDurationFactor", "0")], [kw("kdeglobals", "KDE", "AnimationDurationFactor", "1")], True),
+    ("sin_efectos", 3, "Sin efectos de ventanas",
+     "Quita las sombras animadas, el «cubo» y otros efectos de KWin.",
+     [kw("kwinrc", "Plugins", "slideEnabled", "false"), kw("kwinrc", "Plugins", "fadeEnabled", "false"),
+      kw("kwinrc", "Plugins", "scaleEnabled", "false")],
+     [kw("kwinrc", "Plugins", "slideEnabled", "true"), kw("kwinrc", "Plugins", "fadeEnabled", "true"),
+      kw("kwinrc", "Plugins", "scaleEnabled", "true")], True),
+    ("bluetooth", 3, "Apagar el Bluetooth",
+     "Si no usas audífonos o controles Bluetooth, apagarlo libera un poco de batería y procesador.",
+     [["bluetoothctl", "power", "off"]], [["bluetoothctl", "power", "on"]], False),
+]
+NIVELES = [(1, "Suave", "Lo justo para jugar mejor, sin cambiar cómo se ve MoonOS."),
+           (2, "Equilibrado", "Más fluido: quita los efectos que más gastan tarjeta gráfica."),
+           (3, "Máximo", "Todo para el juego: sin animaciones ni efectos. Ideal para PCs modestos.")]
+
+
+def leer_estado():
+    try:
+        return json.loads(ESTADO.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def guardar_estado(e):
+    try:
+        ESTADO.parent.mkdir(parents=True, exist_ok=True)
+        ESTADO.write_text(json.dumps(e, indent=1))
+    except OSError:
+        pass
+
+
+def correr(cmds):
+    ok = True
+    for c in cmds:
+        print("[turbo]", " ".join(shlex.quote(x) for x in c), flush=True)
+        if DRY:
+            continue
+        try:
+            ok = subprocess.run(c, timeout=20, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0 and ok
+        except (OSError, subprocess.SubprocessError):
+            ok = False
+    return ok
+
+
+def kwin_reconfigure():
+    if DRY:
+        return
+    try:
+        from PyQt6.QtDBus import QDBusConnection, QDBusInterface
+        QDBusInterface("org.kde.KWin", "/KWin", "org.kde.KWin", QDBusConnection.sessionBus()).call("reconfigure")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtGui import QIcon
+from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLabel, QMainWindow,
+                             QPushButton, QScrollArea, QVBoxLayout, QWidget)
+
+STYLE = """
+* { font-family: 'Noto Sans', sans-serif; color: #eeeaff; }
+#root, QScrollArea, QWidget#lista { background: #0f0d26; border: 0; }
+QLabel#h1 { font-size: 27px; font-weight: 800; }
+QLabel#lead { font-size: 14px; color: #c8c2ec; }
+QLabel#muted { font-size: 12.5px; color: #8f89bd; }
+QLabel#estado { font-size: 13.5px; font-weight: 700; color: #7be3b0; }
+QPushButton#nivel { background: #1a1640; border: 2px solid #2f2a66; border-radius: 16px; padding: 14px; text-align: left; }
+QPushButton#nivel:checked { border-color: #a996ff; background: #241e57; }
+QPushButton#nivel:hover { border-color: #5a4fb0; }
+QFrame#card { background: #1a1640; border: 1px solid #2f2a66; border-radius: 14px; }
+QCheckBox { font-size: 14px; font-weight: 700; spacing: 10px; }
+QPushButton { background: #221d52; border: 1px solid #39337a; border-radius: 10px; padding: 9px 16px; font-size: 13.5px; }
+QPushButton:hover { border-color: #a996ff; }
+QPushButton#principal { background: #a996ff; color: #120e2e; border: 0; font-weight: 800; padding: 11px 24px; font-size: 14.5px; }
+QPushButton#principal:hover { background: #bcadff; }
+QScrollBar:vertical { background: transparent; width: 10px; margin: 4px; }
+QScrollBar::handle:vertical { background: #39337a; border-radius: 4px; min-height: 30px; }
+QScrollBar::add-line, QScrollBar::sub-line { height: 0; }
+"""
+
+
+class Ventana(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Turbo MoonOS")
+        if Path(LOGO).exists():
+            self.setWindowIcon(QIcon(LOGO))
+        self.resize(820, 700)
+        root = QWidget(); root.setObjectName("root"); self.setCentralWidget(root)
+        v = QVBoxLayout(root); v.setContentsMargins(30, 26, 30, 22); v.setSpacing(12)
+        h = QLabel("Turbo MoonOS 🚀"); h.setObjectName("h1"); v.addWidget(h)
+        lead = QLabel("Elige cuánto quieres optimizar tu PC para jugar. Puedes quitar lo que no quieras de la lista, "
+                      "y con «Volver a lo normal» todo queda como antes.")
+        lead.setObjectName("lead"); lead.setWordWrap(True); v.addWidget(lead)
+
+        fila = QHBoxLayout(); fila.setSpacing(10)
+        self.grupo = QButtonGroup(self)
+        for n, nombre, texto in NIVELES:
+            b = QPushButton(); b.setObjectName("nivel"); b.setCheckable(True); b.setMinimumHeight(104)
+            bl = QVBoxLayout(b); bl.setContentsMargins(14, 12, 14, 12); bl.setSpacing(4)
+            t = QLabel(f"{'⚡' * n}  {nombre}"); t.setStyleSheet("font-size: 16px; font-weight: 800; background: transparent;")
+            d = QLabel(texto); d.setWordWrap(True); d.setStyleSheet("font-size: 12.5px; color: #c8c2ec; background: transparent;")
+            for lab in (t, d):
+                lab.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents); bl.addWidget(lab)
+            bl.addStretch(1)
+            self.grupo.addButton(b, n); fila.addWidget(b, 1)
+        self.grupo.idClicked.connect(self.elegir_nivel)
+        v.addLayout(fila)
+
+        lista = QWidget(); lista.setObjectName("lista"); self.lv = QVBoxLayout(lista)
+        self.lv.setContentsMargins(0, 0, 8, 0); self.lv.setSpacing(8)
+        self.casillas = {}
+        for aid, nivel, nombre, texto, *_r in AJUSTES:
+            card = QFrame(); card.setObjectName("card"); cl = QVBoxLayout(card); cl.setContentsMargins(16, 12, 16, 12)
+            cb = QCheckBox(nombre); cl.addWidget(cb)
+            d = QLabel(texto); d.setObjectName("muted"); d.setWordWrap(True); d.setContentsMargins(30, 0, 0, 0); cl.addWidget(d)
+            self.casillas[aid] = (cb, card, nivel)
+            self.lv.addWidget(card)
+        self.lv.addStretch(1)
+        scroll = QScrollArea(); scroll.setWidgetResizable(True); scroll.setWidget(lista)
+        v.addWidget(scroll, 1)
+
+        self.estado = QLabel(""); self.estado.setObjectName("estado"); v.addWidget(self.estado)
+        pie = QHBoxLayout()
+        normal = QPushButton("Volver a lo normal"); normal.clicked.connect(self.restaurar); pie.addWidget(normal)
+        pie.addStretch(1)
+        aplicar = QPushButton("🚀  Activar Turbo"); aplicar.setObjectName("principal"); aplicar.clicked.connect(self.aplicar)
+        pie.addWidget(aplicar)
+        v.addLayout(pie)
+
+        e = leer_estado()
+        n = e.get("nivel", 1)
+        self.grupo.button(n).setChecked(True); self.elegir_nivel(n, e.get("activos"))
+        if e.get("activos"):
+            self.estado.setText(f"✓ Turbo activo: nivel {NIVELES[n - 1][1]}")
+
+    def elegir_nivel(self, n, marcados=None):
+        for aid, (cb, card, nivel) in self.casillas.items():
+            card.setVisible(nivel <= n)
+            por_defecto = next(a[6] for a in AJUSTES if a[0] == aid)
+            cb.setChecked(aid in marcados if marcados is not None else por_defecto)
+
+    def aplicar(self):
+        n = self.grupo.checkedId()
+        antes = set(leer_estado().get("activos", []))
+        activos = [aid for aid, (cb, card, nivel) in self.casillas.items() if nivel <= n and cb.isChecked()]
+        # lo que estaba activo y ya no se eligió, se deshace
+        for a in AJUSTES:
+            if a[0] in antes and a[0] not in activos:
+                correr(a[5])
+        fallos = [a[2] for a in AJUSTES if a[0] in activos and not correr(a[4])]
+        kwin_reconfigure()
+        guardar_estado({"nivel": n, "activos": activos})
+        self.estado.setText(f"✓ Turbo activo: nivel {NIVELES[n - 1][1]} ({len(activos)} ajustes)" +
+                            (f". No se pudo: {', '.join(fallos)}" if fallos else ""))
+
+    def restaurar(self):
+        e = leer_estado()
+        for a in AJUSTES:
+            if a[0] in e.get("activos", []):
+                correr(a[5])
+        kwin_reconfigure()
+        guardar_estado({"nivel": e.get("nivel", 1), "activos": []})
+        self.estado.setText("✓ Todo volvió a lo normal")
+
+
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+    for _d in ("/usr/share/moonos/iconos", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "share", "moonos", "iconos")):
+        if os.path.exists(os.path.join(_d, "iconos.py")):
+            sys.path.insert(0, _d); break
+    try:
+        import iconos; iconos.vigilar(app)
+    except Exception as _e:
+        print("iconos:", _e, file=sys.stderr)
+    app.setDesktopFileName("moonos-turbo")
+    app.setStyleSheet(STYLE)
+    w = Ventana(); w.show()
+    if os.environ.get("MOONOS_SHOT"):
+        QTimer.singleShot(1200, lambda: (w.grab().save(os.environ["MOONOS_SHOT"]), app.quit()))
+    sys.exit(app.exec())

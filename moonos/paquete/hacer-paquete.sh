@@ -22,10 +22,10 @@ incluir=(
   usr/local/bin/moonos-actualizar usr/local/bin/moonos-bienvenida usr/local/bin/moonos-branding
   usr/local/bin/moonos-drivers usr/local/bin/moonos-firewall usr/local/bin/moonos-gamemode
   usr/local/bin/moonos-gamemode-config usr/local/bin/moonos-luna usr/local/bin/moonos-novedades usr/local/bin/moonos-postinstall
-  usr/local/bin/moonos-steam-gamemode usr/local/bin/moonos-tienda usr/local/bin/moonos-user-setup
+  usr/local/bin/moonos-steam-gamemode usr/local/bin/moonos-tienda usr/local/bin/moonos-turbo usr/local/bin/moonos-user-setup
   usr/share/applications/moonos-actualizar.desktop usr/share/applications/moonos-bienvenida.desktop
   usr/share/applications/moonos-luna.desktop usr/share/applications/moonos-tienda.desktop
-  usr/share/applications/moonos-novedades.desktop usr/share/moonos/novedades.json
+  usr/share/applications/moonos-novedades.desktop usr/share/applications/moonos-turbo.desktop usr/share/moonos/novedades.json
   usr/share/color-schemes/MoonOS.colors usr/share/kglobalaccel/moonos-luna.desktop
   usr/share/moonos/estilos usr/share/moonos/fastfetch-logo.txt usr/share/moonos/iconos usr/share/moonos/vidrio
   usr/share/pixmaps/moonos.png usr/share/pixmaps/moonos-luna.png
@@ -67,7 +67,7 @@ pkgdesc="Lo propio de MoonOS: Bienvenida, Luna, Tienda, Actualizaciones, diseño
 arch=(any)
 url="https://moonoslinux.com/"
 license=(GPL-3.0-or-later)
-depends=(python python-pyqt6 flatpak pacman-contrib libnotify)
+depends=(python python-pyqt6 flatpak pacman-contrib libnotify krename)
 install=moonos-base.install
 options=(!strip !debug)
 package() {
