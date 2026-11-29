@@ -21,10 +21,11 @@ RAIZ="$TMP/raiz"; mkdir -p "$RAIZ"
 incluir=(
   usr/local/bin/moonos-actualizar usr/local/bin/moonos-bienvenida usr/local/bin/moonos-branding
   usr/local/bin/moonos-drivers usr/local/bin/moonos-firewall usr/local/bin/moonos-gamemode
-  usr/local/bin/moonos-gamemode-config usr/local/bin/moonos-luna usr/local/bin/moonos-postinstall
+  usr/local/bin/moonos-gamemode-config usr/local/bin/moonos-luna usr/local/bin/moonos-novedades usr/local/bin/moonos-postinstall
   usr/local/bin/moonos-steam-gamemode usr/local/bin/moonos-tienda usr/local/bin/moonos-user-setup
   usr/share/applications/moonos-actualizar.desktop usr/share/applications/moonos-bienvenida.desktop
   usr/share/applications/moonos-luna.desktop usr/share/applications/moonos-tienda.desktop
+  usr/share/applications/moonos-novedades.desktop usr/share/moonos/novedades.json
   usr/share/color-schemes/MoonOS.colors usr/share/kglobalaccel/moonos-luna.desktop
   usr/share/moonos/estilos usr/share/moonos/fastfetch-logo.txt usr/share/moonos/iconos usr/share/moonos/vidrio
   usr/share/pixmaps/moonos.png usr/share/pixmaps/moonos-luna.png
@@ -36,7 +37,7 @@ incluir=(
   etc/systemd/user/moonos-actualizar.service etc/systemd/user/moonos-actualizar.timer
   etc/systemd/system/moonos-drivers.service etc/systemd/system/moonos-firewall.service
   etc/xdg/autostart/moonos-bienvenida.desktop etc/xdg/autostart/moonos-luna-presentacion.desktop
-  etc/xdg/autostart/moonos-user-setup.desktop
+  etc/xdg/autostart/moonos-user-setup.desktop etc/xdg/autostart/moonos-novedades.desktop
   etc/xdg/fastfetch/config.jsonc etc/xdg/plasma-workspace/env/moonos-vm.sh
   etc/pacman.d/hooks/90-moonos-branding.hook etc/pacman.d/hooks/91-moonos-steam-gamemode.hook
   etc/sddm.conf.d/10-moonos.conf etc/xdg/ksplashrc etc/xdg/kwinrc etc/xdg/baloofilerc
