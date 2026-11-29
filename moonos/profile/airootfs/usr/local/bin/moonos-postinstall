@@ -21,6 +21,17 @@ rm -f /etc/systemd/system/multi-user.target.wants/pacman-init.service \
       /etc/sudoers.d/90-liveuser
 rm -rf /usr/share/moonos/calamares
 
+log "Revisando el kernel copiado"
+# Si la copia del kernel quedó cortada o vacía, GRUB dice «fin prematuro del fichero vmlinuz-linux-zen»
+# y no arranca (pasó en un PC real). El paquete linux-zen guarda una copia buena en /usr/lib/modules:
+# si no son idénticos, se usa esa.
+bueno="$(ls /usr/lib/modules/*/vmlinuz 2>/dev/null | while read -r k; do
+    [[ "$(cat "$(dirname "$k")/pkgbase" 2>/dev/null)" == linux-zen ]] && echo "$k"; done | head -1)"
+if [[ -n "$bueno" ]] && ! cmp -s "$bueno" /boot/vmlinuz-linux-zen; then
+    log "El kernel en /boot estaba dañado o faltaba: se copia de nuevo desde $bueno"
+    install -Dm644 "$bueno" /boot/vmlinuz-linux-zen
+fi
+
 log "Configurando mkinitcpio para el kernel zen"
 cat > /etc/mkinitcpio.d/linux-zen.preset <<'PRESET'
 # Preset de mkinitcpio para linux-zen (MoonOS)
