@@ -1,0 +1,110 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0b0920;font-family:Inter,"Noto Sans",sans-serif;color:#f4f0ff}
+#fondo{position:absolute;inset:0;background:url(../../profile/airootfs/usr/share/wallpapers/MoonOS-Seda/contents/images/2560x1440.jpg) center/cover;filter:blur(18px) brightness(.45);transform:scale(1.1)}
+.escena{position:absolute;inset:0;display:none}
+.ap{opacity:0}
+/* 1. título */
+#luna1{position:absolute;left:390px;top:520px}
+.t1{position:absolute;left:60px;right:60px;top:880px;text-align:center;font-size:92px;font-weight:800;letter-spacing:-2px;line-height:1.05}
+.t1 span{color:#c9b8ff}
+.t2{position:absolute;left:0;right:0;top:1130px;text-align:center;font-size:50px;color:#d8d0ff;font-weight:600}
+/* 2. el servidor */
+.servidor{position:absolute;left:110px;right:110px;top:470px;border-radius:40px;background:rgba(18,16,40,.92);border:2px solid rgba(201,184,255,.25);
+          box-shadow:0 40px 120px rgba(0,0,0,.5);overflow:hidden}
+.cab{display:flex;align-items:center;gap:30px;padding:40px 44px;border-bottom:2px solid rgba(255,255,255,.08)}
+.cab canvas{width:130px;height:130px;border-radius:36px;background:#1c1745}
+.cab b{display:block;font-size:52px;font-weight:800}
+.cab small{font-size:34px;color:#b8b0dc}
+.grupo{padding:26px 44px 6px;font-size:30px;font-weight:800;letter-spacing:3px;color:#9a91c8}
+.canal{display:flex;align-items:center;gap:22px;margin:6px 26px;padding:22px 24px;border-radius:22px;font-size:46px;font-weight:600;color:#e2dcff}
+.canal i{font-style:normal;color:#8f86c0;font-weight:400}
+.canal em{margin-left:auto;font-style:normal;font-size:30px;font-weight:700;color:#c9b8ff;background:rgba(201,184,255,.14);padding:8px 20px;border-radius:999px}
+.canal.on{background:rgba(201,184,255,.16)}
+.fin{height:30px}
+.etiqueta{position:absolute;left:0;right:0;top:1500px;text-align:center;font-size:40px;font-weight:700;color:#d8d0ff}
+/* 3. qué puedes hacer */
+.lista{position:absolute;left:90px;right:90px;top:520px;display:grid;gap:30px}
+.item{display:flex;align-items:center;gap:34px;padding:38px 42px;border-radius:34px;background:rgba(22,20,46,.9);border:2px solid rgba(201,184,255,.2)}
+.item .e{font-size:84px;width:110px;text-align:center}
+.item b{display:block;font-size:52px;font-weight:800}
+.item small{font-size:36px;color:#c2bbe6}
+.foto{position:absolute;left:110px;right:110px;top:1360px;height:484px;border-radius:30px;overflow:hidden;border:3px solid rgba(201,184,255,.35)}
+.foto img{width:100%;height:100%;object-fit:cover}
+/* 4. únete */
+#luna2{position:absolute;left:390px;top:470px}
+.cta{position:absolute;left:60px;right:60px;top:830px;text-align:center;font-size:112px;font-weight:800;letter-spacing:-3px}
+.boton{position:absolute;left:170px;right:170px;top:1040px;text-align:center;font-size:58px;font-weight:800;color:#1a1430;background:#c9b8ff;
+       border-radius:999px;padding:36px 0;box-shadow:0 0 0 0 rgba(201,184,255,.6)}
+.gratis{position:absolute;left:0;right:0;top:1250px;text-align:center;font-size:44px;color:#d8d0ff;font-weight:600}
+.dom{position:absolute;left:0;right:0;top:1560px;text-align:center;font-size:60px;font-weight:800}
+.dom span{color:#c9b8ff}
+</style></head><body><div id="fondo"></div>
+
+<div class="escena" id="titulo"><canvas id="luna1" width="300" height="300"></canvas>
+  <div class="t1 ap" id="t1">MoonOS ya tiene<br><span>servidor de Discord</span></div>
+  <div class="t2 ap" id="t2">y estás invitado 🌙</div></div>
+
+<div class="escena" id="servidor">
+  <div class="servidor ap" id="caja">
+    <div class="cab"><canvas id="icono" width="260" height="260"></canvas><div><b>MoonOS · Comunidad</b><small>servidor oficial</small></div></div>
+    <div class="grupo">📢 INFORMACIÓN</div>
+    <div class="canal ap" id="c0"><i>#</i>bienvenida</div>
+    <div class="canal ap" id="c1"><i>#</i>reglas</div>
+    <div class="canal ap" id="c2"><i>#</i>anuncios<em>novedades primero</em></div>
+    <div class="grupo">💬 COMUNIDAD</div>
+    <div class="canal ap" id="c3"><i>#</i>charlas<em>todos hablan aquí</em></div>
+    <div class="fin"></div>
+  </div>
+  <div class="etiqueta ap" id="et">Sin spam · moderado · para todos</div></div>
+
+<div class="escena" id="hacer">
+  <div class="lista">
+    <div class="item ap" id="i0"><span class="e">🛠</span><div><b>Ayuda para instalarlo</b><small>pregunta y te ayudamos</small></div></div>
+    <div class="item ap" id="i1"><span class="e">🎮</span><div><b>Habla de juegos</b><small>cuenta cómo te corren</small></div></div>
+    <div class="item ap" id="i2"><span class="e">💡</span><div><b>Propón ideas</b><small>las mejores llegan a MoonOS</small></div></div>
+    <div class="item ap" id="i3"><span class="e">🖼</span><div><b>Muestra tu escritorio</b><small>como este 👇</small></div></div>
+  </div>
+  <div class="foto ap" id="foto"><img src="discord-escritorio.png"></div></div>
+
+<div class="escena" id="unete"><canvas id="luna2" width="300" height="300"></canvas>
+  <div class="cta ap" id="cta">Únete 👇</div>
+  <div class="boton ap" id="boton">link en mi perfil</div>
+  <div class="gratis ap" id="gratis">es gratis y puedes entrar cuando quieras</div>
+  <div class="dom ap" id="dom">moonos<span>linux</span>.com</div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const smooth = (a, b, t) => { const u = clamp((t - a) / (b - a)); return u * u * (3 - 2 * u); };
+const ap = (el, u, dy = 50) => { el.style.opacity = u; el.style.transform = `translateY(${(1 - u) * dy}px) scale(${.96 + .04 * u})`; };
+function luna(c, t, R = 120) {
+  const x = c.getContext('2d'), S = c.width, m = S / 2; x.clearRect(0, 0, S, S);
+  const g = x.createRadialGradient(m, m, 0, m, m, m);
+  g.addColorStop(0, `rgba(169,150,255,${.45 + .1 * Math.sin(t * 2)})`); g.addColorStop(1, 'rgba(169,150,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  x.fillStyle = 'rgba(169,150,255,.22)'; x.beginPath(); x.arc(m, m, R, 0, 7); x.fill();
+  const o = document.createElement('canvas'); o.width = o.height = S; const l = o.getContext('2d'); l.fillStyle = '#f4efff';
+  l.beginPath(); l.arc(m, m, R, 0, 7); l.fill(); l.globalCompositeOperation = 'destination-out';
+  l.beginPath(); l.arc(m + R * .45, m - R * .32, R * .86, 0, 7); l.fill(); x.drawImage(o, 0, 0);
+}
+window.render = (escena, t) => {
+  for (const e of ['titulo', 'servidor', 'hacer', 'unete']) $(e).style.display = e === escena ? 'block' : 'none';
+  if (escena === 'titulo') { luna($('luna1'), t); ap($('t1'), smooth(.15, .6, t)); ap($('t2'), smooth(.8, 1.2, t)); }
+  if (escena === 'servidor') {
+    luna($('icono'), t, 90); ap($('caja'), smooth(0, .45, t), 80);
+    for (let i = 0; i < 4; i++) ap($('c' + i), smooth(.5 + i * .35, .8 + i * .35, t), 30);
+    $('c3').classList.toggle('on', t > 2.4);
+    ap($('et'), smooth(2.8, 3.2, t));
+  }
+  if (escena === 'hacer') {
+    for (let i = 0; i < 4; i++) ap($('i' + i), smooth(i * .55, .35 + i * .55, t), 60);
+    ap($('foto'), smooth(2.3, 2.8, t), 80);
+  }
+  if (escena === 'unete') {
+    luna($('luna2'), t); ap($('cta'), smooth(.1, .5, t)); ap($('boton'), smooth(.5, .9, t)); ap($('gratis'), smooth(1, 1.4, t)); ap($('dom'), smooth(1.4, 1.8, t));
+    const p = (t * 1.1) % 1; $('boton').style.boxShadow = `0 0 0 ${p * 40}px rgba(201,184,255,${.5 * (1 - p)})`;
+  }
+};
+window.listo = Promise.all([document.fonts.ready, ...[...document.images].map(i => i.complete ? 0 : new Promise(r => i.onload = r))]);
+</script></body></html>
