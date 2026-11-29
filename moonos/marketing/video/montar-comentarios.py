@@ -25,7 +25,7 @@ TMP = tempfile.mkdtemp(prefix='comentarios-')
 
 BURBUJA = (520, 360, 880, 330)     # la burbuja de Luna en la grabación (1920x1080)
 TURBO = (540, 150, 840, 740)       # la ventana de Turbo MoonOS
-EXPLORADOR = (520, 340, 880, 720)  # el explorador de archivos (con Luna encima)
+EXPLORADOR = (560, 380, 840, 660)  # el explorador de archivos (con Luna encima)
 # (inicio, fin, fuente, desde, hasta, zona, zoom inicial, zoom final)
 #   fuente: «tarjeta:escena» (comentarios.html), «vertical» (pedazo del video del dominio) o la grabación
 SHOTS = [
@@ -35,7 +35,8 @@ SHOTS = [
     (11.20, 14.75, REC, 29.5, 34.5, BURBUJA, 1.00, 1.06),       # 25 por 4
     (14.75, 17.85, REC, 42.0, 47.0, BURBUJA, 1.00, 1.06),       # temporizador
     (17.85, 25.75, REC, 52.5, 63.5, TURBO, 1.00, 1.06),         # Turbo MoonOS: pasa por los 3 niveles
-    (25.75, 31.95, REC, 80.0, 109.0, EXPLORADOR, 1.00, 1.05),   # color rosa y menta con el explorador detrás
+    (25.75, 28.85, REC, 87.0, 94.5, EXPLORADOR, 1.00, 1.04),    # «cambia el color a rosa»: el explorador se tiñe
+    (28.85, 31.95, REC, 99.5, 107.0, EXPLORADOR, 1.00, 1.04),   # «… a menta»
     (31.95, 36.45, 'tarjeta:unir', 0, 4.5, None, 1, 1),
     (36.45, 41.60, 'vertical', 0.0, 4.45, None, 1, 1),          # navegador escribiendo moonoslinux.com
     (41.60, 46.68, 'tarjeta:cierre', 0, 5.1, None, 1, 1),
