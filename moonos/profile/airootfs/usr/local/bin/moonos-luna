@@ -753,8 +753,11 @@ def entender(dicho):
         return r("¡Dale play!", run=["playerctl", "play"])
 
     # --- terminal (Luna muestra el comando para que aprendas) ---
-    if tiene(r"\b(actualiza|actualizar|actualizacion|actualizaciones)\b"):
+    if tiene(r"\b(actualiza|actualizar|actualizacion|actualizaciones)\b") and tiene(r"terminal|comando|consola"):
         return r("Abro la terminal para actualizar el sistema. Te va a pedir tu contraseña.", term="sudo pacman -Syu")
+    if tiene(r"\b(actualiza|actualizar|actualizacion|actualizaciones|actualizate)\b"):
+        return r("Abro Actualizaciones: busco lo nuevo del sistema y de tus apps. Aprieta «Actualizar ahora».",
+                 abrir="moonos-actualizar.desktop")
     m = re.search(r"\b(desinstala|desinstalar|borra el programa|elimina el programa|quita el programa)\s+(.+)", t)
     if m and paquete(m.group(2)):
         p = paquete(m.group(2))

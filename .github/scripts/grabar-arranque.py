@@ -177,6 +177,16 @@ elif mode == "instalador":
     actions.append((t, "alt-i")); t += 4.0          # «Instalar»
     actions.append((t, "alt-i")); t += 3.0          # confirmar «Instalar ahora»
     total = max(total, t + 240.0)                    # la instalación avanzando (con su presentación)
+elif mode == "actualizar":
+    # Cómo actualizar: se le pide a Luna «actualiza el sistema», se abre Actualizaciones y busca;
+    # después se abren las Novedades
+    rec_from = 80.0
+    actions = [(84.0, "alt-f4"), (88.0, "meta_l-j")]
+    a, t = type_text("actualiza el sistema\n", 89.6); actions += a
+    t += 22.0                                   # Actualizaciones abre y busca (checkupdates + flatpak)
+    actions += [(t, "meta_l-j")]
+    a, t = type_text("que hay de nuevo\n", t + 1.6); actions += a
+    total = max(total, t + 14.0)
 elif mode == "dock":
     # El dock de MoonOS: el puntero (tableta USB, posición exacta) pasa por encima de los íconos
     # despacio, se queda un momento sobre algunos y vuelve.
