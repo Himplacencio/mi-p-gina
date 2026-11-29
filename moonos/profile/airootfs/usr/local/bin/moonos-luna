@@ -179,10 +179,16 @@ def disco():
 def grafica():
     try:
         out = subprocess.run(["lspci"], capture_output=True, text=True, timeout=5).stdout
-        g = [l.split(": ", 1)[1] for l in out.splitlines() if re.search(r"VGA|3D|Display", l)]
+        g = [re.sub(r"\s*\(rev .*\)$", "", l.split(": ", 1)[1]) for l in out.splitlines() if re.search(r"VGA|3D|Display", l)]
+        if len(g) >= 2 and any("NVIDIA" in x for x in g):
+            nv = next(x for x in g if "NVIDIA" in x)
+            otra = next(x for x in g if "NVIDIA" not in x)
+            corto = lambda x: (re.findall(r"\[([^\]]*)\]", x) or [x])[-1]
+            return (f"Tienes dos: {corto(otra)} para el escritorio, que gasta menos batería, "
+                    f"y la NVIDIA {corto(nv)} para los juegos. Steam ya usa la NVIDIA sola.")
         if g:
-            return "Tu tarjeta gráfica es " + re.sub(r"\s*\(rev .*\)$", "", g[-1]) + "."
-    except (OSError, subprocess.SubprocessError, IndexError):
+            return "Tu tarjeta gráfica es " + g[-1] + "."
+    except (OSError, subprocess.SubprocessError, IndexError, StopIteration):
         pass
     return "No pude detectar la tarjeta gráfica."
 
