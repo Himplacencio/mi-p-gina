@@ -476,6 +476,8 @@ COLORES = {"rosa": "#ff7ab6", "rosado": "#ff7ab6", "violeta": "#a996ff", "morado
 
 def aplicar_color(col, tinte=0.3):
     """Color de acento + todo el sistema teñido con él (igual que en la Bienvenida)."""
+    if not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
+        os.environ["QT_QPA_PLATFORM"] = "offscreen"  # plasma-apply-colorscheme es de Qt: sin pantalla, una invisible
     actual = subprocess.run(["kreadconfig6", "--file", "kdeglobals", "--group", "General", "--key", "ColorScheme"],
                             capture_output=True, text=True).stdout.strip()
     if tinte <= 0:
