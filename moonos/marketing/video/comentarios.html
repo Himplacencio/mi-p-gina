@@ -1,0 +1,95 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0b0920;font-family:Inter,"Noto Sans",sans-serif}
+#fondo{position:absolute;inset:0;background:url(../../profile/airootfs/usr/share/wallpapers/MoonOS-Seda/contents/images/2560x1440.jpg) center/cover;filter:blur(18px) brightness(.5);transform:scale(1.1)}
+.escena{position:absolute;inset:0;display:none}
+.sub{position:absolute;left:40px;right:40px;top:230px;text-align:center;font-weight:800;font-size:62px;line-height:1.18;color:#fff;
+     -webkit-text-stroke:11px #000;paint-order:stroke fill;letter-spacing:-.5px;z-index:5}
+/* comentarios estilo TikTok */
+.com{position:absolute;left:70px;right:70px;display:flex;gap:22px;align-items:flex-start;padding:26px 30px;border-radius:30px;
+     background:rgba(22,20,40,.93);border:2px solid rgba(255,255,255,.08);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.ava{width:78px;height:78px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:800;color:#fff}
+.com b{display:block;font-size:30px;color:#a7a3c2;font-weight:600;margin-bottom:6px}
+.com p{margin:0;font-size:38px;color:#f3f1ff;line-height:1.25;font-weight:500}
+.check{position:absolute;right:26px;top:-22px;background:#7be3b0;color:#0b3b25;font-weight:800;font-size:30px;padding:8px 20px;border-radius:999px}
+/* consola de Windows */
+.cmd{position:absolute;left:46px;right:46px;top:620px;border-radius:16px;overflow:hidden;background:#0c0c0c;border:2px solid #333;
+     box-shadow:0 40px 100px rgba(0,0,0,.6)}
+.cmd .tit{background:#1f1f1f;color:#ddd;font:500 30px "Segoe UI",Inter,sans-serif;padding:18px 24px;display:flex;justify-content:space-between}
+.cmd pre{margin:0;padding:28px 30px;height:640px;color:#e6e6e6;font:500 29px/1.45 "JetBrains Mono","DejaVu Sans Mono",monospace;white-space:pre-wrap}
+.cmd .ok{color:#7be3b0;font-weight:700}
+.archivo{position:absolute;left:50%;transform:translateX(-50%);top:1360px;display:flex;align-items:center;gap:22px;padding:24px 34px;
+         border-radius:24px;background:rgba(22,20,40,.92);border:2px solid rgba(201,184,255,.3);font-size:36px;color:#fff;font-weight:700;white-space:nowrap}
+.archivo i{font-style:normal;font-size:56px}
+/* cierre */
+#cierre canvas{position:absolute;left:390px;top:560px}
+.dom{position:absolute;left:0;right:0;top:920px;text-align:center;font-size:104px;font-weight:800;color:#f6f2ff;letter-spacing:-3px}
+.dom span{color:#c9b8ff}
+.lema{position:absolute;left:0;right:0;top:1070px;text-align:center;font-size:42px;color:#d8d0ff;font-weight:500}
+</style></head><body><div id="fondo"></div>
+<div class="escena" id="intro"></div>
+<div class="escena" id="unir">
+  <div class="cmd"><div class="tit"><span>Unir MoonOS</span><span>—  ☐  ✕</span></div><pre id="consola"></pre></div>
+  <div class="archivo" id="arch"><i>💿</i>moonos-x86_64.iso  ·  3,2 GB</div>
+</div>
+<div class="escena" id="cierre"><canvas id="luna" width="300" height="300"></canvas>
+  <div class="dom">moonos<span>linux</span>.com</div>
+  <div class="lema" id="lema">Sigan comentando 💬</div>
+</div>
+<div class="sub" id="sub"></div>
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const smooth = (a, b, t) => { const u = clamp((t - a) / (b - a)); return u * u * (3 - 2 * u); };
+const COMS = [  // [aparece, nombre, color, inicial, texto, y]
+  [0.3, '@usuario1', '#5865f2', 'L', 'Luna solo ejecuta comandos 😐', 560],
+  [0.8, '@usuario2', '#ff7ab6', 'T', 'Haz una app para optimizar con 3 niveles', 790],
+  [1.3, '@usuario3', '#ff8a4c', 'J', 'Que el color que elijas cambie TODO', 1020],
+  [1.8, '@usuario4', '#7be3b0', 'E', 'Unir las 2 partes de la ISO es complicado', 1250],
+];
+(function crear() {
+  const caja = $('intro');
+  COMS.forEach(([a, n, c, ini, txt, y], i) => {
+    const d = document.createElement('div'); d.className = 'com'; d.id = 'com' + i; d.style.top = y + 'px';
+    d.innerHTML = `<div class="ava" style="background:${c}">${ini}</div><div><b>${n}</b><p>${txt}</p></div><span class="check" id="ok${i}">✓ hecho</span>`;
+    caja.appendChild(d);
+  });
+})();
+const LINEAS = [
+  [0.2, '  =========================================='], [0.2, '     MoonOS - unir las partes de la ISO'],
+  [0.2, '  =========================================='], [0.5, ''], [0.6, '  Uniendo las partes... (tarda un minuto)'],
+  [1.8, '  Listo: moonos-x86_64.iso'], [2.1, ''], [2.2, '  Revisando que la ISO haya quedado perfecta...'],
+  [3.0, '<span class="ok">  [OK] La ISO está perfecta. Ya puedes grabarla</span>'], [3.0, '<span class="ok">       en un USB con Ventoy o Rufus.</span>'],
+];
+function luna(t) {
+  const c = $('luna'), x = c.getContext('2d'), R = 120, S = 300; x.clearRect(0, 0, S, S);
+  const g = x.createRadialGradient(150, 150, 0, 150, 150, 150);
+  g.addColorStop(0, `rgba(169,150,255,${.45 + .1 * Math.sin(t * 2)})`); g.addColorStop(1, 'rgba(169,150,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  x.fillStyle = 'rgba(169,150,255,.22)'; x.beginPath(); x.arc(150, 150, R, 0, 7); x.fill();
+  const o = document.createElement('canvas'); o.width = o.height = S; const l = o.getContext('2d'); l.fillStyle = '#f4efff';
+  l.beginPath(); l.arc(150, 150, R, 0, 7); l.fill(); l.globalCompositeOperation = 'destination-out';
+  l.beginPath(); l.arc(150 + R * .45, 150 - R * .32, R * .86, 0, 7); l.fill(); x.drawImage(o, 0, 0);
+}
+window.render = (escena, t, sub) => {
+  for (const e of ['intro', 'unir', 'cierre']) $(e).style.display = e === escena ? 'block' : 'none';
+  $('sub').innerHTML = sub || '';
+  if (escena === 'intro') {
+    COMS.forEach(([a], i) => {
+      const u = smooth(a, a + .35, t), d = $('com' + i);
+      d.style.opacity = u; d.style.transform = `translateY(${(1 - u) * 60}px) scale(${.94 + .06 * u})`;
+      const k = smooth(2.9 + i * .22, 3.15 + i * .22, t), ok = $('ok' + i);
+      ok.style.opacity = k; ok.style.transform = `scale(${.6 + .4 * k})`;
+    });
+  } else if (escena === 'unir') {
+    $('consola').innerHTML = LINEAS.filter(([a]) => t >= a).map(([, l]) => l).join('\n') + (Math.floor(t * 2.5) % 2 ? '' : '█');
+    const u = smooth(3.2, 3.7, t); $('arch').style.opacity = u; $('arch').style.transform = `translateX(-50%) scale(${.85 + .15 * u})`;
+  } else {
+    luna(t);
+    $('luna').style.opacity = smooth(0, .5, t);
+    document.querySelector('.dom').style.opacity = smooth(.2, .8, t);
+    $('lema').style.opacity = smooth(.6, 1.2, t);
+  }
+};
+window.listo = document.fonts.ready;
+</script></body></html>
