@@ -52,6 +52,7 @@ find "$RAIZ" -name __pycache__ -prune -exec rm -rf {} +
 cat > "$TMP/moonos-base.install" <<'INST'
 post_install() {
     systemctl --global enable moonos-actualizar.timer >/dev/null 2>&1 || true
+    /usr/local/bin/moonos-steam-gamemode >/dev/null 2>&1 || true
 }
 post_upgrade() { post_install; }
 INST
