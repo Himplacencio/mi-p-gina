@@ -112,7 +112,7 @@ moonos-luna --probar 'oye luna abre steam'; moonos-luna --probar 'pon el volumen
 moonos-luna --decir-archivo /tmp/luna.wav 'abre la tienda de apps' && moonos-luna --escuchar-archivo /tmp/luna.wav
 echo '--- Instalador (kernel para copytoram)'; ls -l /usr/lib/modules/*/vmlinuz
 echo '--- Actualizaciones'; systemctl --user is-enabled moonos-actualizar.timer; systemctl --user list-timers --no-pager | grep -i moonos; command -v checkupdates notify-send
-echo '--- Repositorio de MoonOS'; sudo pacman -Sy >/dev/null 2>&1; pacman -Si moonos-base 2>&1 | grep -E 'Repositorio|Repository|Versión|Version' ; ls /usr/share/moonos/paquete
+echo '--- Repositorio de MoonOS'; sudo pacman -Sy --noconfirm </dev/null >/dev/null 2>&1; pacman -Si moonos-base </dev/null 2>&1 | grep -E 'Repositorio|Repository|Versión|Version' ; ls /usr/share/moonos/paquete
 echo '--- Firewall'; systemctl is-enabled ufw moonos-firewall; sudo ufw status verbose | head -14
 echo '--- Pantalla de carga'; cat ~/.config/ksplashrc /etc/xdg/ksplashrc 2>&1; ls /usr/share/plasma/look-and-feel/; journalctl --user -b --no-pager -o cat 2>/dev/null | grep -i ksplash | tail -8
 echo '--- fastfetch'; fastfetch --pipe true 2>&1 | head -30
