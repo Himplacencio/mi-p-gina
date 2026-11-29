@@ -5,7 +5,7 @@
 #    - libvosk.so: reconocimiento de voz sin internet (de la rueda oficial de Vosk en PyPI)
 #    - modelo pequeño de español de Vosk (~40 MB)
 #    - Piper: convierte texto en voz, sin internet
-#    - dos voces en español de Piper: Daniela (femenina) y Ald (masculina)
+#    - tres voces en español de Piper: Sofía (es_MX-claude, femenina), Daniela (femenina) y Ald (masculina)
 #  Si algo no se puede descargar, Luna igual funciona escribiendo y
 #  hablando con la voz básica de espeak-ng; el aviso queda en el registro.
 #  Uso: luna-recursos.sh <carpeta airootfs>
@@ -50,7 +50,7 @@ fi
 
 # 4) Voces en español
 HF="https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/es"
-for voz in "es_AR/daniela/high/es_AR-daniela-high" "es_MX/ald/medium/es_MX-ald-medium"; do
+for voz in "es_MX/claude/high/es_MX-claude-high" "es_AR/daniela/high/es_AR-daniela-high" "es_MX/ald/medium/es_MX-ald-medium"; do
     nombre="$(basename "$voz")"
     bajar "$HF/$voz.onnx" "$DAT/voces/$nombre.onnx" && bajar "$HF/$voz.onnx.json" "$DAT/voces/$nombre.onnx.json" \
         && echo "Luna: voz $nombre lista"

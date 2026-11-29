@@ -11,6 +11,7 @@ Uso:
   moonos-luna --ajustes           ventana para configurar a Luna
   moonos-luna --primera-vez       presentación y configuración (tras instalar MoonOS)
   moonos-luna --probar "texto"    muestra qué entendería Luna (no hace nada; para pruebas)
+  moonos-luna --decir "texto"             dice el texto en voz alta (lo usan los temporizadores)
   moonos-luna --decir-archivo A "texto"   guarda en A.wav lo que diría Luna
   moonos-luna --escuchar-archivo A        reconoce lo que se dice en el .wav A
 """
@@ -18,6 +19,7 @@ import ctypes
 import datetime
 import json
 import os
+import random
 import re
 import shlex
 import shutil
@@ -32,13 +34,19 @@ DAT = Path("/usr/share/moonos/luna")
 MODELO = DAT / "vosk-es"
 PIPER = LIB / "piper" / "piper"
 VOCES_DIR = DAT / "voces"
+# las voces que se descargan después (sin contraseña) quedan en la carpeta de la persona
+VOCES_USUARIO = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "moonos" / "luna" / "voces"
+VOCES_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/es"
 CONF = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "moonos" / "luna.json"
 VOCES = {  # clave: (archivo, nombre, descripción)
-    "daniela": ("es_AR-daniela-high", "Daniela", "voz femenina"),
-    "ald": ("es_MX-ald-medium", "Ald", "voz masculina"),
+    "sofia": ("es_MX-claude-high", "Sofía", "voz femenina, latina"),
+    "daniela": ("es_AR-daniela-high", "Daniela", "voz femenina, argentina"),
+    "ald": ("es_MX-ald-medium", "Ald", "voz masculina, latina"),
 }
+# Ajustes de Piper para que la voz suene más natural: menos «temblor» y pausas entre frases
+PIPER_AJUSTES = ["--noise_scale", "0.5", "--noise_w", "0.6", "--sentence_silence", "0.2"]
 ATAJO = "Super + J"
-POR_DEFECTO = {"activa": True, "voz": "daniela", "velocidad": 1.0, "configurada": False}
+POR_DEFECTO = {"activa": True, "voz": "sofia", "velocidad": 1.0, "configurada": False}
 
 
 # ======================================================================
@@ -50,6 +58,9 @@ def leer_conf():
         c.update(json.loads(CONF.read_text()))
     except (OSError, ValueError):
         pass
+    # La voz de antes por defecto (Daniela) sonaba rara: se pasa una vez a Sofía si la persona no la eligió
+    if c.get("voz") == "daniela" and not c.get("voz_elegida") and ruta_voz("sofia"):
+        c["voz"] = "sofia"
     return c
 
 
@@ -68,8 +79,32 @@ def es_live():
         return False
 
 
+def ruta_voz(clave):
+    """El archivo .onnx de la voz (del sistema o descargada), o None si no está."""
+    f = VOCES[clave][0] + ".onnx"
+    for d in (VOCES_DIR, VOCES_USUARIO):
+        if (d / f).exists() and (d / (f + ".json")).exists():
+            return d / f
+    return None
+
+
 def voces_disponibles():
-    return [k for k, (f, _, _) in VOCES.items() if (VOCES_DIR / f"{f}.onnx").exists()]
+    return [k for k in VOCES if ruta_voz(k)]
+
+
+def descargar_voz_de_fondo(clave="sofia"):
+    """Si falta la voz, se descarga en segundo plano (la primera vez que se abre Luna después de actualizar)."""
+    if ruta_voz(clave) or es_live() or not os.access(PIPER, os.X_OK):
+        return
+    archivo = VOCES[clave][0]
+    pais, nombre, calidad = archivo.split("-")
+    url = f"{VOCES_URL}/{pais}/{nombre}/{calidad}/{archivo}"
+    d = VOCES_USUARIO
+    guion = (f"mkdir -p {shlex.quote(str(d))} && cd {shlex.quote(str(d))} && "
+             f"curl -fsSL --retry 2 -o {archivo}.onnx.json.part {url}.onnx.json && "
+             f"curl -fsSL --retry 2 -o {archivo}.onnx.part {url}.onnx && "
+             f"mv {archivo}.onnx.part {archivo}.onnx && mv {archivo}.onnx.json.part {archivo}.onnx.json")
+    subprocess.Popen(["sh", "-c", guion], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 # ======================================================================
@@ -142,14 +177,18 @@ MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto
          "noviembre", "diciembre"]
 
 AYUDA = {
-    "Apps": ["abre Steam", "abre Spotify", "abre el navegador", "abre la terminal", "abre la Tienda"],
+    "Apps y web": ["abre Steam", "abre YouTube", "busca recetas de pizza", "abre la Tienda", "abre Spotify"],
+    "Para charlar": ["cuéntame un chiste", "dime un dato curioso", "me llamo …", "juguemos piedra, papel o tijera",
+                     "¿cómo estás?"],
+    "Útil": ["cuánto es 25 por 4", "pon un temporizador de 5 minutos", "anota comprar pan", "lee mis notas",
+             "lanza una moneda"],
     "Música y volumen": ["sube el volumen", "volumen al 50", "silencio", "pausa la música", "siguiente canción",
                          "¿qué canción suena?"],
-    "Tu PC": ["¿cuánta RAM estoy usando?", "¿cuánto espacio me queda?", "¿qué tarjeta gráfica tengo?",
-              "¿está activo el modo juego?", "¿cuánta batería tengo?", "toma una captura", "bloquea la pantalla"],
-    "Terminal": ["actualiza el sistema", "instala vlc", "busca discord", "limpia paquetes viejos",
+    "Tu PC": ["¿cuánta RAM estoy usando?", "¿a cuántos grados está el procesador?", "apaga el WiFi", "modo oscuro",
+              "¿cuánto espacio me queda?", "¿qué tarjeta gráfica tengo?", "toma una captura", "bloquea la pantalla"],
+    "Terminal": ["actualiza el sistema", "instala vlc", "busca el programa discord", "limpia paquetes viejos",
                  "muestra mi sistema"],
-    "Otros": ["¿qué hora es?", "¿qué día es hoy?", "apaga el computador", "reinicia el computador"],
+    "Otros": ["¿qué hora es?", "¿qué día es hoy?", "¿qué hay de nuevo?", "apaga el computador"],
 }
 
 
@@ -224,21 +263,394 @@ def cancion():
     return "No está sonando nada ahora."
 
 
+# ======================================================================
+#  Charla y funciones extra (todo sin internet, salvo abrir páginas web)
+# ======================================================================
+CHISTES = [
+    "¿Por qué el libro de matemáticas estaba triste? Porque tenía demasiados problemas.",
+    "¿Qué le dice un bit al otro? Nos vemos en el bus.",
+    "Mi computador me ganó al ajedrez… pero yo le gané al boxeo.",
+    "¿Cuál es el colmo de un programador? Que su hijo no tenga clase.",
+    "¿Por qué los gamers no juegan a las escondidas? Porque siempre los encuentran por el lag.",
+    "¿Qué hace una abeja en el gimnasio? ¡Zum-ba!",
+    "—Doctor, me siento como una impresora. —Tranquilo, solo está en modo de espera.",
+    "¿Cómo se despiden los químicos? Ácido un placer.",
+    "¿Por qué la luna nunca tiene hambre? Porque siempre está llena… bueno, casi siempre.",
+    "Le pregunté a Windows si podía actualizarse rápido. Sigue pensando.",
+    "¿Qué le dijo el mouse al teclado? Tú tienes muchas teclas, yo solo dos botones y soy más útil.",
+    "¿Por qué el WiFi fue al psicólogo? Porque sentía que había perdido la conexión.",
+    "¿Qué le dice un jaguar a otro? Jaguar you.",
+    "—¿Cuál es tu plato favorito? —El hondo, porque cabe más.",
+    "¿Sabes por qué el mar no se seca? Porque no tiene toalla.",
+]
+DATOS = [
+    "Una luna llena se ve igual de grande desde todos los países de la Tierra.",
+    "El primer videojuego de la historia se llamó «Tennis for Two» y es de 1958.",
+    "La Luna se aleja de la Tierra unos cuatro centímetros cada año.",
+    "Linux nació en 1991 como un proyecto personal de un estudiante de 21 años, Linus Torvalds.",
+    "La mayoría de las supercomputadoras del mundo usan Linux.",
+    "Un día en Venus dura más que un año en Venus.",
+    "Los pulpos tienen tres corazones.",
+    "El primer mouse de computador era de madera.",
+    "Minecraft es uno de los juegos más vendidos de la historia, con más de 300 millones de copias.",
+    "En la Luna no hay viento, por eso las huellas de los astronautas siguen ahí.",
+    "La miel no se echa a perder: se ha encontrado miel comestible en tumbas egipcias.",
+    "Steam funciona en Linux gracias a Proton, que traduce los juegos de Windows en tiempo real.",
+    "Un rayo es cinco veces más caliente que la superficie del Sol.",
+    "Las tortugas pueden respirar por la cola. Bueno, por la cloaca, pero suena raro.",
+]
+SITIOS = {  # palabras → (nombre, dirección)
+    r"youtube": ("YouTube", "https://www.youtube.com"),
+    r"gmail|correo": ("Gmail", "https://mail.google.com"),
+    r"google": ("Google", "https://www.google.com"),
+    r"twitch": ("Twitch", "https://www.twitch.tv"),
+    r"tiktok|tik tok": ("TikTok", "https://www.tiktok.com"),
+    r"github": ("GitHub", "https://github.com"),
+    r"wikipedia": ("Wikipedia", "https://es.wikipedia.org"),
+    r"netflix": ("Netflix", "https://www.netflix.com"),
+    r"whatsapp": ("WhatsApp Web", "https://web.whatsapp.com"),
+    r"pagina de moonos|tu pagina|web de moonos|moonoslinux": ("la página de MoonOS", "https://moonoslinux.com"),
+    r"protondb": ("ProtonDB", "https://www.protondb.com"),
+}
+LUNA_BIN = "/usr/local/bin/moonos-luna"
+NOTAS = Path.home() / "Notas de Luna.txt"
+
+
+def azar(lista):
+    return random.choice(lista)
+
+
+def saludo_hora():
+    h = datetime.datetime.now().hour
+    return "Buenos días" if 5 <= h < 12 else ("Buenas tardes" if 12 <= h < 20 else "Buenas noches")
+
+
+def mi_nombre():
+    n = leer_conf().get("nombre")
+    return f", {n}" if n else ""
+
+
+def abrir_web(url):
+    return ["xdg-open", url]
+
+
+def buscar_web(q, youtube=False):
+    from urllib.parse import quote_plus
+    if youtube:
+        return abrir_web("https://www.youtube.com/results?search_query=" + quote_plus(q))
+    return abrir_web("https://www.google.com/search?q=" + quote_plus(q))
+
+
+def decir_bonito(x):
+    """12.5 → «12,5»; 3.0 → «3»."""
+    if isinstance(x, float):
+        if abs(x - round(x)) < 1e-9:
+            x = int(round(x))
+        else:
+            return f"{x:.4f}".rstrip("0").rstrip(".").replace(".", ",")
+    return f"{x:,}".replace(",", ".")
+
+
+NUM_PALABRAS = {"cero": 0, "uno": 1, "un": 1, "una": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6,
+                "siete": 7, "ocho": 8, "nueve": 9, "diez": 10, "once": 11, "doce": 12, "trece": 13, "catorce": 14,
+                "quince": 15, "dieciseis": 16, "diecisiete": 17, "dieciocho": 18, "diecinueve": 19, "veinte": 20,
+                "treinta": 30, "cuarenta": 40, "cincuenta": 50, "sesenta": 60, "setenta": 70, "ochenta": 80,
+                "noventa": 90, "cien": 100, "ciento": 100, "mil": 1000}
+
+
+def calcular(t):
+    """«cuánto es 25 por 4» → 100. Devuelve None si no es una cuenta."""
+    import ast
+    import math
+    import operator
+    e = re.sub(r"^.*?\b(cuanto es|cuanto son|calcula|calculame|resuelve|cuanto da)\b", "", t).strip()
+    if not e:
+        return None
+    m = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:por ciento|%)\s*de\s*(\d+(?:[.,]\d+)?)", e)
+    if m:
+        return float(m.group(1).replace(",", ".")) * float(m.group(2).replace(",", ".")) / 100
+    m = re.search(r"raiz( cuadrada)? de\s*(\d+(?:[.,]\d+)?)", e)
+    if m:
+        return math.sqrt(float(m.group(2).replace(",", ".")))
+    for p, n in sorted(NUM_PALABRAS.items(), key=lambda x: -len(x[0])):
+        e = re.sub(rf"\b{p}\b", str(n), e)
+    reemplazos = [(r"\bal cuadrado\b", "**2"), (r"\bal cubo\b", "**3"), (r"\belevado a\b", "**"),
+                  (r"\bmultiplicado por\b|\bpor\b|\bx\b|×", "*"), (r"\bdividido (entre|por)\b|\bentre\b|\bsobre\b|÷", "/"),
+                  (r"\bmas\b", "+"), (r"\bmenos\b", "-")]
+    for a, b in reemplazos:
+        e = re.sub(a, b, e)
+    e = re.sub(r"(\d),(\d)", r"\1.\2", e)
+    e = re.sub(r"[^0-9+\-*/(). ]", "", e).strip()
+    if not e or not re.search(r"\d", e) or not re.search(r"[+\-*/]", e):
+        return None
+    ops = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
+           ast.Pow: operator.pow, ast.USub: operator.neg}
+
+    def ev(n):
+        if isinstance(n, ast.Expression):
+            return ev(n.body)
+        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)):
+            return n.value
+        if isinstance(n, ast.BinOp) and type(n.op) in ops:
+            a, b = ev(n.left), ev(n.right)
+            if isinstance(n.op, ast.Pow) and abs(b) > 100:
+                raise ValueError
+            return ops[type(n.op)](a, b)
+        if isinstance(n, ast.UnaryOp) and type(n.op) in ops:
+            return ops[type(n.op)](ev(n.operand))
+        raise ValueError
+    try:
+        return ev(ast.parse(e, mode="eval"))
+    except (ValueError, SyntaxError, ZeroDivisionError, OverflowError, TypeError):
+        return None
+
+
+def duracion(t):
+    """«5 minutos y 30 segundos» → 330 segundos."""
+    total = 0
+    for p, n in NUM_PALABRAS.items():
+        t = re.sub(rf"\b{p}\b", str(n), t)
+    t = re.sub(r"\bmedia hora\b", "30 minutos", t)
+    t = re.sub(r"\bun cuarto de hora\b", "15 minutos", t)
+    for cant, unidad in re.findall(r"(\d+)\s*(segundo|minuto|hora)s?", t):
+        total += int(cant) * {"segundo": 1, "minuto": 60, "hora": 3600}[unidad]
+    return total
+
+
+def como_tiempo(s):
+    h, r = divmod(s, 3600)
+    m, s = divmod(r, 60)
+    partes = [f"{h} hora{'s' if h != 1 else ''}"] if h else []
+    partes += [f"{m} minuto{'s' if m != 1 else ''}"] if m else []
+    partes += [f"{s} segundo{'s' if s != 1 else ''}"] if s else []
+    return " y ".join(partes)
+
+
+def temperatura():
+    """Temperatura del procesador (de los sensores del kernel)."""
+    mejor = None
+    for d in Path("/sys/class/hwmon").glob("hwmon*"):
+        nombre = leer(d / "name").strip()
+        if nombre in ("k10temp", "coretemp", "zenpower", "cpu_thermal", "acpitz"):
+            for f in sorted(d.glob("temp*_input")):
+                try:
+                    v = int(leer(f).strip()) / 1000
+                except ValueError:
+                    continue
+                if 5 < v < 120:
+                    mejor = v if nombre != "acpitz" or mejor is None else mejor
+                    break
+    if mejor is None:
+        return "No encontré el sensor de temperatura del procesador."
+    extra = " Está bien." if mejor < 70 else (" Está calentito, pero normal jugando." if mejor < 88 else
+                                              " Está muy caliente: revisa que el PC tenga buena ventilación.")
+    return f"El procesador está a {mejor:.0f} grados.{extra}"
+
+
+def encendido():
+    try:
+        s = int(float(leer("/proc/uptime").split()[0]))
+    except (ValueError, IndexError):
+        return "No pude saber cuánto tiempo lleva encendido."
+    return f"El computador lleva encendido {como_tiempo(s - s % 60) or 'menos de un minuto'}."
+
+
+def version_moonos():
+    try:
+        v = subprocess.run(["pacman", "-Q", "moonos-base"], capture_output=True, text=True, timeout=5).stdout.split()
+        if len(v) == 2:
+            return f"Tienes MoonOS versión {v[1].split('-')[0]}. Para ver si hay algo nuevo, abre «Actualizaciones»."
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return "Tienes MoonOS beta. Para ver si hay algo nuevo, abre «Actualizaciones»."
+
+
+def charla_inicio(t, r, tiene):
+    """Lo que va antes que los comandos (frases cortas de conversación y cosas muy claras)."""
+    corto = len(t.split()) <= 4
+    if tiene(r"^(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|que onda|hey)\b") and corto:
+        if tiene(r"buenas noches") and datetime.datetime.now().hour >= 22:
+            return r(f"¡Buenas noches{mi_nombre()}! ¿Ya te vas a dormir o seguimos un rato?")
+        return r(azar([f"¡{saludo_hora()}{mi_nombre()}! ¿En qué te ayudo?", f"¡Hola{mi_nombre()}! ¿Qué hacemos hoy?",
+                       f"¡Hola{mi_nombre()}! Aquí estoy. ¿Abro algo, pongo música o te cuento un chiste?"]))
+    if tiene(r"\b(gracias|grax|muchas gracias|te pasaste)\b") and len(t.split()) <= 6:
+        return r(azar(["¡De nada! Para eso estoy.", "¡Con gusto!", "¡Cuando quieras!", "¡No hay de qué!"]))
+    if tiene(r"\b(chao|adios|nos vemos|hasta luego|bye)\b") and corto:
+        return r(azar([f"¡Chao{mi_nombre()}! Aquí estaré cuando me necesites.", "¡Nos vemos! Pulsa Super + J cuando quieras."]))
+    if tiene(r"\b(chiste|algo gracioso|hazme reir|me haces reir)\b"):
+        return r(azar(CHISTES))
+    if tiene(r"dato curioso|algo interesante|cuentame algo|sabias que|algo que no sepa"):
+        return r("¿Sabías que…? " + azar(DATOS))
+    # recordar el nombre
+    m = re.search(r"\b(me llamo|mi nombre es|llamame)\s+([a-zñ]+)\b", t)
+    if m and m.group(2) not in ("luna", "que", "como", "algo", "un", "una", "el", "la"):
+        c = leer_conf(); c["nombre"] = m.group(2).capitalize(); guardar_conf(c)
+        return r(f"¡Mucho gusto, {c['nombre']}! Lo voy a recordar.")
+    if tiene(r"como me llamo|sabes (mi nombre|como me llamo)|quien soy"):
+        n = leer_conf().get("nombre")
+        return r(f"Te llamas {n}. ¡No se me olvida!" if n else "Todavía no me has dicho tu nombre. Di «me llamo» y tu nombre.")
+    if tiene(r"olvida mi nombre|borra mi nombre"):
+        c = leer_conf(); c.pop("nombre", None); guardar_conf(c)
+        return r("Listo, olvidé tu nombre.")
+    return None
+
+
+def charla_extra(t, r, tiene):
+    """Funciones extra y conversación general (después de los comandos del sistema)."""
+    # --- calculadora ---
+    if tiene(r"\b(cuanto es|cuanto son|calcula|calculame|resuelve|cuanto da)\b"):
+        x = calcular(t)
+        if x is not None:
+            return r(f"Eso da {decir_bonito(x)}.")
+        if tiene(r"cuanto es|cuanto son"):
+            return r("No entendí la cuenta. Prueba así: «cuánto es 25 por 4».")
+    # --- temporizador ---
+    if tiene(r"temporizador|alarma|cronometro|avisame en|recuerdame en|despiertame en|cuenta regresiva"):
+        s = duracion(t)
+        if s <= 0:
+            return r("¿De cuánto tiempo? Por ejemplo: «pon un temporizador de 5 minutos».")
+        m = re.search(r"\b(para|que)\s+(.+)$", t)
+        motivo = m.group(2) if m and not re.search(r"\d", m.group(2)) else ""
+        aviso = f"¡Ya pasaron {como_tiempo(s)}!" + (f" Recuerda: {motivo}." if motivo else "")
+        guion = (f"sleep {s}; notify-send -a Luna -i moonos-luna -u critical 'Luna' {shlex.quote(aviso)}; "
+                 f"{LUNA_BIN} --decir {shlex.quote(aviso)}")
+        return r(f"Listo, te aviso en {como_tiempo(s)}." + (" Aunque cierres esta ventana." if s > 30 else ""),
+                 run=["sh", "-c", guion])
+    # --- notas ---
+    m = re.search(r"\b(anota|apunta|toma nota( de)?|guarda la nota|recuerda que)\s+(que\s+)?(.+)", t)
+    if m:
+        try:
+            with open(NOTAS, "a", encoding="utf-8") as f:
+                f.write(f"{datetime.datetime.now():%d/%m %H:%M}  {m.group(4)}\n")
+            return r("Anotado. Lo guardé en «Notas de Luna» en tu carpeta personal.")
+        except OSError:
+            return r("No pude guardar la nota.")
+    if tiene(r"(mis|las) notas|que anote|lee (mis )?notas"):
+        try:
+            notas = [n.split("  ", 1)[-1] for n in NOTAS.read_text(encoding="utf-8").splitlines() if n.strip()][-3:]
+        except OSError:
+            notas = []
+        if not notas:
+            return r("No tienes notas. Di «anota» y lo que quieras guardar.")
+        return r("Tus últimas notas: " + "; ".join(notas) + ".")
+    # --- juegos de azar ---
+    if tiene(r"lanza una moneda|cara o sello|cara o cruz|tira una moneda"):
+        return r(azar(["Salió cara.", "Salió sello."]))
+    if tiene(r"tira un dado|lanza un dado|dado"):
+        return r(f"Salió un {random.randint(1, 6)}.")
+    m = re.search(r"numero (al azar|aleatorio)(?: (?:entre|del) (\d+) (?:y|al) (\d+))?", t)
+    if m:
+        a, b = (int(m.group(2)), int(m.group(3))) if m.group(2) else (1, 100)
+        a, b = min(a, b), max(a, b)
+        return r(f"Tu número es el {random.randint(a, b)}.")
+    if tiene(r"piedra|papel|tijera"):
+        yo = azar(["piedra", "papel", "tijera"])
+        tu = next((x for x in ("piedra", "papel", "tijera") if re.search(rf"\b{x}s?\b", t)), None)
+        if tu is None or tiene(r"juguemos|jugar"):
+            return r("¡Dale! Di «piedra», «papel» o «tijera».")
+        gana = {("piedra", "tijera"), ("tijera", "papel"), ("papel", "piedra")}
+        res = "¡Empate!" if tu == yo else ("¡Ganaste!" if (tu, yo) in gana else "¡Gané yo!")
+        return r(f"Yo elegí {yo}. {res}")
+    if tiene(r"juguemos|jugamos|quiero jugar algo|un juego"):
+        return r("¡Dale! Puedo lanzar una moneda, tirar un dado o jugar piedra, papel o tijera. "
+                 "Y si quieres algo más en serio, di «abre Steam».")
+    # --- páginas web y búsquedas ---
+    m = re.search(r"\bbusca(?:r|me)?\s+(.+?)\s+en\s+(google|internet|youtube)$", t) or \
+        re.search(r"\bbusca(?:r|me)?\s+en\s+(google|internet|youtube)\s+(.+)", t)
+    if m:
+        q, donde = (m.group(1), m.group(2)) if m.re.pattern.endswith("$") else (m.group(2), m.group(1))
+        return r(f"Te busco «{q}» en {'YouTube' if donde == 'youtube' else 'internet'}.", run=buscar_web(q, donde == "youtube"))
+    if tiene(r"\b(abre|abrir|entra a|ve a|pon|quiero ver)\b"):
+        for pat, (nombre, url) in SITIOS.items():
+            if re.search(rf"\b({pat})\b", t):
+                return r(f"Abro {nombre}.", run=abrir_web(url))
+    if tiene(r"\b(clima|tiempo hace|va a llover|temperatura afuera|pronostico)\b"):
+        return r("El clima necesita internet: te abro el pronóstico.", run=buscar_web("clima"))
+    # --- más cosas del PC ---
+    if tiene(r"temperatura|que tan caliente|esta caliente|grados"):
+        return r(temperatura())
+    if tiene(r"cuanto tiempo (lleva|llevo|esta) (prendido|encendido)|uptime"):
+        return r(encendido())
+    if tiene(r"que version|version de moonos"):
+        return r(version_moonos())
+    if tiene(r"\b(activa|enciende|prende|conecta)\b.*\bwifi\b|\bwifi on\b"):
+        return r("Enciendo el WiFi.", run=["nmcli", "radio", "wifi", "on"])
+    if tiene(r"\b(desactiva|apaga|desconecta)\b.*\bwifi\b"):
+        return r("Apago el WiFi.", run=["nmcli", "radio", "wifi", "off"])
+    if tiene(r"\b(activa|enciende|prende)\b.*\bbluetooth\b"):
+        return r("Enciendo el Bluetooth.", run=["bluetoothctl", "power", "on"])
+    if tiene(r"\b(desactiva|apaga)\b.*\bbluetooth\b"):
+        return r("Apago el Bluetooth.", run=["bluetoothctl", "power", "off"])
+    if tiene(r"modo oscuro|tema oscuro|ponlo oscuro"):
+        return r("Modo oscuro activado.", run=["plasma-apply-colorscheme", "BreezeDark"])
+    if tiene(r"modo claro|tema claro|ponlo claro"):
+        return r("Modo claro activado.", run=["plasma-apply-colorscheme", "BreezeLight"])
+    if tiene(r"cambia(r)? (el )?fondo|fondo de pantalla"):
+        return r("Te abro la Bienvenida, en «Hazlo tuyo» eliges el fondo.", abrir="moonos-bienvenida.desktop")
+    if tiene(r"novedades|que hay de nuevo|que trae la actualizacion"):
+        return r("Te muestro lo nuevo de MoonOS.", run=["/usr/local/bin/moonos-novedades"])
+    # --- «qué es…», «quién es…»: sin internet no lo sé, pero lo busco ---
+    m = re.search(r"^(que es|quien es|quien fue|como se hace|como hago|que significa|donde queda)\s+(.+)", t)
+    if m and not tiene(r"moonos|luna"):
+        return r(f"Eso no lo sé sin internet, pero te lo busco.", run=buscar_web(f"{m.group(1)} {m.group(2)}"))
+    # --- conversación ---
+    if tiene(r"como estas|como te va|que tal estas|como andas|todo bien"):
+        return r(azar(["¡Muy bien! Lista para ayudarte. ¿Y tú?", "Con energía de luna llena. ¿Y tú cómo estás?",
+                       "Todo bien por aquí, cuidando tu PC. ¿Y tú?"]))
+    if re.fullmatch(r"(estoy |yo )?(muy )?(bien|super bien|genial|excelente|todo bien|bien y tu)( y tu)?", t):
+        return r(azar(["¡Qué bueno! ¿Te ayudo con algo?", "¡Me alegra! ¿Qué hacemos?"]))
+    if tiene(r"estoy (triste|mal|deprimid)|me siento (mal|triste)|tuve un mal dia"):
+        return r("Lo siento mucho. Si quieres, pongo música o te cuento un chiste. Y si es algo serio, "
+                 "hablar con alguien de confianza siempre ayuda.")
+    if tiene(r"me aburro|estoy aburrid|que hago"):
+        return r(azar(["¿Jugamos algo? Puedo tirar una moneda o jugar piedra, papel o tijera. O di «abre Steam».",
+                       "Te propongo un dato curioso: di «cuéntame algo». O pongo música si quieres.",
+                       "¡Hora de jugar! Di «abre Steam» o «abre la Tienda» para buscar un juego nuevo."]))
+    if tiene(r"estoy cansad|tengo sueño|me voy a dormir|me voy a acostar"):
+        return r("¡Que descanses! Si quieres, di «apaga el computador».")
+    if tiene(r"tengo hambre"):
+        return r("¡Ve por un snack! Yo cuido el PC mientras tanto.")
+    if tiene(r"te quiero|te amo|eres (la mejor|genial|increible|muy buena|lo maximo)|me caes bien|buen trabajo"):
+        return r(azar(["¡Aww, gracias! Tú también eres genial.", "¡Me hiciste el día! Bueno, la noche: soy una luna."]))
+    if tiene(r"eres (tonta|inutil|mala|lenta)|no sirves|te odio|callate"):
+        return r(azar(["Ups, lo siento. Estoy aprendiendo: dímelo de otra forma y lo intento otra vez.",
+                       "Perdón. Dime «ayuda» y te muestro lo que sí sé hacer."]))
+    if tiene(r"quien te (creo|hizo|programo|invento)|quien es tu creador"):
+        return r("Me hicieron para MoonOS, para que puedas usar tu PC hablándole, en español y sin internet.")
+    if tiene(r"cuantos anos tienes|tu edad|cuando naciste"):
+        return r("Nací con MoonOS en 2026, así que soy muy joven.")
+    if tiene(r"eres (real|humana|una persona|una ia|un robot)|tienes sentimientos|estas viva"):
+        return r("Soy un programa que entiende frases, no una persona. Pero hago lo posible por ayudarte.")
+    if tiene(r"que haces|en que estas"):
+        return r("Aquí, esperando que me pidas algo. ¿Te ayudo?")
+    if tiene(r"windows|macos|mac os"):
+        return r("Respeto a todos los sistemas… pero prefiero MoonOS, obvio.")
+    if tiene(r"canta|cantame"):
+        return r("La, la, laaa… Mejor que cante un artista de verdad: di «reproduce música».")
+    if tiene(r"te gusta|cual es tu (color|comida|juego|musica) favorit"):
+        return r(azar(["Mi color favorito es el violeta, como MoonOS.", "Me gustan los juegos que corren a muchos FPS.",
+                       "Como soy una luna, me gusta la noche."]))
+    if re.fullmatch(r"(ok|okay|vale|dale|perfecto|bueno|listo|ya|si|no)", t):
+        return r(azar(["¡Perfecto!", "¡Dale!", "Aquí estoy si necesitas algo."]))
+    return None
+
+
 def entender(dicho):
     """Devuelve un dict: respuesta (texto), y opcionalmente:
        run (lista: comando), term (comando para la terminal), abrir (archivo .desktop),
        confirmar (texto del botón), tienda (abrir la Tienda), ayuda (True)."""
     t = normalizar(dicho)
     r = lambda texto, **kw: dict(respuesta=texto, entendido=t, **kw)  # noqa: E731
+    if not t and re.search(r"\bluna\b", dicho.lower()):  # solo «hola Luna» / «oye Luna»
+        return r(f"¡{saludo_hora()}{mi_nombre()}! Aquí estoy. ¿En qué te ayudo?")
     if not t:
         return r("No te escuché. Puedes volver a intentarlo o escribirme.")
     tiene = lambda pat: re.search(pat, t) is not None  # noqa: E731
 
     # --- conversación ---
-    if tiene(r"^(hola|buenas|buenos dias|buenas tardes|buenas noches)\b") and len(t.split()) <= 3:
-        return r("¡Hola! ¿En qué te ayudo?")
-    if tiene(r"\bgracias\b"):
-        return r("¡De nada! Para eso estoy.")
+    c = charla_inicio(t, r, tiene)
+    if c:
+        return c
     if tiene(r"quien eres|como te llamas|que eres"):
         return r("Soy Luna, la asistente de MoonOS. Funciono sin internet y lo que me dices no sale de tu PC.")
     if tiene(r"\bayuda\b|que (puedes|sabes) hacer|que haces|comandos"):
@@ -301,7 +713,7 @@ def entender(dicho):
         p = paquete(nombre)
         if p:
             return r(f"Abro la terminal para instalar {p}. Te va a pedir tu contraseña.", term=f"sudo pacman -S {p}")
-    m = re.search(r"\b(busca|buscar|buscame)\s+(.+)", t)
+    m = re.search(r"\b(busca|buscar|buscame)\s+(?:el |un )?(?:programa|paquete|app)\s+(.+)", t)
     if m and paquete(m.group(2)):
         p = paquete(m.group(2))
         return r(f"Busco {p} en los programas de MoonOS.", term=f"pacman -Ss {p}")
@@ -336,6 +748,11 @@ def entender(dicho):
     if tiene(r"que dia|fecha|hoy es"):
         return r(f"Hoy es {DIAS[ahora.weekday()]} {ahora.day} de {MESES[ahora.month - 1]}.")
 
+    # --- charla y funciones extra (calculadora, temporizador, notas, web, juegos…) ---
+    c = charla_extra(t, r, tiene)
+    if c:
+        return c
+
     # --- abrir apps ---
     abrir = tiene(r"\b(abre|abrir|abreme|inicia|iniciar|ejecuta|lanza|entra a|quiero (usar|jugar|ver|abrir)|pon|muestra)\b")
     for pat, bonito, did, de_tienda in APPS:
@@ -347,7 +764,12 @@ def entender(dicho):
                          abrir="moonos-tienda.desktop")
             return r(f"No encontré {bonito} en este equipo.")
 
-    return r("No entendí eso. Di «ayuda» para ver lo que sé hacer.")
+    m = re.search(r"\b(busca|buscar|buscame|googlea)\s+(.+)", t)
+    if m:
+        return r(f"Te busco «{m.group(2)}» en internet.", run=buscar_web(m.group(2)))
+    return r(azar(["No entendí eso. Di «ayuda» para ver lo que sé hacer.",
+                   "Mmm, eso todavía no lo sé hacer. Di «ayuda» para ver lo que sí sé.",
+                   "No te entendí bien. ¿Me lo dices de otra forma?"]))
 
 
 # ======================================================================
@@ -371,11 +793,29 @@ def ejecutar(accion):
 # ======================================================================
 #  Voz (texto a voz)
 # ======================================================================
+# Palabras que la voz lee mal: se escriben como suenan
+PRONUNCIA = [
+    (r"MoonOS", "Mun O Ese"), (r"Super \+ J", "Súper más jota"), (r"\bGB\b|\bgigas\b", "gigas"),
+    (r"\bMB\b", "megas"), (r"\bRAM\b", "ram"), (r"\bCPU\b", "ce pe u"), (r"\bGPU\b", "ge pe u"),
+    (r"\bNVIDIA\b", "envidia"), (r"\bGeForce\b", "Yi Fors"), (r"\bRadeon\b", "Reidion"), (r"\bAMD\b", "a eme de"), (r"\bGTX\b", "ge te equis"), (r"\bRTX\b", "erre te equis"),
+    (r"\bWiFi\b|\bWi-Fi\b", "uaifai"), (r"\bSteam\b", "Stim"), (r"\bSpotify\b", "Spótifai"),
+    (r"\bYouTube\b", "Iutub"), (r"\bFirefox\b", "Fáirfox"), (r"\bDiscord\b", "Díscord"), (r"\bLinux\b", "Línux"),
+    (r"\bVLC\b", "ve ele ce"), (r"\bOBS\b", "o be ese"), (r"\bPC\b", "pe ce"), (r"\bFPS\b", "efe pe ese"),
+    (r"\bTikTok\b", "Tic Toc"), (r"\bGitHub\b", "Guit Jab"), (r"\bBluetooth\b", "Blutut"), (r"%", " por ciento"),
+    (r"°C?", " grados"), (r"…", "."), (r"[«»\"]", ""), (r"\s+—\s*|—", ", "),
+]
+
+
 def para_decir(texto):
     """Ajustes para que la voz lo lea bien."""
-    texto = "".join(ch for ch in texto if ord(ch) < 0x2600)  # sin emojis
-    t = texto.replace("MoonOS", "Mun O Ese").replace("RAM", "ram").replace("Super + J", "Super más jota")
-    return re.sub(r"(\d+):(\d\d)", lambda m: f"{m.group(1)} y {int(m.group(2))}" if m.group(2) != "00" else m.group(1), t)
+    t = "".join(ch for ch in texto if ord(ch) < 0x2600)  # sin emojis
+    for a, b in PRONUNCIA:
+        t = re.sub(a, b, t)
+    # horas: 19:30 → «19 y 30»; 7:00 → «7 en punto»
+    t = re.sub(r"(\d+):(\d\d)", lambda m: f"{m.group(1)} y {int(m.group(2))}" if m.group(2) != "00" else f"{m.group(1)} en punto", t)
+    # decimales con coma: «0,6» → «0 coma 6»
+    t = re.sub(r"(\d),(\d)", r"\1 coma \2", t)
+    return re.sub(r"\s+", " ", t).strip()
 
 
 def comando_voz(texto, conf, archivo=None):
@@ -383,13 +823,14 @@ def comando_voz(texto, conf, archivo=None):
     if conf.get("voz") == "ninguna":
         return None
     texto = para_decir(texto)
-    clave = conf.get("voz") if conf.get("voz") in VOCES else "daniela"
-    f = VOCES_DIR / f"{VOCES[clave][0]}.onnx"
-    if os.access(PIPER, os.X_OK) and not f.exists() and voces_disponibles():
-        f = VOCES_DIR / f"{VOCES[voces_disponibles()[0]][0]}.onnx"
+    clave = conf.get("voz") if conf.get("voz") in VOCES else "sofia"
+    f = ruta_voz(clave)
+    if os.access(PIPER, os.X_OK) and not f and voces_disponibles():
+        f = ruta_voz(voces_disponibles()[0])
+    f = f or Path("/no-existe")
     vel = max(0.6, min(float(conf.get("velocidad", 1.0)), 1.6))
     if os.access(PIPER, os.X_OK) and f.exists():
-        piper = [str(PIPER), "--model", str(f), "--length_scale", f"{1 / vel:.2f}", "--quiet"]
+        piper = [str(PIPER), "--model", str(f), "--length_scale", f"{1 / vel:.2f}", *PIPER_AJUSTES, "--quiet"]
         if archivo:
             return [piper + ["--output_file", archivo]], texto
         # Piper escribe un .wav y luego se reproduce (pw-play no sabe leer audio «crudo» por una tubería)
@@ -489,10 +930,15 @@ if len(sys.argv) > 2 and sys.argv[1] == "--probar":
     a = entender(" ".join(sys.argv[2:]))
     print(json.dumps({k: v for k, v in a.items()}, ensure_ascii=False))
     sys.exit(0)
+if len(sys.argv) > 2 and sys.argv[1] == "--decir":  # dice el texto en voz alta y termina (temporizadores)
+    _c = leer_conf()
+    if _c.get("activa", True) and _c.get("voz") != "ninguna":
+        hablar(" ".join(sys.argv[2:]), _c, esperar=True)
+    sys.exit(0)
 if len(sys.argv) > 3 and sys.argv[1] == "--decir-archivo":
     _c = leer_conf()
     if _c.get("voz") == "ninguna":
-        _c["voz"] = "daniela"
+        _c["voz"] = "sofia"
     cv = comando_voz(" ".join(sys.argv[3:]), _c, sys.argv[2])
     print("voz:", " ".join(cv[0][0][:1]) if cv else "ninguna")
     if cv:
@@ -674,7 +1120,7 @@ class Burbuja(QWidget):
         col.addWidget(self.dicho); col.addWidget(self.resp)
         self.extra = QVBoxLayout(); col.addLayout(self.extra)
         self.chips = QHBoxLayout(); self.chips.setSpacing(6); col.addLayout(self.chips)
-        for s in ("abre Steam", "sube el volumen", "¿cuánta RAM uso?", "ayuda"):
+        for s in ("abre Steam", "cuéntame un chiste", "¿cuánta RAM uso?", "ayuda"):
             b = QPushButton(s); b.setObjectName("chip"); b.clicked.connect(lambda _=False, s=s: self.procesar(s))
             self.chips.addWidget(b)
         self.chips.addStretch(1)
@@ -846,7 +1292,7 @@ class PanelVoz(QWidget):
         hay = voces_disponibles()
         opciones = [(k, f"{VOCES[k][1]} ({VOCES[k][2]})") for k in VOCES if k in hay]
         if not opciones and shutil.which("espeak-ng"):
-            opciones = [("daniela", "Voz básica")]
+            opciones = [("sofia", "Voz básica")]
         opciones.append(("ninguna", "Sin voz: Luna solo escribe"))
         for clave, txt in opciones:
             rb = QRadioButton(txt); g.addButton(rb); v.addWidget(rb)
@@ -865,7 +1311,10 @@ class PanelVoz(QWidget):
         v.addLayout(fila)
 
     def _cambia(self, k, val):
-        self.conf[k] = val; self.al_cambiar()
+        self.conf[k] = val
+        if k == "voz":
+            self.conf["voz_elegida"] = True
+        self.al_cambiar()
 
 
 class Ajustes(QWidget):
@@ -1009,6 +1458,9 @@ def main():
     app.setStyleSheet(ESTILO)
     if Path(ICONO).exists():
         app.setWindowIcon(QIcon(ICONO))
+    _c = leer_conf()
+    if not _c.get("voz_elegida") and _c.get("voz") in ("sofia", "daniela"):
+        descargar_voz_de_fondo("sofia")  # la voz nueva, para quien actualizó desde una versión anterior
     if "--ajustes" in args:
         w = Ajustes()
     elif "--primera-vez" in args:
