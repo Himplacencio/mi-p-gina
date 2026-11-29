@@ -222,6 +222,13 @@ if __name__ == "__main__":
     app.setDesktopFileName("moonos-turbo")
     app.setStyleSheet(STYLE)
     w = Ventana(); w.show()
+    try:  # grabación de demostración (moonos.demo=novedades): pasa sola por los niveles y activa el Turbo
+        if "moonos.demo=novedades" in Path("/proc/cmdline").read_text():
+            for i, n in enumerate((2, 3)):
+                QTimer.singleShot(1800 + i * 1800, lambda n=n: (w.grupo.button(n).setChecked(True), w.elegir_nivel(n)))
+            QTimer.singleShot(5600, w.aplicar)
+    except OSError:
+        pass
     if os.environ.get("MOONOS_SHOT"):
         QTimer.singleShot(1200, lambda: (w.grab().save(os.environ["MOONOS_SHOT"]), app.quit()))
     sys.exit(app.exec())

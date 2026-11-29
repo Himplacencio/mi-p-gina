@@ -109,6 +109,28 @@ elif mode == "diseno":
     a, t = type_text("que hora es\n", 105.5)
     actions += a + [(t + 6.0, "esc")]
     total = max(total, t + 10.0)
+elif mode == "novedades":
+    # Lo que pidió la gente: Luna conversa, Turbo MoonOS y el color que tiñe todo (arranca con moonos.demo=novedades)
+    rec_from = 80.0
+    actions = [(84.0, "alt-f4")]
+    t = 87.0
+    for pedido, espera, despues in [
+        ("hola luna", 4.5, []),
+        ("cuentame un chiste", 6.5, []),
+        ("cuanto es 25 por 4", 5.0, []),
+        ("pon un temporizador de 5 minutos", 5.0, ["esc"]),
+        ("activa el turbo", 10.0, ["alt-f4"]),
+        ("cambia el color a rosa", 7.0, []),
+        ("cambia el color a menta", 7.0, ["esc"]),
+    ]:
+        actions.append((t, "meta_l-j"))
+        a, fin = type_text(pedido + "\n", t + 1.6)
+        actions += a
+        t = fin + espera
+        for k in despues:
+            actions.append((t, k)); t += 1.5
+        t += 1.0
+    total = max(total, t + 3.0)
 elif mode == "recorrido":
     rec_from = 45.0  # desde la pantalla de carga de MoonOS
     total = max(total, 140.0)

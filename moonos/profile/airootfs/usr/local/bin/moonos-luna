@@ -187,7 +187,7 @@ AYUDA = {
              "lanza una moneda"],
     "Música y volumen": ["sube el volumen", "volumen al 50", "silencio", "pausa la música", "siguiente canción",
                          "¿qué canción suena?"],
-    "Tu PC": ["¿cuánta RAM estoy usando?", "¿a cuántos grados está el procesador?", "apaga el WiFi", "modo oscuro",
+    "Tu PC": ["¿cuánta RAM estoy usando?", "cambia el color a rosa", "¿a cuántos grados está el procesador?", "apaga el WiFi", "modo oscuro",
               "¿cuánto espacio me queda?", "¿qué tarjeta gráfica tengo?", "toma una captura", "bloquea la pantalla"],
     "Terminal": ["actualiza el sistema", "instala vlc", "busca el programa discord", "limpia paquetes viejos",
                  "muestra mi sistema"],
@@ -468,6 +468,29 @@ def version_moonos():
     return "Tienes MoonOS beta. Para ver si hay algo nuevo, abre «Actualizaciones»."
 
 
+COLORES = {"rosa": "#ff7ab6", "rosado": "#ff7ab6", "violeta": "#a996ff", "morado": "#a996ff", "lavanda": "#a996ff",
+           "lila": "#a996ff", "menta": "#7be3b0", "verde": "#7be3b0", "celeste": "#5fb3ff", "azul": "#5fb3ff",
+           "cielo": "#5fb3ff", "naranja": "#ff8a4c", "fuego": "#ff8a4c", "rojo": "#ff5c6c", "dorado": "#ffcf6e",
+           "amarillo": "#ffcf6e", "crema": "#f4ecd0", "blanco": "#f4ecd0"}
+
+
+def aplicar_color(col, tinte=0.3):
+    """Color de acento + todo el sistema teñido con él (igual que en la Bienvenida)."""
+    actual = subprocess.run(["kreadconfig6", "--file", "kdeglobals", "--group", "General", "--key", "ColorScheme"],
+                            capture_output=True, text=True).stdout.strip()
+    if tinte <= 0:
+        return subprocess.run(["plasma-apply-colorscheme", "--accent-color", col]).returncode
+    base = "BreezeLight" if "Light" in actual or "Claro" in actual else "BreezeDark"
+    modo = "Claro" if "Light" in base else "Oscuro"
+    nombre = f"MoonOSTenido{modo}" + ("B" if actual.endswith("A") else "A")
+    texto = Path(f"/usr/share/color-schemes/{base}.colors").read_text()
+    texto = re.sub(r"(?m)^Name=.*$", f"Name=MoonOS teñido ({modo.lower()})", texto, count=1)
+    texto = re.sub(r"(?m)^TintFactor=.*\n", "", texto).replace("[General]\n", f"[General]\nTintFactor={tinte}\n", 1)
+    d = Path.home() / ".local/share/color-schemes"; d.mkdir(parents=True, exist_ok=True)
+    (d / f"{nombre}.colors").write_text(texto)
+    return subprocess.run(["plasma-apply-colorscheme", nombre, "--accent-color", col]).returncode
+
+
 def charla_inicio(t, r, tiene):
     """Lo que va antes que los comandos (frases cortas de conversación y cosas muy claras)."""
     corto = len(t.split()) <= 4
@@ -584,6 +607,12 @@ def charla_extra(t, r, tiene):
         return r("Enciendo el Bluetooth.", run=["bluetoothctl", "power", "on"])
     if tiene(r"\b(desactiva|apaga)\b.*\bbluetooth\b"):
         return r("Apago el Bluetooth.", run=["bluetoothctl", "power", "off"])
+    m = re.search(r"\b(color|tine|tiñe|pinta|pon)\b.*\b(" + "|".join(COLORES) + r")\b", t)
+    if m:
+        nombre = m.group(2)
+        solo = tiene(r"solo (los )?(detalles|botones)")
+        return r(f"Listo: MoonOS ahora es {nombre}." if not solo else f"Listo: detalles en {nombre}.",
+                 run=[LUNA_BIN if os.path.exists(LUNA_BIN) else sys.argv[0], "--color", COLORES[nombre], "0" if solo else "0.32"])
     if tiene(r"modo oscuro|tema oscuro|ponlo oscuro"):
         return r("Modo oscuro activado.", run=["plasma-apply-colorscheme", "BreezeDark"])
     if tiene(r"modo claro|tema claro|ponlo claro"):
@@ -937,6 +966,8 @@ if len(sys.argv) > 2 and sys.argv[1] == "--probar":
     a = entender(" ".join(sys.argv[2:]))
     print(json.dumps({k: v for k, v in a.items()}, ensure_ascii=False))
     sys.exit(0)
+if len(sys.argv) > 2 and sys.argv[1] == "--color":  # moonos-luna --color #ff7ab6 [tinte]
+    sys.exit(aplicar_color(sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else 0.3))
 if len(sys.argv) > 2 and sys.argv[1] == "--decir":  # dice el texto en voz alta y termina (temporizadores)
     _c = leer_conf()
     if _c.get("activa", True) and _c.get("voz") != "ninguna":

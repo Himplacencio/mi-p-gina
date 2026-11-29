@@ -66,7 +66,7 @@ panels().forEach(function (p) {
 });"
 
 # Fondo: la luna animada si se pidió en el arranque (videos de demostración); si no, la fija
-if grep -q 'moonos.demo=' /proc/cmdline 2>/dev/null; then
+if grep -qE 'moonos.demo=(musica|luna|recorrido)' /proc/cmdline 2>/dev/null; then
     plasma_js "desktops().forEach(function (d) { d.wallpaperPlugin = 'org.moonos.lunaanimada'; d.currentConfigGroup = ['Wallpaper', 'org.moonos.lunaanimada', 'General']; });"
 else
     plasma-apply-wallpaperimage /usr/share/wallpapers/MoonOS-Seda/contents/images/2560x1440.jpg >/dev/null 2>&1 || true
