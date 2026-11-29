@@ -130,7 +130,7 @@ jobs:
           for i in 1 2 3 4; do
             git fetch -q origin "${GITHUB_REF_NAME}" && git reset -q --hard FETCH_HEAD
             mkdir -p moonos/test-results
-            rm -f moonos/test-results/*
+            find moonos/test-results -maxdepth 1 -type f -delete   # solo archivos: las carpetas instalacion-* son de otra prueba
             sudo cp /tmp/vm/*.png /tmp/vm/consola-serie.log /tmp/vm/resumen.txt moonos/test-results/ 2>/dev/null || true
             sudo chown -R "$(id -u)" moonos/test-results
             echo "Ejecución: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} (commit ${{ github.sha }})" > moonos/test-results/LEEME.txt
