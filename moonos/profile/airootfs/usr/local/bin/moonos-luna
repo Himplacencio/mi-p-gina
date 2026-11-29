@@ -507,7 +507,9 @@ def aplicar_color(col, tinte=0.3):
         else texto + f"\n[General]\nTintFactor={tinte}\n"
     d = Path.home() / ".local/share/color-schemes"; d.mkdir(parents=True, exist_ok=True)
     (d / f"{nombre}.colors").write_text(texto)
-    return subprocess.run(["plasma-apply-colorscheme", nombre, "--accent-color", col]).returncode
+    # en dos pasos: con esquema y color juntos, plasma-apply-colorscheme solo aplica el color
+    subprocess.run(["plasma-apply-colorscheme", nombre])
+    return subprocess.run(["plasma-apply-colorscheme", "--accent-color", col]).returncode
 
 
 def charla_inicio(t, r, tiene):
