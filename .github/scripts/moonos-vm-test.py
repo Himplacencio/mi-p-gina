@@ -124,11 +124,19 @@ echo '--- Paquetes clave'; pacman -Q linux-zen nvidia-open-dkms plasma-workspace
 echo '--- Errores del arranque'; sudo journalctl -b -p err --no-pager | tail -40
 echo ===MOONOS-TEST-$((1+1))-END===
 """
-for line in checks.strip().splitlines():
-    send(line + "\r")
-    time.sleep(0.3)
+# Una línea a la vez: se espera a que termine antes de mandar la siguiente (si se mandan todas
+# juntas, la consola solo guarda ~4 KB de lo que se escribe por adelantado y el resto se pierde).
+# La marca «__L5_LISTA» aparece solo cuando el comando terminó: el eco de lo escrito dice «__L$((5))_LISTA».
+for i, line in enumerate(checks.strip().splitlines()):
+    send(f"{line}; echo __L$(({i}))_LISTA\r")
+    if not wait_for([f"__L{i}_LISTA".encode()], 90):
+        print(f"(la comprobación {i} tardó más de 90 s: {line[:60]})")
+        completas = False
+        break
+else:
+    completas = True
 
-if wait_for([b"===MOONOS-TEST-2-END==="], 180):
+if completas:
     print("RESULTADO: comprobaciones completadas")
 else:
     print("RESULTADO: las comprobaciones no terminaron a tiempo")
