@@ -4,9 +4,12 @@
 
 # --- Base del sistema -------------------------------------
 base
-linux-cachyos
-linux-cachyos-headers
-linux-cachyos-nvidia-open
+# Kernel zen: el kernel oficial de Arch afinado para escritorio y juegos (baja latencia)
+linux-zen
+linux-zen-headers
+# Driver NVIDIA «open» (GTX 16xx / RTX 20xx o más nuevas), compilado para el kernel con DKMS
+dkms
+nvidia-open-dkms
 linux-firmware
 sof-firmware
 amd-ucode
@@ -49,17 +52,15 @@ exfatprogs
 cryptsetup
 lvm2
 squashfs-tools
-cachyos-calamares
+# Instalador gráfico (compilado del AUR en el repositorio de MoonOS)
+calamares
+ckbcomp
 
-# --- Piezas de CachyOS ------------------------------------
+# --- Llaves, espejos y ajustes de rendimiento ---------------
 archlinux-keyring
-cachyos-keyring
-cachyos-mirrorlist
-cachyos-v3-mirrorlist
-cachyos-v4-mirrorlist
-cachyos-rate-mirrors
-cachyos-settings
-chwd
+reflector
+# memoria comprimida en la RAM (zram): menos tirones cuando la RAM se llena
+zram-generator
 
 # --- Red, Bluetooth y sonido -------------------------------
 networkmanager
@@ -110,6 +111,8 @@ vulkan-radeon
 lib32-vulkan-radeon
 vulkan-intel
 lib32-vulkan-intel
+vulkan-nouveau
+lib32-vulkan-nouveau
 intel-media-driver
 vulkan-icd-loader
 lib32-vulkan-icd-loader

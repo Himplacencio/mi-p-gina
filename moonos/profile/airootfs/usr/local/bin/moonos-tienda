@@ -90,7 +90,7 @@ COMANDOS = {
         ("flatpak uninstall id.de.la.app", "Desinstala una app de Flathub."),
     ],
     "🧩  AUR (programas de la comunidad)": [
-        ("sudo pacman -S paru", "Instala paru, el ayudante para el AUR (está en los repositorios de CachyOS)."),
+        ("sudo pacman -S --needed base-devel git && git clone https://aur.archlinux.org/paru-bin.git && cd paru-bin && makepkg -si", "Instala paru, el ayudante para el AUR (programas de la comunidad)."),
         ("paru -S nombre", "Instala un programa del AUR. Ej.: paru -S heroic-games-launcher-bin"),
         ("paru -Syu", "Actualiza el sistema y también los programas del AUR."),
     ],
@@ -98,7 +98,7 @@ COMANDOS = {
         ("gamemoded -s", "Dice si el modo juego está activo ahora mismo."),
         ("mangohud %command%", "En Steam → Propiedades → Opciones de lanzamiento: muestra FPS y temperaturas."),
         ("gamemoderun %command%", "En Steam: fuerza el modo juego para un juego concreto."),
-        ("sudo chwd -a", "Detecta tu tarjeta gráfica e instala los drivers correctos."),
+        ("sudo moonos-drivers --install", "Detecta tu tarjeta gráfica e instala los drivers correctos."),
     ],
     "🖥️  Información del sistema": [
         ("fastfetch", "Resumen del sistema con el logo (perfecto para capturas 😎)."),

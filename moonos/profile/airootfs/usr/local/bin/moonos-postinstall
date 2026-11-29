@@ -21,13 +21,13 @@ rm -f /etc/systemd/system/multi-user.target.wants/pacman-init.service \
       /etc/sudoers.d/90-liveuser
 rm -rf /usr/share/moonos/calamares
 
-log "Configurando mkinitcpio para el kernel de CachyOS"
-cat > /etc/mkinitcpio.d/linux-cachyos.preset <<'PRESET'
-# Preset de mkinitcpio para linux-cachyos (MoonOS)
-ALL_kver="/boot/vmlinuz-linux-cachyos"
+log "Configurando mkinitcpio para el kernel zen"
+cat > /etc/mkinitcpio.d/linux-zen.preset <<'PRESET'
+# Preset de mkinitcpio para linux-zen (MoonOS)
+ALL_kver="/boot/vmlinuz-linux-zen"
 PRESETS=('default' 'fallback')
-default_image="/boot/initramfs-linux-cachyos.img"
-fallback_image="/boot/initramfs-linux-cachyos-fallback.img"
+default_image="/boot/initramfs-linux-zen.img"
+fallback_image="/boot/initramfs-linux-zen-fallback.img"
 fallback_options="-S autodetect"
 PRESET
 
@@ -44,14 +44,18 @@ fi
 rm -rf /usr/share/moonos/paquete
 
 log "Desinstalando el instalador y herramientas del Live"
-remove_pkgs cachyos-calamares mkinitcpio-archiso edk2-shell
+remove_pkgs calamares ckbcomp mkinitcpio-archiso edk2-shell
 
 log "Revisando la tarjeta gráfica"
-if lspci -d 10de::0300 | grep -q . || lspci -d 10de::0302 | grep -q .; then
-    log "NVIDIA detectada: se conservan sus drivers"
+nvidia="$(lspci -d 10de::0300; lspci -d 10de::0302)"
+if [[ -n "$nvidia" ]] && grep -qE '\b(TU|GA|AD|GB|GH)[0-9]{3}|RTX|GTX 16' <<<"$nvidia"; then
+    log "NVIDIA GTX 16xx / RTX o más nueva: se conserva su driver"
+elif [[ -n "$nvidia" ]]; then
+    log "NVIDIA antigua: el driver «open» no la soporta; se usa nouveau (libre)"
+    remove_pkgs nvidia-open-dkms nvidia-settings lib32-nvidia-utils nvidia-utils
 else
     log "Sin NVIDIA: se quitan sus drivers"
-    remove_pkgs nvidia-settings lib32-nvidia-utils linux-cachyos-nvidia-open nvidia-utils
+    remove_pkgs nvidia-open-dkms nvidia-settings lib32-nvidia-utils nvidia-utils
 fi
 
 virt="$(systemd-detect-virt --vm 2>/dev/null || echo none)"

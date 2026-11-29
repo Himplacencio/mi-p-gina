@@ -1,11 +1,11 @@
 # 🌙 MoonOS
 
-**MoonOS** es una distribución Linux para jugar, basada en **Arch Linux** y **CachyOS**.
+**MoonOS** es una distribución Linux para jugar, basada en **Arch Linux**.
 
-- **Kernel `linux-cachyos`:** optimizado para rendimiento y baja latencia.
+- **Kernel `linux-zen`:** el kernel oficial de Arch afinado para escritorio y juegos (baja latencia).
 - **Escritorio KDE Plasma ligero:** Dolphin, Konsole, Firefox, Haruna (vídeo), KWrite y Ark. Sin programas de relleno: usa menos de 1,5 GB de RAM y la ISO pesa menos de 4 GB.
-- **Drivers automáticos:** detecta tu tarjeta gráfica (NVIDIA, AMD o Intel) y deja instalados solo los drivers que necesitas, usando `chwd` de CachyOS.
-- **Listo para jugar:** Steam, Lutris, GameMode, MangoHud y Gamescope. Steam descarga Proton por su cuenta. Si quieres Proton-CachyOS: `sudo pacman -S proton-cachyos`.
+- **Drivers automáticos:** detecta tu tarjeta gráfica (NVIDIA, AMD o Intel) y deja instalados solo los drivers que necesitas (`moonos-drivers`).
+- **Listo para jugar:** Steam, Lutris, GameMode, MangoHud y Gamescope. Steam descarga Proton por su cuenta. Para Proton-GE, instala ProtonUp-Qt desde la Tienda.
 - **Instalador gráfico (Calamares)** con sistema de archivos Btrfs y compresión zstd.
 - **Flatpak** preinstalado para instalar más programas fácilmente.
 - **Luna, asistente de voz** (Super + J o su ícono en el dock): háblale o escríbele en español. Abre apps y juegos, controla música y volumen, responde cuánta RAM usas o qué tarjeta tienes, y ejecuta comandos de la terminal mostrándolos antes (los que cambian el sistema piden contraseña; apagar o reiniciar siempre pregunta). Funciona **sin internet** (Vosk para escuchar, Piper para hablar, con voz femenina o masculina) y nada de lo que dices sale del PC. Se configura en «Luna → ⚙» o en la Bienvenida, y se presenta sola tras instalar MoonOS.
@@ -34,7 +34,7 @@ Cuando abres un juego, MoonOS pone todo el equipo a su servicio, y lo devuelve a
 
 Al activarse y desactivarse verás una notificación. Para comprobarlo en la terminal: `gamemoded -s`.
 
-A esto se suman el kernel de CachyOS (planificador BORE, optimizado para baja latencia) y los ajustes del sistema de `cachyos-settings`.
+A esto se suman el kernel `linux-zen`, la memoria comprimida (zram) y ajustes del sistema para juegos (`/etc/sysctl.d/99-moonos.conf`).
 
 ## Cómo conseguir la ISO
 
@@ -76,7 +76,7 @@ moonos/
                 └── pixmaps/moonos.png  # Logo
 ```
 
-`build.sh` toma los menús de arranque oficiales del perfil `releng` de archiso, los adapta al kernel de CachyOS y al nombre MoonOS, y les añade este perfil encima.
+`build.sh` toma los menús de arranque oficiales del perfil `releng` de archiso, los adapta al kernel zen y al nombre MoonOS, y les añade este perfil encima.
 
 ## Personalizar
 
@@ -91,10 +91,10 @@ moonos/
 
 ## Construir en tu propio PC (opcional)
 
-En Arch Linux, CachyOS o cualquier Linux con Docker:
+En Arch Linux o cualquier Linux con Docker:
 
 ```bash
-# En Arch / CachyOS:
+# En Arch Linux:
 sudo ./moonos/build.sh
 
 # Con Docker, en cualquier Linux:
@@ -105,5 +105,5 @@ La ISO queda en `moonos/out/`.
 
 ## Limitaciones conocidas
 
-- En el **modo Live** se usa el driver NVIDIA "open", que solo funciona en GPUs NVIDIA **GTX 16xx / RTX 20xx o más nuevas**. Con tarjetas NVIDIA más antiguas, el Live puede quedarse en pantalla negra. Una vez instalado, `chwd` elige el driver correcto.
-- MoonOS usa los repositorios de CachyOS y Arch. Las actualizaciones (`sudo pacman -Syu`) vienen directamente de ellos.
+- En el **modo Live** se usa el driver NVIDIA "open", que solo funciona en GPUs NVIDIA **GTX 16xx / RTX 20xx o más nuevas**. Con tarjetas NVIDIA más antiguas, el Live puede quedarse en pantalla negra. Una vez instalado, MoonOS deja el driver libre nouveau para esas tarjetas.
+- MoonOS usa los repositorios oficiales de Arch Linux y el repositorio de MoonOS (el instalador Calamares, compilado del AUR, y el paquete `moonos-base` con lo propio de MoonOS). No incluye el repositorio de CachyOS: su política no permite redistribuirlo en otras distribuciones.

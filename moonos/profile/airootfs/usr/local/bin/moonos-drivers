@@ -1,7 +1,10 @@
 #!/bin/bash
-# Detecta la tarjeta gráfica e instala sus drivers con chwd (de CachyOS).
+# Detecta la tarjeta gráfica y se asegura de que estén sus drivers (MoonOS, Arch Linux).
 #   moonos-drivers            -> modo servicio (primer arranque del sistema instalado)
-#   moonos-drivers --install  -> llamado por el instalador, dentro del sistema nuevo
+#   moonos-drivers --install  -> llamado por el instalador, dentro del sistema nuevo (o a mano)
+#   NVIDIA GTX 16xx / RTX o más nueva -> nvidia-open-dkms (driver de NVIDIA)
+#   NVIDIA más antigua                -> nouveau (driver libre de mesa, ya incluido)
+#   AMD / Intel                       -> mesa + Vulkan (ya incluido)
 set -u
 FLAG=/var/lib/moonos/drivers-configured
 LOG=/var/log/moonos-drivers.log
@@ -19,7 +22,7 @@ fi
 
 online=0
 for ((i = 0; i < tries; i++)); do
-    if curl -fsS --max-time 5 -o /dev/null https://mirror.cachyos.org/; then online=1; break; fi
+    if curl -fsS --max-time 5 -o /dev/null https://archlinux.org/; then online=1; break; fi
     sleep 3
 done
 if [[ $online -ne 1 ]]; then
@@ -30,12 +33,24 @@ fi
 echo "-> Actualizando el sistema"
 pacman -Syu --noconfirm || { echo "Fallo al actualizar; se reintentará."; exit 0; }
 
-echo "-> Configurando drivers automáticamente (chwd -a)"
-if chwd -a; then
+gpus="$(lspci -nn | grep -Ei 'VGA|3D|Display')"
+echo "Tarjetas gráficas:"; echo "$gpus"
+pkgs=(mesa lib32-mesa vulkan-icd-loader lib32-vulkan-icd-loader)
+grep -qi 'AMD\|ATI' <<<"$gpus" && pkgs+=(vulkan-radeon lib32-vulkan-radeon)
+grep -qi 'Intel' <<<"$gpus" && pkgs+=(vulkan-intel lib32-vulkan-intel intel-media-driver)
+if grep -qi 'NVIDIA' <<<"$gpus"; then
+    if grep -qE '\b(TU|GA|AD|GB|GH)[0-9]{3}|RTX|GTX 16' <<<"$gpus"; then
+        pkgs+=(linux-zen-headers nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings)
+    else
+        pkgs+=(vulkan-nouveau lib32-vulkan-nouveau)
+    fi
+fi
+echo "-> Drivers: ${pkgs[*]}"
+if pacman -S --noconfirm --needed "${pkgs[@]}"; then
     mkdir -p "$(dirname "$FLAG")"
     touch "$FLAG"
     echo "Drivers configurados correctamente."
 else
-    echo "chwd falló; se reintentará en el próximo arranque."
+    echo "No se pudieron instalar los drivers; se reintentará en el próximo arranque."
 fi
 exit 0

@@ -86,8 +86,8 @@ jobs:
           LABEL="$(xorriso -indev "$ISO" -pvd_info 2>/dev/null | sed -n 's/^Volume Id *: *//p')"
           echo "ISO: $ISO  etiqueta: $LABEL"
           xorriso -osirrox on -indev "$ISO" \
-            -extract /arch/boot/x86_64/vmlinuz-linux-cachyos /tmp/vm/vmlinuz \
-            -extract /arch/boot/x86_64/initramfs-linux-cachyos.img /tmp/vm/initrd.img
+            -extract /arch/boot/x86_64/vmlinuz-linux-zen /tmp/vm/vmlinuz \
+            -extract /arch/boot/x86_64/initramfs-linux-zen.img /tmp/vm/initrd.img
           sudo qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 4096 \
             -kernel /tmp/vm/vmlinuz -initrd /tmp/vm/initrd.img \
             -append "archisobasedir=arch archisolabel=$LABEL console=tty0 console=ttyS0,115200" \
@@ -164,7 +164,7 @@ jobs:
 
           MoonOS $VER para PC (x86_64).
 
-          - Kernel linux-cachyos, KDE Plasma (versión ligera), modo juego automático y drivers automáticos.
+          - Arch Linux con kernel linux-zen, KDE Plasma (versión ligera), modo juego automático y drivers automáticos.
           - Probada automáticamente en máquina virtual: el escritorio arrancó usando ${{ steps.vmtest.outputs.ram_used }} MiB de RAM.
 
           SHA-256 de la ISO: $SHA$JOIN"

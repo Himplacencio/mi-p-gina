@@ -518,8 +518,9 @@ class Bienvenida(QMainWindow):
         steam.clicked.connect(lambda: run("gtk-launch", "steam")); lut.clicked.connect(lambda: run("lutris"))
         c.lay.addWidget(row(steam, lut, tie)); v.addWidget(c)
         c = Card("Extras opcionales", "Se instalan desde internet en una terminal.")
-        pc = QPushButton("Instalar Proton-CachyOS (más compatibilidad en Steam)")
-        pc.clicked.connect(lambda: run("konsole", "--hold", "-e", "sudo", "pacman", "-S", "--needed", "proton-cachyos"))
+        pc = QPushButton("Instalar ProtonUp-Qt (versiones de Proton-GE: más compatibilidad en Steam)")
+        pc.clicked.connect(lambda: run("konsole", "--hold", "-e", "flatpak", "install", "--user", "-y", "flathub",
+                                       "net.davidotek.pupgui2"))
         c.lay.addWidget(row(pc))
         tip = QLabel("Para ver FPS y temperaturas dentro de un juego de Steam, ponle en «Opciones de lanzamiento»: "
                      "mangohud %command%")

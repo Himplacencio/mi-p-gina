@@ -3,7 +3,7 @@
 #  Arma el paquete «moonos-base»: todo lo propio de MoonOS
 #  (Bienvenida, Luna, Tienda, Actualizaciones, diseño, temas…).
 #  Con este paquete, MoonOS se actualiza solo desde su repositorio,
-#  igual que los paquetes de Arch y CachyOS.
+#  igual que los paquetes de Arch Linux.
 #
 #  Uso: hacer-paquete.sh <carpeta airootfs> <carpeta de salida> <versión>
 #       versión: AAAA.MM.DD.HHMM (sin guiones)
@@ -41,6 +41,7 @@ incluir=(
   etc/xdg/fastfetch/config.jsonc etc/xdg/plasma-workspace/env/moonos-vm.sh
   etc/pacman.d/hooks/90-moonos-branding.hook etc/pacman.d/hooks/91-moonos-steam-gamemode.hook
   etc/sddm.conf.d/10-moonos.conf etc/xdg/ksplashrc etc/xdg/kwinrc etc/xdg/baloofilerc
+  etc/systemd/zram-generator.conf etc/sysctl.d/99-moonos.conf
 )
 for r in "${incluir[@]}"; do
     [[ -e "$SRC/$r" ]] || { echo "Paquete: falta $r" >&2; exit 1; }

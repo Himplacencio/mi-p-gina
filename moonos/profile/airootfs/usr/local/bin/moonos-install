@@ -7,7 +7,7 @@ fi
 # archiso copia el sistema a la RAM si el PC tiene memoria de sobra (copytoram): entonces el USB
 # se desmonta y los archivos ya no están en /run/archiso/bootmnt. Se usa la copia que exista.
 SFS=/run/archiso/bootmnt/arch/x86_64/airootfs.sfs
-KERNEL=/run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux-cachyos
+KERNEL=/run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux-zen
 [[ -f "$SFS" ]] || SFS=/run/archiso/copytoram/airootfs.sfs
 if [[ ! -f "$KERNEL" ]]; then
     KERNEL="$(ls /usr/lib/modules/"$(uname -r)"/vmlinuz /usr/lib/modules/*/vmlinuz 2>/dev/null | head -1)"

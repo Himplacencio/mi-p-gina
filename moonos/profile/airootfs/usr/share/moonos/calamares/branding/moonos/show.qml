@@ -44,7 +44,7 @@ Presentation {
 
     MoonSlide {
         heading: "Bienvenido a MoonOS"
-        body: "Un sistema basado en Arch Linux y CachyOS, pensado para jugar y para el día a día."
+        body: "Un sistema basado en Arch Linux, pensado para jugar y para el día a día."
     }
     MoonSlide {
         heading: "Listo para jugar"
@@ -55,7 +55,7 @@ Presentation {
         body: "MoonOS detecta tu tarjeta gráfica (NVIDIA, AMD o Intel) e instala los drivers adecuados."
     }
     MoonSlide {
-        heading: "Kernel de CachyOS"
-        body: "El kernel linux-cachyos está optimizado para dar más rendimiento y menos latencia."
+        heading: "Kernel zen"
+        body: "El kernel linux-zen de Arch está afinado para el escritorio y los juegos: responde antes y con menos tirones."
     }
 }

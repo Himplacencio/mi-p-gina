@@ -12,7 +12,6 @@ WORK="${WORK:-/tmp/moonos-work}"
 OUT="${OUT:-$HERE/out}"
 PROFILE="$WORK/profile"
 RELENG=/usr/share/archiso/configs/releng
-CACHYOS_KEY="F3B607488DB35A47"
 
 msg() { printf '\n\033[1;35m==> %s\033[0m\n' "$*"; }
 die() { printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
@@ -28,10 +27,6 @@ pacman-key --init
 pacman-key --populate archlinux
 pacman -Sy --noconfirm archlinux-keyring
 pacman -Su --noconfirm --needed archiso
-
-msg "Importando la clave de firma de CachyOS"
-pacman-key --recv-keys "$CACHYOS_KEY" --keyserver hkps://keyserver.ubuntu.com
-pacman-key --lsign-key "$CACHYOS_KEY"
 
 msg "Preparando el perfil (base: releng de archiso + MoonOS)"
 rm -rf "$WORK"
@@ -69,16 +64,16 @@ bash -n "$PROFILE/profiledef.sh" || die "profiledef.sh quedó con errores."
 # Prueba «liviana» (solo a mano, para medir): sin drivers de NVIDIA ni Steam/Lutris en la ISO
 if [[ "${MOONOS_LIVIANA:-0}" == 1 ]]; then
     echo "==> Versión liviana de prueba: sin NVIDIA, Steam ni Lutris"
-    sed -i -E '/^(linux-cachyos-nvidia-open|nvidia-utils|lib32-nvidia-utils|nvidia-settings|steam|lutris)$/d' "$PROFILE/packages.x86_64"
+    sed -i -E '/^(nvidia-open-dkms|nvidia-utils|lib32-nvidia-utils|nvidia-settings|steam|lutris)$/d' "$PROFILE/packages.x86_64"
 fi
 echo "Modos de arranque: $releng_bootmodes"
 
-# Menús de arranque: kernel de CachyOS y nombre MoonOS
+# Menús de arranque: kernel zen y nombre MoonOS
 bootdirs=()
 for d in efiboot syslinux grub; do if [[ -d "$PROFILE/$d" ]]; then bootdirs+=("$PROFILE/$d"); fi; done
 find "${bootdirs[@]}" -type f \( -name '*.cfg' -o -name '*.conf' \) | while read -r f; do
-    sed -i -e 's#/vmlinuz-linux\b#/vmlinuz-linux-cachyos#g' \
-           -e 's#/initramfs-linux\.img#/initramfs-linux-cachyos.img#g' \
+    sed -i -e 's#/vmlinuz-linux\b#/vmlinuz-linux-zen#g' \
+           -e 's#/initramfs-linux\.img#/initramfs-linux-zen.img#g' \
            -e 's#Arch Linux install medium#MoonOS Live#g' \
            -e 's#Arch Linux#MoonOS#g' "$f"
 done
