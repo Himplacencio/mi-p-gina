@@ -65,7 +65,7 @@ echo "--- moonos-postinstall"
 chroot /mnt /usr/local/bin/moonos-postinstall || fallo "moonos-postinstall"
 
 # --- services-systemd ---
-for s in NetworkManager.service bluetooth.service sddm.service power-profiles-daemon.service fstrim.timer moonos-drivers.service; do
+for s in NetworkManager.service bluetooth.service sddm.service power-profiles-daemon.service fstrim.timer moonos-drivers.service cups.socket avahi-daemon.service; do
     chroot /mnt systemctl enable "$s" || echo "aviso: no se pudo activar $s"
 done
 

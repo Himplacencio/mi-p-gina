@@ -32,6 +32,10 @@ if [[ -n "$bueno" ]] && ! cmp -s "$bueno" /boot/vmlinuz-linux-zen; then
     install -Dm644 "$bueno" /boot/vmlinuz-linux-zen
 fi
 
+log "Impresoras en la red (mDNS)"
+grep -q mdns_minimal /etc/nsswitch.conf || \
+    sed -i -E 's/^(hosts:.*)\bresolve\b/\1mdns_minimal [NOTFOUND=return] resolve/' /etc/nsswitch.conf
+
 log "Configurando mkinitcpio para el kernel zen"
 cat > /etc/mkinitcpio.d/linux-zen.preset <<'PRESET'
 # Preset de mkinitcpio para linux-zen (MoonOS)

@@ -129,7 +129,7 @@ for i, c in enumerate([
     "echo '--- Sistema instalado'; uname -r; cat /etc/os-release | head -3; findmnt / /home /boot/efi",
     "echo '--- Estado'; systemctl is-system-running; systemctl --failed --no-legend --plain",
     "echo '--- Pantalla de inicio'; systemctl is-active sddm; pgrep -a sddm | head -2",
-    "echo '--- Paquetes'; pacman -Q linux-zen moonos-base nvidia-open-dkms calamares 2>&1; pacman -Qq | grep -ci cachyos",
+    "echo '--- Paquetes'; pacman -Q linux-zen moonos-base nvidia-open-dkms calamares cups hplip 2>&1; pacman -Qq | grep -ci cachyos; systemctl is-enabled cups.socket avahi-daemon.service; grep ^hosts: /etc/nsswitch.conf",
     "echo '--- Arranque'; ls /boot; sudo efibootmgr 2>/dev/null | head -5",
     "echo '--- Errores'; sudo journalctl -b -p err --no-pager | tail -20",
 ]):

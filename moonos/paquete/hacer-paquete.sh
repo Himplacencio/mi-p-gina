@@ -55,6 +55,10 @@ cat > "$TMP/moonos-base.install" <<'INST'
 post_install() {
     systemctl --global enable moonos-actualizar.timer >/dev/null 2>&1 || true
     /usr/local/bin/moonos-steam-gamemode >/dev/null 2>&1 || true
+    # impresoras: el servicio de impresión y la búsqueda de impresoras en la red
+    systemctl enable --now cups.socket avahi-daemon.service >/dev/null 2>&1 || true
+    grep -q mdns_minimal /etc/nsswitch.conf 2>/dev/null || \
+        sed -i -E 's/^(hosts:.*)\bresolve\b/\1mdns_minimal [NOTFOUND=return] resolve/' /etc/nsswitch.conf
 }
 post_upgrade() { post_install; }
 INST
@@ -67,7 +71,8 @@ pkgdesc="Lo propio de MoonOS: Bienvenida, Luna, Tienda, Actualizaciones, diseño
 arch=(any)
 url="https://moonoslinux.com/"
 license=(GPL-3.0-or-later)
-depends=(python python-pyqt6 flatpak pacman-contrib libnotify krename)
+depends=(python python-pyqt6 flatpak pacman-contrib libnotify krename
+         cups cups-filters print-manager system-config-printer hplip avahi nss-mdns)
 install=moonos-base.install
 options=(!strip !debug)
 package() {
