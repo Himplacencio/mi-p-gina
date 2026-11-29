@@ -27,42 +27,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Armar el paquete y la base de datos del repositorio
+      - name: Armar el paquete moonos-base
         run: |
           VER="$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y.%m.%d.%H%M)"
           echo "Versión: $VER"
-          mkdir -p /tmp/repo
-          sudo docker run --rm -v "$PWD/moonos:/src:ro" -v /tmp/repo:/out archlinux:latest bash -c "
+          mkdir -p /tmp/nuevos
+          sudo docker run --rm -v "$PWD/moonos:/src:ro" -v /tmp/nuevos:/out archlinux:latest bash -c "
             set -e
             pacman -Sy --noconfirm --needed base-devel >/dev/null
             bash /src/paquete/hacer-paquete.sh /src/profile/airootfs /out '$VER'
-            cd /out && repo-add -q moonos.db.tar.gz moonos-base-*.pkg.tar.zst
-            pacman -Qlp moonos-base-*.pkg.tar.zst | wc -l
           "
-          sudo chown -R "$(id -u)" /tmp/repo
-          cd /tmp/repo
-          # GitHub no guarda enlaces simbólicos: se suben copias con el nombre que busca pacman
-          rm -f moonos.db moonos.files
-          cp moonos.db.tar.gz moonos.db
-          cp moonos.files.tar.gz moonos.files
-          ls -lh
+          sudo chown -R "$(id -u)" /tmp/nuevos
 
-      - name: Publicar en GitHub Releases («repo»)
+      - name: Publicar en el repositorio de MoonOS
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          cd /tmp/repo
-          if ! gh release view repo -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create repo -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
-              --title "Repositorio de MoonOS" \
-              --notes "Repositorio de paquetes de MoonOS para las actualizaciones automáticas. No es una descarga: para instalar MoonOS usa la última versión (ISO)."
-          fi
-          viejos="$(gh release view repo -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep '^moonos-base-' || true)"
-          # primero el paquete nuevo, después la base de datos que lo anuncia, al final se borran los viejos
-          gh release upload repo -R "$GITHUB_REPOSITORY" --clobber moonos-base-*.pkg.tar.zst
-          gh release upload repo -R "$GITHUB_REPOSITORY" --clobber moonos.db moonos.db.tar.gz moonos.files moonos.files.tar.gz
-          nuevo="$(ls moonos-base-*.pkg.tar.zst)"
-          for a in $viejos; do
-            [ "$a" = "$nuevo" ] || gh release delete-asset repo "$a" -R "$GITHUB_REPOSITORY" -y
-          done
-          gh release view repo -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name)  \(.size)"'
+        run: bash moonos/paquete/publicar-repo.sh /tmp/nuevos
