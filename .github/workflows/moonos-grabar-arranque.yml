@@ -56,7 +56,8 @@ jobs:
             -drive file=/tmp/disco.qcow2,if=virtio,format=qcow2 \
             -device virtio-vga,xres=1920,yres=1080 -display none \
             -nic user,model=virtio-net-pci \
-            -monitor unix:/tmp/rec/monitor.sock,server,nowait \
+            -monitor unix:/tmp/rec/monitor.sock,server,nowait -qmp unix:/tmp/rec/qmp.sock,server,nowait \
+            -device qemu-xhci -device usb-tablet \
             -audiodev wav,id=snd0,path=/tmp/rec/audio.wav -device intel-hda -device hda-output,audiodev=snd0 \
             -daemonize -pidfile /tmp/rec/qemu.pid
           sudo python3 .github/scripts/grabar-arranque.py /tmp/rec/monitor.sock /tmp/rec/frames "${{ inputs.segundos }}" "${{ inputs.modo }}"

@@ -46,6 +46,29 @@ def cmd(c):
         pass
 
 
+# Mouse: tableta USB (posición absoluta) por QMP, en el mismo directorio que el monitor (qmp.sock)
+ANCHO, ALTO = 1920, 1080
+qmp = None
+
+
+def mouse(x, y):
+    """Lleva el puntero al píxel (x, y) de la pantalla de 1920x1080."""
+    global qmp
+    if qmp is None:
+        qmp = socket.socket(socket.AF_UNIX)
+        qmp.connect(os.path.join(os.path.dirname(sock_path), "qmp.sock"))
+        qmp.settimeout(2)
+        qmp.recv(65536)
+        qmp.sendall(b'{"execute":"qmp_capabilities"}\n'); qmp.recv(65536)
+    ev = [{"type": "abs", "data": {"axis": "x", "value": int(x * 32767 / (ANCHO - 1))}},
+          {"type": "abs", "data": {"axis": "y", "value": int(y * 32767 / (ALTO - 1))}}]
+    qmp.sendall((json.dumps({"execute": "input-send-event", "arguments": {"events": ev}}) + "\n").encode())
+    try:
+        qmp.recv(65536)
+    except socket.timeout:
+        pass
+
+
 # La VM usa teclado latinoamericano: el guion está donde en EE. UU. va «/»
 KEYS = {" ": "spc", "-": "slash", "\n": "ret", ".": "dot"}
 
@@ -155,16 +178,16 @@ elif mode == "instalador":
     actions.append((t, "alt-i")); t += 3.0          # confirmar «Instalar ahora»
     total = max(total, t + 240.0)                    # la instalación avanzando (con su presentación)
 elif mode == "dock":
-    # El dock de MoonOS: el mouse pasa por encima de los íconos (crecen y se levantan).
-    # El mouse de la VM es relativo: primero se lleva a la esquina de abajo a la izquierda y
-    # luego se mueve de a poco hacia la derecha y de vuelta (cruza el dock sí o sí).
+    # El dock de MoonOS: el puntero (tableta USB, posición exacta) pasa por encima de los íconos
+    # despacio, se queda un momento sobre algunos y vuelve.
     rec_from = 80.0
-    actions = [(84.0, "alt-f4"), (88.0, "!mouse_move -4000 -4000"), (88.6, "!mouse_move 0 4000"),
-               (89.2, "!mouse_move 0 -12")]
-    t = 90.0
-    for paso in list(range(140)) + list(range(140)):
-        actions.append((t, "!mouse_move %d 0" % (6 if t < 90.0 + 140 * 0.09 else -6))); t += 0.09
-    actions.append((t + 1.0, "!mouse_move 0 -400"))
+    actions = [(84.0, "alt-f4"), (88.0, "@960,600")]
+    t, y = 90.0, ALTO - 38
+    for x in list(range(620, 1300, 6)) + list(range(1300, 620, -6)):
+        actions.append((t, f"@{x},{y}")); t += 0.05
+        if x in (780, 960, 1140):
+            t += 1.2                         # se queda quieto sobre un ícono
+    actions.append((t + 0.5, "@960,500"))
     total = max(total, t + 4.0)
 elif mode == "recorrido":
     rec_from = 45.0  # desde la pantalla de carga de MoonOS
@@ -179,7 +202,10 @@ t0 = time.time()
 while (now := time.time() - t0) < total:
     while actions and actions[0][0] <= now:
         k = actions.pop(0)[1]
-        cmd(k[1:] if k.startswith("!") else f"sendkey {k}")
+        if k.startswith("@"):
+            mouse(*map(int, k[1:].split(",")))
+        else:
+            cmd(k[1:] if k.startswith("!") else f"sendkey {k}")
     if now >= rec_from:
         name = f"f_{len(frames):05d}.ppm"
         cmd(f"screendump {out_dir}/{name}")
