@@ -81,6 +81,37 @@ jobs:
           name: moonbrowser-performance
           path: moonbrowser-performance.json
           if-no-files-found: warn
+  historical-comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install benchmark dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine python3-psutil xvfb xauth libxcb-cursor0
+      - name: Compare unmodified historical source and current source
+        env:
+          QT_QPA_PLATFORM: xcb
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: |
+          git show 2d9092a7508cd4715b3cbc2e7ba828767b016268^:moonos/browser/moonbrowser.py > "$RUNNER_TEMP/moonbrowser-baseline.py"
+          git rev-parse 2d9092a7508cd4715b3cbc2e7ba828767b016268^ > moonbrowser-baseline-revision.txt
+          git rev-parse HEAD > moonbrowser-current-revision.txt
+          xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/comparison_test.py "$RUNNER_TEMP/moonbrowser-baseline.py" moonbrowser-baseline.json
+          xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/comparison_test.py moonos/browser/moonbrowser.py moonbrowser-current.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: moonbrowser-historical-comparison
+          path: |
+            moonbrowser-baseline.json
+            moonbrowser-current.json
+            moonbrowser-baseline-revision.txt
+            moonbrowser-current-revision.txt
+          if-no-files-found: error
   moonshield:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
