@@ -1,0 +1,33 @@
+name: MoonBrowser smoke test
+on:
+  pull_request:
+    paths:
+      - 'moonos/browser/**'
+      - '.github/workflows/moonbrowser-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt and virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine xvfb xauth libxcb-cursor0
+      - name: Compile Python
+        run: /usr/bin/python3 -m compileall -q moonos/browser
+      - name: Run GUI smoke test
+        env:
+          QT_QPA_PLATFORM: xcb
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/smoke_test.py
+      - name: Upload real browser screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moonbrowser-smoke
+          path: moonbrowser-smoke.png
+          if-no-files-found: warn
