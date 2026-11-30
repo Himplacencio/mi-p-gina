@@ -87,6 +87,16 @@ class BrowserView(QWebEngineView):
         return self.browser.new_tab("about:blank")
 
 
+class DeferredTab(QWidget):
+    """A restored tab with no WebEngine page until selected."""
+    def __init__(self, url):
+        super().__init__()
+        self.pending_url = QUrl(url)
+
+    def url(self):
+        return QUrl(self.pending_url)
+
+
 class Browser(QMainWindow):
     def __init__(self, private=False):
         super().__init__()
@@ -98,6 +108,7 @@ class Browser(QMainWindow):
         self.setWindowTitle("MoonBrowser · Privado" if private else "MoonBrowser · Experimental")
         self.resize(1200, 780)
         self.profile = QWebEngineProfile(self) if private else QWebEngineProfile("MoonBrowser", self)
+        self.profile.setHttpCacheMaximumSize(64 * 1024 * 1024)
         self.shield = MoonShield(self.profile)
         self.profile.setUrlRequestInterceptor(self.shield)
         self.profile.downloadRequested.connect(self.download)
@@ -175,7 +186,7 @@ class Browser(QMainWindow):
         menu.addAction(self.shield_exception_action)
         self.gaming_action = QAction("Modo gaming", self)
         self.gaming_action.setCheckable(True)
-        self.gaming_action.setToolTip("Suspende pestañas de fondo cuando Chromium considera seguro hacerlo")
+        self.gaming_action.setToolTip("Congela y descarta pestañas de fondo cuando Chromium lo recomienda; las descartadas se recargan al seleccionarlas")
         self.gaming_action.toggled.connect(self.update_lifecycle)
         menu.addAction(self.gaming_action)
         menu.addAction("Consumo de memoria del sistema", self.show_memory)
@@ -214,14 +225,18 @@ class Browser(QMainWindow):
         self.status = QLabel("MoonShield activo · Beta en desarrollo")
         self.statusBar().addPermanentWidget(self.status)
         saved = self.read_records("session/tabs") if not private and self.restore_action.isChecked() else []
-        for entry in saved[:30]:
-            if self.safe_url(entry.get("url", "")):
-                self.new_tab(entry["url"])
-        if not self.tabs.count():
-            self.new_tab("about:blank" if private else HOME)
+        if saved:
+            blocked = self.tabs.blockSignals(True)
+            try:
+                for entry in saved[:30]:
+                    self.new_tab(entry["url"], deferred=True)
+                selected = self.settings.value("session/selected", 0, type=int)
+                self.tabs.setCurrentIndex(max(0, min(selected, self.tabs.count() - 1)))
+            finally:
+                self.tabs.blockSignals(blocked)
+            self.sync()
         else:
-            selected = self.settings.value("session/selected", 0, type=int)
-            self.tabs.setCurrentIndex(max(0, min(selected, self.tabs.count() - 1)))
+            self.new_tab("about:blank" if private else HOME)
         self.set_performance_mode(self.performance_action.isChecked(), notify=False)
 
     ACCENTS = {"Morado": "#a78bfa", "Azul": "#60a5fa", "Verde": "#4ade80",
@@ -549,20 +564,39 @@ class Browser(QMainWindow):
             if self.last_active is not None and self.tabs.indexOf(self.last_active) >= 0:
                 self.inactive_since[self.last_active] = now
             self.last_active = active
-        # Never discard tabs; only freeze when Qt recommends it.
+        downloads_active = any(record.get("status") not in
+                               ("Completada", "Cancelada", "Interrumpida")
+                               for record in self.downloads)
         for i in range(self.tabs.count()):
             view = self.tabs.widget(i)
+            if isinstance(view, DeferredTab):
+                continue
             page = view.page()
-            if view is active or not self.gaming_action.isChecked() or page.recentlyAudible():
-                if page.lifecycleState() != state.Active:
+            current = page.lifecycleState()
+            if view is active or page.recentlyAudible() or not self.gaming_action.isChecked():
+                self.inactive_since.pop(view, None)
+                # Do not reload discarded background tabs just by disabling gaming.
+                if current == state.Frozen or (view is active and current == state.Discarded):
                     page.setLifecycleState(state.Active)
                 continue
-            if any(record.get("status") not in ("Completada", "Cancelada", "Interrumpida") for record in self.downloads):
+            if downloads_active:
+                self.inactive_since.pop(view, None)
+                if current == state.Frozen:
+                    page.setLifecycleState(state.Active)
                 continue
-            since = self.inactive_since.setdefault(view, now)
-            if now - since >= 60 and page.recommendedState() in (state.Frozen, state.Discarded):
-                if page.lifecycleState() == state.Active:
-                    page.setLifecycleState(state.Frozen)
+            if current == state.Discarded:
+                continue
+            recommended = page.recommendedState()
+            if recommended == state.Active:
+                self.inactive_since.pop(view, None)
+                if current == state.Frozen:
+                    page.setLifecycleState(state.Active)
+                continue
+            elapsed = now - self.inactive_since.setdefault(view, now)
+            if current == state.Active and elapsed >= 30 and recommended in (state.Frozen, state.Discarded):
+                page.setLifecycleState(state.Frozen)
+            elif current == state.Frozen and elapsed >= 90 and recommended == state.Discarded:
+                page.setLifecycleState(state.Discarded)
 
     def show_memory(self):
         try:
@@ -630,13 +664,26 @@ class Browser(QMainWindow):
 
     def view(self):
         return self.tabs.currentWidget()
-    def new_tab(self, url=HOME):
+    def new_tab(self, url=HOME, *, deferred=False):
+        if deferred:
+            if not self.safe_url(url):
+                raise ValueError("Invalid deferred URL")
+            placeholder = DeferredTab(url)
+            index = self.tabs.addTab(placeholder, placeholder.url().host())
+            self.tabs.setTabToolTip(index, url)
+            return placeholder
+        view = self.create_view()
+        index = self.tabs.addTab(view, "Nueva pestaña")
+        self.tabs.setCurrentIndex(index)
+        view.setUrl(QUrl(url if isinstance(url, str) else HOME))
+        return view
+
+    def create_view(self):
         view = BrowserView(self)
         view.setPage(SecurePage(self.profile, view))
         page = view.page()
         page.featurePermissionRequested.connect(
             lambda origin, feature, p=page: self.request_permission(p, origin, feature))
-        index = self.tabs.addTab(view, "Nueva pestaña")
         view.loadProgress.connect(lambda progress, v=view: self.statusBar().showMessage(f"Cargando… {progress}%") if v is self.view() else None)
         view.loadFinished.connect(lambda ok, v=view: self.statusBar().showMessage("Página cargada" if ok else "No se pudo completar la carga", 5000) if v is self.view() else None)
         view.loadFinished.connect(lambda ok, v=view: self.record_visit(v, ok))
@@ -644,8 +691,6 @@ class Browser(QMainWindow):
         view.renderProcessTerminated.connect(lambda _status, code, v=view: self.renderer_failed(v, code))
         view.titleChanged.connect(lambda title, v=view: self.title_changed(v, title))
         view.urlChanged.connect(lambda _url, v=view: self.sync() if v is self.view() else None)
-        self.tabs.setCurrentIndex(index)
-        view.setUrl(QUrl(url if isinstance(url, str) else HOME))
         return view
     def request_permission(self, page, origin, feature):
         # Deny by default until a dedicated per-origin permission UI is audited.
@@ -667,17 +712,40 @@ class Browser(QMainWindow):
             self.tabs.setTabText(index, title[:32] or "Nueva pestaña")
             self.tabs.setTabToolTip(index, title)
     def close_tab(self, index):
-        if index < 0: return
+        if not 0 <= index < self.tabs.count(): return
         if self.tabs.count() == 1:
             self.new_tab("about:blank" if self.private else HOME)
         view = self.tabs.widget(index)
+        if not isinstance(view, DeferredTab):
+            view.stop()
+            page = view.page()
+        else:
+            page = None
         self.tabs.removeTab(index)
         self.inactive_since.pop(view, None)
         if self.last_active is view:
             self.last_active = None
-        view.stop()
+        if page is not None:
+            page.deleteLater()
         view.deleteLater()
     def sync(self, *_):
+        view = self.view()
+        if isinstance(view, DeferredTab):
+            index = self.tabs.currentIndex()
+            url = view.url()
+            live = self.create_view()
+            blocked = self.tabs.blockSignals(True)
+            try:
+                self.tabs.removeTab(index)
+                self.tabs.insertTab(index, live, url.host())
+                self.tabs.setCurrentIndex(index)
+            finally:
+                self.tabs.blockSignals(blocked)
+            self.inactive_since.pop(view, None)
+            if self.last_active is view:
+                self.last_active = None
+            view.deleteLater()
+            live.setUrl(url)
         if self.view() and hasattr(self, "address"):
             self.address.setText(self.view().url().toString())
             if hasattr(self, "shield_exception_action"):
