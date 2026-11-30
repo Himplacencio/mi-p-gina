@@ -1,0 +1,89 @@
+"""Exercise actual HTML5 audio/video playback using locally generated fixtures."""
+import functools
+import json
+import os
+import subprocess
+import tempfile
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from PyQt6.QtCore import QUrl, Qt, QCoreApplication, QEvent, QPoint
+from PyQt6.QtTest import QTest
+from PyQt6.QtWidgets import QApplication
+import moonbrowser
+from smoke_test import wait_for
+
+
+def main():
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        for key in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"):
+            os.environ[key] = str(root / key)
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi",
+                        "-i", "testsrc2=size=320x180:rate=15", "-t", "5",
+                        "-c:v", "libvpx", "-pix_fmt", "yuv420p", str(root / "video.webm")], check=True)
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi",
+                        "-i", "sine=frequency=440:sample_rate=44100", "-t", "5",
+                        "-c:a", "pcm_s16le", str(root / "audio.wav")], check=True)
+        (root / "index.html").write_text("""<!doctype html><html><body style="margin:0">
+<button id="start" style="width:240px;height:80px" onclick="start()">Play</button>
+<video id="v" src="video.webm" muted playsinline></video>
+<audio id="a" src="audio.wav"></audio>
+<script>
+window.report = {};
+function start() {
+  for (const id of ['v','a']) {
+    const m = document.getElementById(id);
+    m.play().catch(e => window.report[id] = String(e));
+  }
+}
+</script></body></html>""")
+        server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(SimpleHTTPRequestHandler, directory=directory))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        moonbrowser.HOME = f"http://127.0.0.1:{server.server_port}/index.html"
+        app = QApplication([])
+        browser = moonbrowser.Browser()
+        browser.show()
+        try:
+            view = browser.view()
+            loaded = []
+            view.loadFinished.connect(loaded.append)
+            wait_for(app, lambda: True in loaded, "media fixture loaded", 45)
+            view.setFocus()
+            # Qt WebEngine forwards input through its internal render widget.
+            target = view.focusProxy() or view
+            QTest.mouseClick(target, Qt.MouseButton.LeftButton, pos=QPoint(100, 35))
+            state = {}
+            def sample():
+                view.page().runJavaScript("""JSON.stringify({
+                  video: document.querySelector('#v').currentTime,
+                  audio: document.querySelector('#a').currentTime,
+                  width: document.querySelector('#v').videoWidth,
+                  errors: window.report,
+                  codecs: {
+                    webm: document.querySelector('#v').canPlayType('video/webm; codecs="vp8"'),
+                    h264: document.querySelector('#v').canPlayType('video/mp4; codecs="avc1.42E01E"'),
+                    aac: document.querySelector('#a').canPlayType('audio/mp4; codecs="mp4a.40.2"')
+                  }})""", lambda value: state.update(json.loads(value)) if value else None)
+                return state.get("video", 0) > 0.5 and state.get("audio", 0) > 0.5 and state.get("width", 0) > 0
+            try:
+                wait_for(app, sample, "actual WebM video and WAV audio playback", 35)
+            finally:
+                print("MEDIA REPORT:", json.dumps(state), flush=True)
+                Path("moonbrowser-media.json").write_text(json.dumps(state, indent=2))
+            assert browser.grab().save("moonbrowser-media.png")
+        finally:
+            browser.lifecycle_timer.stop()
+            while browser.tabs.count():
+                view = browser.tabs.widget(0)
+                browser.tabs.removeTab(0)
+                view.deleteLater()
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+            browser.close()
+            server.shutdown()
+            server.server_close()
+
+
+if __name__ == "__main__":
+    main()
