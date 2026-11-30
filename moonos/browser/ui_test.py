@@ -53,6 +53,52 @@ def main():
             browser.sidebar.hide()
             assert browser.sidebar.isHidden()
             print("PASS: dark/light, accent, vertical tabs, compact performance and sidebar",flush=True)
+            # Native new tab has no WebEngine page before real navigation.
+            import time
+            from PyQt6 import sip
+            fixture = moonbrowser.HOME
+            moonbrowser.HOME = moonbrowser.DEFAULT_HOME
+            browser.performance_action.setChecked(False)
+            browser.accent = "Morado"
+            browser.light = False
+            browser.vertical_tabs = False
+            browser.sidebar.show()
+            browser.apply_appearance()
+            try:
+                before = browser.tabs.count()
+                t0 = time.perf_counter()
+                start = browser.new_tab()
+                app.processEvents()
+                elapsed = (time.perf_counter() - t0) * 1000
+                assert isinstance(start, moonbrowser.StartTab)
+                assert browser.view() is start
+                assert browser.tabs.count() == before + 1
+                assert not start.findChildren(moonbrowser.BrowserView)
+                assert browser.address.text() == ""
+                assert not browser.shield_exception_action.isEnabled()
+                assert browser.grab().save("moonbrowser-ui-newtab.png")
+                print(f"NATIVE_NEW_TAB_UI_MS: {elapsed:.3f}", flush=True)
+                index = browser.tabs.currentIndex()
+                start.search.setText(fixture)
+                t0 = time.perf_counter()
+                start.search.returnPressed.emit()
+                wait_for(app, lambda: isinstance(browser.view(), moonbrowser.BrowserView)
+                         and browser.view().title() == "MoonBrowser · Inicio",
+                         "native search opens real WebEngine page", 60)
+                print(f"NATIVE_TO_WEB_MS: {(time.perf_counter()-t0)*1000:.3f}", flush=True)
+                assert browser.tabs.currentIndex() == index
+                assert browser.tabs.count() == before + 1
+                assert browser.shield_exception_action.isEnabled()
+                QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+                assert sip.isdeleted(start)
+                assert start not in browser.inactive_since
+                assert browser.last_active is not start
+                browser.close_tab(index)
+                app.processEvents()
+                assert browser.tabs.count() == before
+                print("PASS: native new tab, real navigation and cleanup", flush=True)
+            finally:
+                moonbrowser.HOME = fixture
         finally:
             browser.lifecycle_timer.stop()
             while browser.tabs.count():
