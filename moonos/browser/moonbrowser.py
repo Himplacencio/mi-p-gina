@@ -2,6 +2,9 @@
 """MoonBrowser: experimental native Qt browser for MoonOS."""
 import sys
 import json
+import time
+import re
+from pathlib import Path
 from datetime import datetime, timezone
 from urllib.parse import quote_plus
 from PyQt6.QtCore import QUrl, Qt, QSettings, QTimer
@@ -17,14 +20,44 @@ HOME = "https://moonoslinux.com/"
 BLOCKED = ("doubleclick.net", "googlesyndication.com", "googleadservices.com",
            "adnxs.com", "scorecardresearch.com")
 
+def parse_domains(text):
+    """Accept hosts-style and plain domain lists; never interpret arbitrary rules."""
+    domains = set()
+    for line in text.splitlines():
+        parts = line.split("#", 1)[0].lower().split()
+        if len(parts) == 2 and parts[0] in ("0.0.0.0", "127.0.0.1", "::"):
+            parts = parts[1:]
+        if len(parts) != 1:
+            continue
+        host = parts[0].rstrip(".")
+        if re.fullmatch(r"(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", host):
+            domains.add(host)
+    return frozenset(domains)
+
+
+def domain_match(host, domains):
+    host = host.lower().rstrip(".")
+    while host:
+        if host in domains:
+            return True
+        _, separator, host = host.partition(".")
+        if not separator:
+            break
+    return False
+
+
 class MoonShield(QWebEngineUrlRequestInterceptor):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.enabled = True
+        self.domains = frozenset(BLOCKED)
+        self.exceptions = frozenset()
+
     def interceptRequest(self, info):
         host = info.requestUrl().host().lower().rstrip(".")
         if (self.enabled and info.resourceType() != QWebEngineUrlRequestInfo.ResourceType.ResourceTypeMainFrame
-                and any(host == d or host.endswith("." + d) for d in BLOCKED)):
+                and not domain_match(info.firstPartyUrl().host(), self.exceptions)
+                and domain_match(host, self.domains)):
             info.block(True)
 
 class BrowserView(QWebEngineView):
@@ -42,6 +75,8 @@ class Browser(QMainWindow):
         self.private = private
         self.private_windows = []
         self.downloads = []
+        self.inactive_since = {}
+        self.last_active = None
         self.setWindowTitle("MoonBrowser · Privado" if private else "MoonBrowser · Experimental")
         self.resize(1200, 780)
         self.profile = QWebEngineProfile(self) if private else QWebEngineProfile("MoonBrowser", self)
@@ -83,6 +118,8 @@ class Browser(QMainWindow):
         self.shield_action.toggled.connect(self.toggle_shield)
         bar.addAction(self.shield_action)
         self.settings = QSettings("MoonOS", "MoonBrowser")
+        self.shield.domains = frozenset(BLOCKED) | parse_domains(self.settings.value("shield/domains", "", type=str))
+        self.shield.exceptions = parse_domains(self.settings.value("shield/exceptions", "", type=str))
         self.performance_action = QAction("Rendimiento", self)
         self.performance_action.setCheckable(True)
         self.performance_action.setToolTip("Reduce efectos visuales de la interfaz")
@@ -105,6 +142,21 @@ class Browser(QMainWindow):
         self.menuBar().addMenu("Sesión").addAction(self.restore_action)
         self.restore_action.setEnabled(not private)
         menu = self.menuBar().addMenu("Herramientas")
+        menu.addAction("Importar lista de dominios MoonShield", self.import_filters)
+        self.shield_exception_action = QAction("Permitir anuncios en este sitio", self)
+        self.shield_exception_action.setCheckable(True)
+        self.shield_exception_action.toggled.connect(self.toggle_site_exception)
+        menu.addAction(self.shield_exception_action)
+        self.gaming_action = QAction("Modo gaming", self)
+        self.gaming_action.setCheckable(True)
+        self.gaming_action.setToolTip("Suspende pestañas de fondo cuando Chromium considera seguro hacerlo")
+        self.gaming_action.toggled.connect(self.update_lifecycle)
+        menu.addAction(self.gaming_action)
+        menu.addAction("Consumo de memoria del sistema", self.show_memory)
+        self.lifecycle_timer = QTimer(self)
+        self.lifecycle_timer.setInterval(15000)
+        self.lifecycle_timer.timeout.connect(self.update_lifecycle)
+        self.lifecycle_timer.start()
         for label, callback, shortcut in (
             ("Nueva ventana privada", self.open_private, "Ctrl+Shift+N"),
             ("Descargas", self.show_downloads, "Ctrl+J"),
@@ -294,6 +346,82 @@ class Browser(QMainWindow):
                 "Modo rendimiento activado: interfaz simplificada" if enabled
                 else "Modo rendimiento desactivado", 5000)
 
+    def import_filters(self):
+        if self.private:
+            return
+        path, _ = QFileDialog.getOpenFileName(self, "Lista de dominios o hosts", "", "Text files (*.txt);;All files (*)")
+        if not path:
+            return
+        try:
+            with open(path, "rb") as source:
+                data = source.read(5 * 1024 * 1024 + 1)
+            if len(data) > 5 * 1024 * 1024:
+                raise ValueError("Lista demasiado grande")
+            domains = parse_domains(data.decode("utf-8"))
+            if not domains or len(domains) > 100000:
+                raise ValueError("Lista vacía o demasiado extensa")
+            self.shield.domains = frozenset(BLOCKED) | domains
+            self.settings.setValue("shield/domains", "\n".join(sorted(domains)))
+            self.settings.sync()
+            self.statusBar().showMessage(f"MoonShield: {len(self.shield.domains)} dominios", 5000)
+        except (OSError, ValueError) as exc:
+            QMessageBox.warning(self, "MoonShield", str(exc))
+
+    def toggle_site_exception(self, enabled):
+        view = self.view()
+        if view is None or not self.safe_url(view.url().toString()):
+            return
+        host = view.url().host().lower().rstrip(".")
+        exceptions = set(self.shield.exceptions)
+        if enabled:
+            exceptions.add(host)
+        else:
+            exceptions = {domain for domain in exceptions if not domain_match(host, {domain})}
+        self.shield.exceptions = frozenset(exceptions)
+        if not self.private:
+            self.settings.setValue("shield/exceptions", "\n".join(sorted(exceptions)))
+            self.settings.sync()
+        view.reload()
+
+    def update_lifecycle(self, *_):
+        if not hasattr(self, "gaming_action"):
+            return
+        now = time.monotonic()
+        active = self.view()
+        state = QWebEnginePage.LifecycleState
+        if self.last_active is not active:
+            if self.last_active is not None and self.tabs.indexOf(self.last_active) >= 0:
+                self.inactive_since[self.last_active] = now
+            self.last_active = active
+        # Never discard tabs; only freeze when Qt recommends it.
+        for i in range(self.tabs.count()):
+            view = self.tabs.widget(i)
+            page = view.page()
+            if view is active or not self.gaming_action.isChecked() or page.recentlyAudible():
+                if page.lifecycleState() != state.Active:
+                    page.setLifecycleState(state.Active)
+                continue
+            if any(record.get("status") not in ("Completada", "Cancelada", "Interrumpida") for record in self.downloads):
+                continue
+            since = self.inactive_since.setdefault(view, now)
+            if now - since >= 60 and page.recommendedState() in (state.Frozen, state.Discarded):
+                if page.lifecycleState() == state.Active:
+                    page.setLifecycleState(state.Frozen)
+
+    def show_memory(self):
+        try:
+            fields = {}
+            for line in Path("/proc/meminfo").read_text().splitlines():
+                key, value = line.split(":", 1)
+                fields[key] = int(value.split()[0])
+            total = fields["MemTotal"]
+            available = fields["MemAvailable"]
+            QMessageBox.information(self, "Memoria del sistema",
+                f"RAM total: {total / 1024:.0f} MiB\nRAM disponible: {available / 1024:.0f} MiB\n"
+                "Estas cifras corresponden al sistema completo, no solo al navegador.")
+        except (OSError, ValueError, KeyError):
+            QMessageBox.information(self, "Memoria", "Medición no disponible.")
+
     def open_private(self):
         window = Browser(private=True)
         window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -388,11 +516,19 @@ class Browser(QMainWindow):
             self.new_tab("about:blank" if self.private else HOME)
         view = self.tabs.widget(index)
         self.tabs.removeTab(index)
+        self.inactive_since.pop(view, None)
+        if self.last_active is view:
+            self.last_active = None
         view.stop()
         view.deleteLater()
     def sync(self, *_):
         if self.view() and hasattr(self, "address"):
             self.address.setText(self.view().url().toString())
+            if hasattr(self, "shield_exception_action"):
+                self.shield_exception_action.blockSignals(True)
+                self.shield_exception_action.setChecked(domain_match(self.view().url().host(), self.shield.exceptions))
+                self.shield_exception_action.blockSignals(False)
+            self.update_lifecycle()
     def focus_address(self):
         self.address.setFocus()
         self.address.selectAll()
