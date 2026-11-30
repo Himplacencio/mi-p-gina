@@ -65,6 +65,7 @@ jobs:
           if [ "$BYTES" -le 4294967296 ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; R="✅ dentro del límite"; else echo "ok=false" >> "$GITHUB_OUTPUT"; R="❌ supera los 4 GB"; fi
           echo "### Tamaño de la ISO: $GB GB ($R)" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "$GB GB ($R)" > /tmp/moonos-size.txt
+          [ "$BYTES" -le 4294967296 ] || exit 1
 
       - name: Subir la ISO
         uses: actions/upload-artifact@v4
@@ -76,7 +77,6 @@ jobs:
 
       - name: Probar la ISO en una máquina virtual (QEMU + KVM)
         id: vmtest
-        continue-on-error: true
         timeout-minutes: 25
         run: |
           sudo apt-get update -qq
@@ -119,6 +119,9 @@ jobs:
           if echo "$RES" | grep -q '/usr/bin/plasmashell' && [ "${ANCHO:-0}" -ge 100 ]; then echo "desktop=true" >> "$GITHUB_OUTPUT"; D="✅ el escritorio Plasma arrancó con su barra de apps"; else echo "desktop=false" >> "$GITHUB_OUTPUT"; D="❌ el escritorio no arrancó o falta la barra de apps"; fi
           { echo "### Prueba en máquina virtual"; echo "- $D"; echo "- RAM usada con el escritorio abierto: ${RAM:-?} MiB (objetivo: ≤ 1536 MiB)"; } | tee -a "$GITHUB_STEP_SUMMARY"
           { echo "Tamaño de la ISO: $(cat /tmp/moonos-size.txt)"; echo "$D"; echo "RAM usada: ${RAM:-?} MiB (objetivo ≤ 1536 MiB)"; } > /tmp/vm/resumen.txt
+
+          [ "$D" = "✅ el escritorio Plasma arrancó con su barra de apps" ] || exit 1
+          [[ "$RAM" =~ ^[0-9]+$ ]] && [ "$RAM" -le 1536 ] || exit 1
 
       - name: Guardar los resultados de la prueba en el repositorio
         if: always()

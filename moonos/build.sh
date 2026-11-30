@@ -29,8 +29,13 @@ pacman -Sy --noconfirm archlinux-keyring
 pacman -Su --noconfirm --needed archiso
 
 msg "Preparando el perfil (base: releng de archiso + MoonOS)"
-rm -rf "$WORK"
-mkdir -p "$PROFILE" "$OUT"
+# No borrar una ruta arbitraria suministrada por el usuario.
+[[ -n "$WORK" && "$WORK" = /* && "$WORK" != "/" ]] || die "WORK debe ser una ruta absoluta segura."
+mkdir -p "$WORK" "$OUT"
+WORK="$(mktemp -d "${WORK%/}/build.XXXXXXXX")"
+PROFILE="$WORK/profile"
+mkdir -p "$PROFILE"
+trap 'rm -rf -- "$WORK"' EXIT
 
 # Menús de arranque oficiales de archiso
 for d in efiboot syslinux grub; do
