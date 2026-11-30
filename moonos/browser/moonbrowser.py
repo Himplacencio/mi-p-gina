@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """MoonBrowser: experimental native Qt browser for MoonOS."""
 import sys
+import json
+from datetime import datetime, timezone
 from urllib.parse import quote_plus
 from PyQt6.QtCore import QUrl, Qt, QSettings
 from PyQt6.QtGui import QAction, QKeySequence
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QTabWidget, QToolBar,
-                             QLineEdit, QLabel, QFileDialog, QMessageBox)
+                             QLineEdit, QLabel, QFileDialog, QMessageBox, QDialog, QVBoxLayout,
+                             QListWidget, QListWidgetItem, QPushButton, QHBoxLayout)
 from PyQt6.QtWebEngineCore import QWebEngineProfile, QWebEngineUrlRequestInterceptor, QWebEnginePage, QWebEngineUrlRequestInfo
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
@@ -80,6 +83,20 @@ class Browser(QMainWindow):
         self.performance_action.setChecked(self.settings.value("performance/reduced_effects", False, type=bool))
         self.performance_action.toggled.connect(self.set_performance_mode)
         bar.addAction(self.performance_action)
+        for label, callback, shortcut in (
+            ("Historial", lambda: self.show_library("history"), "Ctrl+H"),
+            ("Favoritos", lambda: self.show_library("bookmarks"), "Ctrl+Shift+O"),
+            ("Guardar favorito", self.add_bookmark, "Ctrl+D"),
+        ):
+            action = QAction(label, self)
+            action.triggered.connect(callback)
+            action.setShortcut(QKeySequence(shortcut))
+            bar.addAction(action)
+        self.restore_action = QAction("Restaurar sesión al iniciar", self)
+        self.restore_action.setCheckable(True)
+        self.restore_action.setChecked(self.settings.value("session/restore", False, type=bool))
+        self.restore_action.toggled.connect(self.set_restore_session)
+        self.menuBar().addMenu("Sesión").addAction(self.restore_action)
         focus = QAction(self)
         focus.setShortcut(QKeySequence("Ctrl+L"))
         focus.triggered.connect(self.focus_address)
@@ -90,8 +107,142 @@ class Browser(QMainWindow):
         self.addAction(close)
         self.status = QLabel("Versión experimental · Filtros básicos")
         self.statusBar().addPermanentWidget(self.status)
-        self.new_tab(HOME)
+        saved = self.read_records("session/tabs") if self.restore_action.isChecked() else []
+        for entry in saved[:30]:
+            if self.safe_url(entry.get("url", "")):
+                self.new_tab(entry["url"])
+        if not self.tabs.count():
+            self.new_tab(HOME)
+        else:
+            selected = self.settings.value("session/selected", 0, type=int)
+            self.tabs.setCurrentIndex(max(0, min(selected, self.tabs.count() - 1)))
         self.set_performance_mode(self.performance_action.isChecked(), notify=False)
+
+    @staticmethod
+    def safe_url(value):
+        if not isinstance(value, str):
+            return False
+        url = QUrl(value)
+        return url.isValid() and url.scheme() in ("http", "https") and bool(url.host()) and not url.userInfo()
+
+    def read_records(self, key):
+        try:
+            records = json.loads(self.settings.value(key, "[]", type=str))
+            return [r for r in records if isinstance(r, dict) and self.safe_url(r.get("url"))] if isinstance(records, list) else []
+        except (ValueError, TypeError):
+            return []
+
+    def write_records(self, key, records):
+        self.settings.setValue(key, json.dumps(records, ensure_ascii=False))
+        self.settings.sync()
+
+    def record_visit(self, view, ok):
+        if not ok or self.tabs.indexOf(view) < 0:
+            return
+        url = view.url().toString()
+        if not self.safe_url(url):
+            return
+        records = self.read_records("library/history")
+        records = [r for r in records if r["url"] != url]
+        records.insert(0, {"url": url, "title": view.title() or url,
+                           "visited": datetime.now(timezone.utc).isoformat()})
+        self.write_records("library/history", records[:1000])
+
+    def add_bookmark(self):
+        view = self.view()
+        if view is None or not self.safe_url(view.url().toString()):
+            return
+        url = view.url().toString()
+        records = self.read_records("library/bookmarks")
+        if not any(r["url"] == url for r in records):
+            records.insert(0, {"url": url, "title": view.title() or url})
+            self.write_records("library/bookmarks", records)
+        self.statusBar().showMessage("Favorito guardado", 3000)
+
+    def show_library(self, kind):
+        key = "library/" + kind
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Historial" if kind == "history" else "Favoritos")
+        dialog.resize(650, 450)
+        layout = QVBoxLayout(dialog)
+        search = QLineEdit()
+        search.setPlaceholderText("Buscar páginas")
+        layout.addWidget(search)
+        listing = QListWidget()
+        layout.addWidget(listing)
+        buttons = QHBoxLayout()
+        open_button = QPushButton("Abrir en pestaña")
+        remove_button = QPushButton("Eliminar")
+        buttons.addWidget(open_button)
+        buttons.addWidget(remove_button)
+        if kind == "history":
+            clear_button = QPushButton("Borrar historial")
+            buttons.addWidget(clear_button)
+        layout.addLayout(buttons)
+
+        def refresh():
+            listing.clear()
+            needle = search.text().casefold()
+            for record in self.read_records(key):
+                title = str(record.get("title") or record["url"])
+                url = record["url"]
+                if needle in (title + " " + url).casefold():
+                    item = QListWidgetItem(title + "\\n" + url)
+                    item.setData(Qt.ItemDataRole.UserRole, url)
+                    listing.addItem(item)
+
+        def open_selected():
+            item = listing.currentItem()
+            if item:
+                self.new_tab(item.data(Qt.ItemDataRole.UserRole))
+                dialog.accept()
+
+        def remove_selected():
+            item = listing.currentItem()
+            if item:
+                url = item.data(Qt.ItemDataRole.UserRole)
+                self.write_records(key, [r for r in self.read_records(key) if r["url"] != url])
+                refresh()
+
+        def clear_history():
+            if QMessageBox.question(dialog, "Borrar historial", "¿Eliminar todas las páginas del historial?") == QMessageBox.StandardButton.Yes:
+                self.write_records(key, [])
+                refresh()
+
+        search.textChanged.connect(refresh)
+        open_button.clicked.connect(open_selected)
+        remove_button.clicked.connect(remove_selected)
+        listing.itemDoubleClicked.connect(lambda _: open_selected())
+        if kind == "history":
+            clear_button.clicked.connect(clear_history)
+        refresh()
+        dialog.exec()
+
+    def set_restore_session(self, enabled):
+        self.settings.setValue("session/restore", enabled)
+        if not enabled:
+            self.settings.remove("session/tabs")
+            self.settings.remove("session/selected")
+        self.settings.sync()
+
+    def save_session(self):
+        if not self.restore_action.isChecked():
+            return
+        records = []
+        selected = 0
+        for i in range(self.tabs.count()):
+            url = self.tabs.widget(i).url().toString()
+            if self.safe_url(url):
+                if i <= self.tabs.currentIndex():
+                    selected = len(records)
+                records.append({"url": url})
+        self.write_records("session/tabs", records[:30])
+        self.settings.setValue("session/selected", min(selected, max(0, len(records[:30]) - 1)))
+        self.settings.sync()
+
+    def closeEvent(self, event):
+        self.save_session()
+        super().closeEvent(event)
 
     def set_performance_mode(self, enabled, notify=True):
         # Only affect browser chrome, never web content or Chromium security.
@@ -117,6 +268,7 @@ class Browser(QMainWindow):
         index = self.tabs.addTab(view, "Nueva pestaña")
         view.loadProgress.connect(lambda progress, v=view: self.statusBar().showMessage(f"Cargando… {progress}%") if v is self.view() else None)
         view.loadFinished.connect(lambda ok, v=view: self.statusBar().showMessage("Página cargada" if ok else "No se pudo completar la carga", 5000) if v is self.view() else None)
+        view.loadFinished.connect(lambda ok, v=view: self.record_visit(v, ok))
         view.iconChanged.connect(lambda icon, v=view: self.update_icon(v, icon))
         view.renderProcessTerminated.connect(lambda _status, code, v=view: self.renderer_failed(v, code))
         view.titleChanged.connect(lambda title, v=view: self.title_changed(v, title))
