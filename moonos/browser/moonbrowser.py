@@ -721,6 +721,9 @@ class Browser(QMainWindow):
         bg, surface, field, fg, muted, border = (
             ("#f1f2f7", "#ffffff", "#e9eaf2", "#202036", "#57566d", "#d8d9e4")
             if self.light else ("#343251", "#494466", "#625a83", "#f8f5ff", "#d0c6e1", "#6e658d"))
+        glass_border = border if reduced else ("rgba(120,112,160,45)" if self.light else "rgba(231,218,255,42)")
+        glass_surface = surface if reduced else ("rgba(255,255,255,165)" if self.light else "rgba(169,151,214,31)")
+        glass_field = field if reduced else ("rgba(220,218,239,155)" if self.light else "rgba(193,175,235,55)")
         radius = 0 if reduced else 16
         pad = 4 if self.compact or reduced else 7
         glow = "#686087" if self.light else "#514667"
@@ -737,12 +740,12 @@ class Browser(QMainWindow):
         self.setStyleSheet(f"""
             QMainWindow, QDialog, QMenuBar, QStatusBar {{background:{bg};color:{fg};}}
             QToolBar {{background:{surface};border:0;spacing:4px;padding:{pad}px;}}
-            QToolBar#navigation {{border-radius:{radius}px;margin:4px 6px 2px;}}
+            QToolBar#navigation {{background:{glass_surface};border:1px solid {glass_border};border-radius:{radius}px;margin:4px 6px 2px;}}
             QMainWindow::separator {{background:{border};width:1px;height:1px;}}
             QProgressBar#loadProgress {{background:{field};border:0;border-radius:2px;}}
             QProgressBar#loadProgress::chunk {{background:{accent};border-radius:2px;}}
             QMenuBar::item {{padding:5px 10px;}}
-            QLineEdit#omnibox {{min-height:25px;padding:6px 14px;border-radius:{radius}px;}}
+            QLineEdit#omnibox {{min-height:25px;padding:6px 14px;background:{glass_field};border:1px solid {glass_border};border-radius:{radius}px;}}
             QWidget#startTab {{background:{start_bg};}}
             QWidget#startPanel {{background:transparent;}}
             QWidget#startTab QLabel {{background:transparent;}}
@@ -751,12 +754,12 @@ class Browser(QMainWindow):
             QLabel#startDate {{font-size:13px;color:#eee7fb;}}
             QLabel#startEyebrow {{font-size:11px;font-weight:600;color:{accent};}}
             QLabel#startSubtitle {{font-size:16px;color:#f1e9fb;}}
-            QLineEdit#startSearch {{min-height:36px;padding:12px 18px;border-radius:{radius}px;background:rgba(245,235,255,66);border:1px solid rgba(255,255,255,105);color:white;placeholder-text-color:#f0eafa;}}
+            QLineEdit#startSearch {{min-height:36px;padding:12px 18px;border-radius:{radius}px;background:rgba(245,235,255,49);border:1px solid rgba(255,255,255,56);color:white;placeholder-text-color:#f0eafa;}}
             QPushButton#startShortcut {{background:{surface};border:1px solid {border};padding:15px 8px;}}
             QPushButton#startShortcut:hover {{border-color:{accent};background:{field};}}
-            QToolButton#shortcutTile {{min-width:64px;min-height:62px;padding:10px 5px;background:rgba(240,230,255,45);border:1px solid rgba(255,255,255,75);border-radius:{radius}px;color:white;}}
+            QToolButton#shortcutTile {{min-width:64px;min-height:62px;padding:10px 5px;background:rgba(240,230,255,36);border:1px solid rgba(255,255,255,43);border-radius:{radius}px;color:white;}}
             QToolButton#shortcutTile:hover {{background:rgba(240,230,255,92);border-color:#e9d7ff;}}
-            QPushButton#glassPill, QPushButton#gamingPill {{padding:10px 16px;background:rgba(75,63,118,180);border:1px solid rgba(255,255,255,70);color:white;border-radius:{radius}px;}}
+            QPushButton#glassPill, QPushButton#gamingPill {{padding:10px 16px;background:rgba(75,63,118,135);border:1px solid rgba(255,255,255,40);color:white;border-radius:{radius}px;}}
             QPushButton#gamingPill:checked {{background:#8056b8;border-color:#d1b5ee;}}
             QLabel#dialogHeading {{font-size:23px;font-weight:700;color:{accent};}}
             QToolButton, QPushButton {{background:transparent;color:{fg};border:1px solid transparent;
@@ -769,15 +772,15 @@ class Browser(QMainWindow):
             QTabWidget::pane {{border:0;background:{bg};margin:3px 8px 8px 2px;}}
             QTabBar {{background:{bg};border:0;}}
             QToolButton:disabled {{color:{muted};background:transparent;}}
-            QTabBar::tab {{background:{surface};color:{muted};padding:{pad}px 12px;
+            QTabBar::tab {{background:{glass_surface};color:{muted};padding:{pad}px 12px;
                 border:1px solid transparent;border-radius:{radius}px;margin:3px 2px;max-width:200px;}}
             QTabBar::tab:hover {{background:{field};color:{fg};}}
             QTabBar::close-button {{subcontrol-position:right;}}
-            QTabBar::tab:selected {{color:{fg};border:1px solid {border};background:{field};}}
+            QTabBar::tab:selected {{color:{fg};border:1px solid {glass_border};background:{glass_field};}}
             QMenu {{background:{surface};color:{fg};border:1px solid {border};padding:5px;}}
             QMenuBar::item:selected {{background:{field};}}
             QLabel, QCheckBox {{color:{fg};}}
-            QWidget#sidePanel {{background:{surface};border-radius:{radius}px;}}
+            QWidget#sidePanel {{background:{glass_surface};border:1px solid {glass_border};border-radius:{radius}px;}}
             QLabel#brand {{color:{accent};font-size:28px;font-weight:600;padding:8px 0;}}
             QLabel#section {{color:{muted};font-size:10px;padding:10px 0 4px;}}
             QPushButton#sideButton {{padding:4px;border-radius:{radius}px;}}
