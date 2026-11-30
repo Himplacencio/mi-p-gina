@@ -690,6 +690,30 @@ def charla_extra(t, r, tiene):
     return None
 
 
+# Frases cerradas: nunca corregir nombres de paquetes ni comandos de terminal.
+INTENCIONES_FLEXIBLES = (
+    ("actualiza el sistema", ("actualisa el sistema", "actualizame el pc", "pon el sistema al dia", "busca actualizaciones", "actualiza el sistema")),
+    ("abre steam", ("abre steam", "abre estin", "avre steam")),
+    ("abre el navegador", ("abre el navegador", "avre el nabegador")),
+    ("sube el volumen", ("sube el volumen", "suve el bolumen")),
+    ("baja el volumen", ("baja el volumen", "vaja el bolumen")),
+)
+
+def sugerir_intencion(t):
+    from difflib import SequenceMatcher
+    if len(t) > 100 or len(t.split()) < 2:
+        return None
+    if re.search(r"\b(no|nunca|jamas|sin|ni|pero)\b", t):
+        return None
+    candidatos = sorted(
+        ((max(SequenceMatcher(None, t, frase).ratio() for frase in frases), canon)
+         for canon, frases in INTENCIONES_FLEXIBLES), reverse=True)
+    mejor, canon = candidatos[0]
+    if mejor >= 0.82 and mejor - candidatos[1][0] >= 0.12 and canon != t:
+        return canon
+    return None
+
+
 def entender(dicho):
     """Devuelve un dict: respuesta (texto), y opcionalmente:
        run (lista: comando), term (comando para la terminal), abrir (archivo .desktop),
@@ -827,6 +851,9 @@ def entender(dicho):
     m = re.search(r"\b(busca|buscar|buscame|googlea)\s+(.+)", t)
     if m:
         return r(f"Te busco «{m.group(2)}» en internet.", run=buscar_web(m.group(2)))
+    sugerencia = sugerir_intencion(t)
+    if sugerencia:
+        return r(f"Quizás quisiste decir «{sugerencia}». ¿Es correcto?", sugerencia=sugerencia)
     return r(azar(["No entendí eso. Di «ayuda» para ver lo que sé hacer.",
                    "Mmm, eso todavía no lo sé hacer. Di «ayuda» para ver lo que sí sé.",
                    "No te entendí bien. ¿Me lo dices de otra forma?"]))
@@ -1278,13 +1305,32 @@ class Burbuja(QWidget):
         texto = texto.strip()
         if not texto:
             return
+        pendiente, self.pendiente = self.pendiente, None
         self.entrada.clear(); self._limpiar_extra()
+        if pendiente:
+            respuesta = normalizar(texto)
+            if respuesta in ("si", "sipi", "sip", "dale", "ya", "obvio", "correcto", "acepto"):
+                texto = pendiente
+            elif respuesta in ("no", "nop", "cancelar", "cancela"):
+                self.decir("De acuerdo, no haré nada. ¿En qué más te ayudo?")
+                return
         self.dicho.setText(f"«{texto}»"); self.dicho.show(); QTimer.singleShot(0, self._ajustar)
         self.orbe.estado = "pensando"; self.estado.setText("PENSANDO…"); self.resp.setText("…")
         QTimer.singleShot(350, lambda: self._responder(entender(texto)))
 
     def _responder(self, a):
         self.decir(a["respuesta"])
+        if a.get("sugerencia"):
+            self.pendiente = a["sugerencia"]
+            fila = QHBoxLayout()
+            si = QPushButton("Sí, eso"); si.setObjectName("principal")
+            no = QPushButton("No, cancelar")
+            si.clicked.connect(lambda: self.procesar("sí"))
+            no.clicked.connect(lambda: self.procesar("no"))
+            fila.addWidget(si); fila.addWidget(no); fila.addStretch(1)
+            w = QWidget(); w.setLayout(fila); self.extra.addWidget(w)
+            QTimer.singleShot(0, self._ajustar)
+            return
         if a.get("confirmar"):
             fila = QHBoxLayout()
             si = QPushButton(a["confirmar"]); si.setObjectName("principal")
