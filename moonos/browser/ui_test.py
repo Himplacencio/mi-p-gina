@@ -76,7 +76,26 @@ def main():
                 assert not start.findChildren(moonbrowser.BrowserView)
                 assert browser.address.text() == ""
                 assert not browser.shield_exception_action.isEnabled()
+                from PyQt6.QtWidgets import QToolButton
+                tiles = start.findChildren(QToolButton, "shortcutTile")
+                assert [tile.text() for tile in tiles] == ["YouTube", "Twitch", "Discord", "GitHub", "X", "Agregar"]
+                assert start.clock.text().count(":") == 1
+                assert not moonbrowser.lunar_wallpaper().isNull()
+                assert moonbrowser.lunar_wallpaper() is moonbrowser.lunar_wallpaper()
+                assert not start.gaming.isChecked()
+                start.gaming.click()
+                assert browser.gaming_action.isChecked()
+                browser.gaming_action.setChecked(False)
+                assert not start.gaming.isChecked()
                 assert browser.grab().save("moonbrowser-ui-newtab.png")
+                browser.wallpaper_enabled = False
+                browser.apply_appearance()
+                app.processEvents()
+                assert browser.grab().save("moonbrowser-ui-no-wallpaper.png")
+                browser.wallpaper_enabled = True
+                browser.apply_appearance()
+                app.processEvents()
+                print("PASS: lunar dashboard, shared wallpaper, shortcuts, local clock and gaming toggle", flush=True)
                 print(f"NATIVE_NEW_TAB_UI_MS: {elapsed:.3f}", flush=True)
                 index = browser.tabs.currentIndex()
                 start.search.setText(fixture)
