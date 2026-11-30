@@ -89,6 +89,27 @@ def main():
                 assert browser.tabs.currentIndex() == index
                 assert browser.tabs.count() == before + 1
                 assert browser.shield_exception_action.isEnabled()
+                loaded_view = browser.view()
+                wait_for(app, lambda: not loaded_view.loading, "navigation actually finished", 60)
+                timing = []
+                loaded_view.page().runJavaScript(
+                    "JSON.stringify(performance.getEntriesByType('navigation').map(n => ({"
+                    "responseStart:n.responseStart,responseEnd:n.responseEnd,"
+                    "domInteractive:n.domInteractive,domContentLoaded:n.domContentLoadedEventEnd,"
+                    "loadEventEnd:n.loadEventEnd,duration:n.duration})))",
+                    timing.append)
+                wait_for(app, lambda: bool(timing), "navigation timing received", 30)
+                print("NAVIGATION_TIMING_JSON:", timing[0], flush=True)
+                assert loaded_view.page().renderProcessPid() > 0
+                assert not browser.progress.isVisible()
+                # Compare reuse of an existing renderer with native-tab first navigation.
+                completed = []
+                loaded_view.loadFinished.connect(completed.append)
+                t0 = time.perf_counter()
+                loaded_view.setUrl(moonbrowser.QUrl(fixture + "?warm=1"))
+                wait_for(app, lambda: True in completed, "warm navigation completed", 60)
+                print(f"WARM_NAVIGATION_MS: {(time.perf_counter()-t0)*1000:.3f}", flush=True)
+                assert browser.grab().save("moonbrowser-ui-navigation.png")
                 QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
                 assert sip.isdeleted(start)
                 assert start not in browser.inactive_since
