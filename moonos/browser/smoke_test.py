@@ -80,6 +80,31 @@ def main():
             browser.restore_action.setChecked(False)
             assert not browser.read_records("session/tabs")
             print("PASS: opt-in session save and disable", flush=True)
+            history_before = browser.read_records("library/history")
+            private = browser.open_private()
+            try:
+                assert private.profile.isOffTheRecord()
+                private.view().setUrl(QUrl(home + "private"))
+                wait_for(app, lambda: private.view().title() == "Second page", "private navigation")
+                private.add_bookmark()
+                assert browser.read_records("library/history") == history_before
+                assert len(browser.read_records("library/bookmarks")) == 1
+                assert not private.restore_action.isEnabled()
+                print("PASS: private profile and library isolation", flush=True)
+            finally:
+                while private.tabs.count():
+                    view = private.tabs.widget(0)
+                    private.tabs.removeTab(0)
+                    view.deleteLater()
+                from PyQt6.QtCore import QCoreApplication, QEvent
+                QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+                private.close()
+            browser.find_text()
+            assert browser.find_bar.isVisible()
+            browser.find_input.setText("Second")
+            browser.close_find()
+            assert not browser.find_bar.isVisible()
+            print("PASS: find toolbar", flush=True)
             app.processEvents()
             assert browser.grab().save(str(Path("moonbrowser-smoke.png").resolve()))
         finally:
