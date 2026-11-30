@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """MoonBrowser: experimental native Qt browser for MoonOS."""
 import sys
+import os
 import json
 import time
 import re
@@ -60,6 +61,21 @@ class MoonShield(QWebEngineUrlRequestInterceptor):
                 and domain_match(host, self.domains)):
             info.block(True)
 
+class SecurePage(QWebEnginePage):
+    def __init__(self, profile, parent):
+        super().__init__(profile, parent)
+        self.certificateError.connect(self.reject_certificate)
+
+    def reject_certificate(self, error):
+        error.rejectCertificate()
+
+    def acceptNavigationRequest(self, url, navigation_type, is_main_frame):
+        # No external protocol launches or local files from web pages.
+        if is_main_frame:
+            return url.scheme() in ("http", "https") or url.toString() == "about:blank"
+        return url.scheme() in ("http", "https", "about", "data", "blob")
+
+
 class BrowserView(QWebEngineView):
     def __init__(self, browser):
         super().__init__()
@@ -86,6 +102,9 @@ class Browser(QMainWindow):
         self.profile.settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, False)
         self.profile.settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, False)
         self.profile.settings().setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanAccessClipboard, False)
+        self.profile.settings().setAttribute(QWebEngineSettings.WebAttribute.AllowRunningInsecureContent, False)
+        self.profile.settings().setAttribute(QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture, True)
+        self.profile.settings().setUnknownUrlSchemePolicy(QWebEngineSettings.UnknownUrlSchemePolicy.DisallowUnknownUrlSchemes)
         self.tabs = QTabWidget()
         self.tabs.setDocumentMode(True)
         self.tabs.setTabsClosable(True)
@@ -304,6 +323,8 @@ class Browser(QMainWindow):
         dialog.exec()
 
     def set_restore_session(self, enabled):
+        if self.private:
+            return
         self.settings.setValue("session/restore", enabled)
         if not enabled:
             self.settings.remove("session/tabs")
@@ -476,7 +497,7 @@ class Browser(QMainWindow):
         return self.tabs.currentWidget()
     def new_tab(self, url=HOME):
         view = BrowserView(self)
-        view.setPage(QWebEnginePage(self.profile, view))
+        view.setPage(SecurePage(self.profile, view))
         page = view.page()
         page.featurePermissionRequested.connect(
             lambda origin, feature, p=page: self.request_permission(p, origin, feature))
@@ -541,7 +562,7 @@ class Browser(QMainWindow):
             url = QUrl("https://" + value)
         else:
             url = QUrl("https://duckduckgo.com/?q=" + quote_plus(value))
-        if url.isValid() and url.host():
+        if self.safe_url(url.toString()):
             self.view().setUrl(url)
         else:
             self.statusBar().showMessage("Dirección inválida", 5000)
@@ -586,6 +607,8 @@ class Browser(QMainWindow):
         self.statusBar().showMessage(f"Descarga iniciada: {target.name}", 5000)
 
 def main():
+    # Local history and settings should not be readable by other local users.
+    os.umask(0o077)
     app = QApplication(sys.argv)
     app.setApplicationName("MoonBrowser")
     app.setOrganizationName("MoonOS")
