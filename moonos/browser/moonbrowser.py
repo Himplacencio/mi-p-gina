@@ -5,13 +5,12 @@ import os
 import json
 import time
 import re
-import math
 import random
 from pathlib import Path
 from datetime import datetime, timezone
 from urllib.parse import quote_plus
 from PyQt6.QtCore import QUrl, Qt, QSettings, QTimer, QPointF, QRectF, QSize
-from PyQt6.QtGui import QAction, QKeySequence, QActionGroup, QIcon, QPixmap, QPainter, QPen, QColor, QPainterPath, QLinearGradient, QRadialGradient
+from PyQt6.QtGui import QAction, QKeySequence, QActionGroup, QIcon, QPixmap, QPainter, QPen, QColor, QPainterPath, QLinearGradient, QRadialGradient, QBrush
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QTabWidget, QToolBar,
                              QLineEdit, QLabel, QFileDialog, QMessageBox, QDialog, QVBoxLayout,
                              QListWidget, QListWidgetItem, QPushButton, QHBoxLayout, QWidget, QDockWidget, QComboBox, QCheckBox, QFormLayout, QSizePolicy, QProgressBar, QToolButton, QGridLayout, QInputDialog)
@@ -170,6 +169,7 @@ def chrome_icon(name, color):
 # One shared offline wallpaper, generated once at a fixed resolution. No network,
 # animation, extra Chromium process or repaint-time image scaling is required.
 _WALLPAPER = None
+_SCALED_WALLPAPER = (QSize(), None)
 def lunar_wallpaper():
     global _WALLPAPER
     if _WALLPAPER is not None:
@@ -182,7 +182,7 @@ def lunar_wallpaper():
     sky = QLinearGradient(0, 0, w * .28, h)
     for at, color in ((0, "#30345e"), (.40, "#55558d"), (.68, "#8875ac"), (.85, "#d1a1ba"), (1, "#e1b6bc")):
         sky.setColorAt(at, QColor(color))
-    p.fillRect(image.rect(), sky)
+    p.fillRect(image.rect(), QBrush(sky))
     rng = random.Random(27)
     p.setPen(Qt.PenStyle.NoPen)
     for _ in range(125):
@@ -196,14 +196,14 @@ def lunar_wallpaper():
     halo.setColorAt(0, QColor(202, 187, 238, 52))
     halo.setColorAt(.76, QColor(206, 185, 237, 25))
     halo.setColorAt(1, QColor(206, 185, 237, 0))
-    p.setBrush(halo)
+    p.setBrush(QBrush(halo))
     p.drawEllipse(QPointF(cx, cy), r*1.35, r*1.35)
     moon = QLinearGradient(cx-r*.85, cy+r*.65, cx+r*.8, cy-r*.85)
     for at,color in ((0,"#464575"),(.48,"#7773a7"),(.8,"#ada0d0"),(1,"#d5c4e6")):
         moon.setColorAt(at,QColor(color))
     disc = QPainterPath()
     disc.addEllipse(QPointF(cx,cy),r,r)
-    p.fillPath(disc,moon)
+    p.fillPath(disc,QBrush(moon))
     p.save()
     p.setClipPath(disc)
     for _ in range(2400):
@@ -224,7 +224,7 @@ def lunar_wallpaper():
         fill = QLinearGradient(0, min(y for _,y in points), 0, h)
         fill.setColorAt(0,QColor(top))
         fill.setColorAt(1,QColor(bottom))
-        p.fillPath(path,fill)
+        p.fillPath(path,QBrush(fill))
     ridge([(0,645),(105,605),(210,650),(330,605),(460,690),(565,630),(670,665),(780,615),(910,681),(1050,605),(1170,645),(1300,580),(1440,640)],"#8477a2","#b4a0b5")
     ridge([(0,675),(115,574),(155,603),(218,535),(285,595),(350,633),(430,720),(530,675),(650,735),(760,680),(870,708),(1010,630),(1095,660),(1220,570),(1308,516),(1380,564),(1440,540)],"#514e7c","#7b7197")
     ridge([(0,755),(110,704),(185,739),(270,680),(350,750),(450,795),(560,730),(645,770),(720,740),(825,788),(960,725),(1040,759),(1150,665),(1230,702),(1350,630),(1440,680)],"#393b65","#5b517c")
@@ -235,7 +235,7 @@ def lunar_wallpaper():
         mist = QRadialGradient(0,0,1)
         mist.setColorAt(0,QColor(212,180,219,92))
         mist.setColorAt(1,QColor(212,180,219,0))
-        p.setBrush(mist)
+        p.setBrush(QBrush(mist))
         p.drawEllipse(QPointF(0,0),1,1)
         p.restore()
     p.end()
@@ -257,8 +257,6 @@ class StartTab(QWidget):
         self.browser = browser
         self.setObjectName("startTab")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self._wallpaper_size = QSize()
-        self._wallpaper = QPixmap()
         outer = QVBoxLayout(self)
         outer.setContentsMargins(28, 20, 28, 20)
         outer.setSpacing(12)
@@ -342,19 +340,20 @@ class StartTab(QWidget):
 
     def paintEvent(self, event):
         super().paintEvent(event)
-        if self.browser.performance_action.isChecked() or not self.width() or not self.height():
+        if self.browser.performance_action.isChecked() or not self.browser.wallpaper_enabled or not self.width() or not self.height():
             return
-        if self._wallpaper_size != self.size():
-            self._wallpaper_size = self.size()
-            self._wallpaper = lunar_wallpaper().scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                                                       Qt.TransformationMode.SmoothTransformation)
+        global _SCALED_WALLPAPER
+        if _SCALED_WALLPAPER[0] != self.size():
+            _SCALED_WALLPAPER = (self.size(), lunar_wallpaper().scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                                                       Qt.TransformationMode.SmoothTransformation))
+        wallpaper = _SCALED_WALLPAPER[1]
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         clip = QPainterPath()
         clip.addRoundedRect(QRectF(self.rect()), 22, 22)
         p.setClipPath(clip)
-        p.drawPixmap((self.width()-self._wallpaper.width())//2,
-                     (self.height()-self._wallpaper.height())//2,self._wallpaper)
+        p.drawPixmap((self.width()-wallpaper.width())//2,
+                     (self.height()-wallpaper.height())//2,wallpaper)
         p.fillRect(self.rect(), QColor(27,24,65,46))
         p.end()
 
@@ -371,6 +370,7 @@ class StartTab(QWidget):
             button.setObjectName("shortcutTile")
             button.setText(label[:20])
             button.setToolTip(url)
+            button.setAccessibleName(label)
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
             button.setIconSize(QSize(32,32))
             pix = QPixmap(64,64)
@@ -394,6 +394,7 @@ class StartTab(QWidget):
         add = QToolButton()
         add.setObjectName("shortcutTile")
         add.setText("Agregar")
+        add.setAccessibleName("Agregar acceso directo")
         add.setIcon(chrome_icon("plus","#ffffff"))
         add.setIconSize(QSize(32,32))
         add.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
@@ -603,6 +604,7 @@ class Browser(QMainWindow):
         self.light = self.settings.value("appearance/light", False, type=bool)
         self.compact = self.settings.value("appearance/compact", False, type=bool)
         self.vertical_tabs = self.settings.value("appearance/vertical_tabs", False, type=bool)
+        self.wallpaper_enabled = self.settings.value("appearance/wallpaper", True, type=bool)
         self.sidebar = QDockWidget("MoonBrowser", self)
         self.sidebar.setObjectName("moonSidebar")
         self.sidebar.setFeatures(QDockWidget.DockWidgetFeature.NoDockWidgetFeatures)
@@ -680,24 +682,27 @@ class Browser(QMainWindow):
         vertical.setChecked(self.vertical_tabs)
         sidebar = QCheckBox("Mostrar barra lateral")
         sidebar.setChecked(not self.sidebar.isHidden())
+        wallpaper = QCheckBox("Fondo lunar en nuevas pestañas")
+        wallpaper.setChecked(self.wallpaper_enabled)
         form.addRow("Color de acento", accent)
-        for control in (light, compact, vertical, sidebar):
+        for control in (light, compact, vertical, sidebar, wallpaper):
             form.addRow(control)
         def apply():
             self.accent = accent.currentText()
             self.light = light.isChecked()
             self.compact = compact.isChecked()
             self.vertical_tabs = vertical.isChecked()
+            self.wallpaper_enabled = wallpaper.isChecked()
             self.sidebar.setVisible(sidebar.isChecked())
             self.apply_appearance()
             if not self.private:
                 for key, value in (("accent", self.accent), ("light", self.light),
                     ("compact", self.compact), ("vertical_tabs", self.vertical_tabs),
-                    ("sidebar", sidebar.isChecked())):
+                    ("sidebar", sidebar.isChecked()), ("wallpaper", self.wallpaper_enabled)):
                     self.settings.setValue("appearance/" + key, value)
                 self.settings.sync()
         accent.currentTextChanged.connect(lambda _: apply())
-        for control in (light, compact, vertical, sidebar):
+        for control in (light, compact, vertical, sidebar, wallpaper):
             control.toggled.connect(lambda _: apply())
         done = QPushButton("Listo")
         done.clicked.connect(dialog.accept)
@@ -709,7 +714,7 @@ class Browser(QMainWindow):
             return
         accent = self.ACCENTS.get(self.accent, self.ACCENTS["Morado"])
         reduced = self.performance_action.isChecked()
-        key = (accent, self.light, self.compact, self.vertical_tabs, reduced)
+        key = (accent, self.light, self.compact, self.vertical_tabs, reduced, self.wallpaper_enabled)
         if key == self._appearance_key:
             return
         self._appearance_key = key
@@ -718,8 +723,8 @@ class Browser(QMainWindow):
             if self.light else ("#343251", "#494466", "#625a83", "#f8f5ff", "#d0c6e1", "#6e658d"))
         radius = 0 if reduced else 16
         pad = 4 if self.compact or reduced else 7
-        glow = "#e9e3fa" if self.light else "#29203f"
-        start_bg = bg if reduced else f"qradialgradient(cx:0.5,cy:0.37,radius:0.78,stop:0 {glow},stop:1 {bg})"
+        glow = "#686087" if self.light else "#514667"
+        start_bg = "#393552" if reduced else f"qradialgradient(cx:0.5,cy:0.37,radius:0.78,stop:0 {glow},stop:1 #393552)"
         for action, icon in self._chrome_actions:
             action.setIcon(chrome_icon(icon, fg))
         for start in self.findChildren(StartTab):
