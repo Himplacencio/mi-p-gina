@@ -33,6 +33,7 @@ let count=0;setInterval(()=>{root.dataset.count=++count;},100);
 </script>"""
         self.send_response(200)
         self.send_header("Content-Type", "text/html")
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -76,11 +77,16 @@ def measure(app, browser, mode):
     pages = [browser.tabs.widget(i).page() for i in range(browser.tabs.count())
              if isinstance(browser.tabs.widget(i), moonbrowser.BrowserView)]
     renderer_pids = set()
+    auxiliary = {}
     for proc in processes():
         try:
-            if any(arg == "--type=renderer" or "--type=renderer " in arg
-                   for arg in proc.cmdline()):
+            args = " ".join(proc.cmdline()).split()
+            kind = next((arg.split("=", 1)[1] for arg in args if arg.startswith("--type=")), "unknown")
+            if kind == "renderer":
                 renderer_pids.add(proc.pid)
+            else:
+                subtype = next((arg.split("=", 1)[1] for arg in args if arg.startswith("--utility-sub-type=")), kind)
+                auxiliary[proc.pid] = "browser" if proc.pid == os.getpid() else subtype
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             pass
     # Qt exposes the actual renderer PID even when Chromium rewrites argv.
@@ -89,6 +95,8 @@ def measure(app, browser, mode):
     page_renderer_pids = {p.renderProcessPid() for p in pages
                           if p.lifecycleState() != state.Discarded and p.renderProcessPid() > 0}
     renderer_pids.update(page_renderer_pids & live_pids)
+    renderer_pids.intersection_update(live_pids)
+    process_roles = Counter(auxiliary.get(pid, "unknown") for pid in live_pids - renderer_pids)
     return {"tabs": browser.tabs.count(), "mode": mode,
             "pss_mib": round(sum(v[0] for v in end.values()) / 1048576, 2),
             "rss_mib": round(sum(v[1] for v in end.values()) / 1048576, 2),
@@ -96,6 +104,7 @@ def measure(app, browser, mode):
             "processes": len(end), "process_set_changed": start.keys() != end.keys(),
             "renderer_processes": len(renderer_pids),
             "page_renderer_pids": sorted(page_renderer_pids),
+            "auxiliary_process_roles": dict(process_roles),
             "materialized_tabs": len(pages),
             "deferred_tabs": browser.tabs.count() - len(pages),
             "frozen_tabs": sum(p.lifecycleState() == state.Frozen for p in pages),
@@ -177,10 +186,19 @@ def main():
                         state = moonbrowser.QWebEnginePage.LifecycleState
                         index = next(i for i in range(browser.tabs.count())
                                      if browser.tabs.widget(i).page().lifecycleState() == state.Discarded)
+                        target = browser.tabs.widget(index)
+                        path = target.url().path()
+                        requests_before = Handler.requests[path]
+                        loaded_events = []
+                        target.loadFinished.connect(loaded_events.append)
                         browser.tabs.setCurrentIndex(index)
-                        wait_for(app, lambda: browser.view().page().lifecycleState() == state.Active
-                                 and browser.view().page().renderProcessPid() > 0,
-                                 "discarded tab reactivated")
+                        wait_for(app, lambda: True in loaded_events
+                                 and target.page().lifecycleState() == state.Active,
+                                 "discarded tab content reloaded", 90)
+                        pump(app, 3)
+                        assert Handler.requests[path] == requests_before + 1, Handler.requests
+                        assert loaded_events == [True], loaded_events
+                        target.loadFinished.disconnect(loaded_events.append)
                         browser.gaming_action.setChecked(False)
                         # Reload remaining discarded pages for the next normal sample.
                         for i in range(browser.tabs.count()):
