@@ -31,3 +31,31 @@ jobs:
           name: moonbrowser-smoke
           path: moonbrowser-smoke.png
           if-no-files-found: warn
+  multimedia:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install multimedia test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine xvfb xauth libxcb-cursor0 ffmpeg pulseaudio
+      - name: Prepare virtual audio output
+        run: |
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=moonbrowser_test
+          pactl set-default-sink moonbrowser_test
+      - name: Test HTML5 media playback
+        env:
+          QT_QPA_PLATFORM: xcb
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/media_test.py
+      - name: Upload media report and screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moonbrowser-media
+          path: |
+            moonbrowser-media.json
+            moonbrowser-media.png
+          if-no-files-found: warn
