@@ -2,7 +2,7 @@
 """MoonBrowser: experimental native Qt browser for MoonOS."""
 import sys
 from urllib.parse import quote_plus
-from PyQt6.QtCore import QUrl, Qt
+from PyQt6.QtCore import QUrl, Qt, QSettings
 from PyQt6.QtGui import QAction, QKeySequence
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QTabWidget, QToolBar,
                              QLineEdit, QLabel, QFileDialog, QMessageBox)
@@ -73,6 +73,13 @@ class Browser(QMainWindow):
         self.shield_action.setChecked(True)
         self.shield_action.toggled.connect(self.toggle_shield)
         bar.addAction(self.shield_action)
+        self.settings = QSettings("MoonOS", "MoonBrowser")
+        self.performance_action = QAction("Rendimiento", self)
+        self.performance_action.setCheckable(True)
+        self.performance_action.setToolTip("Reduce efectos visuales de la interfaz")
+        self.performance_action.setChecked(self.settings.value("performance/reduced_effects", False, type=bool))
+        self.performance_action.toggled.connect(self.set_performance_mode)
+        bar.addAction(self.performance_action)
         focus = QAction(self)
         focus.setShortcut(QKeySequence("Ctrl+L"))
         focus.triggered.connect(self.focus_address)
@@ -84,6 +91,24 @@ class Browser(QMainWindow):
         self.status = QLabel("Versión experimental · Filtros básicos")
         self.statusBar().addPermanentWidget(self.status)
         self.new_tab(HOME)
+        self.set_performance_mode(self.performance_action.isChecked(), notify=False)
+
+    def set_performance_mode(self, enabled, notify=True):
+        # Only affect browser chrome, never web content or Chromium security.
+        self.settings.setValue("performance/reduced_effects", enabled)
+        self.settings.sync()
+        for widget in (self, *self.findChildren(QToolBar), self.tabs.tabBar(), self.address):
+            effect = widget.graphicsEffect()
+            if effect is not None:
+                effect.setEnabled(not enabled)
+        self.setStyleSheet("""
+            QToolButton, QLineEdit, QTabBar::tab { border-radius: 0px; }
+        """ if enabled else "")
+        if notify:
+            self.statusBar().showMessage(
+                "Modo rendimiento activado: interfaz simplificada" if enabled
+                else "Modo rendimiento desactivado", 5000)
+
     def view(self):
         return self.tabs.currentWidget()
     def new_tab(self, url=HOME):
