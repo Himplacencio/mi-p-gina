@@ -108,3 +108,23 @@ jobs:
           QT_QPA_PLATFORM: xcb
           QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
         run: xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/stability_test.py
+  interface:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine xvfb xauth libxcb-cursor0
+      - name: Validate and capture real interface
+        env:
+          QT_QPA_PLATFORM: xcb
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/ui_test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: moonbrowser-interface
+          path: moonbrowser-ui-*.png
+          if-no-files-found: warn
