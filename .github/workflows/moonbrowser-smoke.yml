@@ -39,7 +39,7 @@ jobs:
       - name: Install multimedia test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine xvfb xauth libxcb-cursor0 ffmpeg pulseaudio
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine xvfb xauth libxcb-cursor0 ffmpeg pulseaudio xdotool
       - name: Prepare virtual audio output
         run: |
           pulseaudio --start --exit-idle-time=-1
@@ -47,6 +47,7 @@ jobs:
           pactl set-default-sink moonbrowser_test
       - name: Test HTML5 media playback
         env:
+          QT_SCALE_FACTOR: '1'
           QT_QPA_PLATFORM: xcb
           QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
         run: xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/media_test.py
