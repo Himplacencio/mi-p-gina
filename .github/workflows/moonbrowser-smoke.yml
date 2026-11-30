@@ -149,16 +149,30 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine xvfb xauth libxcb-cursor0
-      - name: Validate and capture real interface
+      - name: Validate and capture real interface (default Chromium graphics)
+        env:
+          QT_QPA_PLATFORM: xcb
+        run: |
+          set -o pipefail
+          mkdir -p graphics-default
+          cd graphics-default
+          xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 ../moonos/browser/ui_test.py 2>&1 | tee navigation.log
+      - name: Compare software-only graphics on the same runner
         env:
           QT_QPA_PLATFORM: xcb
           QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
-        run: xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/ui_test.py
+        run: |
+          set -o pipefail
+          mkdir -p graphics-software
+          cd graphics-software
+          xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 ../moonos/browser/ui_test.py 2>&1 | tee navigation.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: moonbrowser-interface
-          path: moonbrowser-ui-*.png
+          path: |
+            graphics-default/
+            graphics-software/
           if-no-files-found: warn
   demo:
     runs-on: ubuntu-24.04
