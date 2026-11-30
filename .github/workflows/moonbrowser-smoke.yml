@@ -59,3 +59,24 @@ jobs:
             moonbrowser-media.json
             moonbrowser-media.png
           if-no-files-found: warn
+  performance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install benchmark dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine python3-psutil xvfb xauth libxcb-cursor0
+      - name: Measure browser process tree
+        env:
+          QT_QPA_PLATFORM: xcb
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/performance_test.py
+      - name: Upload benchmark report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moonbrowser-performance
+          path: moonbrowser-performance.json
+          if-no-files-found: warn
