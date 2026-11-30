@@ -9,10 +9,10 @@ from pathlib import Path
 from datetime import datetime, timezone
 from urllib.parse import quote_plus
 from PyQt6.QtCore import QUrl, Qt, QSettings, QTimer
-from PyQt6.QtGui import QAction, QKeySequence
+from PyQt6.QtGui import QAction, QKeySequence, QActionGroup
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QTabWidget, QToolBar,
                              QLineEdit, QLabel, QFileDialog, QMessageBox, QDialog, QVBoxLayout,
-                             QListWidget, QListWidgetItem, QPushButton, QHBoxLayout)
+                             QListWidget, QListWidgetItem, QPushButton, QHBoxLayout, QWidget, QDockWidget, QComboBox, QCheckBox, QFormLayout, QSizePolicy)
 from PyQt6.QtWebEngineCore import QWebEngineProfile, QWebEngineUrlRequestInterceptor, QWebEnginePage, QWebEngineUrlRequestInfo, QWebEngineDownloadRequest, QWebEngineSettings
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
@@ -116,6 +116,8 @@ class Browser(QMainWindow):
         self.setCentralWidget(self.tabs)
         bar = QToolBar("Navegación")
         bar.setMovable(False)
+        bar.setObjectName("navigation")
+        self.navigation = bar
         self.addToolBar(bar)
         for label, fn, shortcut in [
             ("←", lambda: self.view().back(), "Alt+Left"),
@@ -130,6 +132,8 @@ class Browser(QMainWindow):
             if shortcut: action.setShortcut(QKeySequence(shortcut))
             bar.addAction(action)
         self.address = QLineEdit()
+        self.address.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        self.address.setMinimumWidth(180)
         self.address.setPlaceholderText("Busca o escribe una dirección")
         self.address.returnPressed.connect(self.navigate)
         bar.addWidget(self.address)
@@ -155,7 +159,7 @@ class Browser(QMainWindow):
             action = QAction(label, self)
             action.triggered.connect(callback)
             action.setShortcut(QKeySequence(shortcut))
-            bar.addAction(action)
+            self.addAction(action)
         self.restore_action = QAction("Restaurar sesión al iniciar", self)
         self.restore_action.setCheckable(True)
         self.restore_action.setChecked(self.settings.value("session/restore", False, type=bool))
@@ -206,7 +210,8 @@ class Browser(QMainWindow):
         close.setShortcut(QKeySequence("Ctrl+W"))
         close.triggered.connect(lambda: self.close_tab(self.tabs.currentIndex()))
         self.addAction(close)
-        self.status = QLabel("Versión experimental · Filtros básicos")
+        self.setup_appearance()
+        self.status = QLabel("MoonShield activo · Beta en desarrollo")
         self.statusBar().addPermanentWidget(self.status)
         saved = self.read_records("session/tabs") if not private and self.restore_action.isChecked() else []
         for entry in saved[:30]:
@@ -218,6 +223,129 @@ class Browser(QMainWindow):
             selected = self.settings.value("session/selected", 0, type=int)
             self.tabs.setCurrentIndex(max(0, min(selected, self.tabs.count() - 1)))
         self.set_performance_mode(self.performance_action.isChecked(), notify=False)
+
+    ACCENTS = {"Morado": "#a78bfa", "Azul": "#60a5fa", "Verde": "#4ade80",
+               "Rojo": "#fb7185", "Ámbar": "#fbbf24"}
+
+    def setup_appearance(self):
+        self.accent = self.settings.value("appearance/accent", "Morado", type=str)
+        self.light = self.settings.value("appearance/light", False, type=bool)
+        self.compact = self.settings.value("appearance/compact", False, type=bool)
+        self.vertical_tabs = self.settings.value("appearance/vertical_tabs", False, type=bool)
+        self.sidebar = QDockWidget("MoonBrowser", self)
+        self.sidebar.setObjectName("moonSidebar")
+        self.sidebar.setFeatures(QDockWidget.DockWidgetFeature.NoDockWidgetFeatures)
+        self.sidebar.setTitleBarWidget(QWidget())
+        panel = QWidget()
+        panel.setObjectName("sidePanel")
+        panel.setMinimumWidth(175)
+        layout = QVBoxLayout(panel)
+        layout.setContentsMargins(12, 18, 12, 18)
+        brand = QLabel("☾  MoonBrowser")
+        brand.setObjectName("brand")
+        layout.addWidget(brand)
+        sub = QLabel("NAVEGACIÓN")
+        sub.setObjectName("section")
+        layout.addWidget(sub)
+        for label, callback in (
+            ("⌂   Inicio MoonOS", lambda: self.view().setUrl(QUrl(HOME))),
+            ("★   Favoritos", lambda: self.show_library("bookmarks")),
+            ("◷   Historial", lambda: self.show_library("history")),
+            ("↓   Descargas", self.show_downloads),
+            ("♧   Ventana privada", self.open_private),
+            ("＋   Guardar favorito", self.add_bookmark),
+        ):
+            button = QPushButton(label)
+            button.setObjectName("sideButton")
+            button.clicked.connect(callback)
+            layout.addWidget(button)
+        layout.addStretch()
+        button = QPushButton("⚙   Personalizar")
+        button.clicked.connect(self.customize)
+        layout.addWidget(button)
+        self.sidebar.setWidget(panel)
+        self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self.sidebar)
+        self.sidebar.setVisible(self.settings.value("appearance/sidebar", True, type=bool))
+        self.navigation.addAction(self.gaming_action)
+        self.navigation.addAction("⚙", self.customize).setToolTip("Personalizar MoonBrowser")
+        appearance = self.menuBar().addMenu("Apariencia")
+        appearance.addAction("Personalizar", self.customize)
+        appearance.addAction(self.sidebar.toggleViewAction())
+        self.apply_appearance()
+
+    def customize(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Personalizar MoonBrowser")
+        form = QFormLayout(dialog)
+        accent = QComboBox()
+        accent.addItems(list(self.ACCENTS))
+        accent.setCurrentText(self.accent)
+        light = QCheckBox("Tema claro")
+        light.setChecked(self.light)
+        compact = QCheckBox("Interfaz compacta")
+        compact.setChecked(self.compact)
+        vertical = QCheckBox("Pestañas verticales")
+        vertical.setChecked(self.vertical_tabs)
+        sidebar = QCheckBox("Mostrar barra lateral")
+        sidebar.setChecked(not self.sidebar.isHidden())
+        form.addRow("Color de acento", accent)
+        for control in (light, compact, vertical, sidebar):
+            form.addRow(control)
+        def apply():
+            self.accent = accent.currentText()
+            self.light = light.isChecked()
+            self.compact = compact.isChecked()
+            self.vertical_tabs = vertical.isChecked()
+            self.sidebar.setVisible(sidebar.isChecked())
+            self.apply_appearance()
+            if not self.private:
+                for key, value in (("accent", self.accent), ("light", self.light),
+                    ("compact", self.compact), ("vertical_tabs", self.vertical_tabs),
+                    ("sidebar", sidebar.isChecked())):
+                    self.settings.setValue("appearance/" + key, value)
+                self.settings.sync()
+        accent.currentTextChanged.connect(lambda _: apply())
+        for control in (light, compact, vertical, sidebar):
+            control.toggled.connect(lambda _: apply())
+        done = QPushButton("Listo")
+        done.clicked.connect(dialog.accept)
+        form.addRow(done)
+        dialog.exec()
+
+    def apply_appearance(self):
+        if not hasattr(self, "accent"):
+            return
+        accent = self.ACCENTS.get(self.accent, self.ACCENTS["Morado"])
+        reduced = self.performance_action.isChecked()
+        bg, surface, field, fg, muted, border = (
+            ("#eef0f6", "#ffffff", "#f1f2f8", "#202036", "#55556c", "#c9cbda")
+            if self.light else ("#10101c", "#191827", "#242238", "#f2efff", "#aca5c5", "#38344e"))
+        radius = 0 if reduced else 10
+        pad = 5 if self.compact or reduced else 9
+        self.tabs.setTabPosition(QTabWidget.TabPosition.West if self.vertical_tabs else QTabWidget.TabPosition.North)
+        self.setStyleSheet(f"""
+            QMainWindow, QDialog, QMenuBar, QStatusBar {{background:{bg};color:{fg};}}
+            QToolBar {{background:{surface};border:0;spacing:4px;padding:{pad}px;}}
+            QToolButton, QPushButton {{background:transparent;color:{fg};border:1px solid transparent;
+                border-radius:{radius}px;padding:{pad}px;}}
+            QToolButton:hover, QPushButton:hover, QMenu::item:selected {{background:{field};border-color:{border};}}
+            QToolButton:checked {{background:{field};border-color:{accent};}}
+            QLineEdit, QComboBox, QListWidget {{background:{field};color:{fg};border:1px solid {border};
+                border-radius:{radius}px;padding:{pad}px;selection-background-color:{accent};}}
+            QLineEdit:focus {{border:1px solid {accent};}}
+            QTabWidget::pane {{border:0;background:{surface};}}
+            QTabBar::tab {{background:{surface};color:{muted};padding:{pad}px 16px;
+                border:1px solid {border};border-radius:{radius}px;margin:2px;}}
+            QTabBar::tab:selected {{color:{fg};border-color:{accent};background:{field};}}
+            QMenu {{background:{surface};color:{fg};border:1px solid {border};padding:5px;}}
+            QMenuBar::item:selected {{background:{field};}}
+            QLabel, QCheckBox {{color:{fg};}}
+            QWidget#sidePanel {{background:{surface};border-right:1px solid {border};}}
+            QLabel#brand {{color:{accent};font-size:18px;font-weight:700;padding:8px 0;}}
+            QLabel#section {{color:{muted};font-size:10px;padding:10px 0 4px;}}
+            QPushButton#sideButton {{text-align:left;}}
+            QStatusBar QLabel {{color:{muted};}}
+        """)
 
     @staticmethod
     def safe_url(value):
@@ -362,9 +490,7 @@ class Browser(QMainWindow):
             effect = widget.graphicsEffect()
             if effect is not None:
                 effect.setEnabled(not enabled)
-        self.setStyleSheet("""
-            QToolButton, QLineEdit, QTabBar::tab { border-radius: 0px; }
-        """ if enabled else "")
+        self.apply_appearance()
         if notify:
             self.statusBar().showMessage(
                 "Modo rendimiento activado: interfaz simplificada" if enabled
@@ -621,16 +747,6 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName("MoonBrowser")
     app.setOrganizationName("MoonOS")
-    app.setStyleSheet("""
-    QMainWindow,QToolBar,QStatusBar,QTabWidget::pane {background:#171329;color:#f4efff;}
-    QToolBar {spacing:8px;padding:10px;border:0;}
-    QToolButton {color:#eee7ff;padding:8px;border-radius:8px;}
-    QToolButton:hover,QToolButton:checked {background:#554080;}
-    QLineEdit {background:#24203b;color:#ffffff;border:1px solid #51446e;border-radius:10px;padding:9px;}
-    QTabBar::tab {background:#26213e;color:#c6badf;padding:10px 18px;border-top-left-radius:8px;border-top-right-radius:8px;}
-    QTabBar::tab:selected {background:#493769;color:white;}
-    QLabel {color:#c6badf;}
-    """)
     window = Browser()
     window.show()
     return app.exec()
