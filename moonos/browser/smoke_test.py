@@ -40,6 +40,7 @@ def main():
     with tempfile.TemporaryDirectory() as profile:
         os.environ["XDG_DATA_HOME"] = profile
         os.environ["XDG_CACHE_HOME"] = profile
+        os.environ["XDG_CONFIG_HOME"] = profile
         app = QApplication([])
         app.setApplicationName("MoonBrowserTest")
         browser = moonbrowser.Browser()
@@ -60,6 +61,25 @@ def main():
             browser.shield_action.setChecked(True)
             assert browser.shield.enabled
             print("PASS: shield toggle (not filter effectiveness)", flush=True)
+            browser.performance_action.setChecked(True)
+            assert browser.settings.value("performance/reduced_effects", False, type=bool)
+            browser.performance_action.setChecked(False)
+            assert not browser.settings.value("performance/reduced_effects", True, type=bool)
+            print("PASS: performance preference", flush=True)
+            wait_for(app, lambda: any(r["url"] == home for r in browser.read_records("library/history")), "history recorded")
+            browser.add_bookmark()
+            browser.add_bookmark()
+            assert len(browser.read_records("library/bookmarks")) == 1
+            print("PASS: bookmark persistence and deduplication", flush=True)
+            browser.new_tab(home + "second")
+            wait_for(app, lambda: browser.view().title() == "Second page", "second session tab")
+            browser.restore_action.setChecked(True)
+            browser.save_session()
+            assert [r["url"] for r in browser.read_records("session/tabs")] == [home, home + "second"]
+            assert browser.settings.value("session/selected", -1, type=int) == 1
+            browser.restore_action.setChecked(False)
+            assert not browser.read_records("session/tabs")
+            print("PASS: opt-in session save and disable", flush=True)
             app.processEvents()
             assert browser.grab().save(str(Path("moonbrowser-smoke.png").resolve()))
         finally:
