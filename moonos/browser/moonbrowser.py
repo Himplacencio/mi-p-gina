@@ -199,7 +199,8 @@ class StartTab(QWidget):
         self.search.setAccessibleName("Buscar en la web")
         self.search.returnPressed.connect(lambda: browser.navigate_text(self.search.text()))
         layout.addWidget(self.search)
-        self.search_action = self.search.addAction(chrome_icon("search", "#a78bfa"), QLineEdit.ActionPosition.LeadingPosition)
+        accent = browser.ACCENTS.get(browser.accent, browser.ACCENTS["Morado"])
+        self.search_action = self.search.addAction(chrome_icon("search", accent), QLineEdit.ActionPosition.LeadingPosition)
         actions = QHBoxLayout()
         for label, icon, fn in (("MoonOS", "home", lambda: browser.open_url(QUrl(HOME))),
                           ("Favoritos", "bookmark", lambda: browser.show_library("bookmarks")),
@@ -208,7 +209,7 @@ class StartTab(QWidget):
             button = QPushButton(label)
             button.setObjectName("startShortcut")
             button.setProperty("chromeIcon", icon)
-            button.setIcon(chrome_icon(icon, "#a78bfa"))
+            button.setIcon(chrome_icon(icon, accent))
             button.clicked.connect(fn)
             actions.addWidget(button)
         layout.addLayout(actions)
@@ -241,6 +242,8 @@ class Browser(QMainWindow):
         self._syncing = False
         self._appearance_key = None
         self._chrome_actions = []
+        self._nav_actions = {}
+        self._address_view = None
         self.setWindowTitle("MoonBrowser · Privado" if private else "MoonBrowser · Experimental")
         self.resize(1200, 780)
         self.profile = QWebEngineProfile(self) if private else QWebEngineProfile("MoonBrowser", self)
@@ -259,6 +262,7 @@ class Browser(QMainWindow):
         self.tabs.setTabsClosable(True)
         self.tabs.setMovable(True)
         self.tabs.tabBar().setExpanding(False)
+        self.tabs.tabBar().setDrawBase(False)
         self.tabs.tabBar().setElideMode(Qt.TextElideMode.ElideRight)
         self.tabs.tabBar().setUsesScrollButtons(True)
         self.tabs.tabCloseRequested.connect(self.close_tab)
@@ -284,6 +288,7 @@ class Browser(QMainWindow):
             action.triggered.connect(fn)
             icon = {"←": "back", "→": "forward", "↻": "reload", "×": "stop", "⌂": "home", "+": "plus"}[label]
             self._chrome_actions.append((action, icon))
+            self._nav_actions[icon] = action
             if shortcut: action.setShortcut(QKeySequence(shortcut))
             bar.addAction(action)
         self.address = QLineEdit()
@@ -511,6 +516,8 @@ class Browser(QMainWindow):
         start_bg = bg if reduced else f"qradialgradient(cx:0.5,cy:0.37,radius:0.78,stop:0 {glow},stop:1 {bg})"
         for action, icon in self._chrome_actions:
             action.setIcon(chrome_icon(icon, fg))
+        for start in self.findChildren(StartTab):
+            start.search_action.setIcon(chrome_icon("search", accent))
         for button in self.findChildren(QPushButton):
             icon = button.property("chromeIcon")
             if icon:
@@ -542,6 +549,8 @@ class Browser(QMainWindow):
                 border-radius:{radius}px;padding:{pad}px;selection-background-color:{accent};}}
             QLineEdit:focus {{border:1px solid {accent};}}
             QTabWidget::pane {{border:0;background:{bg};}}
+            QTabBar {{background:{bg};border:0;}}
+            QToolButton:disabled {{color:{muted};background:transparent;}}
             QTabBar::tab {{background:{surface};color:{muted};padding:{pad}px 12px;
                 border:1px solid transparent;border-radius:{radius}px;margin:3px 2px;max-width:200px;}}
             QTabBar::tab:hover {{background:{field};color:{fg};}}
@@ -907,10 +916,20 @@ class Browser(QMainWindow):
         view.titleChanged.connect(lambda title, v=view: self.title_changed(v, title))
         view.urlChanged.connect(lambda _url, v=view: self.sync() if v is self.view() else None)
         return view
+    def update_navigation_controls(self):
+        view = self.view()
+        live = isinstance(view, BrowserView)
+        for name, enabled in (("back", live and view.history().canGoBack()),
+                              ("forward", live and view.history().canGoForward()),
+                              ("reload", live), ("stop", live and view.loading)):
+            self._nav_actions[name].setEnabled(bool(enabled))
+
     def load_started(self, view):
         view.loading = True
         view.progress = 0
         self.load_progress(view, 0)
+        if view is self.view():
+            self.update_navigation_controls()
 
     def load_progress(self, view, progress):
         view.progress = progress
@@ -922,6 +941,7 @@ class Browser(QMainWindow):
         view.loading = False
         if view is self.view():
             self.progress.hide()
+            self.update_navigation_controls()
             self.statusBar().showMessage("Página cargada" if ok else "No se pudo completar la carga", 3000)
 
     def request_permission(self, page, origin, feature):
@@ -956,6 +976,8 @@ class Browser(QMainWindow):
         self.inactive_since.pop(view, None)
         if self.last_active is view:
             self.last_active = None
+        if self._address_view is view:
+            self._address_view = None
         self.tabs.removeTab(index)
         # SecurePage is parented to BrowserView. Destroy the view first so
         # Qt can detach its page safely; QObject then destroys the child page.
@@ -990,13 +1012,20 @@ class Browser(QMainWindow):
             live.setUrl(url)
         if isinstance(self.view(), StartTab) and hasattr(self, "address"):
             self.address.clear()
+            self._address_view = self.view()
+            self.update_navigation_controls()
             if hasattr(self, "shield_exception_action"):
                 self.shield_exception_action.setEnabled(False)
             self.progress.hide()
             if self.last_active is not self.view():
                 self.update_lifecycle()
         elif isinstance(self.view(), BrowserView) and hasattr(self, "address"):
-            self.address.setText(self.view().url().toString())
+            current = self.view()
+            # Preserve text being edited during a redirect, but always refresh when switching tabs.
+            if self._address_view is not current or not (self.address.hasFocus() and self.address.isModified()):
+                self.address.setText(current.url().toString())
+            self._address_view = current
+            self.update_navigation_controls()
             if hasattr(self, "shield_exception_action"):
                 self.shield_exception_action.setEnabled(True)
                 self.shield_exception_action.blockSignals(True)
@@ -1009,7 +1038,9 @@ class Browser(QMainWindow):
         self.address.setFocus()
         self.address.selectAll()
     def navigate(self):
-        self.navigate_text(self.address.text())
+        value = self.address.text()
+        self.address.setModified(False)
+        self.navigate_text(value)
 
     def navigate_text(self, text):
         value = text.strip()
