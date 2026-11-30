@@ -128,3 +128,27 @@ jobs:
           name: moonbrowser-interface
           path: moonbrowser-ui-*.png
           if-no-files-found: warn
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install recording dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine python3-psutil xvfb xauth libxcb-cursor0 ffmpeg
+      - name: Record actual browser
+        env:
+          QT_QPA_PLATFORM: xcb
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/record_demo.py
+      - name: Compose vertical video from recorded footage
+        run: |
+          ffmpeg -y -i moonbrowser-real.mp4 -vf "scale=1080:-2,pad=1080:1920:0:(oh-ih)/2:color=0x10101c,setsar=1" -c:v libx264 -preset fast -crf 19 -movflags +faststart moonbrowser-tiktok.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moonbrowser-real-video
+          path: |
+            moonbrowser-real.mp4
+            moonbrowser-tiktok.mp4
+          if-no-files-found: error
