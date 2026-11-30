@@ -8,11 +8,11 @@ import re
 from pathlib import Path
 from datetime import datetime, timezone
 from urllib.parse import quote_plus
-from PyQt6.QtCore import QUrl, Qt, QSettings, QTimer
-from PyQt6.QtGui import QAction, QKeySequence, QActionGroup
+from PyQt6.QtCore import QUrl, Qt, QSettings, QTimer, QPointF
+from PyQt6.QtGui import QAction, QKeySequence, QActionGroup, QIcon, QPixmap, QPainter, QPen, QColor
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QTabWidget, QToolBar,
                              QLineEdit, QLabel, QFileDialog, QMessageBox, QDialog, QVBoxLayout,
-                             QListWidget, QListWidgetItem, QPushButton, QHBoxLayout, QWidget, QDockWidget, QComboBox, QCheckBox, QFormLayout, QSizePolicy)
+                             QListWidget, QListWidgetItem, QPushButton, QHBoxLayout, QWidget, QDockWidget, QComboBox, QCheckBox, QFormLayout, QSizePolicy, QProgressBar)
 from PyQt6.QtWebEngineCore import QWebEngineProfile, QWebEngineUrlRequestInterceptor, QWebEnginePage, QWebEngineUrlRequestInfo, QWebEngineDownloadRequest, QWebEngineSettings
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
@@ -98,17 +98,86 @@ class DeferredTab(QWidget):
         return QUrl(self.pending_url)
 
 
+def chrome_icon(name, color):
+    """Small scalable native line icons; no web resources or emoji fonts."""
+    pixmap = QPixmap(48, 48)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.scale(2, 2)
+    pen = QPen(QColor(color), 1.65, Qt.PenStyle.SolidLine,
+               Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
+    painter.setPen(pen)
+    def line(*points):
+        for a, b in zip(points, points[1:]):
+            painter.drawLine(QPointF(*a), QPointF(*b))
+    if name in ("back", "forward"):
+        if name == "forward":
+            painter.translate(24, 0)
+            painter.scale(-1, 1)
+        line((14, 5), (7, 12), (14, 19))
+        line((7, 12), (21, 12))
+    elif name == "reload":
+        painter.drawArc(4, 4, 16, 16, 35 * 16, 280 * 16)
+        line((20, 3), (20, 10), (13, 10))
+    elif name == "stop":
+        line((6, 6), (18, 18))
+        line((18, 6), (6, 18))
+    elif name == "home":
+        line((3, 11), (12, 4), (21, 11))
+        line((6, 10), (6, 20), (18, 20), (18, 10))
+        line((10, 20), (10, 14), (14, 14), (14, 20))
+    elif name == "plus":
+        line((12, 5), (12, 19))
+        line((5, 12), (19, 12))
+    elif name == "search":
+        painter.drawEllipse(4, 4, 11, 11)
+        line((14, 14), (20, 20))
+    elif name == "shield":
+        line((12, 3), (20, 6), (19, 14), (16, 18), (12, 21), (8, 18), (5, 14), (4, 6), (12, 3))
+        line((8, 12), (11, 15), (16, 9))
+    elif name == "history":
+        painter.drawEllipse(4, 4, 16, 16)
+        line((12, 7), (12, 12), (16, 14))
+    elif name == "download":
+        line((12, 4), (12, 15))
+        line((7, 10), (12, 15), (17, 10))
+        line((4, 16), (4, 20), (20, 20), (20, 16))
+    elif name == "bookmark":
+        line((6, 4), (18, 4), (18, 20), (12, 15), (6, 20), (6, 4))
+    elif name == "private":
+        painter.drawEllipse(3, 8, 8, 8)
+        painter.drawEllipse(13, 8, 8, 8)
+        line((11, 11), (13, 11))
+    elif name == "settings":
+        for y, x in ((6, 9), (12, 15), (18, 7)):
+            line((3, y), (21, y))
+            painter.setBrush(QColor(color))
+            painter.drawEllipse(QPointF(x, y), 2.2, 2.2)
+    elif name == "gaming":
+        line((7, 7), (17, 7), (21, 17), (18, 19), (14, 15), (10, 15), (6, 19), (3, 17), (7, 7))
+        line((8, 9), (8, 13))
+        line((6, 11), (10, 11))
+        painter.drawPoint(QPointF(16, 10))
+        painter.drawPoint(QPointF(18, 12))
+    painter.end()
+    pixmap.setDevicePixelRatio(2)
+    return QIcon(pixmap)
+
+
 class StartTab(QWidget):
     """Native, offline new-tab surface; no renderer until navigation."""
     def __init__(self, browser):
         super().__init__()
         self.setObjectName("startTab")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(24, 24, 24, 24)
         outer.addStretch(2)
         panel = QWidget()
         panel.setObjectName("startPanel")
-        panel.setMaximumWidth(640)
+        panel.setMaximumWidth(650)
+        panel.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         layout = QVBoxLayout(panel)
         layout.setContentsMargins(32, 28, 32, 28)
         layout.setSpacing(14)
@@ -120,7 +189,7 @@ class StartTab(QWidget):
         brand.setObjectName("startTitle")
         brand.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(brand)
-        subtitle = QLabel("Tu espacio en la web.")
+        subtitle = QLabel("Busca, descubre y navega a tu ritmo.")
         subtitle.setObjectName("startSubtitle")
         subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(subtitle)
@@ -130,17 +199,24 @@ class StartTab(QWidget):
         self.search.setAccessibleName("Buscar en la web")
         self.search.returnPressed.connect(lambda: browser.navigate_text(self.search.text()))
         layout.addWidget(self.search)
+        self.search_action = self.search.addAction(chrome_icon("search", "#a78bfa"), QLineEdit.ActionPosition.LeadingPosition)
         actions = QHBoxLayout()
-        for label, fn in (("MoonOS", lambda: browser.open_url(QUrl(HOME))),
-                          ("Favoritos", lambda: browser.show_library("bookmarks")),
-                          ("Historial", lambda: browser.show_library("history")),
-                          ("Personalizar", browser.customize)):
+        for label, icon, fn in (("MoonOS", "home", lambda: browser.open_url(QUrl(HOME))),
+                          ("Favoritos", "bookmark", lambda: browser.show_library("bookmarks")),
+                          ("Historial", "history", lambda: browser.show_library("history")),
+                          ("Personalizar", "settings", browser.customize)):
             button = QPushButton(label)
             button.setObjectName("startShortcut")
+            button.setProperty("chromeIcon", icon)
+            button.setIcon(chrome_icon(icon, "#a78bfa"))
             button.clicked.connect(fn)
             actions.addWidget(button)
         layout.addLayout(actions)
-        outer.addWidget(panel, 0, Qt.AlignmentFlag.AlignHCenter)
+        center = QHBoxLayout()
+        center.addStretch(1)
+        center.addWidget(panel, 8)
+        center.addStretch(1)
+        outer.addLayout(center)
         outer.addStretch(3)
         footer = QLabel("MoonBrowser  ·  Versión experimental")
         footer.setObjectName("startSubtitle")
@@ -164,6 +240,7 @@ class Browser(QMainWindow):
         self.last_active = None
         self._syncing = False
         self._appearance_key = None
+        self._chrome_actions = []
         self.setWindowTitle("MoonBrowser · Privado" if private else "MoonBrowser · Experimental")
         self.resize(1200, 780)
         self.profile = QWebEngineProfile(self) if private else QWebEngineProfile("MoonBrowser", self)
@@ -191,6 +268,7 @@ class Browser(QMainWindow):
         bar.setMovable(False)
         bar.setFloatable(False)
         bar.setObjectName("navigation")
+        bar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
         self.navigation = bar
         self.addToolBar(bar)
         for label, fn, shortcut in [
@@ -204,6 +282,8 @@ class Browser(QMainWindow):
             action = QAction(label, self)
             action.setToolTip({"←": "Atrás", "→": "Adelante", "↻": "Recargar", "×": "Detener carga", "⌂": "Inicio MoonOS", "+": "Nueva pestaña"}[label])
             action.triggered.connect(fn)
+            icon = {"←": "back", "→": "forward", "↻": "reload", "×": "stop", "⌂": "home", "+": "plus"}[label]
+            self._chrome_actions.append((action, icon))
             if shortcut: action.setShortcut(QKeySequence(shortcut))
             bar.addAction(action)
         self.address = QLineEdit()
@@ -290,6 +370,13 @@ class Browser(QMainWindow):
         self.setup_appearance()
         self.status = QLabel("MoonShield activo · Beta en desarrollo")
         self.statusBar().addPermanentWidget(self.status)
+        self.progress = QProgressBar()
+        self.progress.setObjectName("loadProgress")
+        self.progress.setTextVisible(False)
+        self.progress.setFixedWidth(115)
+        self.progress.setFixedHeight(5)
+        self.progress.hide()
+        self.statusBar().addPermanentWidget(self.progress)
         saved = self.read_records("session/tabs") if not private and self.restore_action.isChecked() else []
         if saved:
             blocked = self.tabs.blockSignals(True)
@@ -329,27 +416,32 @@ class Browser(QMainWindow):
         sub = QLabel("NAVEGACIÓN")
         sub.setObjectName("section")
         layout.addWidget(sub)
-        for label, callback in (
-            ("⌂   Inicio MoonOS", lambda: self.open_url(QUrl(HOME))),
-            ("★   Favoritos", lambda: self.show_library("bookmarks")),
-            ("◷   Historial", lambda: self.show_library("history")),
-            ("↓   Descargas", self.show_downloads),
-            ("♧   Ventana privada", self.open_private),
-            ("＋   Guardar favorito", self.add_bookmark),
+        for label, icon, callback in (
+            ("Inicio MoonOS", "home", lambda: self.open_url(QUrl(HOME))),
+            ("Favoritos", "bookmark", lambda: self.show_library("bookmarks")),
+            ("Historial", "history", lambda: self.show_library("history")),
+            ("Descargas", "download", self.show_downloads),
+            ("Ventana privada", "private", self.open_private),
+            ("Guardar favorito", "plus", self.add_bookmark),
         ):
             button = QPushButton(label)
             button.setObjectName("sideButton")
+            button.setProperty("chromeIcon", icon)
             button.clicked.connect(callback)
             layout.addWidget(button)
         layout.addStretch()
-        button = QPushButton("⚙   Personalizar")
+        button = QPushButton("Personalizar")
+        button.setObjectName("sideButton")
+        button.setProperty("chromeIcon", "settings")
         button.clicked.connect(self.customize)
         layout.addWidget(button)
         self.sidebar.setWidget(panel)
         self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self.sidebar)
         self.sidebar.setVisible(self.settings.value("appearance/sidebar", True, type=bool))
         self.navigation.addAction(self.gaming_action)
-        self.navigation.addAction("⚙", self.customize).setToolTip("Personalizar MoonBrowser")
+        settings_action = self.navigation.addAction("Personalizar", self.customize)
+        settings_action.setToolTip("Personalizar MoonBrowser")
+        self._chrome_actions.append((settings_action, "settings"))
         appearance = self.menuBar().addMenu("Apariencia")
         appearance.addAction("Personalizar", self.customize)
         appearance.addAction(self.sidebar.toggleViewAction())
@@ -416,20 +508,30 @@ class Browser(QMainWindow):
         radius = 0 if reduced else 10
         pad = 4 if self.compact or reduced else 7
         glow = "#e9e3fa" if self.light else "#29203f"
-        start_bg = bg if reduced else f"qradialgradient(cx:0.5,cy:0.37,radius:0.74,stop:0 {glow},stop:1 {bg})"
+        start_bg = bg if reduced else f"qradialgradient(cx:0.5,cy:0.37,radius:0.78,stop:0 {glow},stop:1 {bg})"
+        for action, icon in self._chrome_actions:
+            action.setIcon(chrome_icon(icon, fg))
+        for button in self.findChildren(QPushButton):
+            icon = button.property("chromeIcon")
+            if icon:
+                button.setIcon(chrome_icon(icon, accent if button.objectName() == "startShortcut" else muted))
         self.tabs.setTabPosition(QTabWidget.TabPosition.West if self.vertical_tabs else QTabWidget.TabPosition.North)
         self.setStyleSheet(f"""
             QMainWindow, QDialog, QMenuBar, QStatusBar {{background:{bg};color:{fg};}}
             QToolBar {{background:{surface};border:0;spacing:3px;padding:{pad}px;}}
+            QMainWindow::separator {{background:{border};width:1px;height:1px;}}
+            QProgressBar#loadProgress {{background:{field};border:0;border-radius:2px;}}
+            QProgressBar#loadProgress::chunk {{background:{accent};border-radius:2px;}}
             QMenuBar::item {{padding:5px 10px;}}
             QLineEdit#omnibox {{min-height:23px;padding:5px 12px;border-radius:{radius}px;}}
             QWidget#startTab {{background:{start_bg};}}
             QWidget#startPanel {{background:transparent;}}
-            QLabel#startTitle {{font-size:44px;font-weight:700;letter-spacing:1px;color:{fg};}}
+            QWidget#startTab QLabel {{background:transparent;}}
+            QLabel#startTitle {{font-size:48px;font-weight:700;color:{fg};}}
             QLabel#startEyebrow {{font-size:11px;font-weight:600;color:{accent};}}
             QLabel#startSubtitle {{font-size:13px;color:{muted};}}
             QLineEdit#startSearch {{min-height:34px;padding:10px 16px;border-radius:{radius}px;}}
-            QPushButton#startShortcut {{background:{surface};border:1px solid {border};padding:12px 6px;}}
+            QPushButton#startShortcut {{background:{surface};border:1px solid {border};padding:15px 8px;}}
             QPushButton#startShortcut:hover {{border-color:{accent};background:{field};}}
             QLabel#dialogHeading {{font-size:23px;font-weight:700;color:{accent};}}
             QToolButton, QPushButton {{background:transparent;color:{fg};border:1px solid transparent;
@@ -439,20 +541,21 @@ class Browser(QMainWindow):
             QLineEdit, QComboBox, QListWidget {{background:{field};color:{fg};border:1px solid {border};
                 border-radius:{radius}px;padding:{pad}px;selection-background-color:{accent};}}
             QLineEdit:focus {{border:1px solid {accent};}}
-            QTabWidget::pane {{border:0;background:{surface};}}
+            QTabWidget::pane {{border:0;background:{bg};}}
             QTabBar::tab {{background:{surface};color:{muted};padding:{pad}px 12px;
                 border:1px solid transparent;border-radius:{radius}px;margin:3px 2px;max-width:200px;}}
             QTabBar::tab:hover {{background:{field};color:{fg};}}
-            QTabBar::tab:selected {{border-bottom:2px solid {accent};}}
             QTabBar::close-button {{subcontrol-position:right;}}
-            QTabBar::tab:selected {{color:{fg};border-color:{accent};background:{field};}}
+            QTabBar::tab:selected {{color:{fg};border-bottom:2px solid {accent};background:{field};}}
             QMenu {{background:{surface};color:{fg};border:1px solid {border};padding:5px;}}
             QMenuBar::item:selected {{background:{field};}}
             QLabel, QCheckBox {{color:{fg};}}
             QWidget#sidePanel {{background:{surface};border-right:1px solid {border};}}
             QLabel#brand {{color:{accent};font-size:18px;font-weight:700;padding:8px 0;}}
             QLabel#section {{color:{muted};font-size:10px;padding:10px 0 4px;}}
-            QPushButton#sideButton {{text-align:left;}}
+            QPushButton#sideButton {{text-align:left;padding:10px 8px;}}
+            QCheckBox {{spacing:9px;}}
+            QComboBox {{min-height:22px;}}
             QStatusBar QLabel {{color:{muted};}}
         """)
 
@@ -658,7 +761,7 @@ class Browser(QMainWindow):
         active = self.view()
         state = QWebEnginePage.LifecycleState
         if self.last_active is not active:
-            if self.last_active is not None and self.tabs.indexOf(self.last_active) >= 0:
+            if isinstance(self.last_active, BrowserView) and self.tabs.indexOf(self.last_active) >= 0:
                 self.inactive_since[self.last_active] = now
             self.last_active = active
         downloads_active = any(record.get("status") not in
@@ -670,7 +773,7 @@ class Browser(QMainWindow):
                 continue
             page = view.page()
             current = page.lifecycleState()
-            if view is active or page.recentlyAudible() or not self.gaming_action.isChecked():
+            if view is active or view.loading or page.recentlyAudible() or not self.gaming_action.isChecked():
                 self.inactive_since.pop(view, None)
                 # Do not reload discarded background tabs just by disabling gaming.
                 if current == state.Frozen or (view is active and current == state.Discarded):
@@ -789,18 +892,38 @@ class Browser(QMainWindow):
 
     def create_view(self):
         view = BrowserView(self)
+        view.loading = False
+        view.progress = 0
         view.setPage(SecurePage(self.profile, view))
         page = view.page()
         page.featurePermissionRequested.connect(
             lambda origin, feature, p=page: self.request_permission(p, origin, feature))
-        view.loadProgress.connect(lambda progress, v=view: self.statusBar().showMessage(f"Cargando… {progress}%") if v is self.view() else None)
-        view.loadFinished.connect(lambda ok, v=view: self.statusBar().showMessage("Página cargada" if ok else "No se pudo completar la carga", 5000) if v is self.view() else None)
+        view.loadStarted.connect(lambda v=view: self.load_started(v))
+        view.loadProgress.connect(lambda progress, v=view: self.load_progress(v, progress))
+        view.loadFinished.connect(lambda ok, v=view: self.load_finished(v, ok))
         view.loadFinished.connect(lambda ok, v=view: self.record_visit(v, ok))
         view.iconChanged.connect(lambda icon, v=view: self.update_icon(v, icon))
         view.renderProcessTerminated.connect(lambda _status, code, v=view: self.renderer_failed(v, code))
         view.titleChanged.connect(lambda title, v=view: self.title_changed(v, title))
         view.urlChanged.connect(lambda _url, v=view: self.sync() if v is self.view() else None)
         return view
+    def load_started(self, view):
+        view.loading = True
+        view.progress = 0
+        self.load_progress(view, 0)
+
+    def load_progress(self, view, progress):
+        view.progress = progress
+        if view is self.view() and hasattr(self, "progress"):
+            self.progress.setValue(progress)
+            self.progress.setVisible(view.loading)
+
+    def load_finished(self, view, ok):
+        view.loading = False
+        if view is self.view():
+            self.progress.hide()
+            self.statusBar().showMessage("Página cargada" if ok else "No se pudo completar la carga", 3000)
+
     def request_permission(self, page, origin, feature):
         # Deny by default until a dedicated per-origin permission UI is audited.
         page.setFeaturePermission(origin, feature, QWebEnginePage.PermissionPolicy.PermissionDeniedByUser)
@@ -869,7 +992,9 @@ class Browser(QMainWindow):
             self.address.clear()
             if hasattr(self, "shield_exception_action"):
                 self.shield_exception_action.setEnabled(False)
-            self.update_lifecycle()
+            self.progress.hide()
+            if self.last_active is not self.view():
+                self.update_lifecycle()
         elif isinstance(self.view(), BrowserView) and hasattr(self, "address"):
             self.address.setText(self.view().url().toString())
             if hasattr(self, "shield_exception_action"):
@@ -877,7 +1002,9 @@ class Browser(QMainWindow):
                 self.shield_exception_action.blockSignals(True)
                 self.shield_exception_action.setChecked(domain_match(self.view().url().host(), self.shield.exceptions))
                 self.shield_exception_action.blockSignals(False)
-            self.update_lifecycle()
+            self.load_progress(self.view(), self.view().progress)
+            if self.last_active is not self.view():
+                self.update_lifecycle()
     def focus_address(self):
         self.address.setFocus()
         self.address.selectAll()
