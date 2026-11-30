@@ -35,8 +35,8 @@ def main():
                         "-c:a", "libopus", str(root / "audio.ogg")], check=True)
         (root / "index.html").write_text("""<!doctype html><html><body style="margin:0">
 <button id="playButton" style="width:240px;height:80px;display:block">Play</button>
-<video id="v" src="video.webm" muted playsinline></video>
-<audio id="a" src="audio.wav"></audio>
+<video id="v" src="video.webm" muted playsinline loop></video>
+<audio id="a" src="audio.wav" loop></audio>
 <video id="mp4" src="combined.mp4" playsinline></video>
 <audio id="opus" src="audio.ogg"></audio>
 <script>
@@ -123,6 +123,32 @@ document.getElementById("playButton").addEventListener("click", function (event)
                         and state.get("events", {}).get("trusted") is True
                         and not any(state.get(key) for key in ("videoError", "audioError", "mp4Error", "opusError")))
             wait_for(app, sample, "actual VP8, WAV, H.264/AAC and Opus playback", 35)
+            # Test background lifecycle protection using actual media and Qt state.
+            import time
+            lifecycle = moonbrowser.QWebEnginePage.LifecycleState
+            browser.new_tab("about:blank")
+            browser.gaming_action.setChecked(True)
+            wait_for(app, lambda: view.page().recentlyAudible(), "actual audible background page", 15)
+            for age in (35, 100):
+                browser.inactive_since[view] = time.monotonic() - age
+                browser.update_lifecycle()
+                assert view.page().lifecycleState() == lifecycle.Active, "audible page suspended"
+            state["gaming_audio_protected"] = True
+            # Stop every audible element; keep only the muted looping video.
+            paused = []
+            view.page().runJavaScript("for(const id of ['a','mp4','opus']) document.getElementById(id).pause(); true", paused.append)
+            wait_for(app, lambda: True in paused, "audible elements paused")
+            wait_for(app, lambda: not view.page().recentlyAudible(), "recent audio cleared", 90)
+            playing = []
+            view.page().runJavaScript("!document.querySelector('#v').paused && document.querySelector('#v').muted", playing.append)
+            wait_for(app, lambda: True in playing, "muted video still playing")
+            state["muted_video_recommended_state"] = view.page().recommendedState().name
+            for age in (35, 100):
+                browser.inactive_since[view] = time.monotonic() - age
+                browser.update_lifecycle()
+                assert view.page().lifecycleState() == lifecycle.Active, "muted video suspended"
+            state["gaming_muted_video_protected"] = True
+            browser.gaming_action.setChecked(False)
             state["stage"] = "passed"
         finally:
             print("MEDIA REPORT:", json.dumps(state), flush=True)
