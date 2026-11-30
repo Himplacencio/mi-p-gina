@@ -4,12 +4,12 @@ import sys
 import json
 from datetime import datetime, timezone
 from urllib.parse import quote_plus
-from PyQt6.QtCore import QUrl, Qt, QSettings
+from PyQt6.QtCore import QUrl, Qt, QSettings, QTimer
 from PyQt6.QtGui import QAction, QKeySequence
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QTabWidget, QToolBar,
                              QLineEdit, QLabel, QFileDialog, QMessageBox, QDialog, QVBoxLayout,
                              QListWidget, QListWidgetItem, QPushButton, QHBoxLayout)
-from PyQt6.QtWebEngineCore import QWebEngineProfile, QWebEngineUrlRequestInterceptor, QWebEnginePage, QWebEngineUrlRequestInfo
+from PyQt6.QtWebEngineCore import QWebEngineProfile, QWebEngineUrlRequestInterceptor, QWebEnginePage, QWebEngineUrlRequestInfo, QWebEngineDownloadRequest, QWebEngineSettings
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
 HOME = "https://moonoslinux.com/"
@@ -37,14 +37,20 @@ class BrowserView(QWebEngineView):
 
 
 class Browser(QMainWindow):
-    def __init__(self):
+    def __init__(self, private=False):
         super().__init__()
-        self.setWindowTitle("MoonBrowser · Experimental")
+        self.private = private
+        self.private_windows = []
+        self.downloads = []
+        self.setWindowTitle("MoonBrowser · Privado" if private else "MoonBrowser · Experimental")
         self.resize(1200, 780)
-        self.profile = QWebEngineProfile("MoonBrowser", self)
+        self.profile = QWebEngineProfile(self) if private else QWebEngineProfile("MoonBrowser", self)
         self.shield = MoonShield(self.profile)
         self.profile.setUrlRequestInterceptor(self.shield)
         self.profile.downloadRequested.connect(self.download)
+        self.profile.settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, False)
+        self.profile.settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, False)
+        self.profile.settings().setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanAccessClipboard, False)
         self.tabs = QTabWidget()
         self.tabs.setDocumentMode(True)
         self.tabs.setTabsClosable(True)
@@ -97,6 +103,27 @@ class Browser(QMainWindow):
         self.restore_action.setChecked(self.settings.value("session/restore", False, type=bool))
         self.restore_action.toggled.connect(self.set_restore_session)
         self.menuBar().addMenu("Sesión").addAction(self.restore_action)
+        self.restore_action.setEnabled(not private)
+        menu = self.menuBar().addMenu("Herramientas")
+        for label, callback, shortcut in (
+            ("Nueva ventana privada", self.open_private, "Ctrl+Shift+N"),
+            ("Descargas", self.show_downloads, "Ctrl+J"),
+            ("Buscar en página", self.find_text, "Ctrl+F"),
+        ):
+            action = QAction(label, self)
+            action.triggered.connect(callback)
+            action.setShortcut(QKeySequence(shortcut))
+            menu.addAction(action)
+        self.find_bar = QToolBar("Buscar")
+        self.find_bar.setMovable(False)
+        self.addToolBar(Qt.ToolBarArea.BottomToolBarArea, self.find_bar)
+        self.find_input = QLineEdit()
+        self.find_input.setPlaceholderText("Buscar en esta página")
+        self.find_input.textChanged.connect(lambda text: self.view().findText(text) if self.view() else None)
+        self.find_input.returnPressed.connect(lambda: self.view().findText(self.find_input.text()) if self.view() else None)
+        self.find_bar.addWidget(self.find_input)
+        self.find_bar.addAction("Cerrar", self.close_find)
+        self.find_bar.hide()
         focus = QAction(self)
         focus.setShortcut(QKeySequence("Ctrl+L"))
         focus.triggered.connect(self.focus_address)
@@ -107,12 +134,12 @@ class Browser(QMainWindow):
         self.addAction(close)
         self.status = QLabel("Versión experimental · Filtros básicos")
         self.statusBar().addPermanentWidget(self.status)
-        saved = self.read_records("session/tabs") if self.restore_action.isChecked() else []
+        saved = self.read_records("session/tabs") if not private and self.restore_action.isChecked() else []
         for entry in saved[:30]:
             if self.safe_url(entry.get("url", "")):
                 self.new_tab(entry["url"])
         if not self.tabs.count():
-            self.new_tab(HOME)
+            self.new_tab("about:blank" if private else HOME)
         else:
             selected = self.settings.value("session/selected", 0, type=int)
             self.tabs.setCurrentIndex(max(0, min(selected, self.tabs.count() - 1)))
@@ -137,7 +164,7 @@ class Browser(QMainWindow):
         self.settings.sync()
 
     def record_visit(self, view, ok):
-        if not ok or self.tabs.indexOf(view) < 0:
+        if self.private or not ok or self.tabs.indexOf(view) < 0:
             return
         url = view.url().toString()
         if not self.safe_url(url):
@@ -149,6 +176,9 @@ class Browser(QMainWindow):
         self.write_records("library/history", records[:1000])
 
     def add_bookmark(self):
+        if self.private:
+            self.statusBar().showMessage("Favoritos no disponibles en ventana privada", 4000)
+            return
         view = self.view()
         if view is None or not self.safe_url(view.url().toString()):
             return
@@ -160,6 +190,9 @@ class Browser(QMainWindow):
         self.statusBar().showMessage("Favorito guardado", 3000)
 
     def show_library(self, kind):
+        if self.private:
+            self.statusBar().showMessage("Biblioteca no disponible en ventana privada", 4000)
+            return
         key = "library/" + kind
         dialog = QDialog(self)
         dialog.setWindowTitle("Historial" if kind == "history" else "Favoritos")
@@ -226,7 +259,7 @@ class Browser(QMainWindow):
         self.settings.sync()
 
     def save_session(self):
-        if not self.restore_action.isChecked():
+        if self.private or not self.restore_action.isChecked():
             return
         records = []
         selected = 0
@@ -246,8 +279,9 @@ class Browser(QMainWindow):
 
     def set_performance_mode(self, enabled, notify=True):
         # Only affect browser chrome, never web content or Chromium security.
-        self.settings.setValue("performance/reduced_effects", enabled)
-        self.settings.sync()
+        if not self.private:
+            self.settings.setValue("performance/reduced_effects", enabled)
+            self.settings.sync()
         for widget in (self, *self.findChildren(QToolBar), self.tabs.tabBar(), self.address):
             effect = widget.graphicsEffect()
             if effect is not None:
@@ -260,11 +294,64 @@ class Browser(QMainWindow):
                 "Modo rendimiento activado: interfaz simplificada" if enabled
                 else "Modo rendimiento desactivado", 5000)
 
+    def open_private(self):
+        window = Browser(private=True)
+        window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self.private_windows.append(window)
+        window.destroyed.connect(lambda: self.private_windows.remove(window) if window in self.private_windows else None)
+        window.show()
+        return window
+
+    def find_text(self):
+        self.find_bar.show()
+        self.find_input.setFocus()
+        self.find_input.selectAll()
+
+    def close_find(self):
+        self.find_input.clear()
+        self.find_bar.hide()
+
+    def show_downloads(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Descargas")
+        dialog.resize(620, 420)
+        layout = QVBoxLayout(dialog)
+        listing = QListWidget()
+        layout.addWidget(listing)
+        cancel = QPushButton("Cancelar descarga seleccionada")
+        layout.addWidget(cancel)
+
+        def refresh():
+            selected = listing.currentRow()
+            listing.clear()
+            for record in self.downloads:
+                listing.addItem(f'{record["name"]} — {record["status"]}')
+            if 0 <= selected < listing.count():
+                listing.setCurrentRow(selected)
+
+        def cancel_selected():
+            index = listing.currentRow()
+            if 0 <= index < len(self.downloads):
+                request = self.downloads[index]["request"]
+                if not request.isFinished():
+                    request.cancel()
+                refresh()
+
+        cancel.clicked.connect(cancel_selected)
+        timer = QTimer(dialog)
+        timer.timeout.connect(refresh)
+        timer.start(750)
+        refresh()
+        dialog.exec()
+
     def view(self):
         return self.tabs.currentWidget()
     def new_tab(self, url=HOME):
         view = BrowserView(self)
         view.setPage(QWebEnginePage(self.profile, view))
+        page = view.page()
+        page.featurePermissionRequested.connect(
+            lambda origin, feature, p=page: self.request_permission(p, origin, feature))
         index = self.tabs.addTab(view, "Nueva pestaña")
         view.loadProgress.connect(lambda progress, v=view: self.statusBar().showMessage(f"Cargando… {progress}%") if v is self.view() else None)
         view.loadFinished.connect(lambda ok, v=view: self.statusBar().showMessage("Página cargada" if ok else "No se pudo completar la carga", 5000) if v is self.view() else None)
@@ -276,6 +363,11 @@ class Browser(QMainWindow):
         self.tabs.setCurrentIndex(index)
         view.setUrl(QUrl(url if isinstance(url, str) else HOME))
         return view
+    def request_permission(self, page, origin, feature):
+        # Deny by default until a dedicated per-origin permission UI is audited.
+        page.setFeaturePermission(origin, feature, QWebEnginePage.PermissionPolicy.PermissionDeniedByUser)
+        self.statusBar().showMessage("Permiso web bloqueado (protección experimental)", 5000)
+
     def update_icon(self, view, icon):
         index = self.tabs.indexOf(view)
         if index >= 0:
@@ -293,7 +385,7 @@ class Browser(QMainWindow):
     def close_tab(self, index):
         if index < 0: return
         if self.tabs.count() == 1:
-            self.new_tab()
+            self.new_tab("about:blank" if self.private else HOME)
         view = self.tabs.widget(index)
         self.tabs.removeTab(index)
         view.stop()
@@ -330,6 +422,24 @@ class Browser(QMainWindow):
         target = Path(path)
         request.setDownloadDirectory(str(target.parent))
         request.setDownloadFileName(target.name)
+        record = {"name": target.name, "status": "En curso", "request": request}
+        self.downloads.append(record)
+
+        def update_download():
+            state = request.state()
+            if state == QWebEngineDownloadRequest.DownloadState.DownloadCompleted:
+                record["status"] = "Completada"
+            elif state == QWebEngineDownloadRequest.DownloadState.DownloadCancelled:
+                record["status"] = "Cancelada"
+            elif state == QWebEngineDownloadRequest.DownloadState.DownloadInterrupted:
+                record["status"] = "Interrumpida"
+            else:
+                received = request.receivedBytes()
+                total = request.totalBytes()
+                record["status"] = f"{received * 100 // total}%" if total > 0 else f"{received // 1024} KiB"
+
+        request.receivedBytesChanged.connect(update_download)
+        request.stateChanged.connect(lambda _: update_download())
         request.isFinishedChanged.connect(
             lambda: self.statusBar().showMessage(
                 f"Descarga finalizada: {target.name}" if request.state() == request.DownloadState.DownloadCompleted
