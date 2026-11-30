@@ -1,4 +1,6 @@
 import os
+import ssl
+import subprocess
 import tempfile
 import threading
 import time
@@ -6,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from PyQt6.QtCore import QUrl
+from PyQt6.QtWebEngineCore import QWebEngineSettings, QWebEnginePage
 from PyQt6.QtWidgets import QApplication
 import moonbrowser
 
@@ -52,6 +55,43 @@ def main():
         browser.show()
         try:
             wait_for(app, lambda: browser.view().title() == "MoonBrowser test", "startup and local page")
+            page = browser.view().page()
+            attr = QWebEngineSettings.WebAttribute
+            for setting in (attr.LocalContentCanAccessRemoteUrls, attr.LocalContentCanAccessFileUrls,
+                            attr.JavascriptCanAccessClipboard, attr.AllowRunningInsecureContent):
+                assert not page.settings().testAttribute(setting), setting
+            assert page.settings().testAttribute(attr.PlaybackRequiresUserGesture)
+            assert page.settings().unknownUrlSchemePolicy() == QWebEngineSettings.UnknownUrlSchemePolicy.DisallowUnknownUrlSchemes
+            navigation = QWebEnginePage.NavigationType.NavigationTypeLinkClicked
+            for bad in ("file:///etc/passwd", "custom-app://run", "javascript:alert(1)"):
+                assert not page.acceptNavigationRequest(QUrl(bad), navigation, True)
+            assert page.acceptNavigationRequest(QUrl(home), navigation, True)
+            assert not browser.safe_url("https://user:secret@example.org/")
+            print("PASS: security settings and navigation policy", flush=True)
+            # Local HTTPS server with a deliberately untrusted certificate.
+            cert = str(Path(profile) / "test-cert.pem")
+            key = str(Path(profile) / "test-key.pem")
+            subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048",
+                            "-nodes", "-keyout", key, "-out", cert, "-days", "1",
+                            "-subj", "/CN=localhost"], check=True, capture_output=True)
+            tls_server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            tls_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            tls_context.load_cert_chain(cert, key)
+            tls_server.socket = tls_context.wrap_socket(tls_server.socket, server_side=True)
+            threading.Thread(target=tls_server.serve_forever, daemon=True).start()
+            try:
+                tls_view = browser.new_tab("about:blank")
+                results = []
+                errors = []
+                tls_view.loadFinished.connect(results.append)
+                tls_view.page().certificateError.connect(lambda error: errors.append(True))
+                tls_url = QUrl(f"https://127.0.0.1:{tls_server.server_port}/")
+                tls_view.setUrl(tls_url)
+                wait_for(app, lambda: bool(errors) and False in results, "untrusted TLS rejected")
+                browser.close_tab(browser.tabs.indexOf(tls_view))
+            finally:
+                tls_server.shutdown()
+                tls_server.server_close()
             browser.address.setText(home + "second")
             browser.navigate()
             wait_for(app, lambda: browser.view().title() == "Second page", "address navigation")
