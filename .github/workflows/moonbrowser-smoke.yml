@@ -80,3 +80,17 @@ jobs:
           name: moonbrowser-performance
           path: moonbrowser-performance.json
           if-no-files-found: warn
+  moonshield:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt and virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine xvfb xauth libxcb-cursor0
+      - name: Verify actual network blocking
+        env:
+          QT_QPA_PLATFORM: xcb
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/shield_test.py
