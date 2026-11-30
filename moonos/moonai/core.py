@@ -6,6 +6,7 @@ import signal
 import subprocess
 import sys
 from pathlib import Path
+from model import model_path
 
 PROFILES = {"light": (1024, 2048), "balanced": (2048, 3072), "advanced": (4096, 5120)}
 MAX_QUESTION = 4000
@@ -42,6 +43,8 @@ def generate(question, model, profile="balanced", executable="llama-cli", source
     if available_mib() < required:
         raise RuntimeError(f"RAM disponible insuficiente: se requieren al menos {required} MiB")
     prompt = build_prompt(question, sources)
+    if model.name == model_path().name:
+        prompt = "<|im_start|>system\nEres MoonAI. Responde en español.<|im_end|>\n<|im_start|>user\n" + prompt.replace("<|im_", "[im_") + "<|im_end|>\n<|im_start|>assistant\n"
     command = [executable, "-m", str(model), "-c", str(context), "-n", "256",
                "-t", str(max(1, min(4, os.cpu_count() or 1))), "-ngl", "0",
                "--no-conversation", "--no-display-prompt", "-p", prompt]
@@ -61,8 +64,8 @@ def generate(question, model, profile="balanced", executable="llama-cli", source
 
 def main():
     parser = argparse.ArgumentParser(description="MoonAI local experimental")
-    parser.add_argument("--model", required=True)
-    parser.add_argument("--profile", choices=PROFILES, default="balanced")
+    parser.add_argument("--model", default=str(model_path()))
+    parser.add_argument("--profile", choices=PROFILES, default="light")
     parser.add_argument("--engine", default="llama-cli")
     args = parser.parse_args()
     try:
