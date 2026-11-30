@@ -1,0 +1,88 @@
+"""Record actual QtWebEngine window interactions on Xvfb using FFmpeg."""
+import os
+import subprocess
+import tempfile
+import threading
+from pathlib import Path
+from http.server import ThreadingHTTPServer
+from PyQt6.QtCore import QCoreApplication, QEvent, Qt
+from PyQt6.QtTest import QTest
+from PyQt6.QtWidgets import QApplication, QPushButton, QComboBox, QCheckBox
+import moonbrowser
+from ui_test import Handler
+from smoke_test import wait_for
+from performance_test import pump
+
+def main():
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    moonbrowser.HOME = f"http://127.0.0.1:{server.server_port}/"
+    with tempfile.TemporaryDirectory() as directory:
+        for key in ("XDG_CONFIG_HOME","XDG_DATA_HOME","XDG_CACHE_HOME"):
+            os.environ[key] = str(Path(directory)/key)
+        app = QApplication([])
+        browser = moonbrowser.Browser()
+        browser.setGeometry(0,0,1280,900)
+        browser.show()
+        wait_for(app, lambda: browser.view().title()=="MoonBrowser · Inicio", "demo loaded")
+        recorder = subprocess.Popen(["ffmpeg","-y","-loglevel","warning","-f","x11grab",
+            "-framerate","30","-video_size","1280x900","-i",os.environ["DISPLAY"]+"+0,0",
+            "-c:v","libx264","-preset","veryfast","-crf","18","-pix_fmt","yuv420p",
+            "moonbrowser-real.mp4"],stdin=subprocess.PIPE)
+        try:
+            pump(app,5)
+            browser.new_tab(moonbrowser.HOME)
+            wait_for(app,lambda: browser.view().title()=="MoonBrowser · Inicio","second tab")
+            pump(app,4)
+            # Invoke the genuine customization dialog and operate its controls.
+            from PyQt6.QtCore import QTimer
+            def interact():
+                dialog = app.activeModalWidget()
+                if dialog is None:
+                    QTimer.singleShot(300,interact)
+                    return
+                combo=dialog.findChild(QComboBox)
+                combo.setCurrentText("Rojo")
+                pump(app,3)
+                combo.setCurrentText("Azul")
+                pump(app,3)
+                for box in dialog.findChildren(QCheckBox):
+                    if box.text()=="Tema claro":
+                        box.setChecked(True)
+                pump(app,3)
+                for box in dialog.findChildren(QCheckBox):
+                    if box.text()=="Pestañas verticales":
+                        box.setChecked(True)
+                pump(app,3)
+                dialog.accept()
+            QTimer.singleShot(800,interact)
+            browser.customize()
+            pump(app,3)
+            browser.shield_action.setChecked(False)
+            pump(app,2)
+            browser.shield_action.setChecked(True)
+            pump(app,2)
+            browser.gaming_action.setChecked(True)
+            browser.performance_action.setChecked(True)
+            pump(app,4)
+            browser.accent="Morado"
+            browser.light=False
+            browser.vertical_tabs=False
+            browser.performance_action.setChecked(False)
+            browser.apply_appearance()
+            pump(app,4)
+        finally:
+            recorder.communicate(b"q\n", timeout=30)
+            if recorder.returncode:
+                raise RuntimeError("FFmpeg recording failed")
+            browser.lifecycle_timer.stop()
+            while browser.tabs.count():
+                view=browser.tabs.widget(0)
+                browser.tabs.removeTab(0)
+                view.deleteLater()
+            QCoreApplication.sendPostedEvents(None,QEvent.Type.DeferredDelete)
+            browser.close()
+            server.shutdown()
+            server.server_close()
+if __name__=="__main__":
+    main()
