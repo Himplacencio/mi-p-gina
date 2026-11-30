@@ -8,8 +8,7 @@ import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from PyQt6.QtCore import QUrl, Qt, QCoreApplication, QEvent, QPoint
-from PyQt6.QtTest import QTest
+from PyQt6.QtCore import Qt, QCoreApplication, QEvent, QPoint
 from PyQt6.QtWidgets import QApplication
 import moonbrowser
 from smoke_test import wait_for
@@ -35,16 +34,18 @@ def main():
                         "-i", "sine=frequency=440:sample_rate=44100", "-t", "8",
                         "-c:a", "libopus", str(root / "audio.ogg")], check=True)
         (root / "index.html").write_text("""<!doctype html><html><body style="margin:0">
-<button id="playButton" style="width:240px;height:80px">Play</button>
+<button id="playButton" style="width:240px;height:80px;display:block">Play</button>
 <video id="v" src="video.webm" muted playsinline></video>
 <audio id="a" src="audio.wav"></audio>
 <video id="mp4" src="combined.mp4" playsinline></video>
 <audio id="opus" src="audio.ogg"></audio>
 <script>
-window.report = {clicks: 0};
-document.getElementById("playButton").addEventListener("click", function () {
+window.pageReady = false;
+requestAnimationFrame(() => requestAnimationFrame(() => { window.pageReady = true; }));
+window.report = {clicks: 0, trusted: false};
+document.getElementById("playButton").addEventListener("click", function (event) {
   window.report.clicks++;
-  window.report.trusted = navigator.userActivation.isActive;
+  window.report.trusted = event.isTrusted && Boolean(navigator.userActivation?.isActive);
   for (const id of ['v','a','mp4','opus']) {
     const m = document.getElementById(id);
     m.play().catch(e => window.report[id] = String(e));
@@ -57,28 +58,47 @@ document.getElementById("playButton").addEventListener("click", function () {
         app = QApplication([])
         browser = moonbrowser.Browser()
         browser.show()
+        state = {"stage": "loading"}
         try:
             view = browser.view()
             loaded = []
             view.loadFinished.connect(loaded.append)
             wait_for(app, lambda: True in loaded, "media fixture loaded", 45)
+            state["stage"] = "compositor"
             browser.raise_()
             browser.activateWindow()
-            view.setFocus()
-            app.processEvents()
-            # Resolve the actual widget under the HTML button, rather than assuming
-            # that the focus proxy shares the viewport origin.
-            point = view.mapToGlobal(QPoint(100, 35))
-            target = QApplication.widgetAt(point)
-            if target is None or not (target is view or view.isAncestorOf(target)):
-                raise AssertionError("HTML button is not exposed in virtual display")
-            QTest.mouseClick(target, Qt.MouseButton.LeftButton, pos=target.mapFromGlobal(point))
+            view.setFocus(Qt.FocusReason.MouseFocusReason)
+            geometry = {}
+            def ready_probe():
+                view.page().runJavaScript("""JSON.stringify(window.pageReady ? (() => {
+                    const r = document.getElementById('playButton').getBoundingClientRect();
+                    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+                    return {x, y, hit: document.elementFromPoint(x,y)?.id,
+                            dpr: window.devicePixelRatio};
+                })() : {})""", lambda value: geometry.update(json.loads(value)) if value else None)
+                return geometry.get("hit") == "playButton"
+            wait_for(app, ready_probe, "compositor and button geometry ready", 20)
+            state["button_geometry"] = geometry
+            state["stage"] = "click_delivery"
             clicked = []
             def clicked_probe():
                 view.page().runJavaScript("window.report.clicks", clicked.append)
-                return any(value and value > 0 for value in clicked)
-            wait_for(app, clicked_probe, "HTML play button received click", 10)
-            state = {}
+                return any(isinstance(value, (int, float)) and value > 0 for value in clicked)
+            # Use native X11/XTEST input instead of synthetic Qt widget events.
+            # CI explicitly fixes device scale to 1; account for Qt logical coordinates.
+            scale = view.devicePixelRatioF()
+            point = view.mapToGlobal(QPoint(round(geometry["x"] * geometry["dpr"] / scale),
+                                            round(geometry["y"] * geometry["dpr"] / scale)))
+            for attempt in range(2):
+                subprocess.run(["xdotool", "mousemove", "--sync", str(round(point.x()*scale)),
+                                str(round(point.y()*scale)), "click", "1"], check=True, timeout=10)
+                try:
+                    wait_for(app, clicked_probe, "HTML play button received click", 8)
+                    break
+                except AssertionError:
+                    if attempt == 1:
+                        raise
+            state["stage"] = "playback_probing"
             def sample():
                 view.page().runJavaScript("""JSON.stringify({
                   video: document.querySelector('#v').currentTime,
@@ -95,19 +115,19 @@ document.getElementById("playButton").addEventListener("click", function () {
                   codecs: {
                     webm: document.querySelector('#v').canPlayType('video/webm; codecs="vp8"'),
                     h264: document.querySelector('#v').canPlayType('video/mp4; codecs="avc1.42E01E"'),
-                    aac: document.querySelector('#a').canPlayType('audio/mp4; codecs="mp4a.40.2"')
+                    aac: document.querySelector('#a').canPlayType('audio/mp4; codecs="mp4a.40.2"'),
+                    opus: document.querySelector('#opus').canPlayType('audio/ogg; codecs="opus"')
                   }})""", lambda value: state.update(json.loads(value)) if value else None)
                 return (all(state.get(key, 0) > 0.5 for key in ("video", "audio", "mp4", "opus"))
                         and state.get("width", 0) > 0 and state.get("mp4Width", 0) > 0
                         and state.get("events", {}).get("trusted") is True
                         and not any(state.get(key) for key in ("videoError", "audioError", "mp4Error", "opusError")))
-            try:
-                wait_for(app, sample, "actual VP8, WAV, H.264/AAC and Opus playback", 35)
-            finally:
-                print("MEDIA REPORT:", json.dumps(state), flush=True)
-                Path("moonbrowser-media.json").write_text(json.dumps(state, indent=2))
-                browser.grab().save("moonbrowser-media.png")
+            wait_for(app, sample, "actual VP8, WAV, H.264/AAC and Opus playback", 35)
+            state["stage"] = "passed"
         finally:
+            print("MEDIA REPORT:", json.dumps(state), flush=True)
+            Path("moonbrowser-media.json").write_text(json.dumps(state, indent=2))
+            browser.grab().save("moonbrowser-media.png")
             browser.lifecycle_timer.stop()
             while browser.tabs.count():
                 view = browser.tabs.widget(0)
