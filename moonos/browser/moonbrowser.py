@@ -13,7 +13,7 @@ from PyQt6.QtCore import QUrl, Qt, QSettings, QTimer, QPointF, QRectF, QSize
 from PyQt6.QtGui import QAction, QKeySequence, QActionGroup, QIcon, QPixmap, QPainter, QPen, QColor, QPainterPath, QLinearGradient, QRadialGradient, QBrush
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QTabWidget, QToolBar,
                              QLineEdit, QLabel, QFileDialog, QMessageBox, QDialog, QVBoxLayout,
-                             QListWidget, QListWidgetItem, QPushButton, QHBoxLayout, QWidget, QDockWidget, QComboBox, QCheckBox, QFormLayout, QSizePolicy, QProgressBar, QToolButton, QGridLayout, QInputDialog)
+                             QListWidget, QListWidgetItem, QPushButton, QHBoxLayout, QWidget, QDockWidget, QComboBox, QCheckBox, QFormLayout, QSizePolicy, QProgressBar, QToolButton, QGridLayout, QInputDialog, QMenu)
 from PyQt6.QtWebEngineCore import QWebEngineProfile, QWebEngineUrlRequestInterceptor, QWebEnginePage, QWebEngineUrlRequestInfo, QWebEngineDownloadRequest, QWebEngineSettings
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
@@ -131,6 +131,9 @@ def chrome_icon(name, color):
     elif name == "plus":
         line((12, 5), (12, 19))
         line((5, 12), (19, 12))
+    elif name == "menu":
+        for x in (5, 12, 19):
+            painter.drawEllipse(QPointF(x, 12), 0.9, 0.9)
     elif name == "search":
         painter.drawEllipse(4, 4, 11, 11)
         line((14, 14), (20, 20))
@@ -471,6 +474,7 @@ class Browser(QMainWindow):
         bar.setFloatable(False)
         bar.setObjectName("navigation")
         bar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        bar.setIconSize(QSize(16, 16))
         self.navigation = bar
         self.addToolBar(bar)
         for label, fn, shortcut in [
@@ -512,6 +516,15 @@ class Browser(QMainWindow):
         self.performance_action.setChecked(self.settings.value("performance/reduced_effects", False, type=bool))
         self.performance_action.toggled.connect(self.set_performance_mode)
         bar.addAction(self.performance_action)
+        self.browser_menu_button = QToolButton(bar)
+        self.browser_menu_button.setObjectName("browserMenu")
+        self.browser_menu_button.setToolTip("Menú de MoonBrowser")
+        self.browser_menu_button.setAccessibleName("Menú de MoonBrowser")
+        self.browser_menu_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self._chrome_actions.append((self.browser_menu_button, "menu"))
+        self.browser_menu_button.setIconSize(QSize(16, 16))
+        self.browser_menu = QMenu(self.browser_menu_button)
+        self.browser_menu_button.setMenu(self.browser_menu)
         for label, callback, shortcut in (
             ("Historial", lambda: self.show_library("history"), "Ctrl+H"),
             ("Favoritos", lambda: self.show_library("bookmarks"), "Ctrl+Shift+O"),
@@ -521,13 +534,14 @@ class Browser(QMainWindow):
             action.triggered.connect(callback)
             action.setShortcut(QKeySequence(shortcut))
             self.addAction(action)
+            self.browser_menu.addAction(action)
         self.restore_action = QAction("Restaurar sesión al iniciar", self)
         self.restore_action.setCheckable(True)
         self.restore_action.setChecked(self.settings.value("session/restore", False, type=bool))
         self.restore_action.toggled.connect(self.set_restore_session)
-        self.menuBar().addMenu("Sesión").addAction(self.restore_action)
         self.restore_action.setEnabled(not private)
-        menu = self.menuBar().addMenu("Herramientas")
+        menu = self.browser_menu.addMenu("Herramientas")
+        menu.addAction(self.restore_action)
         menu.addAction("Importar lista de dominios MoonShield", self.import_filters)
         menu.addAction("Estadísticas MoonShield", self.show_shield_stats)
         self.shield_exception_action = QAction("Permitir anuncios en este sitio", self)
@@ -552,7 +566,9 @@ class Browser(QMainWindow):
             action = QAction(label, self)
             action.triggered.connect(callback)
             action.setShortcut(QKeySequence(shortcut))
-            menu.addAction(action)
+            self.addAction(action)
+            self.browser_menu.addAction(action)
+        self.browser_menu.insertSeparator(menu.menuAction())
         self.find_bar = QToolBar("Buscar")
         self.find_bar.setMovable(False)
         self.addToolBar(Qt.ToolBarArea.BottomToolBarArea, self.find_bar)
@@ -649,15 +665,13 @@ class Browser(QMainWindow):
         layout.addWidget(button)
         self.sidebar.setWidget(panel)
         self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self.sidebar)
-        self.sidebar.setVisible(self.settings.value("appearance/sidebar", True, type=bool))
+        self.sidebar.setVisible(self.settings.value("appearance/sidebar", False, type=bool))
         self.navigation.addAction(self.gaming_action)
         self._chrome_actions.append((self.gaming_action,"gaming"))
-        settings_action = self.navigation.addAction("Personalizar", self.customize)
+        self.navigation.addWidget(self.browser_menu_button)
+        settings_action = self.browser_menu.addAction("Personalizar", self.customize)
         settings_action.setToolTip("Personalizar MoonBrowser")
         self._chrome_actions.append((settings_action, "settings"))
-        appearance = self.menuBar().addMenu("Apariencia")
-        appearance.addAction("Personalizar", self.customize)
-        appearance.addAction(self.sidebar.toggleViewAction())
         self.apply_appearance()
 
     def customize(self):
@@ -738,14 +752,15 @@ class Browser(QMainWindow):
                 button.setIcon(chrome_icon(icon, accent if button.objectName() == "startShortcut" else muted))
         self.tabs.setTabPosition(QTabWidget.TabPosition.West if self.vertical_tabs else QTabWidget.TabPosition.North)
         self.setStyleSheet(f"""
-            QMainWindow, QDialog, QMenuBar, QStatusBar {{background:{bg};color:{fg};}}
+            QMainWindow, QDialog, QStatusBar {{background:{bg};color:{fg};}}
             QToolBar {{background:{surface};border:0;spacing:4px;padding:{pad}px;}}
-            QToolBar#navigation {{background:{glass_surface};border:1px solid {glass_border};border-radius:{radius}px;margin:4px 6px 2px;}}
+            QToolBar#navigation {{background:{glass_surface};border:1px solid {glass_border};border-radius:{radius}px;margin:4px 6px 2px;padding:3px;}}
+            QToolBar#navigation QToolButton {{padding:4px;}}
+            QToolButton#browserMenu::menu-indicator {{image:none;}}
             QMainWindow::separator {{background:{border};width:1px;height:1px;}}
             QProgressBar#loadProgress {{background:{field};border:0;border-radius:2px;}}
             QProgressBar#loadProgress::chunk {{background:{accent};border-radius:2px;}}
-            QMenuBar::item {{padding:5px 10px;}}
-            QLineEdit#omnibox {{min-height:25px;padding:6px 14px;background:{glass_field};border:1px solid {glass_border};border-radius:{radius}px;}}
+            QLineEdit#omnibox {{min-height:22px;padding:3px 12px;background:{glass_field};border:1px solid {glass_border};border-radius:{radius}px;}}
             QWidget#startTab {{background:{start_bg};}}
             QWidget#startPanel {{background:transparent;}}
             QWidget#startTab QLabel {{background:transparent;}}
@@ -775,10 +790,9 @@ class Browser(QMainWindow):
             QTabBar::tab {{background:{glass_surface};color:{muted};padding:{pad}px 12px;
                 border:1px solid transparent;border-radius:{radius}px;margin:3px 2px;max-width:200px;}}
             QTabBar::tab:hover {{background:{field};color:{fg};}}
-            QTabBar::close-button {{subcontrol-position:right;}}
+            QTabBar::close-button {{subcontrol-position:right;width:16px;height:16px;}}
             QTabBar::tab:selected {{color:{fg};border:1px solid {glass_border};background:{glass_field};}}
             QMenu {{background:{surface};color:{fg};border:1px solid {border};padding:5px;}}
-            QMenuBar::item:selected {{background:{field};}}
             QLabel, QCheckBox {{color:{fg};}}
             QWidget#sidePanel {{background:{glass_surface};border:1px solid {glass_border};border-radius:{radius}px;}}
             QLabel#brand {{color:{accent};font-size:28px;font-weight:600;padding:8px 0;}}

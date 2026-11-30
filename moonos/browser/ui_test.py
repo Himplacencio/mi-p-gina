@@ -4,7 +4,7 @@ import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from PyQt6.QtCore import QCoreApplication, QEvent
+from PyQt6.QtCore import QCoreApplication, QEvent, QSize
 from PyQt6.QtWidgets import QApplication, QTabWidget
 import moonbrowser
 from smoke_test import wait_for
@@ -16,7 +16,7 @@ class Handler(BaseHTTPRequestHandler):
 main{max-width:720px;margin:70px auto;padding:25px}h1{font-size:46px;margin:0;color:#c4b5fd}
 p{color:#aca5c5}section{background:#191827;border:1px solid #38344e;border-radius:16px;padding:25px;margin:24px 0}a{color:#c4b5fd}</style>
 <main><h1>☾ MoonBrowser</h1><p>Tu espacio en la web.</p>
-<section><h2>Prueba de interfaz</h2><p>Página local de validación gráfica. La barra superior y lateral son los controles reales del navegador.</p>
+<section><h2>Prueba de interfaz</h2><p>Página local de validación gráfica. La barra superior contiene los controles reales del navegador.</p>
 <a href="https://moonoslinux.com/">MoonOS</a></section></main>""".encode()
         self.send_response(200)
         self.send_header("Content-Type","text/html; charset=utf-8")
@@ -35,7 +35,14 @@ def main():
         browser.show()
         try:
             wait_for(app,lambda: browser.view().title()=="MoonBrowser · Inicio","UI fixture loaded")
-            assert browser.sidebar.isVisible()
+            assert browser.sidebar.isHidden()
+            assert browser.navigation.iconSize() == QSize(16, 16)
+            assert browser.browser_menu_button.isVisible()
+            assert browser.browser_menu_button.iconSize() == QSize(16, 16)
+            assert not browser.browser_menu_button.icon().isNull()
+            assert {"Favoritos", "Historial", "Descargas", "Nueva ventana privada", "Personalizar"} <= {
+                action.text() for action in browser.browser_menu.actions()
+            }
             browser.new_tab(moonbrowser.HOME)
             wait_for(app,lambda: browser.view().title()=="MoonBrowser · Inicio","second tab loaded")
             app.processEvents()
@@ -50,9 +57,7 @@ def main():
             assert browser.grab().save("moonbrowser-ui-light.png")
             browser.performance_action.setChecked(True)
             assert "border-radius:0px" in browser.styleSheet()
-            browser.sidebar.hide()
-            assert browser.sidebar.isHidden()
-            print("PASS: dark/light, accent, vertical tabs, compact performance and sidebar",flush=True)
+            print("PASS: dark/light, accent, vertical tabs, compact performance and browser menu",flush=True)
             # Native new tab has no WebEngine page before real navigation.
             import time
             from PyQt6 import sip
@@ -62,7 +67,6 @@ def main():
             browser.accent = "Morado"
             browser.light = False
             browser.vertical_tabs = False
-            browser.sidebar.show()
             browser.apply_appearance()
             try:
                 before = browser.tabs.count()
