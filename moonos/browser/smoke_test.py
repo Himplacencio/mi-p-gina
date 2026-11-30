@@ -1,0 +1,77 @@
+import os
+import tempfile
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from PyQt6.QtCore import QUrl
+from PyQt6.QtWidgets import QApplication
+import moonbrowser
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        title = "MoonBrowser test" if self.path == "/" else "Second page"
+        body = f'<html><head><title>{title}</title></head><body><h1>{title}</h1><a href="/second" target="_blank">Open tab</a></body></html>'.encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def wait_for(app, condition, label, timeout=25):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        app.processEvents()
+        if condition():
+            print("PASS:", label, flush=True)
+            return
+        time.sleep(0.02)
+    raise AssertionError("Timeout: " + label)
+
+
+def main():
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    home = f"http://127.0.0.1:{server.server_port}/"
+    moonbrowser.HOME = home
+    with tempfile.TemporaryDirectory() as profile:
+        os.environ["XDG_DATA_HOME"] = profile
+        os.environ["XDG_CACHE_HOME"] = profile
+        app = QApplication([])
+        app.setApplicationName("MoonBrowserTest")
+        browser = moonbrowser.Browser()
+        browser.show()
+        try:
+            wait_for(app, lambda: browser.view().title() == "MoonBrowser test", "startup and local page")
+            browser.address.setText(home + "second")
+            browser.navigate()
+            wait_for(app, lambda: browser.view().title() == "Second page", "address navigation")
+            browser.view().back()
+            wait_for(app, lambda: browser.view().title() == "MoonBrowser test", "back navigation")
+            browser.view().page().runJavaScript("document.querySelector('a').click()")
+            wait_for(app, lambda: browser.tabs.count() == 2 and browser.view().title() == "Second page", "new-window link")
+            browser.close_tab(browser.tabs.currentIndex())
+            wait_for(app, lambda: browser.tabs.count() == 1, "close tab")
+            browser.shield_action.setChecked(False)
+            assert not browser.shield.enabled
+            browser.shield_action.setChecked(True)
+            assert browser.shield.enabled
+            print("PASS: shield toggle (not filter effectiveness)", flush=True)
+            app.processEvents()
+            assert browser.grab().save(str(Path("moonbrowser-smoke.png").resolve()))
+        finally:
+            while browser.tabs.count():
+                view = browser.tabs.widget(0)
+                browser.tabs.removeTab(0)
+                view.deleteLater()
+            from PyQt6.QtCore import QCoreApplication, QEvent
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+            browser.close()
+            server.shutdown()
+
+
+if __name__ == "__main__":
+    main()
