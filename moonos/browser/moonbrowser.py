@@ -6,7 +6,7 @@ from PyQt6.QtCore import QUrl, Qt
 from PyQt6.QtGui import QAction, QKeySequence
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QTabWidget, QToolBar,
                              QLineEdit, QLabel, QFileDialog, QMessageBox)
-from PyQt6.QtWebEngineCore import QWebEngineProfile, QWebEngineUrlRequestInterceptor, QWebEnginePage
+from PyQt6.QtWebEngineCore import QWebEngineProfile, QWebEngineUrlRequestInterceptor, QWebEnginePage, QWebEngineUrlRequestInfo
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
 HOME = "https://moonoslinux.com/"
@@ -20,9 +20,18 @@ class MoonShield(QWebEngineUrlRequestInterceptor):
         self.enabled = True
     def interceptRequest(self, info):
         host = info.requestUrl().host().lower().rstrip(".")
-        if (self.enabled and info.resourceType() != info.ResourceType.ResourceTypeMainFrame
+        if (self.enabled and info.resourceType() != QWebEngineUrlRequestInfo.ResourceType.ResourceTypeMainFrame
                 and any(host == d or host.endswith("." + d) for d in BLOCKED)):
             info.block(True)
+
+class BrowserView(QWebEngineView):
+    def __init__(self, browser):
+        super().__init__()
+        self.browser = browser
+
+    def createWindow(self, window_type):
+        return self.browser.new_tab("about:blank")
+
 
 class Browser(QMainWindow):
     def __init__(self):
@@ -47,6 +56,7 @@ class Browser(QMainWindow):
             ("←", lambda: self.view().back(), "Alt+Left"),
             ("→", lambda: self.view().forward(), "Alt+Right"),
             ("↻", lambda: self.view().reload(), "Ctrl+R"),
+            ("Detener", lambda: self.view().stop(), "Esc"),
             ("Inicio", lambda: self.view().setUrl(QUrl(HOME)), ""),
             ("+", lambda: self.new_tab(), "Ctrl+T"),
         ]:
@@ -77,14 +87,27 @@ class Browser(QMainWindow):
     def view(self):
         return self.tabs.currentWidget()
     def new_tab(self, url=HOME):
-        view = QWebEngineView()
+        view = BrowserView(self)
         view.setPage(QWebEnginePage(self.profile, view))
         index = self.tabs.addTab(view, "Nueva pestaña")
+        view.loadProgress.connect(lambda progress, v=view: self.statusBar().showMessage(f"Cargando… {progress}%") if v is self.view() else None)
+        view.loadFinished.connect(lambda ok, v=view: self.statusBar().showMessage("Página cargada" if ok else "No se pudo completar la carga", 5000) if v is self.view() else None)
+        view.iconChanged.connect(lambda icon, v=view: self.update_icon(v, icon))
+        view.renderProcessTerminated.connect(lambda _status, code, v=view: self.renderer_failed(v, code))
         view.titleChanged.connect(lambda title, v=view: self.title_changed(v, title))
         view.urlChanged.connect(lambda _url, v=view: self.sync() if v is self.view() else None)
         self.tabs.setCurrentIndex(index)
         view.setUrl(QUrl(url if isinstance(url, str) else HOME))
         return view
+    def update_icon(self, view, icon):
+        index = self.tabs.indexOf(view)
+        if index >= 0:
+            self.tabs.setTabIcon(index, icon)
+
+    def renderer_failed(self, view, code):
+        if self.tabs.indexOf(view) >= 0:
+            self.statusBar().showMessage(f"Proceso de página cerrado ({code}). Pulsa Ctrl+R para reintentar.", 15000)
+
     def title_changed(self, view, title):
         index = self.tabs.indexOf(view)
         if index >= 0:
@@ -96,6 +119,7 @@ class Browser(QMainWindow):
             self.new_tab()
         view = self.tabs.widget(index)
         self.tabs.removeTab(index)
+        view.stop()
         view.deleteLater()
     def sync(self, *_):
         if self.view() and hasattr(self, "address"):
@@ -112,7 +136,10 @@ class Browser(QMainWindow):
             url = QUrl("https://" + value)
         else:
             url = QUrl("https://duckduckgo.com/?q=" + quote_plus(value))
-        self.view().setUrl(url)
+        if url.isValid() and url.host():
+            self.view().setUrl(url)
+        else:
+            self.statusBar().showMessage("Dirección inválida", 5000)
     def toggle_shield(self, enabled):
         self.shield.enabled = enabled
         self.status.setText("MoonShield activo · Filtros básicos" if enabled else "MoonShield desactivado")
@@ -126,7 +153,14 @@ class Browser(QMainWindow):
         target = Path(path)
         request.setDownloadDirectory(str(target.parent))
         request.setDownloadFileName(target.name)
+        request.isFinishedChanged.connect(
+            lambda: self.statusBar().showMessage(
+                f"Descarga finalizada: {target.name}" if request.state() == request.DownloadState.DownloadCompleted
+                else f"Descarga no completada: {target.name}", 10000
+            ) if request.isFinished() else None
+        )
         request.accept()
+        self.statusBar().showMessage(f"Descarga iniciada: {target.name}", 5000)
 
 def main():
     app = QApplication(sys.argv)
