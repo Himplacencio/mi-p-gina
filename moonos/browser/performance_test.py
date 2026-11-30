@@ -78,16 +78,24 @@ def measure(app, browser, mode):
     renderer_pids = set()
     for proc in processes():
         try:
-            if "--type=renderer" in proc.cmdline():
+            if any(arg == "--type=renderer" or "--type=renderer " in arg
+                   for arg in proc.cmdline()):
                 renderer_pids.add(proc.pid)
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             pass
+    # Qt exposes the actual renderer PID even when Chromium rewrites argv.
+    live_pids = {key[0] for key in end}
+    state = moonbrowser.QWebEnginePage.LifecycleState
+    page_renderer_pids = {p.renderProcessPid() for p in pages
+                          if p.lifecycleState() != state.Discarded and p.renderProcessPid() > 0}
+    renderer_pids.update(page_renderer_pids & live_pids)
     return {"tabs": browser.tabs.count(), "mode": mode,
             "pss_mib": round(sum(v[0] for v in end.values()) / 1048576, 2),
             "rss_mib": round(sum(v[1] for v in end.values()) / 1048576, 2),
             "cpu_percent_one_core": round(100 * cpu / duration, 2),
             "processes": len(end), "process_set_changed": start.keys() != end.keys(),
             "renderer_processes": len(renderer_pids),
+            "page_renderer_pids": sorted(page_renderer_pids),
             "materialized_tabs": len(pages),
             "deferred_tabs": browser.tabs.count() - len(pages),
             "frozen_tabs": sum(p.lifecycleState() == state.Frozen for p in pages),
