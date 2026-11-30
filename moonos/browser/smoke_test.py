@@ -33,6 +33,11 @@ def wait_for(app, condition, label, timeout=25):
 
 
 def main():
+    domains = moonbrowser.parse_domains("0.0.0.0 ads.example.com\ntracker.example.net\n||bad.example^\n# comment")
+    assert domains == frozenset(("ads.example.com", "tracker.example.net"))
+    assert moonbrowser.domain_match("a.ads.example.com", domains)
+    assert not moonbrowser.domain_match("notads.example.com", domains)
+    print("PASS: domain parsing and matching", flush=True)
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     home = f"http://127.0.0.1:{server.server_port}/"
@@ -105,6 +110,12 @@ def main():
             browser.close_find()
             assert not browser.find_bar.isVisible()
             print("PASS: find toolbar", flush=True)
+            browser.gaming_action.setChecked(True)
+            browser.update_lifecycle()
+            assert browser.view().page().lifecycleState() == moonbrowser.QWebEnginePage.LifecycleState.Active
+            browser.gaming_action.setChecked(False)
+            assert all(browser.tabs.widget(i).page().lifecycleState() == moonbrowser.QWebEnginePage.LifecycleState.Active for i in range(browser.tabs.count()))
+            print("PASS: gaming active tab and disable", flush=True)
             app.processEvents()
             assert browser.grab().save(str(Path("moonbrowser-smoke.png").resolve()))
         finally:
