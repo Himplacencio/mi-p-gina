@@ -105,6 +105,7 @@ class Browser(QMainWindow):
         self.downloads = []
         self.inactive_since = {}
         self.last_active = None
+        self._syncing = False
         self.setWindowTitle("MoonBrowser · Privado" if private else "MoonBrowser · Experimental")
         self.resize(1200, 780)
         self.profile = QWebEngineProfile(self) if private else QWebEngineProfile("MoonBrowser", self)
@@ -131,11 +132,11 @@ class Browser(QMainWindow):
         self.navigation = bar
         self.addToolBar(bar)
         for label, fn, shortcut in [
-            ("←", lambda: self.view().back(), "Alt+Left"),
-            ("→", lambda: self.view().forward(), "Alt+Right"),
-            ("↻", lambda: self.view().reload(), "Ctrl+R"),
-            ("Detener", lambda: self.view().stop(), "Esc"),
-            ("Inicio", lambda: self.view().setUrl(QUrl(HOME)), ""),
+            ("←", lambda: self.with_view(lambda v: v.back()), "Alt+Left"),
+            ("→", lambda: self.with_view(lambda v: v.forward()), "Alt+Right"),
+            ("↻", lambda: self.with_view(lambda v: v.reload()), "Ctrl+R"),
+            ("Detener", lambda: self.with_view(lambda v: v.stop()), "Esc"),
+            ("Inicio", lambda: self.with_view(lambda v: v.setUrl(QUrl(HOME))), ""),
             ("+", lambda: self.new_tab(), "Ctrl+T"),
         ]:
             action = QAction(label, self)
@@ -208,8 +209,8 @@ class Browser(QMainWindow):
         self.addToolBar(Qt.ToolBarArea.BottomToolBarArea, self.find_bar)
         self.find_input = QLineEdit()
         self.find_input.setPlaceholderText("Buscar en esta página")
-        self.find_input.textChanged.connect(lambda text: self.view().findText(text) if self.view() else None)
-        self.find_input.returnPressed.connect(lambda: self.view().findText(self.find_input.text()) if self.view() else None)
+        self.find_input.textChanged.connect(lambda text: self.with_view(lambda v: v.findText(text)))
+        self.find_input.returnPressed.connect(lambda: self.with_view(lambda v: v.findText(self.find_input.text())))
         self.find_bar.addWidget(self.find_input)
         self.find_bar.addAction("Cerrar", self.close_find)
         self.find_bar.hide()
@@ -263,7 +264,7 @@ class Browser(QMainWindow):
         sub.setObjectName("section")
         layout.addWidget(sub)
         for label, callback in (
-            ("⌂   Inicio MoonOS", lambda: self.view().setUrl(QUrl(HOME))),
+            ("⌂   Inicio MoonOS", lambda: self.with_view(lambda v: v.setUrl(QUrl(HOME)))),
             ("★   Favoritos", lambda: self.show_library("bookmarks")),
             ("◷   Historial", lambda: self.show_library("history")),
             ("↓   Descargas", self.show_downloads),
@@ -397,7 +398,7 @@ class Browser(QMainWindow):
             self.statusBar().showMessage("Favoritos no disponibles en ventana privada", 4000)
             return
         view = self.view()
-        if view is None or not self.safe_url(view.url().toString()):
+        if not isinstance(view, BrowserView) or not self.safe_url(view.url().toString()):
             return
         url = view.url().toString()
         records = self.read_records("library/bookmarks")
@@ -540,7 +541,7 @@ class Browser(QMainWindow):
 
     def toggle_site_exception(self, enabled):
         view = self.view()
-        if view is None or not self.safe_url(view.url().toString()):
+        if not isinstance(view, BrowserView) or not self.safe_url(view.url().toString()):
             return
         host = view.url().host().lower().rstrip(".")
         exceptions = set(self.shield.exceptions)
@@ -569,7 +570,7 @@ class Browser(QMainWindow):
                                for record in self.downloads)
         for i in range(self.tabs.count()):
             view = self.tabs.widget(i)
-            if isinstance(view, DeferredTab):
+            if not isinstance(view, BrowserView):
                 continue
             page = view.page()
             current = page.lifecycleState()
@@ -664,6 +665,11 @@ class Browser(QMainWindow):
 
     def view(self):
         return self.tabs.currentWidget()
+    def with_view(self, callback):
+        view = self.view()
+        if isinstance(view, BrowserView):
+            return callback(view)
+
     def new_tab(self, url=HOME, *, deferred=False):
         if deferred:
             if not self.safe_url(url):
@@ -716,19 +722,30 @@ class Browser(QMainWindow):
         if self.tabs.count() == 1:
             self.new_tab("about:blank" if self.private else HOME)
         view = self.tabs.widget(index)
-        if not isinstance(view, DeferredTab):
-            view.stop()
+        if isinstance(view, BrowserView):
+            view.blockSignals(True)
             page = view.page()
+            page.blockSignals(True)
+            view.stop()
         else:
             page = None
-        self.tabs.removeTab(index)
         self.inactive_since.pop(view, None)
         if self.last_active is view:
             self.last_active = None
+        self.tabs.removeTab(index)
         if page is not None:
             page.deleteLater()
         view.deleteLater()
     def sync(self, *_):
+        if self._syncing:
+            return
+        self._syncing = True
+        try:
+            self._sync_current()
+        finally:
+            self._syncing = False
+
+    def _sync_current(self):
         view = self.view()
         if isinstance(view, DeferredTab):
             index = self.tabs.currentIndex()
@@ -746,7 +763,7 @@ class Browser(QMainWindow):
                 self.last_active = None
             view.deleteLater()
             live.setUrl(url)
-        if self.view() and hasattr(self, "address"):
+        if isinstance(self.view(), BrowserView) and hasattr(self, "address"):
             self.address.setText(self.view().url().toString())
             if hasattr(self, "shield_exception_action"):
                 self.shield_exception_action.blockSignals(True)
@@ -766,13 +783,13 @@ class Browser(QMainWindow):
         else:
             url = QUrl("https://duckduckgo.com/?q=" + quote_plus(value))
         if self.safe_url(url.toString()):
-            self.view().setUrl(url)
+            self.with_view(lambda v: v.setUrl(url))
         else:
             self.statusBar().showMessage("Dirección inválida", 5000)
     def toggle_shield(self, enabled):
         self.shield.enabled = enabled
         self.status.setText("MoonShield activo · Filtros básicos" if enabled else "MoonShield desactivado")
-        self.view().reload()
+        self.with_view(lambda v: v.reload())
     def download(self, request):
         path, _ = QFileDialog.getSaveFileName(self, "Guardar descarga", request.downloadFileName())
         if not path:
