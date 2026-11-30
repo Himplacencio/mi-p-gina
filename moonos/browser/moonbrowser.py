@@ -53,6 +53,7 @@ class MoonShield(QWebEngineUrlRequestInterceptor):
         self.enabled = True
         self.domains = frozenset(BLOCKED)
         self.exceptions = frozenset()
+        self.blocked_requests = 0
 
     def interceptRequest(self, info):
         host = info.requestUrl().host().lower().rstrip(".")
@@ -60,6 +61,7 @@ class MoonShield(QWebEngineUrlRequestInterceptor):
                 and not domain_match(info.firstPartyUrl().host(), self.exceptions)
                 and domain_match(host, self.domains)):
             info.block(True)
+            self.blocked_requests += 1
 
 class SecurePage(QWebEnginePage):
     def __init__(self, profile, parent):
@@ -162,6 +164,7 @@ class Browser(QMainWindow):
         self.restore_action.setEnabled(not private)
         menu = self.menuBar().addMenu("Herramientas")
         menu.addAction("Importar lista de dominios MoonShield", self.import_filters)
+        menu.addAction("Estadísticas MoonShield", self.show_shield_stats)
         self.shield_exception_action = QAction("Permitir anuncios en este sitio", self)
         self.shield_exception_action.setCheckable(True)
         self.shield_exception_action.toggled.connect(self.toggle_site_exception)
@@ -366,6 +369,12 @@ class Browser(QMainWindow):
             self.statusBar().showMessage(
                 "Modo rendimiento activado: interfaz simplificada" if enabled
                 else "Modo rendimiento desactivado", 5000)
+
+    def show_shield_stats(self):
+        QMessageBox.information(self, "MoonShield",
+            f"Solicitudes bloqueadas en esta ventana: {self.shield.blocked_requests}\\n"
+            f"Dominios en los filtros: {len(self.shield.domains)}\\n"
+            "El contador no equivale a anuncios visibles ni registra direcciones.")
 
     def import_filters(self):
         if self.private:
