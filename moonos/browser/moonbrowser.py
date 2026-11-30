@@ -727,14 +727,13 @@ class Browser(QMainWindow):
             page = view.page()
             page.blockSignals(True)
             view.stop()
-        else:
-            page = None
         self.inactive_since.pop(view, None)
         if self.last_active is view:
             self.last_active = None
         self.tabs.removeTab(index)
-        if page is not None:
-            page.deleteLater()
+        # SecurePage is parented to BrowserView. Destroy the view first so
+        # Qt can detach its page safely; QObject then destroys the child page.
+        # Independently deleting the attached page can crash Qt WebEngine.
         view.deleteLater()
     def sync(self, *_):
         if self._syncing:
