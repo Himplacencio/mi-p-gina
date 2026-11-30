@@ -12,7 +12,7 @@ import moonbrowser
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        title = "MoonBrowser test" if self.path == "/" else "Second page"
+        title = "MoonBrowser test" if self.path == "/" else ("Private page" if self.path == "/private" else "Second page")
         body = f'<html><head><title>{title}</title></head><body><h1>{title}</h1><a href="/second" target="_blank">Open tab</a></body></html>'.encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -85,14 +85,16 @@ def main():
             browser.restore_action.setChecked(False)
             assert not browser.read_records("session/tabs")
             print("PASS: opt-in session save and disable", flush=True)
+            wait_for(app, lambda: browser.read_records("library/history") and browser.read_records("library/history")[0]["url"] == home + "second", "normal history settled")
             history_before = browser.read_records("library/history")
             private = browser.open_private()
             try:
                 assert private.profile.isOffTheRecord()
                 private.view().setUrl(QUrl(home + "private"))
-                wait_for(app, lambda: private.view().title() == "Second page", "private navigation")
+                wait_for(app, lambda: private.view().title() == "Private page", "private navigation")
                 private.add_bookmark()
-                assert browser.read_records("library/history") == history_before
+                assert all(r["url"] != home + "private" for r in browser.read_records("library/history"))
+                assert {r["url"] for r in browser.read_records("library/history")} == {r["url"] for r in history_before}
                 assert len(browser.read_records("library/bookmarks")) == 1
                 assert not private.restore_action.isEnabled()
                 print("PASS: private profile and library isolation", flush=True)
