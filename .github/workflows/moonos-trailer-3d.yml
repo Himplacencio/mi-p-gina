@@ -27,10 +27,10 @@ jobs:
         run: |
           mkdir -p /tmp/moonos-video output
           base=moonos/marketing/arranque-real
-          for name in musica recorrido luna; do
+          for name in dock actualizar; do
             test -s "$base/$name.mp4"
             ffprobe -v error "$base/$name.mp4"
-            ffmpeg -v error -y -stream_loop -1 -i "$base/$name.mp4" -t 7 -an -vf 'scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=30,setsar=1' -c:v libx264 -pix_fmt yuv420p "/tmp/moonos-video/$name.mp4"
+            ffmpeg -v error -y -stream_loop -1 -i "$base/$name.mp4" -t 10 -an -vf 'scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=30,setsar=1' -c:v libx264 -pix_fmt yuv420p "/tmp/moonos-video/$name.mp4"
             echo "file '$name.mp4'" >> /tmp/moonos-video/list.txt
           done
           ffmpeg -v error -y -f concat -safe 0 -i /tmp/moonos-video/list.txt -c copy /tmp/moonos-video/screen.mp4
