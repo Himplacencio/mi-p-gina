@@ -1,0 +1,131 @@
+name: MoonBrowser live media verification
+on:
+  push:
+    branches: [test/moonbrowser-live-media]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - site: youtube
+            url: https://www.youtube.com/watch?v=aqz-KE-bpKQ
+          - site: twitch
+            url: https://www.twitch.tv/monstercat
+          - site: vimeo
+            url: https://player.vimeo.com/video/76979871
+    env:
+      QT_SCALE_FACTOR: '1'
+      QTWEBENGINE_DISABLE_SANDBOX: '0'
+      SITE: ${{ matrix.site }}
+      TARGET_URL: ${{ matrix.url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install browser dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine python3-psutil xvfb xauth libxcb-cursor0 pulseaudio xdotool
+          pulseaudio --start --exit-idle-time=-1
+      - name: Probe actual MoonBrowser playback
+        run: |
+          mkdir -p live-results
+          xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 - <<'PY'
+          import json, os, pathlib, sys, tempfile, time, subprocess
+          import psutil
+          from PyQt6.QtCore import QUrl, QPoint
+          from PyQt6.QtWidgets import QApplication
+          sys.path.insert(0, 'moonos/browser')
+          import moonbrowser
+          out = pathlib.Path('live-results')
+          site = os.environ['SITE']
+          report = {'site': site, 'url': os.environ['TARGET_URL'], 'status': 'inconclusive', 'samples': []}
+          profile = tempfile.TemporaryDirectory()
+          for key in ('XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME'):
+              os.environ[key] = os.path.join(profile.name, key)
+          moonbrowser.HOME = 'about:blank'
+          app = QApplication([])
+          browser = moonbrowser.Browser()
+          browser.show()
+          browser.resize(1200, 800)
+          view = browser.view()
+          root = psutil.Process()
+          def pump(seconds):
+              end = time.monotonic() + seconds
+              while time.monotonic() < end:
+                  app.processEvents()
+                  time.sleep(.05)
+          def js(code, timeout=5):
+              result = []
+              view.page().runJavaScript(code, result.append)
+              end = time.monotonic() + timeout
+              while not result and time.monotonic() < end:
+                  pump(.05)
+              return result[0] if result else None
+          def probe():
+              return js("""(() => {
+                const v = [...document.querySelectorAll('video')].sort((a,b)=>b.videoWidth-a.videoWidth)[0];
+                if (!v) return {title:document.title, text:document.body?.innerText.slice(0,400)};
+                const r=v.getBoundingClientRect();
+                return {time:v.currentTime,paused:v.paused,muted:v.muted,volume:v.volume,width:v.videoWidth,height:v.videoHeight,ready:v.readyState,error:v.error?.message||null, x:r.left+r.width/2,y:r.top+r.height/2,fullscreen:!!document.fullscreenElement, title:document.title};
+              })()""")
+          def click(x,y):
+              p=view.mapToGlobal(QPoint(round(x),round(y)))
+              subprocess.run(['xdotool','mousemove','--sync',str(p.x()),str(p.y()),'click','1'],check=True,timeout=10)
+          try:
+              view.setUrl(QUrl(report['url']))
+              pump(20)
+              report['loaded_url']=view.url().toString()
+              for _ in range(8):
+                  s=probe() or {}
+                  if s.get('width',0)>0 or 'time' in s: break
+                  pump(5)
+              report['initial']=s
+              if 'time' in s and s.get('paused'):
+                  click(s['x'],s['y'])
+                  pump(5)
+              previous=None
+              advances=0
+              for _ in range(12):
+                  processes=[root]+root.children(recursive=True)
+                  live=[]
+                  for p in processes:
+                      try: p.cpu_percent(None); live.append(p)
+                      except psutil.Error: pass
+                  pump(5)
+                  s=probe() or {}
+                  rss=cpu=0
+                  for p in live:
+                      try: rss+=p.memory_info().rss; cpu+=p.cpu_percent(None)
+                      except psutil.Error: pass
+                  s.update(rss_mib=round(rss/1048576,2),cpu_percent=round(cpu,2),audible=view.page().recentlyAudible())
+                  report['samples'].append(s)
+                  if previous is not None and not s.get('paused',True) and s.get('width',0)>0 and s.get('time',0)>previous+.5:
+                      advances+=1
+                  previous=s.get('time')
+              report['advancing_intervals']=advances
+              report['audio_detected']=any(s.get('audible') for s in report['samples'])
+              report['max_height']=max((s.get('height',0) for s in report['samples']),default=0)
+              report['status']='playback_verified' if advances>=8 else 'inconclusive'
+              if site=='youtube' and report['status']=='playback_verified':
+                  point=js("""(() => {const e=document.querySelector('.ytp-fullscreen-button');if(!e)return null;const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()""")
+                  if point:
+                      click(point['x'],point['y']);pump(3)
+                      report['fullscreen_verified']=bool((probe() or {}).get('fullscreen'))
+          except Exception as exc:
+              report['error']=repr(exc)
+          finally:
+              browser.grab().save(str(out / (site+'.png')))
+              (out / (site+'.json')).write_text(json.dumps(report,indent=2))
+              print(json.dumps(report,indent=2),flush=True)
+          sys.exit(0 if report['status']=='playback_verified' and report['audio_detected'] and (site!='youtube' or report.get('fullscreen_verified')) and (site!='vimeo' or report['max_height']>=720) else 1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-media-${{ matrix.site }}
+          path: live-results/
