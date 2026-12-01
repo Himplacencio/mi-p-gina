@@ -1,0 +1,100 @@
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock
+
+import aiohttp
+import discord
+
+from bot import MoonAI
+
+
+class MoonAITests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.db = str(Path(directory.name) / "test.sqlite3")
+        self.bot = MoonAI("dummy-key", "Org/MoonOS", (123,), (456,), self.db)
+
+    async def test_command_and_mention(self):
+        self.assertEqual({c.name for c in self.bot.tree.get_commands()}, {"moon", "moon_proyecto"})
+        self.assertEqual([p.name for p in self.bot.tree.get_command("moon").parameters], ["pregunta"])
+        self.assertFalse(self.bot.intents.message_content)
+        self.bot._connection.user = SimpleNamespace(id=99)
+        self.bot.answer = AsyncMock(return_value="Respuesta")
+        channel = AsyncMock()
+        message = SimpleNamespace(
+            guild=SimpleNamespace(id=123), author=SimpleNamespace(id=789, bot=False),
+            raw_mentions=[99], content="<@99> ¿Cómo veo el espacio en disco?", channel=channel,
+        )
+        await self.bot.on_message(message)
+        self.bot.answer.assert_awaited_once_with(789, "¿Cómo veo el espacio en disco?")
+        channel.send.assert_awaited_once_with("Respuesta")
+        message.guild.id = 321
+        await self.bot.on_message(message)
+        self.assertEqual(channel.send.await_count, 1)
+
+    async def test_response_filters_and_cooldown(self):
+        self.bot.json_request = AsyncMock(
+            return_value={"choices": [{"message": {"content": "Usa df -h. \U0001F680"}}]}
+        )
+        self.assertIn("Retira", await self.bot.answer(10, "gsk_" + "x" * 40))
+        self.bot.json_request.assert_not_awaited()
+        self.assertEqual(await self.bot.answer(10, "¿Cómo veo el espacio?"), "Usa df -h.")
+        self.assertIn("Espera", await self.bot.answer(11, "Hola"))
+        self.bot.json_request.assert_awaited_once()
+
+    async def test_429_applies_backoff(self):
+        self.bot.json_request = AsyncMock(
+            side_effect=aiohttp.ClientResponseError(None, (), status=429, headers={"Retry-After": "90"})
+        )
+        self.assertIn("límite temporal", await self.bot.answer(10, "Hola"))
+        self.assertIn("límite temporal", await self.bot.answer(11, "Hola"))
+        self.bot.json_request.assert_awaited_once()
+
+    async def test_daily_quota_survives_restart(self):
+        from contextlib import closing
+        from time import time
+
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            conn.execute("INSERT INTO quota VALUES (?, 100)", (int(time() // 86400),))
+        restarted = MoonAI("dummy-key", "", (), (), self.db)
+        restarted.json_request = AsyncMock()
+        self.assertIn("límite diario", await restarted.answer(10, "Hola"))
+        restarted.json_request.assert_not_awaited()
+
+    async def test_public_source_and_announcement_deduplication(self):
+        link = "https://github.com/Org/MoonOS"
+
+        def release(number, prerelease=False):
+            return {
+                "id": number, "tag_name": f"v{number}", "html_url": f"{link}/releases/tag/v{number}",
+                "draft": False, "prerelease": prerelease, "published_at": f"2026-10-0{number}T00:00:00Z",
+            }
+
+        metadata = {"full_name": "Org/MoonOS", "private": False}
+        channel = Mock(spec=discord.TextChannel, guild=SimpleNamespace(id=123))
+        channel.send = AsyncMock()
+        self.bot.get_channel = Mock(return_value=channel)
+        self.bot.json_request = AsyncMock(side_effect=[metadata, [release(1)]])
+        await self.bot.sync_project()
+        channel.send.assert_not_awaited()
+        self.assertIn("v1", self.bot.project())
+        self.bot.json_request.side_effect = [metadata, [release(3, True), release(1), release(2)]]
+        await self.bot.sync_project()
+        channel.send.assert_awaited_once_with(f"Nueva versión estable de MoonOS: v2\n<{link}/releases/tag/v2>")
+        self.assertIn("v2", self.bot.project())
+        restarted = MoonAI("dummy-key", "Org/MoonOS", (123,), (456,), self.db)
+        restarted.get_channel = self.bot.get_channel
+        restarted.json_request = AsyncMock(side_effect=[metadata, [release(2), release(1)]])
+        await restarted.sync_project()
+        self.assertEqual(channel.send.await_count, 1)
+        restarted.json_request.side_effect = [{**metadata, "private": True}]
+        await restarted.sync_project()
+        self.assertNotIn(link, restarted.project())
+
+
+if __name__ == "__main__":
+    unittest.main()
