@@ -207,9 +207,12 @@ class MoonAI(discord.Client):
     async def on_message(self, message):
         if not self.allowed(message.guild.id if message.guild else None) or message.author.bot:
             return
-        if not self.user or self.user.id not in message.raw_mentions:
+        if not self.user:
             return
-        text = re.sub(rf"<@!?{self.user.id}>", "", message.content).strip()
+        mention = re.match(rf"<@!?{self.user.id}>", message.content)
+        if not mention:
+            return
+        text = message.content[mention.end():].strip()
         try:
             await message.channel.send(await self.answer(message.author.id, text))
         except discord.HTTPException as exc:
