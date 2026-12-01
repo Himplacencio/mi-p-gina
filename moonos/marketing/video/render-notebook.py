@@ -8,9 +8,16 @@ out.mkdir(parents=True,exist_ok=True)
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene
-scene.render.engine='CYCLES'
-scene.cycles.samples=16
-scene.cycles.use_denoising=True
+# EEVEE uses rasterization; Blender 4.2+ renamed the engine.
+scene.render.engine = 'BLENDER_EEVEE_NEXT' if bpy.app.version >= (4, 2, 0) else 'BLENDER_EEVEE'
+if hasattr(scene, 'eevee'):
+    for setting in ('taa_render_samples', 'taa_samples'):
+        if hasattr(scene.eevee, setting):
+            setattr(scene.eevee, setting, 16)
+print("Render engine:", scene.render.engine, flush=True)
+# Neutral studio environment, including reflections on aluminium.
+scene.world.use_nodes = True
+scene.world.node_tree.nodes.get('Background').inputs['Color'].default_value = (.55,.55,.55,1)
 scene.render.resolution_x=1080
 scene.render.resolution_y=1920
 scene.render.resolution_percentage=int(os.getenv('RENDER_PERCENT','67'))
@@ -19,7 +26,7 @@ scene.frame_start=1
 scene.frame_end=600
 scene.render.image_settings.file_format='PNG'
 scene.render.filepath=str(out/'frame_')
-scene.world.color=(0.55,0.55,0.55)
+
 scene.view_settings.view_transform='Standard'
 def mat(name,c,metal=0,rough=.4):
     m=bpy.data.materials.new(name); m.use_nodes=True
