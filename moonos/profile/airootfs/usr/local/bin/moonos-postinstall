@@ -75,29 +75,37 @@ log "Configurando el modo juego (GameMode)"
 # Los drivers ya están incluidos en la ISO. No actualizar el sistema completo
 # dentro de Calamares: puede cambiar el kernel y dejar /boot inconsistente.
 # El servicio de drivers podrá actualizar después del primer arranque.
-log "Verificando kernel e initramfs antes de configurar GRUB"
-kernel=""
-for candidate in /usr/lib/modules/*/vmlinuz; do
-    [[ -s "$candidate" ]] || continue
-    [[ "$(cat "$(dirname "$candidate")/pkgbase" 2>/dev/null)" == linux-zen ]] || continue
-    if [[ -n "$kernel" ]]; then
-        log "ERROR: hay más de un kernel Zen; no se puede seleccionar con seguridad"
-        exit 1
+log "Verificando kernels e initramfs antes de configurar GRUB"
+for pkgbase in linux-zen linux-lts; do
+    kernel=""
+    for candidate in /usr/lib/modules/*/vmlinuz; do
+        [[ -s "$candidate" ]] || continue
+        [[ "$(cat "$(dirname "$candidate")/pkgbase" 2>/dev/null)" == "$pkgbase" ]] || continue
+        if [[ -n "$kernel" ]]; then
+            log "ERROR: más de un kernel $pkgbase; selección ambigua"
+            exit 1
+        fi
+        kernel="$candidate"
+    done
+    [[ -n "$kernel" ]] || { log "ERROR: falta el kernel $pkgbase del paquete"; exit 1; }
+    if ! cmp -s "$kernel" "/boot/vmlinuz-$pkgbase"; then
+        install -Dm644 "$kernel" "/boot/vmlinuz-$pkgbase" || exit 1
     fi
-    kernel="$candidate"
-done
-[[ -n "$kernel" ]] || { log "ERROR: falta el kernel Zen del paquete"; exit 1; }
-if ! cmp -s "$kernel" /boot/vmlinuz-linux-zen; then
-    install -Dm644 "$kernel" /boot/vmlinuz-linux-zen || exit 1
-fi
-cmp -s "$kernel" /boot/vmlinuz-linux-zen || exit 1
-# Calamares genera las imágenes de nuevo tras initcpiocfg; verificar también
-# aquí evita aceptar una instalación con archivos de arranque incompletos.
-mkinitcpio -p linux-zen || exit 1
-for img in /boot/initramfs-linux-zen.img /boot/initramfs-linux-zen-fallback.img; do
-    [[ -s "$img" ]] && lsinitcpio "$img" >/dev/null || {
-        log "ERROR: initramfs ausente o ilegible: $img"; exit 1;
-    }
+    cmp -s "$kernel" "/boot/vmlinuz-$pkgbase" || exit 1
+    # Generar ambos perfiles para el sistema instalado, no para archiso.
+    cat > "/etc/mkinitcpio.d/$pkgbase.preset" <<PRESET
+ALL_kver="/boot/vmlinuz-$pkgbase"
+PRESETS=('default' 'fallback')
+default_image="/boot/initramfs-$pkgbase.img"
+fallback_image="/boot/initramfs-$pkgbase-fallback.img"
+fallback_options="-S autodetect"
+PRESET
+    mkinitcpio -p "$pkgbase" || exit 1
+    for img in "/boot/initramfs-$pkgbase.img" "/boot/initramfs-$pkgbase-fallback.img"; do
+        [[ -s "$img" ]] && lsinitcpio "$img" >/dev/null || {
+            log "ERROR: initramfs ausente o ilegible: $img"; exit 1;
+        }
+    done
 done
 sync || exit 1
 
