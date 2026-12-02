@@ -192,6 +192,9 @@ class MoonAI(discord.Client):
     def is_owner(self, user_id):
         return self.owner_id is not None and user_id == self.owner_id
 
+    def can_chat(self, user_id, guild_id):
+        return self.is_owner(user_id) if guild_id is None else self.allowed(guild_id)
+
     async def answer(self, user, question):
         question = question.strip()
         if not question:
@@ -243,16 +246,16 @@ class MoonAI(discord.Client):
         return "La consulta no se pudo procesar. Inténtalo más tarde."
 
     async def slash_ask(self, interaction: discord.Interaction, pregunta: str):
-        if not self.is_owner(interaction.user.id) or (interaction.guild_id is not None and not self.allowed(interaction.guild_id)):
+        if not self.can_chat(interaction.user.id, interaction.guild_id):
             await interaction.response.send_message("Acceso restringido.", ephemeral=True)
             return
-        await interaction.response.defer(thinking=True, ephemeral=True)
+        await interaction.response.defer(thinking=True, ephemeral=interaction.guild_id is None)
         response = await self.answer(interaction.user.id, pregunta)
         await interaction.followup.send(response, allowed_mentions=discord.AllowedMentions.none())
 
     async def slash_project(self, interaction: discord.Interaction):
         await interaction.response.send_message(
-            self.project() if self.is_owner(interaction.user.id) and (interaction.guild_id is None or self.allowed(interaction.guild_id)) else "Acceso restringido.",
+            self.project() if self.can_chat(interaction.user.id, interaction.guild_id) else "Acceso restringido.",
             ephemeral=True,
         )
 
@@ -260,7 +263,7 @@ class MoonAI(discord.Client):
         LOG.info("MoonAI Community conectado a Discord.")
 
     async def on_message(self, message):
-        if message.author.bot or not self.is_owner(message.author.id):
+        if message.author.bot or not self.can_chat(message.author.id, message.guild.id if message.guild else None):
             return
         if message.guild is None:
             text = message.content.strip()
