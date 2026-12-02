@@ -16,7 +16,7 @@ class MoonAITests(unittest.IsolatedAsyncioTestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.db = str(Path(directory.name) / "test.sqlite3")
-        self.bot = MoonAI("dummy-key", "Org/MoonOS", (123,), (456,), self.db)
+        self.bot = MoonAI("dummy-key", "Org/MoonOS", (123,), (456,), self.db, owner_id=789)
 
     async def test_command_and_mention(self):
         self.assertEqual({c.name for c in self.bot.tree.get_commands()}, {"moon", "moon_proyecto"})
@@ -36,9 +36,51 @@ class MoonAITests(unittest.IsolatedAsyncioTestCase):
         await self.bot.on_message(message)
         self.assertEqual(channel.send.await_count, 1)
 
+    async def test_owner_only_private_and_guild(self):
+        self.bot.answer = AsyncMock(return_value="Respuesta")
+        self.bot._connection.user = SimpleNamespace(id=99)
+        channel = AsyncMock()
+        message = SimpleNamespace(guild=None, author=SimpleNamespace(id=111, bot=False),
+                                  content="Hola", channel=channel)
+        await self.bot.on_message(message)
+        message.guild = SimpleNamespace(id=123)
+        message.content = "<@99> Hola"
+        await self.bot.on_message(message)
+        self.bot.answer.assert_not_awaited()
+        channel.send.assert_not_awaited()
+        message.author.id = 789
+        message.guild = None
+        message.content = "Hola"
+        await self.bot.on_message(message)
+        self.bot.answer.assert_awaited_once_with(789, "Hola")
+        channel.send.assert_awaited_once_with("Respuesta")
+        message.guild = SimpleNamespace(id=123)
+        await self.bot.on_message(message)
+        self.assertEqual(self.bot.answer.await_count, 1)
+        interaction = SimpleNamespace(user=SimpleNamespace(id=111), guild_id=123,
+                                      response=AsyncMock(), followup=AsyncMock())
+        await self.bot.slash_ask(interaction, "Hola")
+        interaction.response.send_message.assert_awaited_once_with("Acceso restringido.", ephemeral=True)
+        self.assertEqual(self.bot.answer.await_count, 1)
+
+    async def test_owner_announcement(self):
+        channel = Mock(spec=discord.TextChannel, guild=SimpleNamespace(id=123))
+        channel.send = AsyncMock()
+        self.bot.get_channel = Mock(return_value=channel)
+        private = AsyncMock()
+        message = SimpleNamespace(guild=None, author=SimpleNamespace(id=111, bot=False),
+                                  content="!anuncio Prueba", channel=private)
+        await self.bot.on_message(message)
+        channel.send.assert_not_awaited()
+        message.author.id = 789
+        await self.bot.on_message(message)
+        channel.send.assert_awaited_once()
+        self.assertEqual(channel.send.await_args.args, ("Prueba",))
+        private.send.assert_awaited_once_with("Anuncio publicado.")
+
     async def test_response_filters_and_cooldown(self):
         self.bot.json_request = AsyncMock(
-            return_value={"choices": [{"message": {"content": "Usa df -h. \U0001F680"}}]}
+            return_value={"choices": [{"message": {"content": "RESPUESTA: Usa df -h. \U0001F680"}}]}
         )
         self.assertIn("Retira", await self.bot.answer(10, "gsk_" + "x" * 40))
         self.bot.json_request.assert_not_awaited()
