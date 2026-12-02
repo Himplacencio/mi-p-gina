@@ -36,32 +36,41 @@ class MoonAITests(unittest.IsolatedAsyncioTestCase):
         await self.bot.on_message(message)
         self.assertEqual(channel.send.await_count, 1)
 
-    async def test_owner_only_private_and_guild(self):
+    async def test_private_owner_and_community_guild(self):
         self.bot.answer = AsyncMock(return_value="Respuesta")
         self.bot._connection.user = SimpleNamespace(id=99)
         channel = AsyncMock()
         message = SimpleNamespace(guild=None, author=SimpleNamespace(id=111, bot=False),
                                   content="Hola", channel=channel)
         await self.bot.on_message(message)
-        message.guild = SimpleNamespace(id=123)
-        message.content = "<@99> Hola"
-        await self.bot.on_message(message)
         self.bot.answer.assert_not_awaited()
         channel.send.assert_not_awaited()
+        message.guild = SimpleNamespace(id=123)
+        await self.bot.on_message(message)
+        self.bot.answer.assert_not_awaited()
+        message.content = "<@99> Hola"
+        await self.bot.on_message(message)
+        self.bot.answer.assert_awaited_once_with(111, "Hola")
         message.author.id = 789
         message.guild = None
         message.content = "Hola"
         await self.bot.on_message(message)
-        self.bot.answer.assert_awaited_once_with(789, "Hola")
-        channel.send.assert_awaited_once_with("Respuesta")
-        message.guild = SimpleNamespace(id=123)
+        self.bot.answer.assert_awaited_with(789, "Hola")
+        self.assertEqual(channel.send.await_count, 2)
+        message.guild = SimpleNamespace(id=321)
+        message.content = "<@99> Hola"
         await self.bot.on_message(message)
-        self.assertEqual(self.bot.answer.await_count, 1)
-        interaction = SimpleNamespace(user=SimpleNamespace(id=111), guild_id=123,
+        self.assertEqual(self.bot.answer.await_count, 2)
+        interaction = SimpleNamespace(user=SimpleNamespace(id=111), guild_id=None,
                                       response=AsyncMock(), followup=AsyncMock())
         await self.bot.slash_ask(interaction, "Hola")
         interaction.response.send_message.assert_awaited_once_with("Acceso restringido.", ephemeral=True)
-        self.assertEqual(self.bot.answer.await_count, 1)
+        self.assertEqual(self.bot.answer.await_count, 2)
+        interaction.guild_id = 123
+        await self.bot.slash_ask(interaction, "Hola")
+        interaction.response.defer.assert_awaited_once_with(thinking=True, ephemeral=False)
+        self.bot.answer.assert_awaited_with(111, "Hola")
+        self.assertEqual(self.bot.answer.await_count, 3)
 
     async def test_owner_announcement(self):
         channel = Mock(spec=discord.TextChannel, guild=SimpleNamespace(id=123))
