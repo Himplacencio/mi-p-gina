@@ -117,11 +117,13 @@ class Budget:
 
 
 class MoonAI(discord.Client):
-    def __init__(self, api_key, repo, guilds, channels, db):
+    def __init__(self, api_key, repo, guilds, channels, db, owner_id=None):
         intents = discord.Intents.none()
         intents.guilds = True
         intents.guild_messages = True
+        intents.dm_messages = True
         super().__init__(intents=intents, max_messages=None, allowed_mentions=discord.AllowedMentions.none())
+        self.owner_id = owner_id
         self.api_key = api_key
         self.repo = repo
         self.guilds_allowed = guilds
@@ -187,6 +189,9 @@ class MoonAI(discord.Client):
     def allowed(self, guild_id):
         return guild_id is not None and (not self.guilds_allowed or guild_id in self.guilds_allowed)
 
+    def is_owner(self, user_id):
+        return self.owner_id is not None and user_id == self.owner_id
+
     async def answer(self, user, question):
         question = question.strip()
         if not question:
@@ -238,16 +243,16 @@ class MoonAI(discord.Client):
         return "La consulta no se pudo procesar. Inténtalo más tarde."
 
     async def slash_ask(self, interaction: discord.Interaction, pregunta: str):
-        if not self.allowed(interaction.guild_id):
-            await interaction.response.send_message("Usa MoonAI en un servidor habilitado.", ephemeral=True)
+        if not self.is_owner(interaction.user.id) or (interaction.guild_id is not None and not self.allowed(interaction.guild_id)):
+            await interaction.response.send_message("Acceso restringido.", ephemeral=True)
             return
-        await interaction.response.defer(thinking=True)
+        await interaction.response.defer(thinking=True, ephemeral=True)
         response = await self.answer(interaction.user.id, pregunta)
         await interaction.followup.send(response, allowed_mentions=discord.AllowedMentions.none())
 
     async def slash_project(self, interaction: discord.Interaction):
         await interaction.response.send_message(
-            self.project() if self.allowed(interaction.guild_id) else "Usa MoonAI en un servidor habilitado.",
+            self.project() if self.is_owner(interaction.user.id) and (interaction.guild_id is None or self.allowed(interaction.guild_id)) else "Acceso restringido.",
             ephemeral=True,
         )
 
@@ -255,18 +260,45 @@ class MoonAI(discord.Client):
         LOG.info("MoonAI Community conectado a Discord.")
 
     async def on_message(self, message):
-        if not self.allowed(message.guild.id if message.guild else None) or message.author.bot:
+        if message.author.bot or not self.is_owner(message.author.id):
             return
-        if not self.user:
+        if message.guild is None:
+            text = message.content.strip()
+            if text.startswith("!anuncio "):
+                await self.owner_announcement(message.channel, text[len("!anuncio "):].strip())
+                return
+        else:
+            if not self.allowed(message.guild.id) or not self.user:
+                return
+            mention = re.match(rf"^\s*<@!?{self.user.id}>", message.content)
+            if not mention:
+                return
+            text = message.content[mention.end():].strip()
+        if not text:
             return
-        mention = re.match(rf"<@!?{self.user.id}>", message.content)
-        if not mention:
-            return
-        text = message.content[mention.end():].strip()
         try:
             await message.channel.send(await self.answer(message.author.id, text))
         except discord.HTTPException as exc:
             LOG.warning("No se pudo responder en Discord (HTTP %s)", exc.status)
+
+    async def owner_announcement(self, private_channel, content):
+        # Explicit owner-only command, never invoked by the model or GitHub content.
+        if len(self.channels) != 1 or not self.guilds_allowed:
+            await private_channel.send("Configura exactamente un canal de anuncios y el servidor autorizado.")
+            return
+        channel = self.get_channel(self.channels[0])
+        if not isinstance(channel, discord.TextChannel) or not self.allowed(channel.guild.id):
+            await private_channel.send("El canal de anuncios no está disponible.")
+            return
+        if not content or len(content) > 1900 or SECRET.search(content):
+            await private_channel.send("Escribe un anuncio de hasta 1900 caracteres y sin secretos.")
+            return
+        try:
+            await channel.send(content, allowed_mentions=discord.AllowedMentions.none())
+        except discord.HTTPException:
+            await private_channel.send("No se pudo confirmar la publicación. Revisa el canal y sus permisos.")
+            return
+        await private_channel.send("Anuncio publicado.")
 
     @tasks.loop(minutes=15)
     async def sync_project(self):
@@ -341,13 +373,16 @@ def main():
     try:
         guilds = ids("DISCORD_GUILD_IDS", 5)
         channels = ids("ANNOUNCEMENT_CHANNEL_IDS", 5)
+        owners = ids("MOONAI_OWNER_ID", 1)
     except ValueError:
         raise SystemExit("Los IDs de servidores y canales deben ser números separados por comas, hasta cinco por opción.")
+    if not owners:
+        raise SystemExit("Configura MOONAI_OWNER_ID con tu ID personal de Discord.")
     if channels and (not repo or not guilds):
         raise SystemExit("Para anuncios, configura también MOONOS_GITHUB_REPO y DISCORD_GUILD_IDS.")
     db = os.getenv("MOONAI_DB", "/data/moonai.sqlite3" if Path("/data").is_dir() else "moonai.sqlite3")
     try:
-        MoonAI(key, repo, guilds, channels, db).run(token, log_handler=None)
+        MoonAI(key, repo, guilds, channels, db, owner_id=owners[0]).run(token, log_handler=None)
     except discord.LoginFailure:
         raise SystemExit("Discord rechazó el token configurado.")
 
