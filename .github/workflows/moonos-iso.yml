@@ -19,6 +19,8 @@ on:
       - '!moonos/README.md'
       - '.github/workflows/moonos-iso.yml'
       - '.github/scripts/moonos-vm-test.py'
+      - '.github/scripts/moonos-instalar.sh'
+      - '.github/scripts/moonos-instalar-test.py'
 
 concurrency:
   group: moonos-iso-${{ github.ref }}
@@ -31,6 +33,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    outputs:
+      size_ok: ${{ steps.size.outputs.ok }}
+      desktop: ${{ steps.vmtest.outputs.desktop }}
+      ram_used: ${{ steps.vmtest.outputs.ram_used }}
     steps:
       - uses: actions/checkout@v4
 
@@ -121,7 +127,7 @@ jobs:
           { echo "Tamaño de la ISO: $(cat /tmp/moonos-size.txt)"; echo "$D"; echo "RAM usada: ${RAM:-?} MiB (objetivo ≤ 1536 MiB)"; } > /tmp/vm/resumen.txt
 
       - name: Guardar los resultados de la prueba en el repositorio
-        if: always()
+        if: always() && github.ref == 'refs/heads/main'
         run: |
           [ -d /tmp/vm ] || exit 0
           git config user.name "github-actions[bot]"
@@ -140,14 +146,112 @@ jobs:
             sleep 5
           done
 
+  install_candidate:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        modo: [uefi, bios]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: moonos-iso
+          path: /tmp/iso
+      - name: Verify candidate checksum
+        run: |
+          cd /tmp/iso
+          sha256sum -c *.sha256
+          test "$(find . -maxdepth 1 -name '*.iso' | wc -l)" -eq 1
+      - name: Instalar y arrancar el sistema instalado (${{ matrix.modo }})
+        id: prueba
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf xorriso python3-pil socat >/dev/null
+          mkdir -p /tmp/vm && cd /tmp/vm
+          ISO="$(ls /tmp/iso/*.iso | head -1)"
+          LABEL="$(xorriso -indev "$ISO" -pvd_info 2>/dev/null | sed -n 's/^Volume Id *: *//p')"
+          xorriso -osirrox on -indev "$ISO" -extract /arch/boot/x86_64/vmlinuz-linux-zen vmlinuz \
+            -extract /arch/boot/x86_64/initramfs-linux-zen.img initrd.img
+          qemu-img create -f qcow2 disco.qcow2 40G
+          FIRM=()
+          if [ "${{ matrix.modo }}" = uefi ]; then
+            cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd 2>/dev/null || cp /usr/share/OVMF/OVMF_VARS.fd vars.fd
+            CODE="$(ls /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd 2>/dev/null | head -1)"
+            FIRM=(-machine q35 -drive "if=pflash,format=raw,readonly=on,file=$CODE" -drive "if=pflash,format=raw,file=vars.fd")
+          fi
+          COMUN=(-enable-kvm -cpu host -smp 4 -m 4096 -device virtio-vga -display none -nic user,model=virtio-net-pci
+                 -drive file=disco.qcow2,if=virtio,format=qcow2
+                 -serial unix:/tmp/vm/serie.sock,server,nowait -monitor unix:/tmp/vm/monitor.sock,server,nowait)
+          shot() { echo "screendump /tmp/vm/$1.ppm" | sudo socat - UNIX-CONNECT:/tmp/vm/monitor.sock >/dev/null; sleep 2; }
+
+          echo "### 1) Instalar desde el modo Live"
+          sudo qemu-system-x86_64 "${FIRM[@]}" "${COMUN[@]}" -kernel vmlinuz -initrd initrd.img \
+            -append "archisobasedir=arch archisolabel=$LABEL console=tty0 console=ttyS0,115200" \
+            -drive file="$ISO",media=cdrom,readonly=on -daemonize -pidfile qemu.pid
+          sudo chmod 666 /tmp/vm/*.sock
+          if python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-instalar-test.py" instalar serie.sock instalacion.log "${{ matrix.modo }}"; then
+            INST=ok
+          else
+            INST=fallo; shot 1-instalacion-fallo
+          fi
+          for i in $(seq 1 60); do sudo kill -0 "$(sudo cat qemu.pid)" 2>/dev/null || break; sleep 2; done
+          sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true; sleep 3
+
+          ARR=no-probado
+          if [ "$INST" = ok ]; then
+            echo "### 2) Arrancar desde el disco instalado"
+            sudo rm -f serie.sock monitor.sock
+            sudo qemu-system-x86_64 "${FIRM[@]}" "${COMUN[@]}" -boot c -daemonize -pidfile qemu.pid
+            sudo chmod 666 /tmp/vm/*.sock
+            (sleep 25; shot 2-grub) &
+            (sleep 150; shot 3-pantalla-de-inicio) &
+            if python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-instalar-test.py" arrancar serie.sock arranque.log; then ARR=ok; else ARR=fallo; fi
+            shot 4-final
+            sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true
+          fi
+          for f in /tmp/vm/*.ppm; do [ -e "$f" ] && sudo python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[1][:-4]+'.png')" "$f" && sudo rm -f "$f"; done
+          echo "instalacion=$INST" >> "$GITHUB_OUTPUT"; echo "arranque=$ARR" >> "$GITHUB_OUTPUT"
+          { echo "### Instalación ${{ matrix.modo }}"; echo "- Instalar: $INST"; echo "- Arrancar el sistema instalado: $ARR"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$INST" = ok ] && [ "$ARR" = ok ]
+
+      - name: Collect installation logs and screenshots
+        if: always()
+        run: |
+          mkdir -p /tmp/moonos-install-results
+          if [ -d /tmp/vm ]; then
+            sudo find /tmp/vm -maxdepth 1 -type f \( -name '*.png' -o -name '*.ppm' -o -name '*.log' \) -exec cp {} /tmp/moonos-install-results/ \;
+          fi
+          sudo chown -R "$(id -u)" /tmp/moonos-install-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: moonos-install-${{ matrix.modo }}
+          path: /tmp/moonos-install-results/
+          retention-days: 14
+
+  publish:
+    needs: [build, install_candidate]
+    if: github.ref == 'refs/heads/main' && !inputs.liviana && needs.build.outputs.desktop == 'true' && needs.build.outputs.size_ok == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: moonos-iso
+          path: /tmp/iso
       - name: Publicar la ISO en GitHub Releases
-        # Solo se publica desde main; en otras ramas la ISO se compila y se prueba, sin publicarse
-        if: github.ref == 'refs/heads/main' && !inputs.liviana && steps.vmtest.outputs.desktop == 'true' && steps.size.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sudo chown -R "$(id -u)" /mnt/moonos/out
-          cd /mnt/moonos/out
+          sudo chown -R "$(id -u)" /tmp/iso
+          cd /tmp/iso
           ISO="$(ls *.iso | head -1)"
           VER="$(echo "$ISO" | sed -E 's/^moonos-(.*)-x86_64\.iso$/\1/')"
           SHA="$(cut -d' ' -f1 "$ISO.sha256")"
@@ -167,7 +271,7 @@ jobs:
           MoonOS $VER para PC (x86_64).
 
           - Arch Linux con kernel linux-zen, KDE Plasma (versión ligera), modo juego automático y drivers automáticos.
-          - Probada automáticamente en máquina virtual: el escritorio arrancó usando ${{ steps.vmtest.outputs.ram_used }} MiB de RAM.
+          - Probada automáticamente en máquina virtual: el escritorio arrancó usando ${{ needs.build.outputs.ram_used }} MiB de RAM.
 
           SHA-256 de la ISO: $SHA$JOIN"
           gh release create "moonos-$VER-${GITHUB_RUN_NUMBER}" "${FILES[@]}" \
