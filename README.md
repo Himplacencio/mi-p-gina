@@ -1,6 +1,6 @@
 # MoonAI Community
 
-Bot privado de administración de MoonOS. Solo acepta consultas del usuario identificado por `MOONAI_OWNER_ID`. Responde a mensajes directos sin mención y a menciones explícitas y comandos en servidores habilitados. `/moon_proyecto` muestra los datos públicos del proyecto.
+Bot de la comunidad de MoonOS. En servidores habilitados, cualquier miembro puede usar menciones explícitas o comandos. Solo el usuario identificado por `MOONAI_OWNER_ID` puede consultar al bot por mensaje directo. `/moon_proyecto` muestra los datos públicos del proyecto.
 
 ## FadeHost
 
@@ -14,7 +14,7 @@ Usa Python 3.10 o superior, comando de inicio `python bot.py` y deja vacío el c
 | `ANNOUNCEMENT_CHANNEL_IDS` | IDs explícitos de hasta cinco canales de texto separados por comas. Requiere configurar las dos opciones anteriores. |
 | `MOONAI_DB` | Ruta de SQLite. Por defecto usa `/data/moonai.sqlite3` si existe `/data` y un archivo local en los demás entornos. |
 
-Invita al bot con los ámbitos `bot` y `applications.commands`. Concede **Ver canal** y **Enviar mensajes** en los canales necesarios, además de **Enviar mensajes en hilos** si quieres usar menciones allí. Los comandos y las menciones funcionan sin habilitar el intent privilegiado Message Content. Sin lista de servidores, solo responde al propietario en los servidores donde se instale. En mensajes directos, escribe normalmente. Para publicar un anuncio literal, envía `!anuncio Texto del anuncio` por mensaje directo; requiere exactamente un canal en `ANNOUNCEMENT_CHANNEL_IDS`, el servidor permitido y permisos de envío. No se permiten pings automáticos. El bot no ejecuta instrucciones del modelo.
+Invita al bot con los ámbitos `bot` y `applications.commands`. Concede **Ver canal** y **Enviar mensajes** en los canales necesarios, además de **Enviar mensajes en hilos** si quieres usar menciones allí. Los comandos y las menciones funcionan sin habilitar el intent privilegiado Message Content. Sin lista de servidores, responde a los miembros en los servidores donde se instale. En mensajes directos, escribe normalmente. Para publicar un anuncio literal, envía `!anuncio Texto del anuncio` por mensaje directo; requiere exactamente un canal en `ANNOUNCEMENT_CHANNEL_IDS`, el servidor permitido y permisos de envío. No se permiten pings automáticos. El bot no ejecuta instrucciones del modelo.
 
 ## Sincronización y límites
 
