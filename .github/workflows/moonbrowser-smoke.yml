@@ -1,5 +1,10 @@
 name: MoonBrowser smoke test
 on:
+  push:
+    branches: [dev/moonbrowser, 'review/moonos-*']
+    paths:
+      - 'moonos/browser/**'
+      - '.github/workflows/moonbrowser-smoke.yml'
   pull_request:
     paths:
       - 'moonos/browser/**'
