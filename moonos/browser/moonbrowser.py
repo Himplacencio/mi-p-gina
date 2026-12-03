@@ -1192,7 +1192,15 @@ class Browser(QMainWindow):
             self.tabs.setTabIcon(index, icon)
 
     def renderer_failed(self, view, code):
-        if self.tabs.indexOf(view) >= 0:
+        if self.tabs.indexOf(view) < 0:
+            return
+        # A terminated renderer may never emit loadFinished. Clear stale
+        # loading state so the toolbar and lifecycle policy remain usable.
+        view.loading = False
+        view.progress = 0
+        if view is self.view():
+            self.load_progress(view, 0)
+            self.update_navigation_controls()
             self.statusBar().showMessage(f"Proceso de página cerrado ({code}). Pulsa Ctrl+R para reintentar.", 15000)
 
     def title_changed(self, view, title):
