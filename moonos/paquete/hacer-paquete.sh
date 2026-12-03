@@ -19,6 +19,7 @@ RAIZ="$TMP/raiz"; mkdir -p "$RAIZ"
 
 # Qué va en el paquete (rutas dentro de airootfs). Lo exclusivo del modo Live no va.
 incluir=(
+  usr/local/lib/moonos-gpu-policy.sh
   usr/local/bin/moonos-actualizar usr/local/bin/moonos-bienvenida usr/local/bin/moonos-branding
   usr/local/bin/moonos-dock-nuevo usr/local/bin/moonos-drivers usr/local/bin/moonos-firewall usr/local/bin/moonos-gamemode
   usr/local/bin/moonos-gamemode-config usr/local/bin/moonos-luna usr/local/bin/moonos-novedades usr/local/bin/moonos-postinstall
