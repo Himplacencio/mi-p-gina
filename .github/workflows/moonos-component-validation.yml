@@ -1,0 +1,40 @@
+name: MoonOS component validation
+on:
+  push:
+    branches: [dev/moonos-finish-validation, 'review/moonos-*']
+    paths:
+      - 'moonos/**'
+      - '.github/scripts/**'
+      - '.github/workflows/moonos-component-validation.yml'
+  pull_request:
+    paths:
+      - 'moonos/**'
+      - '.github/scripts/**'
+      - '.github/workflows/moonos-component-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  headless:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell scripts and GPU policy
+        run: |
+          bash -n moonos/profile/airootfs/usr/local/lib/moonos-gpu-policy.sh
+          bash -n moonos/profile/airootfs/usr/local/bin/moonos-drivers
+          bash -n moonos/profile/airootfs/usr/local/bin/moonos-postinstall
+          bash -n moonos/paquete/preparar-repo-firmado.sh
+          bash -n .github/scripts/moonos-instalar.sh
+          bash .github/scripts/test-gpu-policy.sh moonos/profile/airootfs/usr/local/lib/moonos-gpu-policy.sh
+      - name: Compile Python components
+        run: |
+          python3 -m py_compile moonos/profile/airootfs/usr/local/bin/moonos-{luna,bienvenida,tienda,turbo} .github/scripts/moonos-instalar-test.py
+          python3 -m compileall -q moonos/browser
+      - name: Test Luna commands without executing system actions
+        run: python3 .github/scripts/test-luna-local.py
+      - name: Validate experiment package metadata
+        run: |
+          python3 -m json.tool moonos/experiments/orbit/metadata.json >/dev/null
+          python3 -m json.tool moonos/experiments/moon-phase-wallpaper/metadata.json >/dev/null
