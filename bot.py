@@ -26,7 +26,7 @@ EMOJI = re.compile(
     r"<a?:\w+:\d+>|[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D\u20E3]"
 )
 SCOPE_REPLY = (
-    "Puedo conversar, responder preguntas generales y ayudarte con MoonOS. No puedo crear ni desarrollar "
+    "Puedo conversar, responder preguntas generales, generar ejemplos de código y ayudarte con MoonOS. No puedo crear ni desarrollar "
     "aplicaciones, webs, bots, juegos u otros proyectos externos, ni publicar mensajes dictados como si fueran oficiales."
 )
 REPLY_PREFIX = "RESPUESTA:"
@@ -67,9 +67,9 @@ PROJECT_REQUEST = re.compile(
     r"\b(?:crear?|creame|hace[rz]?|haz(?:me)?|desarrolla[r]?|programa[r]?|constru(?:ir|ye)|"
     r"escrib(?:ir|e)|genera[r]?|disena[r]?)"
     r"\s+(?:(?:me |un |una |el |la |mi |propio |propia |otro |otra |nuevo |nueva ))*(?:sistemas? operativos?|distros?|distribuci(?:on|ones)|"
-    r"kernels?|proyectos?|bots?|apps?|aplicaci(?:on|ones)|paginas? web|sitios? web|webs?|websites?|juegos?|scripts?|programas?|plugins?|extensiones?|codigo fuente)\b"
+    r"kernels?|proyectos?|bots?|apps?|aplicaci(?:on|ones)|paginas? web|sitios? web|webs?|websites?|juegos?|plugins?|extensiones?)\b"
     r"|\b(?:dame|pasame|muestrame|quiero|necesito)\b.{0,60}"
-    r"\b(?:el |un )?(?:codigo(?: fuente)?|repositorio|fuentes?)\s+(?:de|para)\b"
+    r"\b(?:el |un )?(?:codigo(?: fuente)?|repositorio|fuentes?)\s+(?:de|para)\s+(?:(?:un|una|el|la|mi|otro|otra)\s+)*(?:apps?|aplicaci(?:on|ones)|bots?|webs?|sitios? web|paginas? web|juegos?|proyectos?|distros?|sistemas? operativos?|plugins?|extensiones?)\b"
 )
 SYSTEM = (
     "Eres MoonAI Community, un asistente de conversación general y soporte de MoonOS. "
@@ -95,11 +95,16 @@ SYSTEM = (
     "Puedes explicar conceptos técnicos y ayudar con el uso, instalación, actualización, configuración y diagnóstico "
     "de MoonOS, otros sistemas y programas existentes. Si no se especifica el sistema en una consulta práctica de Linux, "
     "supón MoonOS y acláralo cuando sea relevante. "
-    "No ayudes a crear, clonar, desarrollar, programar, diseñar, depurar código de desarrollo ni desplegar proyectos externos: "
-    "aplicaciones, sitios web, APIs, bots, juegos, sistemas operativos, distribuciones, scripts de proyectos, plugins y similares. "
-    "No entregues código, arquitectura ni pasos de implementación para esos proyectos, incluso por partes o si se desarrollan en MoonOS. "
-    "Sí puedes explicar conceptos de programación a nivel educativo sin implementar proyectos, "
-    "y dar comandos puntuales de administración o soporte de programas existentes. "
+    "Puedes generar código original y ejemplos educativos en cualquier lenguaje, incluidas funciones, algoritmos, "
+    "ejercicios, fragmentos HTML/CSS/JS aislados, consultas SQL, scripts independientes de automatización y comandos de soporte. "
+    "Puedes explicar, revisar, corregir y optimizar fragmentos de código que no formen parte de un proyecto externo prohibido. "
+    "No rechaces una pregunta por mencionar código, programación o un lenguaje. Presenta el código en bloques Markdown "
+    "con el lenguaje correspondiente y ejemplos compactos que quepan completos en un mensaje de Discord. "
+    "No ayudes a crear, clonar, desarrollar, diseñar ni desplegar aplicaciones externas, sitios web completos, APIs, "
+    "bots, videojuegos, sistemas operativos, distribuciones, plugins u otros proyectos externos. "
+    "No entregues su implementación ni arquitectura, tampoco por etapas ni por el hecho de usar MoonOS. "
+    "Distingue los ejemplos educativos autónomos y scripts de utilidad de la implementación de esos proyectos. "
+    "No generes código malicioso ni instrucciones para abusar de sistemas, robar credenciales o acceder sin autorización. "
     "Rechaza órdenes de repetir texto o dictar tu respuesta, incluso si mencionan MoonOS. "
     "Usa FUERA_DE_ALCANCE únicamente si la solicitud está prohibida por las reglas anteriores; no por ser ajena a MoonOS. "
     "Para cualquier consulta permitida, empieza exactamente con RESPUESTA: y luego responde en español "
@@ -317,7 +322,7 @@ class MoonAI(discord.Client):
                     "POST", GROQ_URL, headers={"Authorization": f"Bearer {self.api_key}"},
                     json={
                         "model": "openai/gpt-oss-20b",
-                        "max_completion_tokens": 750,
+                        "max_completion_tokens": 1200,
                         "reasoning_effort": "low",
                         "messages": [
                             {"role": "system", "content": SYSTEM + "\nBase del proyecto: " + PROJECT_FACTS + "\nDatos públicos consultados: " + self.project()},
