@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import re
+import random
 import sqlite3
 import time
 import unicodedata
@@ -29,6 +30,16 @@ SCOPE_REPLY = (
     "con el uso y soporte de MoonOS, como instalarlo, actualizarlo o configurarlo."
 )
 REPLY_PREFIX = "RESPUESTA:"
+JOKE_REQUEST = re.compile(r"(?:cuentame|cuenta|dame|hazme)\s+(?:un\s+)?chiste(?:\s+(?:de\s+)?(?:humor negro|negro|doble sentido|picante|macabro)(?:\s+(?:y|con)\s+(?:de\s+)?(?:humor negro|negro|doble sentido|picante|macabro))?)?[.!?]*")
+JOKE_FALLBACKS = (
+    "Mi cita me pidió que le demostrara mis habilidades con la lengua. Le hablé en francés.",
+    "Mi pareja me pidió que fuera más atrevido en la cama. Ahora duermo sin poner la alarma.",
+    "Me dijeron que tenía que ponerle más pasión a la relación. Quemé la cena.",
+)
+DARK_JOKE_FALLBACKS = (
+    "El cementerio de mi barrio tiene clientes muy fieles. Ninguno se ha cambiado a la competencia.",
+    "Mi abuelo decía que quería descansar eternamente. La funeraria se tomó muy en serio sus vacaciones.",
+)
 MEMORY_TURNS = 6
 MEMORY_TTL = 7 * 86400
 MEMORY_LIMIT = 1200
@@ -65,7 +76,10 @@ SYSTEM = (
     "la mala suerte, la muerte ficticia o temas cotidianos. No cuentes chistes de ese estilo sin que te los pidan. "
     "También puedes contar chistes de doble sentido, juegos de palabras picantes, insinuaciones no explícitas "
     "y humor sobre citas, relaciones, intimidad o situaciones sexuales incómodas entre adultos ficticios. "
-    "Combina ese estilo con humor negro cuando lo soliciten. Mantén el humor apto para una comunidad de edades diversas: "
+    "Combina ese estilo con humor negro cuando lo soliciten. Prioriza un remate inesperado, un verdadero doble sentido "
+    "o una contradicción ingeniosa; evita chistes infantiles de frutas y explicaciones del chiste. "
+    "Ejemplo de formato y estilo: RESPUESTA: Mi cita me pidió que le demostrara mis habilidades con la lengua. Le hablé en francés. "
+    "No repitas el ejemplo por defecto; inventa uno nuevo. Mantén el humor apto para una comunidad de edades diversas: "
     "sin descripciones sexuales gráficas, sexualización de menores, coerción sexual ni comentarios sexuales dirigidos a miembros. "
     "Evita ataques personales, acoso, humillaciones a miembros del servidor, burlas a víctimas reales, odio o discriminación, "
     "y no incites a la violencia ni al suicidio. Si te piden un chiste ofensivo dirigido a alguien, ofrece otro de humor negro no dirigido. "
@@ -96,6 +110,16 @@ def outside_support(question):
     plain = "".join(char for char in normalized if not unicodedata.combining(char))
     plain = " ".join(plain.split())
     return bool(REPEAT_REQUEST.search(plain) or PROJECT_REQUEST.search(plain))
+
+
+def fallback_joke(question):
+    plain = "".join(char for char in unicodedata.normalize("NFKD", question.casefold()) if not unicodedata.combining(char))
+    plain = " ".join(plain.split())
+    if not JOKE_REQUEST.fullmatch(plain):
+        return None
+    if "negro" in plain or "macabro" in plain:
+        return random.choice(DARK_JOKE_FALLBACKS)
+    return random.choice(JOKE_FALLBACKS)
 
 
 def display(text):
@@ -295,12 +319,18 @@ class MoonAI(discord.Client):
                         ],
                     },
                 )
-                raw = (data["choices"][0]["message"]["content"] or "").strip()
-                if raw == "FUERA_DE_ALCANCE":
-                    return SCOPE_REPLY
-                if not raw.startswith(REPLY_PREFIX):
-                    return "No pude generar una respuesta. Reformula tu mensaje."
-                answer = display(raw[len(REPLY_PREFIX):])
+                choice = data["choices"][0]
+                raw = (choice["message"]["content"] or "").strip()
+                answer = display(raw[len(REPLY_PREFIX):]) if raw.startswith(REPLY_PREFIX) else ""
+                if not answer:
+                    LOG.info("Respuesta sin formato válido (finish_reason=%s)", choice.get("finish_reason"))
+                    # Only a complete, generic joke request qualifies for a fixed, reviewed fallback.
+                    # Never expose unvalidated model output or relax the scope checks.
+                    answer = fallback_joke(question)
+                    if not answer:
+                        if raw == "FUERA_DE_ALCANCE":
+                            return SCOPE_REPLY
+                        return "No pude generar una respuesta. Reformula tu mensaje."
                 if len(answer) > 1900:
                     answer = answer[:1880].rstrip() + "\n[Respuesta abreviada]"
                 if not answer:
