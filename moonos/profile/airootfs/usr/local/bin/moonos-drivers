@@ -38,6 +38,9 @@ case "$GPU_NVIDIA_POLICY" in
         # an automatic driver change; diagnosis alone cannot establish support.
         echo "NVIDIA detectada: comprobar el driver cargado antes de cambiar paquetes."
         LC_ALL=C lspci -Dnnk -d 10de: || true
+        if ((GPU_NVIDIA_MODERN)); then
+            pkgs+=(linux-zen-headers linux-lts-headers nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings)
+        fi
         ;;
     unknown) echo "No se detectó una GPU PCI; no se instalan controladores."; exit 0;;
 esac
