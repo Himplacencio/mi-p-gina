@@ -52,15 +52,18 @@ log "Desinstalando el instalador y herramientas del Live"
 remove_pkgs calamares ckbcomp mkinitcpio-archiso edk2-shell
 
 log "Revisando la tarjeta gráfica"
-nvidia="$(lspci -d 10de::0300; lspci -d 10de::0302)"
-if [[ -n "$nvidia" ]] && grep -qE '\b(TU|GA|AD|GB|GH)[0-9]{3}|RTX|GTX 16' <<<"$nvidia"; then
-    log "NVIDIA GTX 16xx / RTX o más nueva: se conserva su driver"
-elif [[ -n "$nvidia" ]]; then
-    log "NVIDIA antigua: el driver «open» no la soporta; se usa nouveau (libre)"
-    remove_pkgs nvidia-open-dkms nvidia-settings lib32-nvidia-utils nvidia-utils
+if source /usr/local/lib/moonos-gpu-policy.sh && gpus="$(LC_ALL=C lspci -Dnn)"; then
+    moonos_gpu_scan "$gpus"
+    if ((GPU_HYBRID)); then log "Varias GPU: conservar selección del firmware y escritorio"; fi
+    case "$GPU_NVIDIA_POLICY" in
+        none|legacy)
+            log "Sin NVIDIA o con chips NVIDIA antiguos identificados: usar Mesa/nouveau"
+            remove_pkgs nvidia-open-dkms nvidia-settings lib32-nvidia-utils nvidia-utils
+            ;;
+        *) log "NVIDIA moderna, desconocida o detección incompleta: conservar paquetes";;
+    esac
 else
-    log "Sin NVIDIA: se quitan sus drivers"
-    remove_pkgs nvidia-open-dkms nvidia-settings lib32-nvidia-utils nvidia-utils
+    log "No se pudo detectar PCI: conservar todos los controladores"
 fi
 
 virt="$(systemd-detect-virt --vm 2>/dev/null || echo none)"
