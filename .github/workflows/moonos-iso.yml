@@ -158,6 +158,7 @@ jobs:
       fail-fast: false
       matrix:
         modo: [uefi, bios]
+        kernel: [linux-zen, linux-lts]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -169,7 +170,7 @@ jobs:
           cd /tmp/iso
           sha256sum -c *.sha256
           test "$(find . -maxdepth 1 -name '*.iso' | wc -l)" -eq 1
-      - name: Instalar y arrancar el sistema instalado (${{ matrix.modo }})
+      - name: Instalar y arrancar el sistema instalado (${{ matrix.modo }}, ${{ matrix.kernel }})
         id: prueba
         run: |
           sudo apt-get update -qq
@@ -196,7 +197,7 @@ jobs:
             -append "archisobasedir=arch archisolabel=$LABEL console=tty0 console=ttyS0,115200" \
             -drive file="$ISO",media=cdrom,readonly=on -daemonize -pidfile qemu.pid
           sudo chmod 666 /tmp/vm/*.sock
-          if python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-instalar-test.py" instalar serie.sock instalacion.log "${{ matrix.modo }}"; then
+          if python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-instalar-test.py" instalar serie.sock instalacion.log "${{ matrix.modo }}" "${{ matrix.kernel }}"; then
             INST=ok
           else
             INST=fallo; shot 1-instalacion-fallo
@@ -212,13 +213,13 @@ jobs:
             sudo chmod 666 /tmp/vm/*.sock
             (sleep 25; shot 2-grub) &
             (sleep 150; shot 3-pantalla-de-inicio) &
-            if python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-instalar-test.py" arrancar serie.sock arranque.log; then ARR=ok; else ARR=fallo; fi
+            if python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-instalar-test.py" arrancar serie.sock arranque.log "${{ matrix.modo }}" "${{ matrix.kernel }}"; then ARR=ok; else ARR=fallo; fi
             shot 4-final
             sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true
           fi
           for f in /tmp/vm/*.ppm; do [ -e "$f" ] && sudo python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[1][:-4]+'.png')" "$f" && sudo rm -f "$f"; done
           echo "instalacion=$INST" >> "$GITHUB_OUTPUT"; echo "arranque=$ARR" >> "$GITHUB_OUTPUT"
-          { echo "### Instalación ${{ matrix.modo }}"; echo "- Instalar: $INST"; echo "- Arrancar el sistema instalado: $ARR"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo "### Instalación ${{ matrix.modo }} / ${{ matrix.kernel }}"; echo "- Instalar: $INST"; echo "- Arrancar el sistema instalado: $ARR"; } | tee -a "$GITHUB_STEP_SUMMARY"
           [ "$INST" = ok ] && [ "$ARR" = ok ]
 
       - name: Collect installation logs and screenshots
@@ -232,7 +233,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: moonos-install-${{ matrix.modo }}
+          name: moonos-install-${{ matrix.modo }}-${{ matrix.kernel }}
           path: /tmp/moonos-install-results/
           retention-days: 14
 
