@@ -25,12 +25,13 @@ class MoonAITests(unittest.IsolatedAsyncioTestCase):
         self.bot._connection.user = SimpleNamespace(id=99)
         self.bot.answer = AsyncMock(return_value="Respuesta")
         channel = AsyncMock()
+        channel.id = 456
         message = SimpleNamespace(
             guild=SimpleNamespace(id=123), author=SimpleNamespace(id=789, bot=False),
             raw_mentions=[99], content="<@99> ¿Cómo veo el espacio en disco?", channel=channel,
         )
         await self.bot.on_message(message)
-        self.bot.answer.assert_awaited_once_with(789, "¿Cómo veo el espacio en disco?")
+        self.bot.answer.assert_awaited_once_with(789, "¿Cómo veo el espacio en disco?", "guild:123:456:789")
         channel.send.assert_awaited_once_with("Respuesta")
         message.guild.id = 321
         await self.bot.on_message(message)
@@ -40,6 +41,7 @@ class MoonAITests(unittest.IsolatedAsyncioTestCase):
         self.bot.answer = AsyncMock(return_value="Respuesta")
         self.bot._connection.user = SimpleNamespace(id=99)
         channel = AsyncMock()
+        channel.id = 456
         message = SimpleNamespace(guild=None, author=SimpleNamespace(id=111, bot=False),
                                   content="Hola", channel=channel)
         await self.bot.on_message(message)
@@ -50,18 +52,18 @@ class MoonAITests(unittest.IsolatedAsyncioTestCase):
         self.bot.answer.assert_not_awaited()
         message.content = "<@99> Hola"
         await self.bot.on_message(message)
-        self.bot.answer.assert_awaited_once_with(111, "Hola")
+        self.bot.answer.assert_awaited_once_with(111, "Hola", "guild:123:456:111")
         message.author.id = 789
         message.guild = None
         message.content = "Hola"
         await self.bot.on_message(message)
-        self.bot.answer.assert_awaited_with(789, "Hola")
+        self.bot.answer.assert_awaited_with(789, "Hola", "dm:789")
         self.assertEqual(channel.send.await_count, 2)
         message.guild = SimpleNamespace(id=321)
         message.content = "<@99> Hola"
         await self.bot.on_message(message)
         self.assertEqual(self.bot.answer.await_count, 2)
-        interaction = SimpleNamespace(user=SimpleNamespace(id=111), guild_id=None,
+        interaction = SimpleNamespace(user=SimpleNamespace(id=111), guild_id=None, channel_id=456,
                                       response=AsyncMock(), followup=AsyncMock())
         await self.bot.slash_ask(interaction, "Hola")
         interaction.response.send_message.assert_awaited_once_with("Acceso restringido.", ephemeral=True)
@@ -69,8 +71,43 @@ class MoonAITests(unittest.IsolatedAsyncioTestCase):
         interaction.guild_id = 123
         await self.bot.slash_ask(interaction, "Hola")
         interaction.response.defer.assert_awaited_once_with(thinking=True, ephemeral=False)
-        self.bot.answer.assert_awaited_with(111, "Hola")
+        self.bot.answer.assert_awaited_with(111, "Hola", "guild:123:456:111")
         self.assertEqual(self.bot.answer.await_count, 3)
+
+    async def test_memory_followup_and_isolation(self):
+        scope = self.bot.memory_scope(789, None, 456)
+        self.bot.budget.accept = Mock(return_value=None)
+        self.bot.json_request = AsyncMock(side_effect=[
+            {"choices": [{"message": {"content": "RESPUESTA: ¿Cuánta RAM tienes?"}}]},
+            {"choices": [{"message": {"content": "RESPUESTA: Con 4 GB, prueba el modo Live."}}]},
+        ])
+        await self.bot.answer(789, "Tengo un portátil antiguo", scope)
+        await self.bot.answer(789, "4 GB", scope)
+        sent = self.bot.json_request.await_args.kwargs["json"]["messages"]
+        self.assertEqual(sent[1:], [
+            {"role": "user", "content": "Tengo un portátil antiguo"},
+            {"role": "assistant", "content": "¿Cuánta RAM tienes?"},
+            {"role": "user", "content": "4 GB"},
+        ])
+        restarted = MoonAI("dummy-key", "", (123,), (), self.db, owner_id=789)
+        self.assertEqual(len(restarted.memory_history(scope)), 4)
+        self.assertEqual(restarted.memory_history(restarted.memory_scope(789, 123, 456)), [])
+        self.assertEqual(restarted.memory_history(restarted.memory_scope(111, 123, 456)), [])
+        self.assertIsNone(restarted.memory_scope(111, None, 456))
+        self.assertIn("Borré", await restarted.answer(789, "!olvidar", scope))
+        self.assertEqual(restarted.memory_history(scope), [])
+
+    async def test_memory_limits_and_expiry(self):
+        scope = "dm:789"
+        for i in range(10):
+            self.bot.remember(scope, str(i), "respuesta")
+        self.assertEqual(len(self.bot.memory_history(scope)), 12)
+        self.assertEqual(self.bot.memory_history(scope)[0]["content"], "4")
+        self.bot.remember(scope, "gsk_" + "x" * 40, "respuesta")
+        self.assertEqual(self.bot.memory_history(scope)[0]["content"], "4")
+        with sqlite3.connect(self.db) as conn:
+            conn.execute("UPDATE conversation_turns SET created = 0")
+        self.assertEqual(self.bot.memory_history(scope), [])
 
     async def test_owner_announcement(self):
         channel = Mock(spec=discord.TextChannel, guild=SimpleNamespace(id=123))
