@@ -20,6 +20,9 @@ import datetime
 import json
 import os
 import random
+import select
+import time
+import math
 import re
 import shlex
 import shutil
@@ -724,6 +727,9 @@ def entender(dicho):
         return r(f"¡{saludo_hora()}{mi_nombre()}! Aquí estoy. ¿En qué te ayudo?")
     if not t:
         return r("No te escuché. Puedes volver a intentarlo o escribirme.")
+    # Never treat a negated imperative as authorization to act.
+    if re.search(r"\b(no|nunca|jamas)\s+(?:me\s+)?(?:apagues?|apagar|reinicies?|reiniciar|instales?|instalar|desinstales?|desinstalar|borres?|borrar|limpies?|limpiar|actualices?|actualizar|abras?|abrir)\b", t):
+        return r("De acuerdo, no ejecuto esa acción.")
     tiene = lambda pat: re.search(pat, t) is not None  # noqa: E731
 
     # --- conversación ---
@@ -799,6 +805,10 @@ def entender(dicho):
     if m and paquete(m.group(2)):
         p = paquete(m.group(2))
         return r(f"Busco {p} en los programas de MoonOS.", term=f"pacman -Ss -- {shlex.quote(p)}")
+    if tiene(r"\b(limpia|limpiar|limpiame)\b.*\b(cache|caches)\b"):
+        return r("Revisemos la caché de paquetes descargados. Pacman pedirá confirmación antes de eliminar archivos.", term="sudo pacman -Sc", confirmar="Sí, revisar caché")
+    if tiene(r"^(activa|activar|abre|abrir) (el )?(modo rendimiento|modo gaming|modo juego|turbo)( de moonos)?$"):
+        return r("Abro Turbo MoonOS. Elige los ajustes de rendimiento que quieras aplicar.", run=["/usr/local/bin/moonos-turbo"])
     if tiene(r"limpia|limpiar|huerfanos|paquetes viejos|basura"):
         return r("Abro la terminal para limpiar paquetes que ya nadie usa.", term="mapfile -t paquetes < <(pacman -Qdtq); if ((${#paquetes[@]})); then sudo pacman -Rns -- \"${paquetes[@]}\"; else echo Sin paquetes huérfanos; fi", confirmar="Sí, revisar y limpiar")
     if tiene(r"fastfetch|muestra mi sistema|informacion del sistema|info del sistema|presumir"):
@@ -953,6 +963,15 @@ def hablar(texto, conf, archivo=None, esperar=False):
 # ======================================================================
 #  Oído (voz a texto) con libvosk.so
 # ======================================================================
+def filtrar_audio(datos, sensibilidad=60, activo=False):
+    """Return PCM and RMS; use a simple gate, never claim speaker separation."""
+    datos = datos[:len(datos) - len(datos) % 2]
+    muestras = memoryview(datos).cast("h")
+    rms = math.sqrt(sum(x*x for x in muestras) / max(1, len(muestras))) / 32768
+    umbral = 0.002 + (100 - max(0, min(100, sensibilidad))) * 0.0003
+    return (bytes(len(datos)) if activo and rms < umbral else datos), rms
+
+
 class Oido:
     def __init__(self, rate=16000):
         lib = ctypes.CDLL(str(LIB / "libvosk.so"))
@@ -1179,19 +1198,22 @@ class Oreja(QObject):
             o.close()
             self.error.emit("No encontré el micrófono."); return
         leidos, habla, silencio, ultimo = 0, False, 0, ""
+        limite = time.monotonic() + self.segundos + 2
+        pendiente = b""
         try:
-            while not self.parar and leidos < 16000 * 2 * self.segundos:
-                d = proc.stdout.read(3200)
-                if not d:
+            while not self.parar and leidos < 16000 * 2 * self.segundos and time.monotonic() < limite:
+                if not select.select([proc.stdout], [], [], 0.2)[0]:
+                    continue
+                bloque = os.read(proc.stdout.fileno(), 3200 - len(pendiente))
+                if not bloque:
                     break
+                pendiente += bloque
+                if len(pendiente) < 3200:
+                    continue
+                d, pendiente = pendiente, b""
                 leidos += len(d)
-                muestras = memoryview(d).cast("h")
-                rms = math.sqrt(sum(x * x for x in muestras[::8]) / max(1, len(muestras[::8]))) / 32768
+                d, rms = filtrar_audio(d, self.sensibilidad, self.filtro_ruido)
                 self.nivel.emit(min(1.0, rms * 6))
-                # Optional amplitude gate: reduces quiet background noise, not other voices.
-                umbral = 0.002 + (100 - self.sensibilidad) * 0.0003
-                if self.filtro_ruido and rms < umbral:
-                    d = bytes(len(d))
                 fin, texto = o.oir(d)
                 if texto and texto != ultimo:
                     ultimo = texto; habla = True; silencio = 0; self.parcial.emit(texto)
@@ -1201,7 +1223,9 @@ class Oreja(QObject):
                     self.listo.emit(texto); return
                 if habla and silencio > 12:  # 1,2 s de silencio después de hablar
                     break
-            self.listo.emit(o.final() or ultimo)
+            self.listo.emit("" if self.parar else (o.final() or ultimo))
+        except (OSError, ValueError) as e:
+            self.error.emit("No se pudo procesar el audio: " + str(e))
         finally:
             try:
                 proc.terminate()
