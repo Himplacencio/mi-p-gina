@@ -75,9 +75,11 @@ class SecurePage(QWebEnginePage):
 
     def acceptNavigationRequest(self, url, navigation_type, is_main_frame):
         # No external protocol launches or local files from web pages.
+        if url.scheme() in ("http", "https"):
+            return url.isValid() and bool(url.host()) and not url.userInfo()
         if is_main_frame:
-            return url.scheme() in ("http", "https") or url.toString() == "about:blank"
-        return url.scheme() in ("http", "https", "about", "data", "blob")
+            return url.toString() == "about:blank"
+        return url.scheme() in ("about", "data", "blob")
 
 
 class BrowserView(QWebEngineView):
