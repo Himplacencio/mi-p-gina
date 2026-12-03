@@ -9,7 +9,7 @@ import org.kde.plasma.private.mpris as Mpris
 
 PlasmoidItem {
     id: root
-    property bool hoverEnabled: false
+    property bool hoverEnabled: true
     property bool compactHovered: false
     property bool panelHovered: false
     property date now: new Date()
@@ -28,8 +28,8 @@ PlasmoidItem {
         interval: 5000
         onNewData: function(sourceName, data) {
             const status = String(data["stdout"] || "").trim().toLowerCase()
-            if (Number(data["exit code"]) === 0 && /(?:^|\\n)gamemode is (active|inactive)$/.test(status)) {
-                root.gaming = /(?:^|\\n)gamemode is active$/.test(status)
+            if (Number(data["exit code"]) === 0 && /(?:^|\n)gamemode is (active|inactive)$/.test(status)) {
+                root.gaming = /(?:^|\n)gamemode is active$/.test(status)
                 root.gameStatusKnown = true
             } else {
                 root.gameStatusKnown = false
@@ -42,6 +42,20 @@ PlasmoidItem {
             pinned = false
             expanded = false
         }
+    }
+
+    Plasma5Support.DataSource {
+        id: launcher
+        engine: "executable"
+        onNewData: function(source, data) { disconnectSource(source) }
+    }
+
+    function launchFixed(command) {
+        if (paused) return
+        if (["/usr/local/bin/moonos-luna --escribir", "/usr/local/bin/moonos-turbo", "/usr/bin/systemsettings"].indexOf(command) === -1) return
+        launcher.connectSource(command)
+        pinned = false
+        expanded = false
     }
 
     function scheduleClose() {
@@ -99,9 +113,9 @@ PlasmoidItem {
         visible: !root.paused
         enabled: !root.paused
         Layout.minimumWidth: Kirigami.Units.gridUnit * 16
-        Layout.minimumHeight: Kirigami.Units.gridUnit * 18
+        Layout.minimumHeight: Kirigami.Units.gridUnit * 22
         Layout.preferredWidth: Kirigami.Units.gridUnit * 18
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 21
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 25
 
         HoverHandler {
             onHoveredChanged: {
@@ -179,6 +193,20 @@ PlasmoidItem {
                             }
                         }
                         Controls.Label { text: memoryPanel.ram }
+                    }
+                }
+                RowLayout {
+                    Controls.Button {
+                        text: "Luna"
+                        onClicked: root.launchFixed("/usr/local/bin/moonos-luna --escribir")
+                    }
+                    Controls.Button {
+                        text: "Rendimiento"
+                        onClicked: root.launchFixed("/usr/local/bin/moonos-turbo")
+                    }
+                    Controls.Button {
+                        text: "Ajustes"
+                        onClicked: root.launchFixed("/usr/bin/systemsettings")
                     }
                 }
                 Controls.Label { text: "Orbit · pausa automática al jugar" }
