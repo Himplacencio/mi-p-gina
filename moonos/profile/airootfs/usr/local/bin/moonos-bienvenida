@@ -11,6 +11,7 @@ Con MOONOS_DRY=1 solo imprime los comandos (para pruebas).
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -557,9 +558,9 @@ class Bienvenida(QMainWindow):
                    "y las tareas de fondo se pausan. No tienes que configurar nada.")
         l.setObjectName("lead"); l.setWordWrap(True); v.addWidget(l)
         c = Card("Abrir")
-        steam = QPushButton("Steam"); lut = QPushButton("Lutris"); tie = QPushButton("🛍️  Más juegos y apps en la Tienda")
+        steam = QPushButton("Steam"); lut = QPushButton("Lutris" if shutil.which("lutris") else "Lutris (Tienda)"); tie = QPushButton("🛍️  Más juegos y apps en la Tienda")
         tie.clicked.connect(lambda: run("/usr/local/bin/moonos-tienda"))
-        steam.clicked.connect(lambda: run("gtk-launch", "steam")); lut.clicked.connect(lambda: run("lutris"))
+        steam.clicked.connect(lambda: run("gtk-launch", "steam")); lut.clicked.connect(lambda: run("lutris") if shutil.which("lutris") else run("/usr/local/bin/moonos-tienda"))
         c.lay.addWidget(row(steam, lut, tie)); v.addWidget(c)
         c = Card("Turbo MoonOS 🚀", "Optimiza tu PC para jugar en 3 niveles: Suave, Equilibrado o Máximo. "
                                    "Eliges qué ajustes usar y con un botón vuelves a lo normal.")

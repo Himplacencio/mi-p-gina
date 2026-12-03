@@ -51,7 +51,7 @@ Presentation {
     }
     MoonSlide {
         heading: "Listo para jugar"
-        body: "Steam, Lutris, GameMode, MangoHud y Gamescope vienen preinstalados."
+        body: "Steam, GameMode y MangoHud vienen preinstalados. Lutris y Gamescope son opcionales."
     }
     MoonSlide {
         heading: "Drivers automáticos"
