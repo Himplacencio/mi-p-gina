@@ -12,9 +12,9 @@ moonos_gpu_scan() {
             GPU_NVIDIA=1
             # Only classify explicitly named pre-Turing chips as legacy.
             # Unknown or mixed generations must preserve the existing driver.
-            if [[ "$line" =~ (^|[^[:alnum:]_])(GF|GK|GM|GP)[0-9]{3}([^[:alnum:]_]|$) ]]; then
+            if [[ "$line" =~ (^|[^[:alnum:]_])(GF|GK|GM|GP)[0-9]{3}M?([^[:alnum:]_]|$) ]]; then
                 ((legacy+=1))
-            elif [[ "$line" =~ (^|[^[:alnum:]_])(TU|GA|AD|GB|GH)[0-9]{3}([^[:alnum:]_]|$) ]]; then
+            elif [[ "$line" =~ (^|[^[:alnum:]_])(TU|GA|AD|GB|GH)[0-9]{3}M?([^[:alnum:]_]|$) ]]; then
                 ((modern+=1))
             else
                 ((uncertain+=1))
