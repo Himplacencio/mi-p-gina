@@ -4,7 +4,7 @@
 // «Descárgalo gratis en moonoslinux.com» (esa parte va sin música, como en el sonido original).
 //
 // 1. Notebook 3D (Cycles, ~30 s por cuadro con 4 núcleos):
-//      cuadros de pantalla: dock-4k.mp4 desde 10,3 s (40) y dock-4k.mp4 desde 6 s (70): el escritorio
+//      cuadros de pantalla: dock-4k.mp4 desde 10,3 s (40) y presentacion-4k.mp4 desde 15,2 s (70): el escritorio
 //      actual (fondo Seda, sin widgets). Las grabaciones «recorrido», «luna» y «musica» usan el modo
 //      demo con la luna animada y widgets: no van en este video.
 //      python notebook-3d.py -- acercar <pantalla> 40 <render-acercar>/ --muestras 32 --porcentaje 80
@@ -30,20 +30,19 @@ const DOCK_MOUSE = t => [Math.min(1298, 620 + 6 * (t - 10.2) / .05), 1042];   //
 const ESCENAS = [
   [0.00, 1.68, { tipo: 'cajas', golpes: [.05, .42, .89, 1.10] }],
   [1.68, 3.02, { tipo: 'render', carpeta: 'acercar' }],
-  [3.02, 3.72, { tipo: 'toma', video: 'dock-4k.mp4', desde: 11.64, filtro: LIMPIAR_4K, ancho: 330, de: [935, 1040], a: [975, 1040], dock: true }],
-  [3.72, 4.60, { tipo: 'toma', video: 'dock-4k.mp4', desde: 1.5, filtro: LIMPIAR_4K, ancho: 560, giro: 8, de: [560, 240], a: [620, 280], clic: [900, 620, 576, 278, .55] }],
-  [4.60, 4.97, { tipo: 'toma', video: 'diseno.mp4', desde: 44, ancho: 460, giroZ: -3, de: [280, 260], a: [330, 300] }],
-  [4.97, 5.76, { tipo: 'toma', imagen: 'tienda', ancho: 470, giro: -8, de: [800, 380], a: [830, 420], clic: [1050, 700, 802, 456, .5] }],
-  [5.76, 6.34, { tipo: 'toma', video: 'novedades.mp4', desde: 92, ancho: 520, giro: 7, de: [960, 690], a: [1010, 700] }],
-  [6.34, 7.13, { tipo: 'toma', video: 'novedades.mp4', desde: 25, ancho: 640, giro: -6, de: [900, 520], a: [960, 520] }],
-  [7.13, 7.46, { tipo: 'toma', video: 'novedades.mp4', desde: 105, ancho: 500, giroZ: 3, de: [960, 700], a: [1000, 700] }],
-  [7.46, 7.90, { tipo: 'toma', video: 'diseno.mp4', desde: 55.4, ancho: 600, giro: 7, de: [900, 520], a: [960, 520] }],
-  [7.90, 8.41, { tipo: 'toma', imagen: 'hazlo', ancho: 440, giro: -6, de: [820, 450], a: [880, 500], clic: [1060, 760, 932, 542, .35] }],
-  [8.41, 8.87, { tipo: 'toma', video: 'terminal.mp4', desde: 16, ancho: 560, giroZ: -2, de: [400, 330], a: [470, 330] }],
-  [8.87, 9.64, { tipo: 'toma', video: 'actualizar.mp4', desde: 52, ancho: 560, giro: 6, de: [900, 400], a: [980, 440] }],
-  [9.64, 10.43, { tipo: 'toma', video: 'novedades.mp4', desde: 57, ancho: 560, giro: -7, de: [960, 380], a: [1000, 390], clic: [1150, 620, 1180, 352, .5] }],
-  [10.43, 10.83, { tipo: 'toma', video: 'actualizar.mp4', desde: 25, ancho: 560, giro: 6, de: [900, 380], a: [980, 400] }],
-  [10.83, 11.22, { tipo: 'toma', video: 'instalador.mp4', desde: 15, ancho: 600, giro: -6, de: [1000, 420], a: [1040, 440] }],
+  // cada toma copia el tipo de toma del video original en ese mismo golpe (comentario = toma original)
+  [3.02, 3.72, { tipo: 'toma', video: 'dock-4k.mp4', desde: 12.6, filtro: LIMPIAR_4K, ancho: 230, de: [950, 1052], a: [985, 1052], dock: true, libre: true }], // dos íconos gigantes
+  [3.72, 4.60, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 41.4, ancho: 520, giro: 7, de: [300, 230], a: [340, 260] }],   // búsqueda en fotos
+  [4.60, 4.97, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 45.2, ancho: 420, giroZ: -3, de: [700, 500], a: [720, 500] }], // avatar
+  [4.97, 5.76, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 47.4, ancho: 620, giro: -6, de: [960, 560], a: [1010, 570] }], // contraseña
+  [5.76, 6.34, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 5.4, ancho: 520, giro: 7, de: [620, 420], a: [660, 460], clic: [900, 700, 610, 506, .45] }], // barra con pastillas
+  [6.34, 7.46, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 21.9, vel: 3, ancho: 340, giro: -5, de: [690, 400], a: [700, 440] }], // explorador
+  [7.46, 8.41, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 63.1, ancho: 520, giro: 6, de: [760, 380], a: [800, 420], clic: [1050, 700, 802, 470, .6] }], // reproductor
+  [8.41, 8.87, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 2.6, ancho: 400, giroZ: 3, de: [560, 330], a: [600, 360], clic: [760, 600, 684, 456, .3] }], // reloj grande
+  [8.87, 9.64, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 50, ancho: 700, giro: -7, de: [960, 520], a: [1010, 520] }],   // notificación
+  [9.64, 10.43, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 74.5, ancho: 540, giro: 6, de: [460, 290], a: [640, 300] }], // editor
+  [10.43, 10.83, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 39.8, ancho: 460, giroZ: -3, de: [280, 160], a: [320, 200] }], // lanzador
+  [10.83, 11.22, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 9.3, ancho: 400, giro: -6, de: [330, 300], a: [360, 320] }], // app de reloj
   [11.22, 13.55, { tipo: 'render', carpeta: 'alejar' }],
   [13.55, 16.88, { tipo: 'cierre' }],
 ];
@@ -68,11 +67,12 @@ const ESCENAS = [
       }
       e.cuadro = () => 'file://' + archivo;
     } else if (e.video) {
-      const dir = path.join(fuentes, `${e.video}-${e.desde}`);
+      const dir = path.join(fuentes, `${e.video}-${e.desde}-${e.vel || 1}`);
       if (!fs.existsSync(path.join(dir, '0001.jpg'))) {
         fs.mkdirSync(dir, { recursive: true });
-        execFileSync('ffmpeg', ['-v', 'error', '-ss', String(e.desde), '-t', String(e.dur + .3), '-i', path.join(REAL, e.video),
-          '-vf', `fps=${FPS},${e.filtro || LIMPIAR}`, '-q:v', '2', path.join(dir, '%04d.jpg')]);
+        const vel = e.vel || 1;
+        execFileSync('ffmpeg', ['-v', 'error', '-ss', String(e.desde), '-t', String((e.dur + .3) * vel), '-i', path.join(REAL, e.video),
+          '-vf', `setpts=PTS/${vel},fps=${FPS},${e.filtro || LIMPIAR}`, '-q:v', '2', path.join(dir, '%04d.jpg')]);
       }
       const n = fs.readdirSync(dir).length;
       e.cuadro = j => 'file://' + path.join(dir, String(Math.min(j + 1, n)).padStart(4, '0') + '.jpg');
@@ -88,7 +88,7 @@ const ESCENAS = [
     const t = k / FPS;
     const e = (ESCENAS.find(([a, z]) => t >= a - 1e-6 && t < z - 1e-6) || ESCENAS[ESCENAS.length - 1])[2];
     const s = t - e.ini, j = Math.round(s * FPS);
-    const d = { tipo: e.tipo, s, dur: e.dur, golpes: e.golpes, ancho: e.ancho, de: e.de, a: e.a, giro: e.giro, giroZ: e.giroZ, clic: e.clic };
+    const d = { tipo: e.tipo, s, dur: e.dur, golpes: e.golpes, ancho: e.ancho, de: e.de, a: e.a, giro: e.giro, giroZ: e.giroZ, clic: e.clic, libre: e.libre };
     if (e.cuadro) d.cuadro = e.cuadro(j);
     if (e.dock) d.mouse = DOCK_MOUSE(e.desde + s);
     if (e.tipo === 'render' && e.carpeta === 'alejar') d.salidaBlur = 10 * Math.max(0, (s - (e.dur - .15)) / .15);

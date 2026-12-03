@@ -148,8 +148,8 @@ for f in range(1, n + 1):
         # desde la pantalla hacia atrás hasta ver la notebook entera, girando un poco
         e = 1 - (1 - u) ** 3
         mira = centro.lerp(Vector((0, .45, .95)), e)
-        pos = (centro + normal * 1.7).lerp(Vector((2.6, -5.6, 2.9)), e)
-        lente, fstop = mezcla(50, 58, e), mezcla(2.8, 3.5, e)
+        pos = (centro + normal * 1.7).lerp(Vector((3.0, -8.4, 3.9)), e)
+        lente, fstop = mezcla(50, 55, e), mezcla(2.8, 4.5, e)
     cam.location = pos
     cam.rotation_euler = (mira - pos).to_track_quat('-Z', 'Y').to_euler()
     cam.data.lens = lente; cam.data.dof.aperture_fstop = fstop

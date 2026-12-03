@@ -103,7 +103,7 @@ window.pintar = async function (d) {
     const z = 1080 / vw, vh = 1920 / z;
     let cx = mezcla(d.de[0], d.a[0], suave(u)), cy = mezcla(d.de[1], d.a[1], suave(u));
     cx = lim(cx, vw / 2, 1920 - vw / 2);
-    cy = lim(cy, Math.min(vh / 2, 540), Math.max(1080 - vh / 2, 540));
+    if (!d.libre) cy = lim(cy, Math.min(vh / 2, 540), Math.max(1080 - vh / 2, 540));
     const gy = mezcla(d.giro || 0, 0, suave(u * 1.3)), gz = mezcla(d.giroZ || 0, 0, suave(u * 1.3));
     $('toma').style.transform = `translate(540px,960px) rotateY(${gy}deg) rotateZ(${gz}deg) scale(${z}) translate(${-cx}px,${-cy}px)`;
     $('toma').style.filter = `blur(${mezcla(10, 0, ent)}px)`;
