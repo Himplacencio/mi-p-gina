@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<!-- Video vertical «MoonOS en una notebook»: cajas con «Tu nuevo / Linux / para jugar», notebook 3D
+     (notebook-3d.py), acercamientos rápidos a la grabación real y cierre con el logo. Lo dibuja
+     montar-notebook.js; los cortes van en los golpes de la música. -->
+<style>
+  html,body{margin:0;width:1080px;height:1920px;background:#05040d;overflow:hidden}
+  *{box-sizing:border-box}
+  .capa{position:absolute;inset:0;display:none;overflow:hidden}
+  /* cajas */
+  #cajas{position:absolute;inset:0;transform-origin:540px 960px}
+  .caja{position:absolute;left:110px;width:860px;height:320px;border-radius:52px;
+    background:linear-gradient(180deg,#17142c,#100e1f);box-shadow:inset 0 0 0 2px rgba(185,170,255,.16),0 20px 60px rgba(0,0,0,.45);
+    display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .caja span{font:800 142px/1 "Inter Display",Inter,sans-serif;color:#fff;letter-spacing:-3px;white-space:nowrap;display:block}
+  .caja span.acento{color:#d9d0ff}
+  /* render 3D y tomas */
+  #img-render{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:540px 960px}
+  #toma{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;max-width:none}
+  #fondo-toma{position:absolute;inset:-80px;background-size:cover;background-position:center;filter:blur(50px) brightness(.55)}
+  #velo{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 80% at 50% 50%,rgba(0,0,0,0) 55%,rgba(10,6,30,.55) 100%)}
+  #cursor{position:absolute;left:0;top:0;width:110px;height:156px;display:none;transform-origin:8px 8px;
+    filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+  /* cierre */
+  #brillo{position:absolute;left:-420px;width:1920px;height:1300px;border-radius:50%;
+    background:radial-gradient(ellipse at center,rgba(222,214,255,.95) 0,rgba(150,120,255,.6) 26%,rgba(80,50,200,.22) 52%,rgba(0,0,0,0) 70%)}
+  #logo{position:absolute;left:0;right:0;top:610px;display:flex;align-items:center;justify-content:center;gap:30px}
+  #logo img{width:180px;height:180px}
+  #logo b{font:700 150px/1 "Inter Display",Inter,sans-serif;color:#fff;letter-spacing:-4px}
+  #mas{position:absolute;left:0;right:0;top:1000px;text-align:center;font:600 40px/1 Inter,sans-serif;color:#e8e2ff;white-space:nowrap}
+  #web{position:absolute;left:0;right:0;top:1075px;text-align:center;font:800 100px/1 "Inter Display",Inter,sans-serif;
+    color:#fff;letter-spacing:-2px;text-shadow:0 0 40px rgba(170,150,255,.7)}
+</style></head><body>
+<div id="c-cajas" class="capa">
+  <div id="cajas">
+    <div class="caja" style="top:390px"><span id="p1">Tu nuevo</span></div>
+    <div class="caja" style="top:800px"><span id="p2" class="acento">Linux</span></div>
+    <div class="caja" style="top:1210px"><span id="p3">para jugar</span></div>
+  </div>
+</div>
+<div id="c-render" class="capa"><img id="img-render"></div>
+<div id="c-toma" class="capa" style="perspective:1700px">
+  <div id="fondo-toma"></div>
+  <img id="toma">
+  <div id="velo"></div>
+</div>
+<div id="c-cierre" class="capa">
+  <div id="brillo"></div>
+  <div id="logo"><img src="../../profile/airootfs/usr/share/plasma/wallpapers/org.moonos.lunaanimada/contents/images/luna.png"><b>MoonOS</b></div>
+  <div id="mas">Descárgalo gratis en</div>
+  <div id="web">moonoslinux.com</div>
+</div>
+<svg id="cursor" viewBox="0 0 24 34"><path d="M2 2 L2 27 L8.5 21 L13 31.5 L17.5 29.5 L13 19.5 L21.5 19.5 Z"
+  fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg>
+<script>
+const $ = id => document.getElementById(id);
+const lim = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const suave = u => { u = lim(u); return u * u * (3 - 2 * u); };
+const salida = u => { u = lim(u); return 1 - Math.pow(1 - u, 3); };
+const rebote = u => { u = lim(u); const c = 1.9; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+const mezcla = (a, b, u) => a + (b - a) * u;
+function mostrar(id) { for (const c of document.querySelectorAll('.capa')) c.style.display = c.id === id ? 'block' : 'none'; }
+async function cargar(img, src) { if (img.getAttribute('src') !== src) { img.src = src; await img.decode().catch(() => {}); } }
+function cursor(x, y, clic, visible) {
+  const c = $('cursor'); c.style.display = visible ? 'block' : 'none';
+  c.style.transform = `translate(${x - 8}px,${y - 8}px) scale(${clic ? .82 : 1})`;
+}
+// Palabra que cae desde arriba con rebote en el golpe
+function palabra(el, u) {
+  if (u <= 0) { el.style.opacity = 0; return; }
+  const e = rebote(u / .3), v = salida(u / .12);
+  el.style.opacity = v;
+  el.style.transform = `translateY(${mezcla(-260, 0, e)}px) scale(${mezcla(1.25, 1, salida(u / .3))})`;
+  el.style.filter = `blur(${mezcla(12, 0, v)}px)`;
+}
+window.pintar = async function (d) {
+  cursor(0, 0, false, false);
+  const s = d.s;
+  if (d.tipo === 'cajas') {
+    mostrar('c-cajas');
+    palabra($('p1'), s - d.golpes[0]); palabra($('p2'), s - d.golpes[1]); palabra($('p3'), s - d.golpes[2]);
+    const pulso = d.golpes[3] !== undefined ? Math.max(0, 1 - Math.abs(s - d.golpes[3]) / .12) : 0;
+    const z = suave((s - (d.dur - .16)) / .16);
+    $('cajas').style.transform = `scale(${1 + pulso * .03 + z * 1.6})`;
+    $('cajas').style.filter = `blur(${z * 14}px)`;
+    $('cajas').style.opacity = 1 - z * .7;
+    return;
+  }
+  if (d.tipo === 'render') {
+    mostrar('c-render');
+    await cargar($('img-render'), d.cuadro);
+    const ent = salida(s / .15);
+    $('img-render').style.transform = `scale(${mezcla(1.08, 1, ent)})`;
+    $('img-render').style.filter = `blur(${mezcla(8, 0, ent)}px)` + (d.salidaBlur ? ` blur(${d.salidaBlur}px)` : '');
+    return;
+  }
+  if (d.tipo === 'toma') {
+    mostrar('c-toma');
+    await cargar($('toma'), d.cuadro);
+    $('fondo-toma').style.backgroundImage = `url("${d.cuadro}")`;
+    const u = s / d.dur, ent = salida(s / .16);
+    const vw = mezcla(d.ancho, d.ancho * .88, suave(u)) * mezcla(1.22, 1, ent);
+    const z = 1080 / vw, vh = 1920 / z;
+    let cx = mezcla(d.de[0], d.a[0], suave(u)), cy = mezcla(d.de[1], d.a[1], suave(u));
+    cx = lim(cx, vw / 2, 1920 - vw / 2);
+    cy = lim(cy, Math.min(vh / 2, 540), Math.max(1080 - vh / 2, 540));
+    const gy = mezcla(d.giro || 0, 0, suave(u * 1.3)), gz = mezcla(d.giroZ || 0, 0, suave(u * 1.3));
+    $('toma').style.transform = `translate(540px,960px) rotateY(${gy}deg) rotateZ(${gz}deg) scale(${z}) translate(${-cx}px,${-cy}px)`;
+    $('toma').style.filter = `blur(${mezcla(10, 0, ent)}px)`;
+    if (d.clic) {
+      const [x0, y0, x1, y1, tc] = d.clic, m = suave((s - .03) / (tc - .08));
+      cursor(540 + (mezcla(x0, x1, m) - cx) * z, 960 + (mezcla(y0, y1, m) - cy) * z, Math.abs(s - tc) < .08, true);
+    }
+    if (d.mouse) cursor(540 + (d.mouse[0] - cx) * z, 960 + (d.mouse[1] - cy) * z, false, true);
+    return;
+  }
+  if (d.tipo === 'cierre') {
+    mostrar('c-cierre');
+    const a = salida(s / .4);
+    $('logo').style.opacity = a;
+    $('logo').style.transform = `translateY(${mezcla(40, 0, a)}px) scale(${mezcla(.92, 1, a)})`;
+    $('logo').style.filter = `blur(${mezcla(14, 0, a)}px)`;
+    const m = salida((s - .45) / .5);
+    $('mas').style.opacity = m; $('mas').style.transform = `translateY(${mezcla(24, 0, m)}px)`;
+    const w = salida((s - .8) / .6);
+    $('web').style.opacity = w;
+    $('web').style.filter = `blur(${mezcla(16, 0, w)}px)`;
+    $('web').style.transform = `scale(${mezcla(1.12, 1, w)})`;
+    const b = salida((s - .2) / 1.5);
+    $('brillo').style.top = mezcla(1950, 820, b) + 'px';
+    $('brillo').style.opacity = b * (1 - suave((s - (d.dur - .25)) / .25));
+    $('c-cierre').style.opacity = 1 - suave((s - (d.dur - .12)) / .12);
+  }
+};
+window.listo = Promise.all([...document.images].filter(i => i.src).map(i => i.decode().catch(() => {})));
+</script>
+</body></html>
