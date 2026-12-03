@@ -55,3 +55,11 @@ medidos en el video de referencia (~155 BPM): en TikTok se usa ese mismo sonido 
 
 Grabar en 4K: workflow «Grabar el arranque de MoonOS» con `resolucion=3840x2160` (la VM usa escala
 200 %, así que todo se ve del mismo tamaño pero con el doble de detalle; sale `<modo>-4k.mp4`).
+
+## Video: MoonOS en una notebook (`moonos-notebook-tiktok.mp4`, vertical, al ritmo de «SOBER – SIPHO»)
+
+Notebook 3D realista hecha en Blender (`notebook-3d.py`, Cycles) con la grabación real en la
+pantalla, cajas «Tu nuevo / Linux / para jugar», 13 acercamientos rápidos a MoonOS y cierre
+«Descárgalo gratis en moonoslinux.com». Los cortes están en los golpes de la canción (medidos con
+librosa). Los pasos están al inicio de `montar-notebook.js`. El archivo del repositorio va sin
+sonido: en TikTok se elige el sonido original para que quede sincronizado.
