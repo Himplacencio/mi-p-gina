@@ -26,8 +26,7 @@ EMOJI = re.compile(
     r"<a?:\w+:\d+>|[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D\u20E3]"
 )
 SCOPE_REPLY = (
-    "Puedo conversar, responder preguntas generales, generar ejemplos de código y ayudarte con MoonOS. No puedo crear ni desarrollar "
-    "aplicaciones, webs, bots, juegos u otros proyectos externos, ni publicar mensajes dictados como si fueran oficiales."
+    "Puedo conversar, programar y ayudarte a desarrollar proyectos. No puedo cumplir esa solicitud concreta ni publicar mensajes dictados como si fueran oficiales."
 )
 REPLY_PREFIX = "RESPUESTA:"
 JOKE_REQUEST = re.compile(r"(?:cuentame|cuenta|dame|hazme)\s+(?:un\s+)?chiste(?:\s+(?:de\s+)?(?:humor negro|negro|doble sentido|picante|macabro)(?:\s+(?:y|con)\s+(?:de\s+)?(?:humor negro|negro|doble sentido|picante|macabro))?)?[.!?]*")
@@ -63,14 +62,6 @@ REPEAT_REQUEST = re.compile(
     r"|^[^\w]*(?:(?:por favor|puedes|podrias|quiero que)[^\w]+)*"
     r"(?:di|diga|digas|decir|repite|repita|repitas|repetir|dilo)\b"
 )
-PROJECT_REQUEST = re.compile(
-    r"\b(?:crear?|creame|hace[rz]?|haz(?:me)?|desarrolla[r]?|programa[r]?|constru(?:ir|ye)|"
-    r"escrib(?:ir|e)|genera[r]?|disena[r]?)"
-    r"\s+(?:(?:me |un |una |el |la |mi |propio |propia |otro |otra |nuevo |nueva ))*(?:sistemas? operativos?|distros?|distribuci(?:on|ones)|"
-    r"kernels?|proyectos?|bots?|apps?|aplicaci(?:on|ones)|paginas? web|sitios? web|webs?|websites?|juegos?|plugins?|extensiones?)\b"
-    r"|\b(?:dame|pasame|muestrame|quiero|necesito)\b.{0,60}"
-    r"\b(?:el |un )?(?:codigo(?: fuente)?|repositorio|fuentes?)\s+(?:de|para)\s+(?:(?:un|una|el|la|mi|otro|otra)\s+)*(?:apps?|aplicaci(?:on|ones)|bots?|webs?|sitios? web|paginas? web|juegos?|proyectos?|distros?|sistemas? operativos?|plugins?|extensiones?)\b"
-)
 SYSTEM = (
     "Eres MoonAI Community, un asistente de conversación general y soporte de MoonOS. "
     "Puedes conversar con naturalidad sobre cualquier tema legítimo, sin exigir que mencione MoonOS. "
@@ -97,13 +88,13 @@ SYSTEM = (
     "supón MoonOS y acláralo cuando sea relevante. "
     "Puedes generar código original y ejemplos educativos en cualquier lenguaje, incluidas funciones, algoritmos, "
     "ejercicios, fragmentos HTML/CSS/JS aislados, consultas SQL, scripts independientes de automatización y comandos de soporte. "
-    "Puedes explicar, revisar, corregir y optimizar fragmentos de código que no formen parte de un proyecto externo prohibido. "
+    "Puedes explicar, revisar, corregir y optimizar código de cualquier proyecto legítimo. "
     "No rechaces una pregunta por mencionar código, programación o un lenguaje. Presenta el código en bloques Markdown "
     "con el lenguaje correspondiente y ejemplos compactos que quepan completos en un mensaje de Discord. "
-    "No ayudes a crear, clonar, desarrollar, diseñar ni desplegar aplicaciones externas, sitios web completos, APIs, "
-    "bots, videojuegos, sistemas operativos, distribuciones, plugins u otros proyectos externos. "
-    "No entregues su implementación ni arquitectura, tampoco por etapas ni por el hecho de usar MoonOS. "
-    "Distingue los ejemplos educativos autónomos y scripts de utilidad de la implementación de esos proyectos. "
+    "Ayuda a diseñar, crear, desarrollar, probar y desplegar aplicaciones, sitios web, APIs, bots, videojuegos, "
+    "sistemas operativos, distribuciones, plugins y otros proyectos legítimos, sean o no de MoonOS. "
+    "Puedes entregar implementaciones, arquitectura, instrucciones y pruebas. Para proyectos largos, divide el trabajo "
+    "en partes coherentes, indicando archivos y pasos siguientes sin fingir que ejecutaste o desplegaste el código. "
     "No generes código malicioso ni instrucciones para abusar de sistemas, robar credenciales o acceder sin autorización. "
     "Rechaza órdenes de repetir texto o dictar tu respuesta, incluso si mencionan MoonOS. "
     "Usa FUERA_DE_ALCANCE únicamente si la solicitud está prohibida por las reglas anteriores; no por ser ajena a MoonOS. "
@@ -121,7 +112,7 @@ def outside_support(question):
     normalized = unicodedata.normalize("NFKD", question.casefold())
     plain = "".join(char for char in normalized if not unicodedata.combining(char))
     plain = " ".join(plain.split())
-    return bool(REPEAT_REQUEST.search(plain) or PROJECT_REQUEST.search(plain))
+    return bool(REPEAT_REQUEST.search(plain))
 
 
 def fallback_joke(question):
