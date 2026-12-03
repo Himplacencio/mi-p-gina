@@ -31,3 +31,14 @@ Cuadros de 9 s por sección (CINE_MAXF=270) y tiempos cuadrados con las pausas d
 
     CINE_MAXF=270 CINE_TIEMPOS='{"hist":[1.7,6.9,1.4],"intro":3.6,"secs":[2.3,4.8,3.5,4.2,4.3,4.8,3.4,5.6,5.7],"outro":6.9}' \
       node montar-cine.js cuadros ../moonos-historia.mp4 voz-historia.mp3
+
+## Video: un vistazo a MoonOS (`moonos-vistazo-tiktok.mp4`, vertical, sin voz)
+
+Estilo «presentación de distro»: cajas con «Una nueva / distro / Linux», laptop que se acerca al
+dock real (los íconos crecen con el mouse), acercamientos rápidos a la Bienvenida, la Tienda, Luna,
+el menú, etc., la laptop se aleja y cierre «MÁS INFO EN: moonoslinux.com». Todo sale de
+`arranque-real/` (dock, recorrido y diseno). Las escenas y sus tiempos están en `ESCENAS`.
+
+    node montar-vistazo.js /tmp/vistazo ../moonos-vistazo-tiktok.mp4
+
+Sin música: en TikTok se le pone el sonido desde la app.
