@@ -21,16 +21,7 @@ rm -f /etc/systemd/system/multi-user.target.wants/pacman-init.service \
       /etc/sudoers.d/90-liveuser
 rm -rf /usr/share/moonos/calamares
 
-log "Revisando el kernel copiado"
-# Si la copia del kernel quedó cortada o vacía, GRUB dice «fin prematuro del fichero vmlinuz-linux-zen»
-# y no arranca (pasó en un PC real). El paquete linux-zen guarda una copia buena en /usr/lib/modules:
-# si no son idénticos, se usa esa.
-bueno="$(ls /usr/lib/modules/*/vmlinuz 2>/dev/null | while read -r k; do
-    [[ "$(cat "$(dirname "$k")/pkgbase" 2>/dev/null)" == linux-zen ]] && echo "$k"; done | head -1)"
-if [[ -n "$bueno" ]] && ! cmp -s "$bueno" /boot/vmlinuz-linux-zen; then
-    log "El kernel en /boot estaba dañado o faltaba: se copia de nuevo desde $bueno"
-    install -Dm644 "$bueno" /boot/vmlinuz-linux-zen
-fi
+# El kernel se verifica al final, después de todas las operaciones de pacman.
 
 log "Impresoras en la red (mDNS)"
 grep -q mdns_minimal /etc/nsswitch.conf || \
@@ -84,6 +75,40 @@ log "Configurando el modo juego (GameMode)"
 
 log "Intentando configurar drivers ahora (si hay internet)"
 /usr/local/bin/moonos-drivers --install || true
+
+log "Verificando kernel e initramfs antes de configurar GRUB"
+for pkgbase in linux-zen; do
+    kernel=""
+    for candidate in /usr/lib/modules/*/vmlinuz; do
+        [[ -s "$candidate" ]] || continue
+        [[ "$(cat "$(dirname "$candidate")/pkgbase" 2>/dev/null)" == "$pkgbase" ]] || continue
+        if [[ -n "$kernel" ]]; then
+            log "ERROR: más de un kernel $pkgbase; selección ambigua"
+            exit 1
+        fi
+        kernel="$candidate"
+    done
+    [[ -n "$kernel" ]] || { log "ERROR: falta el kernel $pkgbase del paquete"; exit 1; }
+    if ! cmp -s "$kernel" "/boot/vmlinuz-$pkgbase"; then
+        install -Dm644 "$kernel" "/boot/vmlinuz-$pkgbase" || exit 1
+    fi
+    cmp -s "$kernel" "/boot/vmlinuz-$pkgbase" || exit 1
+    # Generar ambos perfiles para el sistema instalado, no para archiso.
+    cat > "/etc/mkinitcpio.d/$pkgbase.preset" <<PRESET
+ALL_kver="/boot/vmlinuz-$pkgbase"
+PRESETS=('default' 'fallback')
+default_image="/boot/initramfs-$pkgbase.img"
+fallback_image="/boot/initramfs-$pkgbase-fallback.img"
+fallback_options="-S autodetect"
+PRESET
+    mkinitcpio -p "$pkgbase" || exit 1
+    for img in "/boot/initramfs-$pkgbase.img" "/boot/initramfs-$pkgbase-fallback.img"; do
+        [[ -s "$img" ]] && lsinitcpio "$img" >/dev/null || {
+            log "ERROR: initramfs ausente o ilegible: $img"; exit 1;
+        }
+    done
+done
+sync || exit 1
 
 log "Listo"
 exit 0

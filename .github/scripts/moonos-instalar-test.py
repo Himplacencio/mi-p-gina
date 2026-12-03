@@ -78,8 +78,10 @@ def login(usuario, clave):
 
 def correr(cmd, marca, timeout):
     """Ejecuta un comando y espera la marca de fin (la marca real sale solo al terminar)."""
-    send(f"{cmd}; echo __{marca}_$((40+2))__\r")
-    return wait_for([f"__{marca}_42__".encode()], timeout) is not None
+    send(f"({cmd}) && echo __{marca}_$((40+2))_OK__ || echo __{marca}_$((40+2))_FAIL__\r")
+    ok = f"__{marca}_42_OK__".encode()
+    fail = f"__{marca}_42_FAIL__".encode()
+    return wait_for([ok, fail], timeout) == ok
 
 
 if fase == "instalar":
@@ -125,6 +127,11 @@ if not login("prueba", "prueba"):
     print("RESULTADO: arrancó, pero no se pudo iniciar sesión"); sys.exit(1)
 send("export TERM=dumb PAGER=cat SYSTEMD_PAGER=cat\r")
 time.sleep(25)  # que termine de arrancar el escritorio
+# Un inicio de sesión por consola no basta para verificar el sistema instalado.
+if not correr("test -b /dev/vda2 && findmnt -n -o SOURCE / | grep -q '^/dev/vda2' && ! grep -q archisobasedir /proc/cmdline && test -s /boot/vmlinuz-linux-zen && test -s /boot/initramfs-linux-zen.img && test -s /boot/initramfs-linux-zen-fallback.img", "ROOT", 90):
+    print("RESULTADO: no se verificó el sistema instalado o faltan archivos de arranque"); sys.exit(1)
+if not correr("systemctl is-active --quiet sddm && pgrep -x sddm >/dev/null", "SDDM", 90):
+    print("RESULTADO: el sistema arrancó, pero no se verificó SDDM"); sys.exit(1)
 for i, c in enumerate([
     "echo '--- Sistema instalado'; uname -r; cat /etc/os-release | head -3; findmnt / /home /boot/efi",
     "echo '--- Estado'; systemctl is-system-running; systemctl --failed --no-legend --plain",
