@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<!-- Video vertical «Fases»: presentación de MoonOS con diseño propio (cielo de noche, tarjeta de
+     vidrio con grabaciones reales, secciones marcadas con fases de la luna, viaje hacia la luna del
+     fondo y cierre con el logo). Los cortes caen en los golpes de la música. Lo dibuja montar-fases.js. -->
+<style>
+  html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#07061a}
+  *{box-sizing:border-box}
+  #cielo{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 108%,#3b2b8f 0,#1a1450 38%,#0b0926 70%,#07061a 100%)}
+  #estrellas{position:absolute;inset:0}
+  .capa{position:absolute;inset:0}
+  /* intro */
+  #intro{display:none}
+  .grande{position:absolute;left:90px;font:900 250px/1 "Inter Display",Inter,sans-serif;color:#fff;letter-spacing:-8px;white-space:nowrap;transform-origin:0 50%}
+  #arco{position:absolute;left:50%;width:1500px;height:1500px;margin-left:-750px;border-radius:50%;
+    box-shadow:inset 0 30px 0 0 #f3ecd8, 0 -20px 140px rgba(190,175,255,.35)}
+  /* tarjeta */
+  #seccion{display:none}
+  #chip{position:absolute;left:90px;top:190px;font:700 34px/1 Inter,sans-serif;letter-spacing:8px;color:#b9adff}
+  #titulo{position:absolute;left:90px;top:245px;height:130px;width:960px;overflow:hidden}
+  #titulo div{position:absolute;left:0;top:0;font:800 104px/1.2 "Inter Display",Inter,sans-serif;color:#fff;letter-spacing:-3px;white-space:nowrap}
+  #tarjeta{position:absolute;left:60px;width:960px;border-radius:56px;overflow:hidden;background:#0b0926;
+    box-shadow:0 0 0 2px rgba(200,190,255,.28),0 40px 120px rgba(0,0,0,.55),0 0 90px rgba(120,100,255,.25)}
+  #tarjeta img{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;max-width:none}
+  #brillo-t{position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,0) 35%);pointer-events:none}
+  #fases{position:absolute;left:0;right:0;top:1765px;display:flex;justify-content:center;gap:44px}
+  .fase{width:46px;height:46px;border-radius:50%;background:#2a2366;position:relative;overflow:hidden;box-shadow:0 0 0 2px rgba(200,190,255,.25)}
+  .fase i{position:absolute;inset:0;border-radius:50%;background:#f3ecd8}
+  #cursor{position:absolute;width:84px;height:120px;display:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+  /* viaje a la luna y cierre */
+  #viaje{display:none;overflow:hidden}
+  #viaje img{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;max-width:none}
+  #crema{position:absolute;inset:0;background:#f3ecd8;opacity:0}
+  #cierre{display:none}
+  #luna-logo{position:absolute;left:540px;top:700px;width:300px;height:300px;margin:-150px 0 0 -150px}
+  #marca{position:absolute;left:0;right:0;top:900px;text-align:center;font:700 170px/1 "Inter Display",Inter,sans-serif;color:#fff;letter-spacing:-5px}
+  #marca span{display:inline-block}
+  #lema{position:absolute;left:0;right:0;top:1110px;text-align:center;font:500 50px/1.3 Inter,sans-serif;color:#cfc6ff}
+  #pildora{position:absolute;left:50%;top:1250px;transform:translateX(-50%);padding:30px 64px;border-radius:999px;
+    background:#f3ecd8;color:#140f3a;font:800 64px/1 "Inter Display",Inter,sans-serif;white-space:nowrap;box-shadow:0 0 80px rgba(243,236,216,.35)}
+</style></head><body>
+<div id="cielo"></div>
+<canvas id="estrellas" width="1080" height="1920"></canvas>
+<div id="intro" class="capa">
+  <div id="arco"></div>
+  <div class="grande" id="w1" style="top:430px">Linux</div>
+  <div class="grande" id="w2" style="top:700px">para</div>
+  <div class="grande" id="w3" style="top:970px;color:#f3ecd8">jugar.</div>
+</div>
+<div id="seccion" class="capa">
+  <div id="chip"></div>
+  <div id="titulo"><div id="t-a"></div><div id="t-b"></div></div>
+  <div id="tarjeta"><img id="img-a"><img id="img-b"><div id="brillo-t"></div></div>
+  <div id="fases"><div class="fase"><i></i></div><div class="fase"><i></i></div><div class="fase"><i></i></div><div class="fase"><i></i></div></div>
+  <svg id="cursor" viewBox="0 0 24 34"><path d="M2 2 L2 27 L8.5 21 L13 31.5 L17.5 29.5 L13 19.5 L21.5 19.5 Z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg>
+</div>
+<div id="viaje" class="capa"><img id="img-v"><div id="crema"></div></div>
+<div id="cierre" class="capa">
+  <svg id="luna-logo" viewBox="-50 -50 100 100"><defs><mask id="m"><rect x="-50" y="-50" width="100" height="100" fill="#fff"/>
+    <circle id="sombra" cx="16" cy="-12" r="40" fill="#000"/></mask></defs>
+    <circle cx="0" cy="0" r="44" fill="#f3ecd8" mask="url(#m)"/></svg>
+  <div id="marca"><span>M</span><span>o</span><span>o</span><span>n</span><span>O</span><span>S</span></div>
+  <div id="lema">Gratis · Basado en Arch · Hecho para jugar</div>
+  <div id="pildora">moonoslinux.com</div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const lim = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const suave = u => { u = lim(u); return u * u * (3 - 2 * u); };
+const salida = u => { u = lim(u); return 1 - Math.pow(1 - u, 3); };
+const rebote = u => { u = lim(u); const c = 1.7; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+const mezcla = (a, b, u) => a + (b - a) * u;
+function mostrar(id) { for (const c of document.querySelectorAll('.capa')) c.style.display = c.id === id ? 'block' : 'none'; }
+async function cargar(img, src) { if (img.getAttribute('src') !== src) { img.src = src; await img.decode().catch(() => {}); } }
+
+// Estrellas fijas que titilan
+const E = []; { let r = 7; const az = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 170; i++) E.push([az() * 1080, az() * 1920, .6 + az() * 2.2, az() * 6.28, .5 + az() * 2]); }
+function estrellas(t, fuerza = 1) {
+  const c = $('estrellas').getContext('2d'); c.clearRect(0, 0, 1080, 1920);
+  for (const [x, y, r, f, v] of E) {
+    c.globalAlpha = fuerza * (.35 + .65 * (.5 + .5 * Math.sin(t * v * 2 + f)));
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, r, 0, 6.29); c.fill();
+  }
+}
+// Encuadre de una toma: muestra el rectángulo (cx, cy, ancho) de la grabación dentro de W×H
+function encuadre(img, W, H, cx, cy, ancho, libre) {
+  const z = W / ancho, alto = H / z;
+  cx = lim(cx, ancho / 2, 1920 - ancho / 2);
+  if (!libre) cy = alto >= 1080 ? 540 : lim(cy, alto / 2, 1080 - alto / 2);
+  img.style.transform = `translate(${W / 2}px,${H / 2}px) scale(${z}) translate(${-cx}px,${-cy}px)`;
+  return { z, cx, cy };
+}
+function palabraGolpe(el, u) {   // entra grande y cae a su lugar en el golpe
+  if (u < 0) { el.style.opacity = 0; return; }
+  const e = salida(u / .16);
+  el.style.opacity = 1;
+  el.style.transform = `scale(${mezcla(1.5, 1, e)}) translateY(${mezcla(-30, 0, e)}px)`;
+  el.style.filter = `blur(${mezcla(14, 0, e)}px)`;
+}
+
+window.pintar = async function (d) {
+  const t = d.t;
+  if (d.tipo === 'intro') {
+    mostrar('intro'); estrellas(t);
+    const s = d.s;
+    palabraGolpe($('w1'), s - d.golpes[0]); palabraGolpe($('w2'), s - d.golpes[1]); palabraGolpe($('w3'), s - d.golpes[2]);
+    $('arco').style.top = mezcla(2000, 1380, salida(s / 1.3)) + 'px';
+    const fin = suave((s - (d.dur - .14)) / .14);
+    $('intro').style.transform = `scale(${1 + fin * .25})`; $('intro').style.opacity = 1 - fin;
+    return;
+  }
+  if (d.tipo === 'toma') {
+    mostrar('seccion'); estrellas(t, .7);
+    const s = d.s;
+    // tarjeta: tamaño (cambia suave entre tomas anchas y altas) y golpe en cada corte
+    const H = d.alto, top = 1080 - H / 2 + 60;
+    const g = 1 + .045 * (1 - salida(s / .18));
+    const T = $('tarjeta');
+    T.style.top = top + 'px'; T.style.height = H + 'px';
+    T.style.transform = `scale(${g})`;
+    // la toma nueva aparece con un círculo que crece (como la luna que se llena) sobre la anterior
+    const A = $('img-a'), B = $('img-b');
+    await cargar(B, d.cuadro);
+    const u = d.dur > 0 ? s / d.dur : 0;
+    const k = encuadre(B, 960, H, mezcla(d.de[0], d.a[0], suave(u)), mezcla(d.de[1], d.a[1], suave(u)), mezcla(d.ancho, d.ancho * .93, suave(u)), d.libre);
+    const rev = salida(s / .16);
+    if (d.anterior && rev < 1) {
+      A.style.display = 'block'; await cargar(A, d.anterior.cuadro);
+      encuadre(A, 960, H, d.anterior.cx, d.anterior.cy, d.anterior.ancho, d.anterior.libre);
+      const r = rev * Math.hypot(960, H);
+      B.style.clipPath = `circle(${r}px at ${d.origen ? d.origen[0] : 480}px ${d.origen ? d.origen[1] : H / 2}px)`;
+    } else { A.style.display = 'none'; B.style.clipPath = 'none'; }
+    // título de la sección
+    $('chip').textContent = d.chip;
+    const cambio = d.tituloAnterior !== undefined && d.tituloAnterior !== d.titulo ? salida(d.sSeccion / .3) : 1;
+    $('t-a').textContent = d.titulo; $('t-b').textContent = d.tituloAnterior || '';
+    $('t-a').style.transform = `translateY(${mezcla(130, 0, cambio)}px)`; $('t-a').style.opacity = cambio;
+    $('t-b').style.transform = `translateY(${mezcla(0, -130, cambio)}px)`; $('t-b').style.opacity = cambio < 1 ? 1 - cambio : 0;
+    $('chip').style.opacity = suave(d.sSeccion / .25);
+    // fases de la luna: una por sección, se llena la actual
+    document.querySelectorAll('.fase i').forEach((el, i) => {
+      const lleno = i < d.nSeccion ? 1 : i === d.nSeccion ? salida(d.sSeccion / .4) : 0;
+      el.style.transform = `translateX(${mezcla(-100, 0, lleno)}%)`;
+    });
+    // mouse
+    const C = $('cursor');
+    if (d.mouse) {
+      const [mx, my] = d.mouse;
+      C.style.display = 'block';
+      C.style.left = (60 + 480 + (mx - k.cx) * k.z) + 'px';
+      C.style.top = (top + H / 2 + (my - k.cy) * k.z) + 'px';
+    } else C.style.display = 'none';
+    window.ultimo = { cuadro: d.cuadro, cx: k.cx, cy: k.cy, ancho: mezcla(d.ancho, d.ancho * .93, suave(u)), libre: d.libre };
+    return;
+  }
+  if (d.tipo === 'viaje') {
+    // la cámara entra en la luna del fondo de pantalla hasta que todo es luz
+    mostrar('viaje'); estrellas(t, 0);
+    const s = d.s, u = s / d.dur;
+    await cargar($('img-v'), d.cuadro);
+    const ab = suave(s / .35);                // la tarjeta se abre a pantalla completa
+    const ancho = Math.exp(mezcla(Math.log(1080 * 1080 / 1920 * 1.0), Math.log(40), Math.pow(suave((s - .3) / (d.dur - .3)), 1.6)));
+    const cx = mezcla(d.de[0], d.luna[0], suave((s - .2) / (d.dur - .5)));
+    const cy = mezcla(d.de[1], d.luna[1], suave((s - .2) / (d.dur - .5)));
+    const z = 1080 / ancho;
+    $('img-v').style.transform = `translate(540px,960px) scale(${z}) translate(${-cx}px,${-cy}px)`;
+    const r = mezcla(0, 1, ab);
+    $('viaje').style.clipPath = `inset(${mezcla(590, 0, r)}px ${mezcla(60, 0, r)}px ${mezcla(230, 0, r)}px ${mezcla(60, 0, r)}px round ${mezcla(56, 0, r)}px)`;
+    $('crema').style.opacity = suave((u - .86) / .14);
+    return;
+  }
+  if (d.tipo === 'cierre') {
+    mostrar('cierre'); const s = d.s;
+    estrellas(t, suave(s / .6));
+    // la luz se encoge y se vuelve la luna creciente del logo
+    const e = salida(s / .55);
+    const tam = mezcla(4200, 300, e);
+    const L = $('luna-logo');
+    L.style.width = L.style.height = tam + 'px'; L.style.margin = `${-tam / 2}px 0 0 ${-tam / 2}px`;
+    L.style.top = mezcla(960, 700, e) + 'px';
+    $('sombra').setAttribute('cx', mezcla(110, 16, salida((s - .15) / .5)));
+    $('sombra').setAttribute('cy', mezcla(-60, -12, salida((s - .15) / .5)));
+    document.body.style.background = '#07061a';
+    $('cielo').style.opacity = suave(s / .4);
+    [...$('marca').children].forEach((el, i) => {
+      const v = salida((s - d.golpes[0] - i * .06) / .22);
+      el.style.opacity = v; el.style.transform = `translateY(${mezcla(60, 0, v)}px)`; el.style.filter = `blur(${mezcla(10, 0, v)}px)`;
+    });
+    const l = salida((s - d.golpes[1]) / .35);
+    $('lema').style.opacity = l; $('lema').style.transform = `translateY(${mezcla(30, 0, l)}px)`;
+    const p = rebote((s - d.golpes[2]) / .4);
+    $('pildora').style.opacity = lim((s - d.golpes[2]) / .1);
+    $('pildora').style.transform = `translateX(-50%) scale(${s < d.golpes[2] ? 0 : p})`;
+  }
+};
+</script>
+</body></html>

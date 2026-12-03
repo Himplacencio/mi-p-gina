@@ -42,3 +42,16 @@ el menú, etc., la laptop se aleja y cierre «MÁS INFO EN: moonoslinux.com». T
     node montar-vistazo.js /tmp/vistazo ../moonos-vistazo-tiktok.mp4
 
 Sin música: en TikTok se le pone el sonido desde la app.
+
+## Video: «Fases» (`moonos-fases-tiktok.mp4`, vertical, al ritmo de «SOBER – SIPHO»)
+
+Versión propia de la presentación: cielo de noche, «Linux / para / jugar.» en los golpes, tarjeta
+de vidrio con grabaciones reales (el dock sale de `arranque-real/dock-4k.mp4`, grabado en 4K),
+4 secciones marcadas con fases de la luna, la cámara entra en la luna del fondo de pantalla y esa
+luz se vuelve el logo. Los cortes (`CORTES` en `montar-fases.js`) son los golpes de la canción
+medidos en el video de referencia (~155 BPM): en TikTok se usa ese mismo sonido desde su inicio.
+
+    node montar-fases.js /tmp/fases ../moonos-fases-tiktok.mp4
+
+Grabar en 4K: workflow «Grabar el arranque de MoonOS» con `resolucion=3840x2160` (la VM usa escala
+200 %, así que todo se ve del mismo tamaño pero con el doble de detalle; sale `<modo>-4k.mp4`).
