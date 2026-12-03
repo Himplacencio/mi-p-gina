@@ -65,6 +65,9 @@ def main():
             navigation = QWebEnginePage.NavigationType.NavigationTypeLinkClicked
             for bad in ("file:///etc/passwd", "custom-app://run", "javascript:alert(1)"):
                 assert not page.acceptNavigationRequest(QUrl(bad), navigation, True)
+            for bad in ("https://user:secret@example.org/", "https:///missing-host"):
+                assert not page.acceptNavigationRequest(QUrl(bad), navigation, True)
+                assert not page.acceptNavigationRequest(QUrl(bad), navigation, False)
             assert page.acceptNavigationRequest(QUrl(home), navigation, True)
             assert not browser.safe_url("https://user:secret@example.org/")
             print("PASS: security settings and navigation policy", flush=True)
