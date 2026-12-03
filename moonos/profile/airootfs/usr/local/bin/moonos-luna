@@ -46,7 +46,7 @@ VOCES = {  # clave: (archivo, nombre, descripción)
 # Ajustes de Piper para que la voz suene más natural: menos «temblor» y pausas entre frases
 PIPER_AJUSTES = ["--noise_scale", "0.5", "--noise_w", "0.6", "--sentence_silence", "0.2"]
 ATAJO = "Super + J"
-POR_DEFECTO = {"activa": True, "voz": "sofia", "velocidad": 1.0, "configurada": False}
+POR_DEFECTO = {"activa": True, "voz": "sofia", "velocidad": 1.0, "configurada": False, "sensibilidad_mic": 60, "filtro_ruido": False}
 
 
 # ======================================================================
@@ -966,11 +966,23 @@ class Oido:
             getattr(lib, fn).restype = ctypes.c_char_p
             getattr(lib, fn).argtypes = [ctypes.c_void_p]
         lib.vosk_recognizer_free.argtypes = [ctypes.c_void_p]
+        lib.vosk_model_free.argtypes = [ctypes.c_void_p]
         self.lib = lib
         self.modelo = lib.vosk_model_new(str(MODELO).encode())
         if not self.modelo:
             raise OSError("no se pudo cargar el modelo de voz")
         self.rec = lib.vosk_recognizer_new(self.modelo, float(rate))
+        if not self.rec:
+            self.close()
+            raise OSError("no se pudo iniciar el reconocedor")
+
+    def close(self):
+        if getattr(self, "rec", None):
+            self.lib.vosk_recognizer_free(self.rec)
+            self.rec = None
+        if getattr(self, "modelo", None):
+            self.lib.vosk_model_free(self.modelo)
+            self.modelo = None
 
     def oir(self, datos):
         """Le pasa audio (16 bits mono). Devuelve (terminó_frase, texto)."""
@@ -999,15 +1011,18 @@ def hay_microfono():
 def escuchar_archivo(ruta):
     with wave.open(ruta, "rb") as w:
         o = Oido(w.getframerate())
-        texto = ""
-        while True:
-            d = w.readframes(4000)
-            if not d:
-                break
-            fin, t = o.oir(d)
-            if fin and t:
-                texto += " " + t
-        return (texto + " " + o.final()).strip()
+        try:
+            texto = ""
+            while True:
+                d = w.readframes(4000)
+                if not d:
+                    break
+                fin, t = o.oir(d)
+                if fin and t:
+                    texto += " " + t
+            return (texto + " " + o.final()).strip()
+        finally:
+            o.close()
 
 
 # ======================================================================
@@ -1145,6 +1160,12 @@ class Oreja(QObject):
         super().__init__()
         self.segundos = segundos
         self.parar = False
+        conf = leer_conf()
+        try:
+            self.sensibilidad = max(0, min(100, int(conf.get("sensibilidad_mic", 60))))
+        except (TypeError, ValueError):
+            self.sensibilidad = 60
+        self.filtro_ruido = conf.get("filtro_ruido") is True
 
     def correr(self):
         try:
@@ -1155,6 +1176,7 @@ class Oreja(QObject):
             proc = subprocess.Popen(["pw-record", "--rate", "16000", "--channels", "1", "--format", "s16", "-"],
                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         except OSError:
+            o.close()
             self.error.emit("No encontré el micrófono."); return
         leidos, habla, silencio, ultimo = 0, False, 0, ""
         try:
@@ -1166,6 +1188,10 @@ class Oreja(QObject):
                 muestras = memoryview(d).cast("h")
                 rms = math.sqrt(sum(x * x for x in muestras[::8]) / max(1, len(muestras[::8]))) / 32768
                 self.nivel.emit(min(1.0, rms * 6))
+                # Optional amplitude gate: reduces quiet background noise, not other voices.
+                umbral = 0.002 + (100 - self.sensibilidad) * 0.0003
+                if self.filtro_ruido and rms < umbral:
+                    d = bytes(len(d))
                 fin, texto = o.oir(d)
                 if texto and texto != ultimo:
                     ultimo = texto; habla = True; silencio = 0; self.parcial.emit(texto)
@@ -1177,7 +1203,15 @@ class Oreja(QObject):
                     break
             self.listo.emit(o.final() or ultimo)
         finally:
-            proc.terminate()
+            try:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    proc.kill(); proc.wait()
+            finally:
+                proc.stdout.close()
+                o.close()
 
 
 class Burbuja(QWidget):
@@ -1455,6 +1489,16 @@ class Ajustes(QWidget):
         c.addWidget(PanelVoz(self.conf, lambda: guardar_conf(self.conf))); v.addWidget(f)
 
         f, c = tarjeta("Micrófono", "Toca «Probar» y di algo como «abre Steam». La barra se mueve si Luna te oye.")
+        filtro = QCheckBox("Reducir ruido débil (experimental)"); filtro.setChecked(self.conf.get("filtro_ruido") is True)
+        filtro.toggled.connect(lambda on: self._cambia("filtro_ruido", on)); c.addWidget(filtro)
+        c.addWidget(QLabel("Sensibilidad del micrófono (con filtro activo)"))
+        sensibilidad = QSlider(Qt.Orientation.Horizontal); sensibilidad.setRange(0, 100)
+        try:
+            sensibilidad.setValue(max(0, min(100, int(self.conf.get("sensibilidad_mic", 60)))))
+        except (TypeError, ValueError):
+            sensibilidad.setValue(60)
+        sensibilidad.valueChanged.connect(lambda n: self._cambia("sensibilidad_mic", n)); c.addWidget(sensibilidad)
+        aviso = QLabel("Este filtro atenúa sonidos débiles; no distingue tu voz de la televisión. Prueba con el micrófono antes de usarlo."); aviso.setWordWrap(True); c.addWidget(aviso)
         self.barra = QProgressBar(); self.barra.setRange(0, 100); self.barra.setTextVisible(False)
         self.oido = QLabel("" if puede_escuchar() else "Este equipo no tiene el reconocimiento de voz o el micrófono "
                                                          "listo; puedes escribirle a Luna.")
@@ -1482,6 +1526,8 @@ class Ajustes(QWidget):
         self.conf[k] = val; guardar_conf(self.conf)
 
     def _probar_mic(self):
+        if getattr(self, "hilo", None) and self.hilo.isRunning():
+            return
         self.oido.setText("Habla ahora…")
         self.hilo = QThread(self); self.oreja = Oreja(5); self.oreja.moveToThread(self.hilo)
         self.hilo.started.connect(self.oreja.correr)
