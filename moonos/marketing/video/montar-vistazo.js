@@ -10,6 +10,9 @@ const fs = require('fs');
 const path = require('path');
 const FPS = 30;
 const REAL = path.join(__dirname, '../arranque-real');
+// La grabación viene muy comprimida: se le quitan los bloques y se agranda al doble con buena
+// calidad antes de acercarla, para que el dock y los textos no se vean pixeleados.
+const LIMPIAR = 'deblock=filter=strong:block=8,hqdn3d=3:3:0:0,scale=3840:2160:flags=lanczos,unsharp=5:5:0.6';
 
 // Pasa de coordenadas de la grabación (1920×1080) a coordenadas del laptop
 const P = 956 / 1920, enLaptop = (x, y) => [22 + x * P, 22 + y * P];
@@ -21,9 +24,9 @@ const ESCENAS = [
   { tipo: 'laptop', dur: 2.3, video: 'dock.mp4', desde: 10.9, camara: s => {
       // se acerca al dock y sigue el mouse que pasa por encima (los íconos crecen)
       const [dx, dy] = enLaptop(955, 1030), u = suave(s / 1.0);
-      const k = { x: mezcla(500, dx, u), y: mezcla(430, dy, u), z: mezcla(1.45, 6.4, u) + s * .12,
+      const k = { x: mezcla(500, dx, u), y: mezcla(430, dy, u), z: mezcla(1.45, 4.6, u) + s * .08,
         rx: mezcla(26, 0, u), rz: mezcla(-5, 0, u) };
-      const m = suave((s - 1.05) / 1.2), [lx, ly] = enLaptop(mezcla(850, 1055, m), 1036);
+      const m = Math.max(0, Math.min(1, (s - 1.25) / 1.5)), [lx, ly] = enLaptop(mezcla(850, 1053, m), 1036);
       const ent = suave((s - .7) / .35);
       k.cursor = [540 + (lx - k.x) * k.z + mezcla(260, 0, ent), 960 + (ly - k.y) * k.z + mezcla(420, 0, ent), false];
       return k; } },
@@ -56,7 +59,7 @@ const ESCENAS = [
     if (fs.existsSync(path.join(e.dir, '0001.jpg'))) return;
     fs.mkdirSync(e.dir, { recursive: true });
     execFileSync('ffmpeg', ['-v', 'error', '-ss', String(e.desde), '-t', String(e.dur + .2), '-i', path.join(REAL, e.video),
-      '-vf', `fps=${FPS}`, '-q:v', '2', path.join(e.dir, '%04d.jpg')]);
+      '-vf', `fps=${FPS},${LIMPIAR}`, '-q:v', '2', path.join(e.dir, '%04d.jpg')]);
   });
   // 2. Dibujar cada cuadro
   const b = await chromium.launch();
