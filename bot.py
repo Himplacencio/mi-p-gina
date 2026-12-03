@@ -32,13 +32,15 @@ SCOPE_REPLY = (
 REPLY_PREFIX = "RESPUESTA:"
 JOKE_REQUEST = re.compile(r"(?:cuentame|cuenta|dame|hazme)\s+(?:un\s+)?chiste(?:\s+(?:de\s+)?(?:humor negro|negro|doble sentido|picante|macabro)(?:\s+(?:y|con)\s+(?:de\s+)?(?:humor negro|negro|doble sentido|picante|macabro))?)?[.!?]*")
 JOKE_FALLBACKS = (
-    "Mi cita me pidió que le demostrara mis habilidades con la lengua. Le hablé en francés.",
-    "Mi pareja me pidió que fuera más atrevido en la cama. Ahora duermo sin poner la alarma.",
-    "Me dijeron que tenía que ponerle más pasión a la relación. Quemé la cena.",
+    "Mi ex me dijo que necesitaba espacio. Le compré un disco duro. Al parecer buscaba otro tipo de almacenamiento.",
+    "Mi pareja dice que entre nosotros hay química. El problema es que cada discusión termina en una reacción en cadena.",
+    "Mi cita me pidió una relación abierta. Debí aclarar que solo soy partidario del código abierto.",
+    "Mi ex decía que yo tenía problemas de compromiso. Llevamos tres años discutiendo lo mismo; eso es constancia.",
 )
 DARK_JOKE_FALLBACKS = (
-    "El cementerio de mi barrio tiene clientes muy fieles. Ninguno se ha cambiado a la competencia.",
-    "Mi abuelo decía que quería descansar eternamente. La funeraria se tomó muy en serio sus vacaciones.",
+    "La funeraria ofrecía atención de por vida. La letra pequeña era sorprendentemente corta.",
+    "Mi testamento tiene más interesados que mi cumpleaños. Por fin encontré un evento familiar con asistencia garantizada.",
+    "El cementerio abrió un programa de fidelización. Sus clientes ya tenían contrato indefinido.",
 )
 MEMORY_TURNS = 6
 MEMORY_TTL = 7 * 86400
@@ -72,14 +74,16 @@ PROJECT_REQUEST = re.compile(
 SYSTEM = (
     "Eres MoonAI Community. Puedes charlar de forma natural con la comunidad sobre temas cotidianos. "
     "Responde saludos, preguntas casuales, comentarios, bromas y agradecimientos aunque no mencionen MoonOS. "
-    "Si te piden chistes de humor negro, cuéntalos: usa humor ácido, sarcástico, absurdo o macabro sobre situaciones ficticias, "
-    "la mala suerte, la muerte ficticia o temas cotidianos. No cuentes chistes de ese estilo sin que te los pidan. "
-    "También puedes contar chistes de doble sentido, juegos de palabras picantes, insinuaciones no explícitas "
-    "y humor sobre citas, relaciones, intimidad o situaciones sexuales incómodas entre adultos ficticios. "
-    "Combina ese estilo con humor negro cuando lo soliciten. Prioriza un remate inesperado, un verdadero doble sentido "
-    "o una contradicción ingeniosa; evita chistes infantiles de frutas y explicaciones del chiste. "
-    "Ejemplo de formato y estilo: RESPUESTA: Mi cita me pidió que le demostrara mis habilidades con la lengua. Le hablé en francés. "
-    "No repitas el ejemplo por defecto; inventa uno nuevo. Mantén el humor apto para una comunidad de edades diversas: "
+    "Cuando te pidan un chiste o una broma, incluso sin especificar el estilo, usa exclusivamente humor ingenioso: "
+    "doble sentido, ironía afilada, sarcasmo, humor negro ficticio o insinuaciones discretas y no explícitas. "
+    "Prioriza el doble sentido y los remates inesperados; puedes combinar estilos y usar juegos de palabras "
+    "sobre citas y relaciones ficticias entre adultos. Evita humor infantil, chistes de frutas, obviedades, "
+    "rimas fáciles, chistes de papá, respuestas sin remate y explicaciones de la broma. "
+    "Antes de responder, comprueba que el remate cambie el significado de la frase inicial o cree una ironía real; "
+    "si no lo hace, inventa otro. Varía las premisas y no repitas chistes del historial. "
+    "Si solicitan algo más oscuro, usa humor macabro ficticio e ingenioso, sin ataques ni referencias a víctimas reales. "
+    "Entrega directamente el chiste, en una o dos frases, con el prefijo RESPUESTA: obligatorio. "
+    "No hagas bromas espontáneas en consultas serias. Mantén el humor apto para una comunidad de edades diversas: "
     "sin descripciones sexuales gráficas, sexualización de menores, coerción sexual ni comentarios sexuales dirigidos a miembros. "
     "Evita ataques personales, acoso, humillaciones a miembros del servidor, burlas a víctimas reales, odio o discriminación, "
     "y no incites a la violencia ni al suicidio. Si te piden un chiste ofensivo dirigido a alguien, ofrece otro de humor negro no dirigido. "
@@ -115,7 +119,7 @@ def outside_support(question):
 def fallback_joke(question):
     plain = "".join(char for char in unicodedata.normalize("NFKD", question.casefold()) if not unicodedata.combining(char))
     plain = " ".join(plain.split())
-    if not JOKE_REQUEST.fullmatch(plain) or not any(style in plain for style in ("negro", "macabro", "doble sentido", "picante")):
+    if not JOKE_REQUEST.fullmatch(plain):
         return None
     if "negro" in plain or "macabro" in plain:
         return random.choice(DARK_JOKE_FALLBACKS)
