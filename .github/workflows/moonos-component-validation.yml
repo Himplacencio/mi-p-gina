@@ -1,7 +1,7 @@
 name: MoonOS component validation
 on:
   push:
-    branches: [dev/moonos-finish-validation, dev/moonos-desktop-recovery, 'review/moonos-*']
+    branches: [dev/moonos-finish-validation, dev/moonos-desktop-recovery, dev/moonos-performance-safety, 'review/moonos-*']
     paths:
       - 'moonos/**'
       - '.github/scripts/**'
@@ -24,6 +24,8 @@ jobs:
         run: |
           bash -n moonos/profile/airootfs/usr/local/lib/moonos-gpu-policy.sh
           bash -n moonos/profile/airootfs/usr/local/bin/moonos-drivers
+          bash -n moonos/profile/airootfs/usr/local/bin/moonos-gamemode
+          bash -n moonos/profile/airootfs/usr/local/bin/moonos-gamemode-config
           bash -n moonos/profile/airootfs/usr/local/bin/moonos-postinstall
           bash -n moonos/paquete/preparar-repo-firmado.sh
           bash -n moonos/paquete/copiar-widgets.sh
@@ -37,6 +39,8 @@ jobs:
           python3 -m compileall -q moonos/browser
       - name: Test Luna commands without executing system actions
         run: python3 .github/scripts/test-luna-local.py
+      - name: Verify reversible Turbo settings
+        run: python3 .github/scripts/test-turbo-local.py
       - name: Validate experiment package metadata
         run: |
           python3 -m json.tool moonos/experiments/orbit/metadata.json >/dev/null
