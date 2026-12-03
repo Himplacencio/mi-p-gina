@@ -1,5 +1,6 @@
 # Notebook 3D realista (Blender / Cycles) con la grabación real de MoonOS en la pantalla.
-# Gris espacial, teclado con luz morada, escritorio oscuro, luz de borde morada y desenfoque.
+# Estilo de ultraliviana elegante: aluminio plateado, cuerpo fino con esquinas redondeadas,
+# bordes de pantalla delgados con notch, trackpad grande y luz de teclado sutil (sin logos de marcas).
 # Uso (con el módulo bpy o con blender -b -P):
 #   python notebook-3d.py -- <toma: acercar|alejar> <carpeta de cuadros de pantalla> <cuadros> <salida/>
 #   [--desde N] [--hasta N] [--muestras 48] [--porcentaje 100]
@@ -38,14 +39,15 @@ def principled(nombre, color, metal=0.0, rugoso=0.4, **extra):
         p.inputs[k].default_value = v
     return m
 
-aluminio = principled('Aluminio gris espacial', (.16, .165, .18), 1.0, .3)
+aluminio = principled('Aluminio plateado', (.6, .61, .64), 1.0, .24)
 negro = principled('Teclas', (.012, .012, .016), 0.0, .55)
-marco = principled('Marco negro', (.004, .004, .006), 0.0, .2)
-touch = principled('Trackpad', (.12, .125, .14), .9, .18)
+marco = principled('Marco negro', (.004, .004, .006), 0.0, .08)
+touch = principled('Trackpad', (.52, .53, .56), 1.0, .14)
+bisagra = principled('Bisagra', (.05, .05, .06), .8, .3)
 escritorio = principled('Escritorio', (.018, .016, .022), 0.0, .38)
 luz_teclas = bpy.data.materials.new('Luz del teclado'); luz_teclas.use_nodes = True
 nt = luz_teclas.node_tree; nt.nodes.clear()
-em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (.42, .26, 1, 1); em.inputs['Strength'].default_value = 3
+em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (.62, .52, 1, 1); em.inputs['Strength'].default_value = .9
 nt.links.new(em.outputs[0], nt.nodes.new('ShaderNodeOutputMaterial').inputs[0])
 
 # pantalla: la grabación como luz propia (mate, como una pantalla antirreflejo)
@@ -61,11 +63,19 @@ nt.links.new(tex.outputs['Color'], em.inputs['Color'])
 nt.links.new(em.outputs[0], nt.nodes.new('ShaderNodeOutputMaterial').inputs[0])   # pantalla mate, sin reflejos
 
 # --- geometría ---
-def caja(nombre, centro, tam, mat, bisel=.02, padre=None, seg=4):
+def caja(nombre, centro, tam, mat, bisel=.02, padre=None, seg=4, radio=0, eje=2):
+    """Caja con bisel; con radio, las aristas paralelas al eje (0=x, 1=y, 2=z) quedan redondeadas."""
     bpy.ops.mesh.primitive_cube_add(size=1, location=centro)
     o = bpy.context.object; o.name = nombre; o.scale = tam
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     o.data.materials.append(mat)
+    if radio:
+        peso = o.data.attributes.new('bevel_weight_edge', 'FLOAT', 'EDGE')
+        for e in o.data.edges:
+            a, b = (o.data.vertices[i].co for i in e.vertices)
+            otros = [k for k in range(3) if k != eje]
+            peso.data[e.index].value = 1.0 if all(abs(a[k] - b[k]) < 1e-6 for k in otros) else 0.0
+        r = o.modifiers.new('esquinas', 'BEVEL'); r.width = radio; r.segments = 12; r.limit_method = 'WEIGHT'
     if bisel:
         b = o.modifiers.new('bisel', 'BEVEL'); b.width = bisel; b.segments = seg; b.limit_method = 'ANGLE'
         o.modifiers.new('normales', 'WEIGHTED_NORMAL')
@@ -74,31 +84,35 @@ def caja(nombre, centro, tam, mat, bisel=.02, padre=None, seg=4):
     return o
 
 caja('Escritorio', (0, 0, -.05), (40, 40, .1), escritorio, 0)
-base = caja('Base', (0, 0, .07), (3.1, 2.15, .14), aluminio, .06, seg=6)
-caja('Hueco del teclado', (0, .38, .141), (2.78, 1.02, .01), negro, .02)
-caja('Luz bajo las teclas', (0, .38, .147), (2.74, .98, .004), luz_teclas, 0)
+G = .09                                                  # grosor de la base
+base = caja('Base', (0, 0, G / 2), (3.1, 2.15, G), aluminio, .025, seg=5, radio=.16)
+caja('Hueco del teclado', (0, .4, G + .0005), (2.7, 1.0, .006), negro, .01)
+caja('Luz bajo las teclas', (0, .4, G + .004), (2.66, .96, .002), luz_teclas, 0)
 anchos = [[1] * 14, [1] * 14, [1.5] + [1] * 12 + [1.5], [1.8] + [1] * 11 + [2.2], [2.3] + [1] * 10 + [2.7], [1] * 3 + [1.3, 5.2, 1.3] + [1] * 4]
-u, alto, sep = .178, .145, .022
+u, alto, sep = .17, .14, .026
 for fila, fila_anchos in enumerate(anchos):
     total = sum(fila_anchos) * u + (len(fila_anchos) - 1) * sep
-    x = -total / 2; y = .78 - fila * (alto + sep) - (.03 if fila == 0 else 0)
+    x = -total / 2; y = .8 - fila * (alto + sep) - (.03 if fila == 0 else 0)
     for a in fila_anchos:
         w = a * u + (a - 1) * sep
-        h = alto * (.6 if fila == 0 else 1)
-        caja('Tecla', (x + w / 2, y, .158), (w, h, .028), negro, .012, seg=2)
+        h = alto * (.55 if fila == 0 else 1)
+        caja('Tecla', (x + w / 2, y, G + .006), (w, h, .014), negro, .006, seg=3, radio=.018)
         x += w + sep
-caja('Trackpad', (0, -.56, .1405), (1.35, .78, .004), touch, .03)
-caja('Bisagra', (0, 1.04, .15), (2.4, .1, .09), marco, .04)
+caja('Trackpad', (0, -.6, G + .0004), (1.75, .8, .002), touch, .004, radio=.05)
+caja('Muesca frontal', (0, -1.075, G - .004), (.5, .03, .012), bisagra, .006)
+caja('Bisagra', (0, 1.03, G + .025), (2.5, .07, .05), bisagra, .02)
 
-bpy.ops.object.empty_add(location=(0, 1.06, .15)); tapa = bpy.context.object
+bpy.ops.object.empty_add(location=(0, 1.05, G + .03)); tapa = bpy.context.object
 tapa.rotation_euler.x = math.radians(-20)            # abierta ~110°
-caja('Tapa', (0, 0, 1.0), (3.1, .055, 2.0), aluminio, .05, tapa, 6)
-caja('Marco', (0, -.0285, 1.0), (3.04, .004, 1.94), marco, .03, tapa)
-caja('Cámara', (0, -.031, 1.94), (.025, .002, .025), negro, .008, tapa)
-# pantalla 16:9
-W, H, abajo = 2.9, 2.9 * 9 / 16, .19
+LH = 2.0                                             # alto de la tapa
+caja('Tapa', (0, 0, LH / 2), (3.1, .032, LH), aluminio, .012, tapa, 5, radio=.16, eje=1)
+caja('Marco', (0, -.0165, LH / 2), (3.07, .002, LH - .03), marco, 0, tapa, radio=.145, eje=1)
+# pantalla 16:9, bordes finos
+W, H, abajo = 2.96, 2.96 * 9 / 16, .11
+caja('Notch', (0, -.0185, abajo + H - .028), (.34, .002, .056), marco, 0, tapa, radio=.025, eje=1)
+caja('Cámara', (0, -.0195, abajo + H - .028), (.018, .001, .018), negro, 0, tapa, radio=.009, eje=1)
 m = bpy.data.meshes.new('Pantalla')
-m.from_pydata([(-W / 2, -.0315, abajo), (W / 2, -.0315, abajo), (W / 2, -.0315, abajo + H), (-W / 2, -.0315, abajo + H)], [], [(0, 1, 2, 3)])
+m.from_pydata([(-W / 2, -.0178, abajo), (W / 2, -.0178, abajo), (W / 2, -.0178, abajo + H), (-W / 2, -.0178, abajo + H)], [], [(0, 1, 2, 3)])
 uv = m.uv_layers.new()
 for i, c in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)]): uv.data[i].uv = c
 pantalla = bpy.data.objects.new('Pantalla', m); sc.collection.objects.link(pantalla); pantalla.parent = tapa
@@ -107,7 +121,7 @@ m.materials.append(pant)
 def en_pantalla(fx, fy):
     """Punto del mundo para (fx, fy) en la grabación (0..1, y hacia abajo)."""
     bpy.context.view_layer.update()
-    return tapa.matrix_world @ Vector(((fx - .5) * W, -.033, abajo + (1 - fy) * H))
+    return tapa.matrix_world @ Vector(((fx - .5) * W, -.019, abajo + (1 - fy) * H))
 
 # --- luces y fondo ---
 mundo = bpy.data.worlds.new('Fondo'); sc.world = mundo; mundo.use_nodes = True
@@ -116,6 +130,7 @@ def luz(nombre, pos, energia, tam, color=(1, 1, 1), mirar=(0, .4, .6)):
     bpy.ops.object.light_add(type='AREA', location=pos); o = bpy.context.object; o.name = nombre
     o.data.energy = energia; o.data.size = tam; o.data.color = color; o.data.shape = 'DISK'
     o.rotation_euler = (Vector(mirar) - o.location).to_track_quat('-Z', 'Y').to_euler()
+    o.visible_camera = False                         # la luz ilumina pero no se ve en el fondo
 luz('Principal', (-4, -4.5, 5), 900, 4, (1, .95, .9))
 luz('Relleno', (5, -3, 2.5), 180, 5, (.75, .7, 1))
 luz('Borde morado', (-1.5, 6, 3.5), 2600, 3, (.55, .35, 1))
