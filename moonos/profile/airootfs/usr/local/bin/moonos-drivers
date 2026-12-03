@@ -18,22 +18,29 @@ if [[ "$mode" != "--install" ]] && grep -q 'archisobasedir=' /proc/cmdline; then
     exit 0
 fi
 
-gpus="$(lspci -nn | grep -Ei 'VGA compatible controller|3D controller|Display controller' || true)"
-echo "Tarjetas gráficas:"; echo "$gpus"
-if grep -qi NVIDIA <<<"$gpus" && grep -qiE "Intel|AMD|ATI" <<<"$gpus"; then
-    echo "Gráficos mixtos detectados; se conserva la selección de GPU del firmware y del escritorio."
-    echo "No se fuerza una configuración de Xorg ni la GPU dedicada."
+source /usr/local/lib/moonos-gpu-policy.sh || exit 1
+if ! gpus="$(LC_ALL=C lspci -Dnn)"; then
+    echo "No se pudo consultar PCI; no se modifica el sistema."
+    exit 1
+fi
+moonos_gpu_scan "$gpus"
+echo "Controladores gráficos:"; grep -E '\[03[[:xdigit:]]{2}\]' <<<"$gpus" || true
+if ((GPU_HYBRID)); then
+    echo "Varias GPU detectadas (incluye Intel + AMD); no se fuerza GPU ni Xorg."
 fi
 pkgs=(mesa lib32-mesa vulkan-icd-loader lib32-vulkan-icd-loader)
-grep -qi 'AMD\|ATI' <<<"$gpus" && pkgs+=(vulkan-radeon lib32-vulkan-radeon)
-grep -qi 'Intel' <<<"$gpus" && pkgs+=(vulkan-intel lib32-vulkan-intel intel-media-driver)
-if grep -qi 'NVIDIA' <<<"$gpus"; then
-    if grep -qE '\b(TU|GA|AD|GB|GH)[0-9]{3}|RTX|GTX 16' <<<"$gpus"; then
-        pkgs+=(linux-zen-headers linux-lts-headers nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings)
-    else
-        pkgs+=(vulkan-nouveau lib32-vulkan-nouveau)
-    fi
-fi
+if ((GPU_AMD)); then pkgs+=(vulkan-radeon lib32-vulkan-radeon); fi
+if ((GPU_INTEL)); then pkgs+=(vulkan-intel lib32-vulkan-intel intel-media-driver); fi
+case "$GPU_NVIDIA_POLICY" in
+    legacy) pkgs+=(vulkan-nouveau lib32-vulkan-nouveau);;
+    keep)
+        # Keep installed NVIDIA packages. Unknown hardware must not trigger
+        # an automatic driver change; diagnosis alone cannot establish support.
+        echo "NVIDIA detectada: comprobar el driver cargado antes de cambiar paquetes."
+        LC_ALL=C lspci -Dnnk -d 10de: || true
+        ;;
+    unknown) echo "No se detectó una GPU PCI; no se instalan controladores."; exit 0;;
+esac
 echo "-> Drivers esperados: ${pkgs[*]}"
 missing=()
 for pkg in "${pkgs[@]}"; do
