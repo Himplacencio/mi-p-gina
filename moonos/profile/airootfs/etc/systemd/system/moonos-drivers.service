@@ -1,14 +1,13 @@
 [Unit]
-Description=MoonOS: detección e instalación automática de drivers
+Description=MoonOS: diagnóstico local de controladores
 ConditionKernelCommandLine=!archisobasedir
 ConditionPathExists=!/var/lib/moonos/drivers-configured
-Wants=network-online.target
-After=network-online.target NetworkManager.service
+After=local-fs.target
 
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/moonos-drivers
-TimeoutStartSec=1h
+TimeoutStartSec=30s
 
 [Install]
 WantedBy=multi-user.target
