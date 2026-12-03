@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import org.kde.plasma.plasmoid
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasma5support as Plasma5Support
 
 PlasmoidItem {
     id: root
@@ -11,9 +12,35 @@ PlasmoidItem {
     property bool panelHovered: false
     property date now: new Date()
     property bool pinned: false
+    property bool gaming: false
+    property bool gameStatusKnown: false
+    readonly property bool paused: gaming || !gameStatusKnown
+
+    // Only this lightweight query continues during play. No game process scanning.
+    Plasma5Support.DataSource {
+        engine: "executable"
+        connectedSources: ["/usr/bin/gamemoded -s"]
+        interval: 5000
+        onNewData: function(sourceName, data) {
+            const status = String(data["stdout"] || "").trim().toLowerCase()
+            if (Number(data["exit code"]) === 0 && /(?:^|\\n)gamemode is (active|inactive)$/.test(status)) {
+                root.gaming = /(?:^|\\n)gamemode is active$/.test(status)
+                root.gameStatusKnown = true
+            } else {
+                root.gameStatusKnown = false
+            }
+        }
+    }
+    onPausedChanged: {
+        if (paused) {
+            closeTimer.stop()
+            pinned = false
+            expanded = false
+        }
+    }
 
     function scheduleClose() {
-        if (!pinned && !compactHovered && !panelHovered)
+        if (!paused && !pinned && !compactHovered && !panelHovered)
             closeTimer.restart()
     }
 
@@ -24,14 +51,19 @@ PlasmoidItem {
     }
     Timer {
         interval: 60000
-        running: root.expanded
+        running: root.expanded && !root.paused
         repeat: true
         onTriggered: root.now = new Date()
     }
-    onExpandedChanged: if (expanded) now = new Date()
+    onExpandedChanged: {
+        if (expanded && paused) expanded = false
+        else if (expanded) now = new Date()
+    }
 
     compactRepresentation: Rectangle {
-        implicitWidth: Kirigami.Units.gridUnit * 5
+        visible: !root.paused
+        enabled: !root.paused
+        implicitWidth: root.paused ? 0 : Kirigami.Units.gridUnit * 5
         implicitHeight: Kirigami.Units.gridUnit * 2
         radius: height / 2
         color: Kirigami.Theme.backgroundColor
@@ -43,7 +75,7 @@ PlasmoidItem {
         HoverHandler {
             onHoveredChanged: {
                 root.compactHovered = hovered
-                if (hovered && root.hoverEnabled) {
+                if (hovered && root.hoverEnabled && !root.paused) {
                     closeTimer.stop()
                     root.expanded = true
                 } else if (!hovered && root.hoverEnabled) root.scheduleClose()
@@ -51,6 +83,7 @@ PlasmoidItem {
         }
         TapHandler {
             onTapped: {
+                if (root.paused) return
                 root.expanded = !root.expanded
                 root.pinned = root.expanded
             }
@@ -58,6 +91,8 @@ PlasmoidItem {
     }
 
     fullRepresentation: Item {
+        visible: !root.paused
+        enabled: !root.paused
         Layout.minimumWidth: Kirigami.Units.gridUnit * 16
         Layout.minimumHeight: Kirigami.Units.gridUnit * 10
         Layout.preferredWidth: Kirigami.Units.gridUnit * 18
