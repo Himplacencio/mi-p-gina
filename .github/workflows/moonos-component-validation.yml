@@ -1,7 +1,7 @@
 name: MoonOS component validation
 on:
   push:
-    branches: [dev/moonos-finish-validation, 'review/moonos-*']
+    branches: [dev/moonos-finish-validation, dev/moonos-desktop-recovery, 'review/moonos-*']
     paths:
       - 'moonos/**'
       - '.github/scripts/**'
@@ -26,11 +26,14 @@ jobs:
           bash -n moonos/profile/airootfs/usr/local/bin/moonos-drivers
           bash -n moonos/profile/airootfs/usr/local/bin/moonos-postinstall
           bash -n moonos/paquete/preparar-repo-firmado.sh
+          bash -n moonos/paquete/copiar-widgets.sh
+          bash -n moonos/paquete/hacer-paquete.sh
+          bash -n moonos/build.sh
           bash -n .github/scripts/moonos-instalar.sh
           bash .github/scripts/test-gpu-policy.sh moonos/profile/airootfs/usr/local/lib/moonos-gpu-policy.sh
       - name: Compile Python components
         run: |
-          python3 -m py_compile moonos/profile/airootfs/usr/local/bin/moonos-{luna,bienvenida,tienda,turbo} .github/scripts/moonos-instalar-test.py
+          python3 -m py_compile moonos/profile/airootfs/usr/local/bin/moonos-{luna,bienvenida,tienda,turbo,diagnostico} .github/scripts/moonos-instalar-test.py
           python3 -m compileall -q moonos/browser
       - name: Test Luna commands without executing system actions
         run: python3 .github/scripts/test-luna-local.py
@@ -38,3 +41,14 @@ jobs:
         run: |
           python3 -m json.tool moonos/experiments/orbit/metadata.json >/dev/null
           python3 -m json.tool moonos/experiments/moon-phase-wallpaper/metadata.json >/dev/null
+      - name: Verify optional widget staging and recovery CLI
+        run: |
+          stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' EXIT
+          bash moonos/paquete/copiar-widgets.sh "$stage"
+          cmp moonos/experiments/orbit/contents/ui/main.qml "$stage/usr/share/plasma/plasmoids/org.moonos.orbit/contents/ui/main.qml"
+          cmp moonos/experiments/moon-phase-wallpaper/contents/ui/main.qml "$stage/usr/share/plasma/wallpapers/org.moonos.faselunar/contents/ui/main.qml"
+          python3 moonos/profile/airootfs/usr/local/bin/moonos-diagnostico --text > "$stage/report.txt"
+          grep -F 'Kernel:' "$stage/report.txt"
+          grep -F 'Estado de SDDM:' "$stage/report.txt"
+          grep -F 'no se envía nada automáticamente' "$stage/report.txt"
