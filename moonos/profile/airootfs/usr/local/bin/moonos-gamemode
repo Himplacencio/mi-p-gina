@@ -1,30 +1,35 @@
 #!/bin/bash
-# MoonOS: modo juego. GameMode ejecuta este script (como tu usuario)
-# al abrir un juego ("start") y al cerrarlo ("end").
-state="${XDG_RUNTIME_DIR:-/tmp}/moonos-gamemode.prev"
+# GameMode itself manages CPU governor and power profile. The MoonOS hook
+# must not compete with its restoration or resume an already paused indexer.
+set -u
 icon=/usr/share/pixmaps/moonos.png
-
-case "$1" in
+runtime="${XDG_RUNTIME_DIR:-}"
+if [[ -z "$runtime" || ! -d "$runtime" || ! -O "$runtime" ]]; then
+    exit 0
+fi
+umask 077
+state="$runtime/moonos-gamemode-baloo"
+case "${1:-}" in
 start)
-    # Perfil de energía al máximo (guarda el anterior para restaurarlo)
-    if command -v powerprofilesctl >/dev/null; then
-        powerprofilesctl get > "$state" 2>/dev/null
-        powerprofilesctl set performance 2>/dev/null
+    if [[ ! -e "$state" ]] && command -v balooctl6 >/dev/null; then
+        status="$(LC_ALL=C balooctl6 status 2>/dev/null || true)"
+        if grep -qE '^Indexing state: (Idle|Indexing)$' <<<"$status"; then
+            if balooctl6 suspend >/dev/null 2>&1; then
+                : > "$state"
+            fi
+        fi
     fi
-    # Pausa el indexador de archivos de KDE para que no use disco ni CPU
-    command -v balooctl6 >/dev/null && balooctl6 suspend >/dev/null 2>&1
     notify-send -a MoonOS -i "$icon" "Modo juego activado" \
-        "CPU y GPU al máximo, tareas de fondo en pausa." 2>/dev/null
+        "GameMode está activo; los ajustes disponibles dependen del equipo." 2>/dev/null || true
     ;;
 end)
-    if command -v powerprofilesctl >/dev/null; then
-        prev="$(cat "$state" 2>/dev/null)"
-        powerprofilesctl set "${prev:-balanced}" 2>/dev/null
-        rm -f "$state"
+    if [[ -f "$state" ]]; then
+        if balooctl6 resume >/dev/null 2>&1; then
+            rm -f "$state"
+        fi
     fi
-    command -v balooctl6 >/dev/null && balooctl6 resume >/dev/null 2>&1
     notify-send -a MoonOS -i "$icon" "Modo juego desactivado" \
-        "El sistema vuelve al modo normal." 2>/dev/null
+        "GameMode ha terminado." 2>/dev/null || true
     ;;
 esac
 exit 0
