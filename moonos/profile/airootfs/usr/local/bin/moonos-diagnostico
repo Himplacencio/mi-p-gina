@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""MoonOS read-only recovery and diagnostics, usable from a terminal or Plasma."""
+import argparse
+import os
+import pathlib
+import subprocess
+import sys
+
+def query(args):
+    try:
+        p = subprocess.run(args, capture_output=True, text=True, timeout=5,
+                           env=dict(os.environ, LC_ALL="C"))
+        return p.stdout.strip() or ("No disponible (código %s)" % p.returncode)
+    except (OSError, subprocess.SubprocessError):
+        return "No disponible"
+
+def report():
+    lines = ["MoonOS · Diagnóstico local (sin cambios en el sistema)",
+             "Kernel: " + query(["uname", "-r"]),
+             "GPU:", query(["lspci", "-Dnnk", "-d", "::0300"]),
+             "GPU adicionales:", query(["lspci", "-Dnnk", "-d", "::0302"]),
+             "Controlador de pantalla:", query(["lspci", "-Dnnk", "-d", "::0380"]),
+             "Estado de SDDM: " + query(["systemctl", "is-active", "sddm"]),
+             "Servicios con errores:", query(["systemctl", "--failed", "--no-legend", "--plain", "--no-pager"]),
+             "Paquetes de kernel:", query(["pacman", "-Q", "linux-zen", "linux-lts"]),
+             "Archivos de arranque:"]
+    for k in ("linux-zen", "linux-lts"):
+        for name in (f"vmlinuz-{k}", f"initramfs-{k}.img", f"initramfs-{k}-fallback.img"):
+            try:
+                size = (pathlib.Path("/boot") / name).stat().st_size
+                status = "presente" if size else "vacío"
+            except OSError:
+                status = "ausente o sin acceso"
+            lines.append(f"  {name}: {status}")
+    lines += ["", "Si la pantalla queda negra, prueba Ctrl+Alt+F3.",
+              "En GRUB puedes elegir el kernel LTS o fallback, si existe.",
+              "Para arrancar sin escritorio una sola vez: edita la entrada GRUB con E,",
+              "añade systemd.unit=multi-user.target a la línea linux y pulsa Ctrl+X.",
+              "Revisa el informe antes de compartirlo; no se envía nada automáticamente."]
+    return "\n".join(lines)
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--text", action="store_true", help="Mostrar diagnóstico en terminal")
+    args = parser.parse_args()
+    if args.text or not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        print(report())
+        return 0
+    from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QLabel, QPushButton, QPlainTextEdit
+    from PyQt6.QtCore import QThread, pyqtSignal
+    class Worker(QThread):
+        ready = pyqtSignal(str)
+        def run(self):
+            self.ready.emit(report())
+    app = QApplication(sys.argv)
+    window = QWidget()
+    window.setWindowTitle("MoonOS · Recuperación y diagnóstico")
+    window.resize(720, 560)
+    layout = QVBoxLayout(window)
+    label = QLabel("Diagnóstico de solo lectura. Revisa los datos antes de compartirlos.")
+    label.setWordWrap(True)
+    layout.addWidget(label)
+    output = QPlainTextEdit("Consultando el sistema…")
+    output.setReadOnly(True)
+    layout.addWidget(output)
+    copy = QPushButton("Copiar diagnóstico")
+    copy.setEnabled(False)
+    copy.clicked.connect(lambda: app.clipboard().setText(output.toPlainText()))
+    layout.addWidget(copy)
+    worker = Worker()
+    worker.ready.connect(lambda text: (output.setPlainText(text), copy.setEnabled(True)))
+    worker.start()
+    window.show()
+    code = app.exec()
+    worker.wait()
+    return code
+
+if __name__ == "__main__":
+    sys.exit(main())

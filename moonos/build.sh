@@ -40,6 +40,7 @@ echo "Contenido de releng:"; find "$RELENG" -maxdepth 3 | sed "s|$RELENG|  relen
 
 # Archivos propios de MoonOS encima
 cp -a "$HERE/profile/." "$PROFILE/"
+bash "$HERE/paquete/copiar-widgets.sh" "$PROFILE/airootfs"
 
 # Luna, el asistente de voz: reconocimiento de voz, modelo en español, Piper y voces
 msg "Descargando lo que necesita Luna (asistente de voz)"
