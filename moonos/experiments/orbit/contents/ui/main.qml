@@ -4,6 +4,8 @@ import QtQuick.Controls as Controls
 import org.kde.plasma.plasmoid
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasma5support as Plasma5Support
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.private.mpris as Mpris
 
 PlasmoidItem {
     id: root
@@ -15,6 +17,9 @@ PlasmoidItem {
     property bool gaming: false
     property bool gameStatusKnown: false
     readonly property bool paused: gaming || !gameStatusKnown
+    Plasmoid.status: paused ? PlasmaCore.Types.HiddenStatus : PlasmaCore.Types.ActiveStatus
+    Layout.minimumWidth: paused ? 0 : Kirigami.Units.gridUnit * 5
+    Layout.preferredWidth: Layout.minimumWidth
 
     // Only this lightweight query continues during play. No game process scanning.
     Plasma5Support.DataSource {
@@ -94,9 +99,9 @@ PlasmoidItem {
         visible: !root.paused
         enabled: !root.paused
         Layout.minimumWidth: Kirigami.Units.gridUnit * 16
-        Layout.minimumHeight: Kirigami.Units.gridUnit * 10
+        Layout.minimumHeight: Kirigami.Units.gridUnit * 18
         Layout.preferredWidth: Kirigami.Units.gridUnit * 18
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 11
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 21
 
         HoverHandler {
             onHoveredChanged: {
@@ -118,7 +123,65 @@ PlasmoidItem {
                     font.pixelSize: 32
                 }
                 Controls.Label { text: Qt.formatDate(root.now, "dddd d MMMM") }
-                Controls.Label { text: "Orbit · prototipo" }
+                Loader {
+                    Layout.fillWidth: true
+                    active: root.expanded && !root.paused
+                    sourceComponent: ColumnLayout {
+                        Mpris.Mpris2Model { id: media }
+                        readonly property var player: media.currentPlayer
+                        Controls.Label {
+                            Layout.fillWidth: true
+                            text: player && player.track ? player.track : "Sin reproducción"
+                            elide: Text.ElideRight
+                            font.bold: true
+                        }
+                        Controls.Label {
+                            Layout.fillWidth: true
+                            text: player && player.artist ? player.artist : ""
+                            elide: Text.ElideRight
+                        }
+                        RowLayout {
+                            Controls.Button {
+                                text: "Anterior"
+                                enabled: !!player
+                                onClicked: if (player && typeof player.Previous === "function") player.Previous()
+                            }
+                            Controls.Button {
+                                text: player && player.playbackStatus === Mpris.PlaybackStatus.Playing ? "Pausar" : "Reproducir"
+                                enabled: !!player
+                                onClicked: if (player && typeof player.PlayPause === "function") player.PlayPause()
+                            }
+                            Controls.Button {
+                                text: "Siguiente"
+                                enabled: !!player
+                                onClicked: if (player && typeof player.Next === "function") player.Next()
+                            }
+                        }
+                    }
+                }
+                Loader {
+                    Layout.fillWidth: true
+                    active: root.expanded && !root.paused
+                    sourceComponent: ColumnLayout {
+                        id: memoryPanel
+                        property string ram: "RAM: no disponible"
+                        Plasma5Support.DataSource {
+                            engine: "executable"
+                            connectedSources: ["/usr/bin/cat /proc/meminfo"]
+                            interval: 10000
+                            onNewData: function(source, data) {
+                                const output = String(data["stdout"] || "")
+                                const total = output.match(/^MemTotal:\s+(\d+)/m)
+                                const available = output.match(/^MemAvailable:\s+(\d+)/m)
+                                if (total && available && Number(total[1]) >= Number(available[1]))
+                                    memoryPanel.ram = "RAM: " + ((Number(total[1]) - Number(available[1])) / 1048576).toFixed(2) + " GiB"
+                                else memoryPanel.ram = "RAM: no disponible"
+                            }
+                        }
+                        Controls.Label { text: memoryPanel.ram }
+                    }
+                }
+                Controls.Label { text: "Orbit · pausa automática al jugar" }
                 Controls.CheckBox {
                     text: "Abrir al pasar el cursor"
                     checked: root.hoverEnabled
