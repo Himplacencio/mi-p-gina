@@ -115,7 +115,7 @@ def outside_support(question):
 def fallback_joke(question):
     plain = "".join(char for char in unicodedata.normalize("NFKD", question.casefold()) if not unicodedata.combining(char))
     plain = " ".join(plain.split())
-    if not JOKE_REQUEST.fullmatch(plain):
+    if not JOKE_REQUEST.fullmatch(plain) or not any(style in plain for style in ("negro", "macabro", "doble sentido", "picante")):
         return None
     if "negro" in plain or "macabro" in plain:
         return random.choice(DARK_JOKE_FALLBACKS)
