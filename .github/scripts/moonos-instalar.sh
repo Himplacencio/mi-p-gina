@@ -5,6 +5,8 @@
 # Uso (como root, en el modo Live): moonos-instalar.sh uefi|bios
 set -uxo pipefail
 MODO="${1:?uefi o bios}"
+KERNEL_TEST="${2:-linux-zen}"
+[[ "$KERNEL_TEST" == linux-zen || "$KERNEL_TEST" == linux-lts ]] || exit 1
 D=/dev/vda
 fallo() { echo "INSTALACION-FALLO: $*"; exit 1; }
 
@@ -89,6 +91,19 @@ else
     chroot /mnt grub-install --target=i386-pc "$D" || fallo "grub-install"
 fi
 chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg || fallo "grub-mkconfig"
+# Test-only selection: choose the normal GRUB entry for the exact installed kernel.
+# Submenus are disabled in this disposable test VM, so use its zero-based index.
+ENTRY="$(awk -v wanted="/vmlinuz-$KERNEL_TEST" '
+    /^menuentry / { idx++; normal = ($0 !~ /fallback/); }
+    normal && /^[[:space:]]*linux[[:space:]]/ {
+        if ($2 ~ (wanted "$")) { print idx-1; exit }
+    }
+' /mnt/boot/grub/grub.cfg)"
+[[ "$ENTRY" =~ ^[0-9]+$ ]] || fallo "no se encontró entrada GRUB para $KERNEL_TEST"
+sed -i -E '/^[[:space:]]*GRUB_DEFAULT=/d' "$G"
+printf 'GRUB_DEFAULT=%s\n' "$ENTRY" >> "$G"
+chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg || fallo "GRUB_DEFAULT"
+echo "--- kernel elegido: $KERNEL_TEST, entrada $ENTRY"
 echo "--- entradas de GRUB"
 grep -E "^menuentry|linux\s|initrd\s" /mnt/boot/grub/grub.cfg | head -12
 
