@@ -15,6 +15,9 @@ import time
 
 fase, sock_path, log_path = sys.argv[1], sys.argv[2], sys.argv[3]
 modo = sys.argv[4] if len(sys.argv) > 4 else "uefi"
+kernel = sys.argv[5] if len(sys.argv) > 5 else "linux-zen"
+if kernel not in ("linux-zen", "linux-lts"):
+    sys.exit("Kernel de prueba inválido")
 log = open(log_path, "ab")
 buf = b""
 
@@ -100,7 +103,7 @@ if fase == "instalar":
     send("FIN\r")
     time.sleep(2)
     print(f"Instalando MoonOS ({modo})… (puede tardar 20-40 minutos)")
-    send(f"sudo bash /tmp/instalar.sh {modo} 2>&1 | tee /tmp/instalar.log | grep -E '^(---|INSTALACION|menuentry|\\s+linux|\\s+initrd|aviso|==>)|rror|ERROR'; echo __FIN_$((40+2))__\r")
+    send(f"sudo bash /tmp/instalar.sh {modo} {kernel} 2>&1 | tee /tmp/instalar.log | grep -E '^(---|INSTALACION|menuentry|\\s+linux|\\s+initrd|aviso|==>)|rror|ERROR'; echo __FIN_$((40+2))__\r")
     r = wait_for([b"INSTALACION-OK", b"INSTALACION-FALLO", b"__FIN_42__"], 3000)
     if r != b"INSTALACION-OK":
         wait_for([b"__FIN_42__"], 30)
@@ -130,6 +133,9 @@ time.sleep(25)  # que termine de arrancar el escritorio
 # Do not accept a serial login alone as a successful installed system.
 if not correr("test -b /dev/vda2 && findmnt -n -o SOURCE / | grep -q '^/dev/vda2' && ! grep -q archisobasedir /proc/cmdline && test -s /boot/vmlinuz-linux-zen && test -s /boot/initramfs-linux-zen.img && test -s /boot/initramfs-linux-zen-fallback.img", "ROOT", 90):
     print("RESULTADO: no se verificó el sistema instalado o faltan archivos de arranque"); sys.exit(1)
+if not correr(f'test "$(cat /usr/lib/modules/$(uname -r)/pkgbase)" = {kernel} && test -s /boot/vmlinuz-linux-lts && test -s /boot/initramfs-linux-lts.img && test -s /boot/initramfs-linux-lts-fallback.img', "KERNEL", 90):
+    print(f"RESULTADO: no arrancó el kernel esperado ({kernel}) o faltan archivos LTS"); sys.exit(1)
+print(f"Kernel instalado verificado: {kernel}")
 if not correr("systemctl is-active --quiet sddm && pgrep -x sddm >/dev/null", "SDDM", 90):
     print("RESULTADO: el sistema arrancó, pero no se verificó SDDM"); sys.exit(1)
 for i, c in enumerate([
