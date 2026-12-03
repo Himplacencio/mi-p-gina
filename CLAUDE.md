@@ -1,0 +1,90 @@
+# MoonOS: notas para la IA que ayude en este repositorio
+
+Este archivo lo lee solo Claude Code (y Codex, a través de `AGENTS.md`) al empezar una conversación
+nueva en este repositorio. Sirve para retomar el trabajo sin perder el contexto.
+
+## Cómo trabajar con el dueño del proyecto
+
+- **Escribir SIEMPRE en español** (de Latinoamérica), claro y sin tecnicismos innecesarios.
+- No pedir ni publicar datos personales de nadie (nombre completo, dirección, fotos, correo) en el
+  repositorio, la página ni los videos.
+- **Nunca** pedir contraseñas, tokens ni llaves en el chat. Los secretos van directo donde se usan
+  (GitHub → Settings → Secrets, Cloudflare → Variables and Secrets).
+- Colaboradores (por ejemplo Quantum Linux, cuenta `QuantumLinux-arch`): siempre por **Pull Request**
+  desde su fork, nunca compartiendo acceso a la cuenta.
+- Al responder comentarios de TikTok: honesto (no prometer FPS ni RAM sin medirlos), amable, con
+  pocos emojis, y llevar a la gente al Discord o a moonoslinux.com.
+
+## Qué es MoonOS
+
+Distribución de Linux gratis para jugar, **basada en Arch Linux puro** (sin paquetes ni repositorio
+de CachyOS: su política no permite redistribuirlos).
+
+- Página: **https://moonoslinux.com** (`index.html` en la raíz, GitHub Pages, dominio en Cloudflare
+  con registros solo DNS).
+- Discord: **https://discord.gg/aM3cs5Bpw**
+- Escritorio KDE Plasma 6 con tema de vidrio, kernel `linux-zen`, drivers NVIDIA `nvidia-open-dkms`
+  (Turing en adelante; las más antiguas usan nouveau), Steam, Lutris, MangoHud, Gamescope, GameMode.
+- Apps propias (Python + PyQt6) en `moonos/profile/airootfs/usr/local/bin/`:
+  - `moonos-bienvenida` y `moonos-tienda` (Flathub)
+  - `moonos-luna`: asistente de voz (Vosk + Piper, voz «Sofía»)
+  - `moonos-turbo`, `moonos-actualizar`, `moonos-novedades`, `moonos-install` y `moonos-postinstall`
+- Plasmoides propios en `moonos/profile/airootfs/usr/share/plasma/plasmoids/`. Entre ellos
+  `org.moonos.dock`, el dock cuyos íconos crecen al pasar el mouse.
+- Instalador: Calamares 3.4.2, compilado desde AUR al repositorio de MoonOS. Su configuración está en
+  `moonos/profile/airootfs/usr/share/moonos/calamares/`.
+
+## Cómo se construye y se actualiza
+
+- Perfil archiso: `moonos/profile/` (`packages.x86_64`, `profiledef.sh` con los permisos 755 de cada
+  ejecutable nuevo).
+- `.github/workflows/moonos-iso.yml`:
+  1. construye la ISO;
+  2. la prueba en una máquina virtual (`.github/scripts/moonos-vm-test.py`);
+  3. guarda los resultados en `moonos/test-results/`;
+  4. publica en GitHub Releases (en dos partes + `Unir-MoonOS.bat`), solo desde `main` y si la prueba
+     pasó.
+- `.github/workflows/moonos-instalacion.yml`: después de cada ISO, instala en un disco virtual (UEFI
+  y BIOS) y arranca el sistema instalado.
+- `.github/workflows/moonos-repo.yml`: arma el paquete `moonos-base` (`moonos/paquete/hacer-paquete.sh`)
+  y lo publica en el repositorio pacman `[moonos]` (release «repo»). Así los PCs ya instalados
+  reciben las mejoras al actualizar. Las dependencias nuevas que deban llegar a todos van en el
+  `depends=` de `hacer-paquete.sh`.
+- `.github/workflows/moonos-grabar-arranque.yml`: graba la VM para los videos. Tiene un modo por
+  video: `diseno`, `novedades`, `instalador`, `dock`, `actualizar`, etc. El mouse se mueve con
+  QMP + usb-tablet.
+- Si una prueba falla, la ISO no se publica: revisar siempre el resultado antes de decir que algo
+  «ya está».
+
+## Otros repositorios
+
+- `Himplacencio/barra-de-juego`: barra de juego (Super + G) hecha con Quantum Linux, GPL-3.0,
+  `barra.py`.
+  - El diseño v3 es de Quantum.
+  - Falta: layer-shell en Wayfire (la parte la iba a hacer Quantum), FPS con MangoHud, últimos 30 s
+    con gpu-screen-recorder y animaciones (rodillo de FPS, líquido en pestañas, desenfoque).
+
+## Videos
+
+Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/video/`
+(`montar-*.py`, tarjetas HTML que se renderizan con Playwright).
+
+- La voz la manda el dueño (ElevenLabs).
+- Los momentos de la voz se miden con `ffmpeg silencedetect` y las escenas se calzan con ellos.
+
+## Pendiente (al 3 de diciembre de 2026)
+
+- **Video «cómo actualizar con Luna»:**
+  - la voz está en `moonos/marketing/video/voz-actualizar.mp3` (37 s);
+  - la grabación de la VM se hizo con el modo `actualizar`;
+  - también se pueden usar las capturas de `moonos-actualizar` con `MOONOS_DRY=1 MOONOS_SHOT=…`;
+  - falta montarlo.
+- **Dock nuevo:** activar el cambio automático para los PCs ya instalados (`moonos-dock-nuevo`,
+  apagado con `MOONOS_DOCK_NUEVO`) después de que el dueño lo pruebe en su PC.
+- **Reportes de fallas sin cuenta:** el dueño tiene que crear el Worker de Cloudflare y el token
+  siguiendo `moonos/web/GUIA-REPORTES.md`.
+- **Ideas pedidas por la gente:**
+  - MoonOS Lite (XFCE, para PCs antiguos de 64 bits);
+  - tema y página de inicio de MoonOS para Firefox;
+  - video comparando FPS en Forza Horizon 5 (Windows vs MoonOS, con el benchmark del juego).
+- **Licencia GPL-3.0 para MoonOS:** se le preguntó al dueño y todavía no confirmó.
