@@ -207,6 +207,19 @@ else:
     rec_from = 0.0
     actions = [(total - 9, "meta_l"), (total - 4, "esc")]  # abrir y cerrar el menú al final
 
+# 4K: la VM arranca a 3840x2160 y se pone la escala al 200 % (mismo tamaño, el doble de detalle)
+# con una terminal antes de empezar a grabar; todo lo demás se corre esos segundos.
+# El mouse sigue usando coordenadas de 1920x1080: la tableta USB es absoluta.
+if os.environ.get("MOONOS_ESCALA", "1") != "1" and rec_from > 60:
+    ESPERA = 16.0
+    inicio = min([rec_from] + [a for a, _ in actions]) - 2.0
+    pre = [(inicio, "ctrl-alt-t")]
+    a, t = type_text("kscreen-doctor output.1.scale.2\n", inicio + 3.0); pre += a
+    a, t = type_text("exit\n", t + 3.0); pre += a
+    actions = pre + [(x + ESPERA, k) for x, k in actions]
+    rec_from += ESPERA
+    total += ESPERA
+
 frames = []
 t0 = time.time()
 while (now := time.time() - t0) < total:
