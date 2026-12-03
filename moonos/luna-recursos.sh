@@ -24,10 +24,12 @@ bajar() {  # bajar <url> <destino> [sha256]
         if curl -fsSL --retry 2 -o "$dst" "$url"; then
             if [[ -z "$sum" ]] || echo "$sum  $dst" | sha256sum -c --status; then return 0; fi
             aviso "la huella de $(basename "$dst") no coincide"
+            rm -f -- "$dst"
             return 1
         fi
         sleep 3
     done
+    rm -f -- "$dst"
     aviso "no se pudo descargar $url"; return 1
 }
 

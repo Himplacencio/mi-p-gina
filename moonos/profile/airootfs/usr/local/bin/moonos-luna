@@ -754,14 +754,14 @@ def entender(dicho):
 
     # --- terminal (Luna muestra el comando para que aprendas) ---
     if tiene(r"\b(actualiza|actualizar|actualizacion|actualizaciones)\b") and tiene(r"terminal|comando|consola"):
-        return r("Abro la terminal para actualizar el sistema. Te va a pedir tu contraseña.", term="sudo pacman -Syu")
+        return r("Abro la terminal para actualizar el sistema. Te va a pedir tu contraseña.", term="sudo pacman -Syu", confirmar="Sí, actualizar")
     if tiene(r"\b(actualiza|actualizar|actualizacion|actualizaciones|actualizate)\b"):
         return r("Abro Actualizaciones: busco lo nuevo del sistema y de tus apps. Aprieta «Actualizar ahora».",
                  abrir="moonos-actualizar.desktop")
     m = re.search(r"\b(desinstala|desinstalar|borra el programa|elimina el programa|quita el programa)\s+(.+)", t)
     if m and paquete(m.group(2)):
         p = paquete(m.group(2))
-        return r(f"Abro la terminal para desinstalar {p}. Te va a pedir tu contraseña.", term=f"sudo pacman -Rns {p}")
+        return r(f"Abro la terminal para desinstalar {p}. Te va a pedir tu contraseña.", term=f"sudo pacman -Rns -- {shlex.quote(p)}", confirmar="Sí, desinstalar")
     m = re.search(r"\b(instala|instalar|instalame|descarga|descargar)\s+(.+)", t)
     if m:
         nombre = m.group(2)
@@ -770,13 +770,13 @@ def entender(dicho):
                 return r(f"{bonito} se instala desde la Tienda MoonOS. Te la abro.", abrir="moonos-tienda.desktop")
         p = paquete(nombre)
         if p:
-            return r(f"Abro la terminal para instalar {p}. Te va a pedir tu contraseña.", term=f"sudo pacman -S {p}")
+            return r(f"Abro la terminal para instalar {p}. Te va a pedir tu contraseña.", term=f"sudo pacman -S -- {shlex.quote(p)}", confirmar="Sí, instalar")
     m = re.search(r"\b(busca|buscar|buscame)\s+(?:el |un )?(?:programa|paquete|app)\s+(.+)", t)
     if m and paquete(m.group(2)):
         p = paquete(m.group(2))
-        return r(f"Busco {p} en los programas de MoonOS.", term=f"pacman -Ss {p}")
+        return r(f"Busco {p} en los programas de MoonOS.", term=f"pacman -Ss -- {shlex.quote(p)}")
     if tiene(r"limpia|limpiar|huerfanos|paquetes viejos|basura"):
-        return r("Abro la terminal para limpiar paquetes que ya nadie usa.", term="sudo pacman -Rns $(pacman -Qdtq)")
+        return r("Abro la terminal para limpiar paquetes que ya nadie usa.", term="mapfile -t paquetes < <(pacman -Qdtq); if ((${#paquetes[@]})); then sudo pacman -Rns -- \"${paquetes[@]}\"; else echo Sin paquetes huérfanos; fi", confirmar="Sí, revisar y limpiar")
     if tiene(r"fastfetch|muestra mi sistema|informacion del sistema|info del sistema|presumir"):
         return r("¡A presumir!", term="fastfetch")
     if tiene(r"errores|que fallo|que falla"):
