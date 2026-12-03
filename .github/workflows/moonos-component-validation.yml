@@ -30,10 +30,12 @@ jobs:
           bash .github/scripts/test-gpu-policy.sh moonos/profile/airootfs/usr/local/lib/moonos-gpu-policy.sh
       - name: Compile Python components
         run: |
-          python3 -m py_compile moonos/profile/airootfs/usr/local/bin/moonos-{luna,bienvenida,tienda,turbo} .github/scripts/moonos-instalar-test.py
+          python3 -m py_compile moonos/profile/airootfs/usr/local/bin/moonos-{luna,bienvenida,tienda,turbo,actualizar} .github/scripts/moonos-instalar-test.py
           python3 -m compileall -q moonos/browser
       - name: Test Luna commands without executing system actions
         run: python3 .github/scripts/test-luna-local.py
+      - name: Test update discovery without network
+        run: python3 .github/scripts/test-update-discovery.py
       - name: Validate experiment package metadata
         run: |
           python3 -m json.tool moonos/experiments/orbit/metadata.json >/dev/null

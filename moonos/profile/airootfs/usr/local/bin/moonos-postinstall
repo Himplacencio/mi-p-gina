@@ -38,8 +38,8 @@ PRESET
 
 log "Creando el llavero de pacman"
 rm -rf /etc/pacman.d/gnupg
-pacman-key --init
-pacman-key --populate
+pacman-key --init || { log "ERROR: no se pudo inicializar el llavero de pacman"; exit 1; }
+pacman-key --populate || { log "ERROR: no se pudieron importar las claves de confianza"; exit 1; }
 
 log "Registrando lo propio de MoonOS en pacman (para que se actualice solo)"
 pkg="$(ls /usr/share/moonos/paquete/moonos-base-*.pkg.tar.* 2>/dev/null | head -1)"
