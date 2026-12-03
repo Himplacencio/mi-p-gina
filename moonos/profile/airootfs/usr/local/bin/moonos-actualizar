@@ -46,30 +46,37 @@ def guardar_conf(**cambios):
 
 
 def buscar():
-    """Devuelve (sistema, apps): listas de (nombre, versión vieja, versión nueva)."""
+    """Devuelve (sistema, apps, errores); una consulta fallida no equivale a estar al día."""
     if DRY:
         return ([("linux-zen", "6.18.2.zen1-1", "6.18.3.zen1-1"), ("mesa", "25.3.1-1", "25.3.2-1"),
                  ("plasma-workspace", "6.5.3-1", "6.5.4-1"), ("firefox", "145.0-1", "145.0.1-1"),
                  ("steam", "1.0.0.84-1", "1.0.0.85-1"), ("vulkan-radeon", "25.3.1-1", "25.3.2-1")],
-                [("com.spotify.Client", "", ""), ("com.discordapp.Discord", "", "")])
-    sistema, apps = [], []
+                [("com.spotify.Client", "", ""), ("com.discordapp.Discord", "", "")], [])
+    sistema, apps, errores = [], [], []
     if shutil.which("checkupdates"):  # no necesita contraseña ni toca el sistema
         try:
-            out = subprocess.run(["checkupdates"], capture_output=True, text=True, timeout=180).stdout
-            for linea in out.splitlines():
+            result = subprocess.run(["checkupdates"], capture_output=True, text=True, timeout=180)
+            # checkupdates returns 2 when no updates are available.
+            if result.returncode not in (0, 2):
+                raise RuntimeError("checkupdates failed")
+            for linea in result.stdout.splitlines():
                 m = re.match(r"^(\S+)\s+(\S+)\s+->\s+(\S+)", linea)
                 if m:
                     sistema.append(m.groups())
-        except Exception:
-            pass
+        except (OSError, subprocess.TimeoutExpired, RuntimeError):
+            errores.append("sistema")
+    else:
+        errores.append("sistema")
     if shutil.which("flatpak"):
         try:
-            out = subprocess.run(["flatpak", "remote-ls", "--user", "--updates", "--app", "--columns=application"],
-                                 capture_output=True, text=True, timeout=120).stdout
-            apps = [(a.strip(), "", "") for a in out.splitlines() if a.strip() and a.strip() != "Application ID"]
-        except Exception:
-            pass
-    return sistema, apps
+            result = subprocess.run(["flatpak", "remote-ls", "--user", "--updates", "--app", "--columns=application"],
+                                    capture_output=True, text=True, timeout=120, check=True)
+            apps = [(a.strip(), "", "") for a in result.stdout.splitlines() if a.strip() and a.strip() != "Application ID"]
+        except (OSError, subprocess.SubprocessError):
+            errores.append("apps")
+    else:
+        errores.append("apps")
+    return sistema, apps, errores
 
 
 def jugando():
@@ -84,7 +91,10 @@ def revisar_en_segundo_plano():
     """Lo llama el temporizador: avisa (sin actualizar) si hay novedades."""
     if EN_VIVO or leer_conf().get("avisar", True) is False or jugando():
         return 0
-    sistema, apps = buscar()
+    sistema, apps, errores = buscar()
+    if errores:
+        print("No se completó la consulta: " + ", ".join(errores), file=sys.stderr)
+        return 1
     n = len(sistema) + len(apps)
     hoy = datetime.date.today().isoformat()
     guardar_conf(ultima_revision=datetime.datetime.now().isoformat(timespec="minutes"))
@@ -138,11 +148,10 @@ QCheckBox { font-size: 13px; color: #c8c2ec; spacing: 8px; }
 
 
 class Busqueda(QThread):
-    listo = pyqtSignal(list, list)
+    listo = pyqtSignal(list, list, list)
 
     def run(self):
-        s, a = buscar()
-        self.listo.emit(s, a)
+        self.listo.emit(*buscar())
 
 
 def nombre_app(app_id):
@@ -212,9 +221,15 @@ class Ventana(QMainWindow):
         self.lista.clear(); self.lista.show(); self.relleno.hide(); self.titulo_lista.setText("")
         self.hilo = Busqueda(); self.hilo.listo.connect(self.resultado); self.hilo.start()
 
-    def resultado(self, sistema, apps):
+    def resultado(self, sistema, apps, errores):
         self.sistema, self.apps = sistema, apps
         self.barra.hide(); self.buscar_btn.setEnabled(True)
+        if errores:
+            self.lista.hide(); self.relleno.show()
+            self.poner("!", "No se pudo completar la revisión",
+                       "Falló la consulta de " + " y ".join(errores) + ". Comprueba tu conexión y pulsa Buscar de nuevo.",
+                       boton=False)
+            return
         guardar_conf(ultima_revision=datetime.datetime.now().isoformat(timespec="minutes"))
         hora = datetime.datetime.now().strftime("%H:%M")
         n = len(sistema) + len(apps)
@@ -273,6 +288,7 @@ class Ventana(QMainWindow):
         self.proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
         self.proc.readyReadStandardOutput.connect(self.leer)
         self.proc.finished.connect(self.fin_paso)
+        self.proc.errorOccurred.connect(self.error_proceso)
         self.proc.start(cmd[0], cmd[1:])
 
     def leer(self):
@@ -287,8 +303,13 @@ class Ventana(QMainWindow):
             elif "downloading" in linea or "Descargando" in linea:
                 self.detalle.setText("Descargando…")
 
-    def fin_paso(self, codigo, _estado):
-        if codigo != 0:
+    def error_proceso(self, error):
+        if error == QProcess.ProcessError.FailedToStart:
+            self.errores.append(self.paso)
+            QTimer.singleShot(0, self.siguiente)
+
+    def fin_paso(self, codigo, estado):
+        if codigo != 0 or estado != QProcess.ExitStatus.NormalExit:
             self.errores.append(self.paso)
         self.siguiente()
 
