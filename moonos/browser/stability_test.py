@@ -71,6 +71,28 @@ def main():
             wait_for(app, lambda: view.title() == "recovered", "navigation after failure")
             browser.new_tab(home + "restored")
             wait_for(app, lambda: browser.view().title() == "restored", "session second tab")
+            # Simulate renderer termination during loading, without deliberately
+            # crashing a shared Chromium process. Check both tab positions.
+            background = view
+            current = browser.view()
+            browser.statusBar().showMessage("active tab status")
+            browser.load_started(background)
+            browser.renderer_failed(background, 1)
+            assert not background.loading and background.progress == 0
+            assert browser.statusBar().currentMessage() == "active tab status"
+            browser.load_started(current)
+            browser.load_progress(current, 50)
+            assert browser._nav_actions["stop"].isEnabled()
+            browser.renderer_failed(current, 1)
+            assert not current.loading and current.progress == 0
+            assert not browser._nav_actions["stop"].isEnabled()
+            assert not browser.progress.isVisible()
+            assert "Ctrl+R" in browser.statusBar().currentMessage()
+            reloaded = []
+            current.loadFinished.connect(reloaded.append)
+            current.reload()
+            wait_for(app, lambda: True in reloaded, "reload after simulated renderer termination")
+            print("PASS: renderer termination resets loading state", flush=True)
             browser.restore_action.setChecked(True)
             browser.close()
             dispose(browser)
