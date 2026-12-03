@@ -267,8 +267,11 @@ class Bienvenida(QMainWindow):
             tienda = QPushButton("🛍️  Tienda de apps")
             tienda.clicked.connect(lambda: run("/usr/local/bin/moonos-tienda"))
             v.addWidget(h); v.addWidget(l); v.addSpacing(6); v.addWidget(row(p, tienda, upd))
+            post = QPushButton("Post-Install · Aplicaciones opcionales")
+            post.clicked.connect(lambda: run("/usr/local/bin/moonos-tienda", "--postinstall"))
+            v.addWidget(post)
 
-        eq = Card("Tu equipo", "Esto es lo que MoonOS detectó. Los drivers de la tarjeta gráfica se configuran solos al instalar.")
+        eq = Card("Tu equipo", "Esto es lo que MoonOS detectó. MoonOS detecta la GPU; comprueba el controlador activo si tienes problemas gráficos.")
         g = QGridLayout(); g.setHorizontalSpacing(18); g.setVerticalSpacing(6)
         for r, (k, val) in enumerate([("Tarjeta gráfica", gpu), ("Memoria RAM", ram), ("Procesador", cpu)]):
             kl = QLabel(k); kl.setObjectName("muted"); vl = QLabel(val); vl.setWordWrap(True)

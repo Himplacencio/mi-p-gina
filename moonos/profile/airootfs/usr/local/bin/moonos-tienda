@@ -25,6 +25,9 @@ FLATHUB = "https://dl.flathub.org/repo/flathub.flatpakrepo"
 
 # (nombre, id de Flathub, comando si viene instalada en MoonOS, emoji, color, descripción)
 LOGOS = "/usr/share/moonos/tienda-logos"
+POSTINSTALL_APPS = frozenset(("net.lutris.Lutris", "com.heroicgameslauncher.hgl", "com.usebottles.bottles",
+    "net.davidotek.pupgui2", "com.spotify.Client", "com.discordapp.Discord", "org.libreoffice.LibreOffice",
+    "org.videolan.VLC", "com.visualstudio.code", "com.github.tchx84.Flatseal"))
 CATALOGO = {
     "🎮  Juegos": [
         ("Steam", "com.valvesoftware.Steam", "steam", "🎮", "#1b2838", "La tienda de juegos más grande. Ya viene en MoonOS con el modo juego."),
@@ -266,14 +269,14 @@ class Tienda(QMainWindow):
         sl = QVBoxLayout(side); sl.setContentsMargins(14, 18, 14, 14); sl.setSpacing(4)
         b = QLabel("🛍️  Tienda"); b.setObjectName("brand"); sl.addWidget(b); sl.addSpacing(14)
         self.navs = QButtonGroup(self)
-        cats = ["⭐  Todas"] + list(CATALOGO) + ["🔍  Buscar en Flathub", "💻  Comandos"]
+        cats = ["⭐  Todas"] + list(CATALOGO) + ["🔍  Buscar en Flathub", "💻  Comandos", "🌙  Post-Install"]
         for i, c in enumerate(cats):
             nb = QPushButton(c); nb.setObjectName("nav"); nb.setCheckable(True)
             nb.clicked.connect(lambda _=False, c=c: self.show_category(c))
             self.navs.addButton(nb, i); sl.addWidget(nb)
         self.navs.button(0).setChecked(True)
         sl.addStretch(1)
-        note = QLabel("Las apps vienen de Flathub y se instalan aisladas: no pueden dañar MoonOS.")
+        note = QLabel("Las apps vienen de Flathub. Revisa sus permisos; el aislamiento no elimina todos los riesgos.")
         note.setObjectName("muted"); note.setWordWrap(True); sl.addWidget(note)
 
         main = QWidget(); main.setObjectName("page"); ml = QVBoxLayout(main); ml.setContentsMargins(28, 24, 28, 16); ml.setSpacing(12)
@@ -368,7 +371,10 @@ class Tienda(QMainWindow):
         q = self.search.text().strip().lower()
         out = []
         for c in self.cards:
-            if self.current not in ("⭐  Todas", "🔍  Buscar en Flathub") and c.category != self.current:
+            if self.current == "🌙  Post-Install":
+                if c.is_installed() or c.app_id not in POSTINSTALL_APPS:
+                    continue
+            elif self.current not in ("⭐  Todas", "🔍  Buscar en Flathub") and c.category != self.current:
                 continue
             if q and q not in c.name.lower() and q not in c.app_id.lower():
                 continue
@@ -401,7 +407,9 @@ class Tienda(QMainWindow):
             self.lead.setText("Los comandos más usados en MoonOS, explicados. Pulsa «▶ Ejecutar» y la terminal lo hace por ti.")
             self.filter_commands()
             return
-        if cat == "🔍  Buscar en Flathub":
+        if cat == "🌙  Post-Install":
+            self.lead.setText("Aplicaciones opcionales para tu equipo. Elige solo las que necesitas. Requieren Internet y espacio; no se instala nada automáticamente.")
+        elif cat == "🔍  Buscar en Flathub":
             self.lead.setText("Escribe el nombre de cualquier app y pulsa Enter: hay miles en Flathub.")
             self.search.setFocus()
         else:
@@ -491,6 +499,8 @@ class Tienda(QMainWindow):
         else:
             self.status.setText(f"No se pudo completar. ¿Tienes conexión a internet? (código {code})")
         card.refresh()
+        if self.current == "🌙  Post-Install":
+            self.layout_cards()
 
 
 def main():
@@ -507,6 +517,9 @@ def main():
     app.setDesktopFileName("moonos-tienda")
     app.setStyleSheet(STYLE)
     w = Tienda(); w.show()
+    if "--postinstall" in sys.argv:
+        w.navs.button(len(CATALOGO) + 3).setChecked(True)
+        w.show_category("🌙  Post-Install")
     try:
         recorrido = "moonos.demo=recorrido" in Path("/proc/cmdline").read_text()
     except OSError:
