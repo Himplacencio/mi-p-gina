@@ -82,8 +82,8 @@ log "Configurando el modo juego (GameMode)"
 /usr/local/bin/moonos-gamemode-config || true
 /usr/local/bin/moonos-steam-gamemode || true
 
-log "Intentando configurar drivers ahora (si hay internet)"
-/usr/local/bin/moonos-drivers --install || true
+# Los controladores están incluidos en la ISO. El servicio del primer arranque
+# solo diagnostica los paquetes faltantes; cualquier instalación es manual.
 
 log "Listo"
 exit 0

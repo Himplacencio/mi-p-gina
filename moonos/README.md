@@ -3,9 +3,9 @@
 **MoonOS** es una distribución Linux para jugar, basada en **Arch Linux**.
 
 - **Kernel `linux-zen`:** el kernel oficial de Arch afinado para escritorio y juegos (baja latencia).
-- **Escritorio KDE Plasma ligero:** Dolphin, Konsole, Firefox, Haruna (vídeo), KWrite y Ark. Sin programas de relleno: usa menos de 1,5 GB de RAM y la ISO pesa menos de 4 GB.
+- **Escritorio KDE Plasma ligero:** Dolphin, Konsole, Firefox, Haruna (vídeo), KWrite y Ark. Sin programas de relleno: objetivos de prueba: menos de 1,5 GiB de RAM y una ISO de hasta 4 GiB.
 - **Drivers automáticos:** detecta tu tarjeta gráfica (NVIDIA, AMD o Intel) y deja instalados solo los drivers que necesitas (`moonos-drivers`).
-- **Listo para jugar:** Steam, Lutris, GameMode, MangoHud y Gamescope. Steam descarga Proton por su cuenta. Para Proton-GE, instala ProtonUp-Qt desde la Tienda.
+- **Listo para jugar:** Steam, GameMode y MangoHud. Lutris está disponible en la Tienda. Gamescope se puede instalar con `sudo pacman -Syu gamescope`. Steam descarga Proton por su cuenta. Para Proton-GE, instala ProtonUp-Qt desde la Tienda.
 - **Instalador gráfico (Calamares)** con sistema de archivos Btrfs y compresión zstd.
 - **Flatpak** preinstalado para instalar más programas fácilmente.
 - **Luna, asistente de voz** (Super + J o su ícono en el dock): háblale o escríbele en español. Abre apps y juegos, controla música y volumen, responde cuánta RAM usas o qué tarjeta tienes, y ejecuta comandos de la terminal mostrándolos antes (los que cambian el sistema piden contraseña; apagar o reiniciar siempre pregunta). Funciona **sin internet** (Vosk para escuchar, Piper para hablar, con voz femenina o masculina) y nada de lo que dices sale del PC. Se configura en «Luna → ⚙» o en la Bienvenida, y se presenta sola tras instalar MoonOS.
@@ -30,7 +30,7 @@ Cuando abres un juego, MoonOS pone todo el equipo a su servicio, y lo devuelve a
 - **GPU AMD al máximo:** en tarjetas AMD, la GPU se fija en su frecuencia más alta. MoonOS detecta la tarjeta al arrancar y lo configura solo.
 - **Tareas de fondo en pausa:** el indexador de archivos de KDE (Baloo) viene apagado de serie, y si lo activas se pausa mientras juegas.
 - **Sin interrupciones:** no salta el protector de pantalla.
-- **Steam ya viene configurado:** su acceso directo lo abre con `gamemoderun`, así que todos tus juegos de Steam usan el modo juego sin tocar nada. En Lutris, GameMode viene activado de serie.
+- **Steam ya viene configurado:** su acceso directo lo abre con `gamemoderun`, así que todos tus juegos de Steam usan el modo juego sin tocar nada. Lutris se instala opcionalmente desde la Tienda.
 
 Al activarse y desactivarse verás una notificación. Para comprobarlo en la terminal: `gamemoded -s`.
 

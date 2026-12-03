@@ -3,7 +3,7 @@
 
 Usa Flatpak + Flathub (apps aisladas del sistema, sin contraseña de
 administrador y sin riesgo de romper MoonOS). Lo que ya viene en MoonOS
-(Steam, Lutris, Firefox) aparece como «Instalado».
+(Steam, Firefox) aparece como «Instalado».
 
 Con MOONOS_DRY=1 no instala nada (solo para pruebas).
 """
@@ -28,7 +28,7 @@ LOGOS = "/usr/share/moonos/tienda-logos"
 CATALOGO = {
     "🎮  Juegos": [
         ("Steam", "com.valvesoftware.Steam", "steam", "🎮", "#1b2838", "La tienda de juegos más grande. Ya viene en MoonOS con el modo juego."),
-        ("Lutris", "net.lutris.Lutris", "lutris", "🦦", "#c25a17", "Instala juegos de Windows, emuladores y más. Ya viene en MoonOS."),
+        ("Lutris", "net.lutris.Lutris", "lutris", "🦦", "#c25a17", "Instala juegos de Windows, emuladores y más. Disponible para instalar cuando lo necesites."),
         ("Heroic Games", "com.heroicgameslauncher.hgl", None, "🛡️", "#0d6efd", "Tus juegos de Epic Games, GOG y Amazon Prime."),
         ("Bottles", "com.usebottles.bottles", None, "🍷", "#8a2be2", "Ejecuta programas y juegos de Windows fácilmente."),
         ("ProtonUp-Qt", "net.davidotek.pupgui2", None, "⬆️", "#5a4fcf", "Instala versiones de Proton-GE para más compatibilidad."),
@@ -219,7 +219,7 @@ class AppCard(QFrame):
         self.refresh()
 
     def is_native(self):
-        return bool(self.native and (DRY and self.native in ("steam", "lutris", "firefox") or shutil.which(self.native)))
+        return bool(self.native and (DRY and self.native in ("steam", "firefox") or shutil.which(self.native)))
 
     def is_installed(self):
         return self.is_native() or self.app_id in self.store.installed
