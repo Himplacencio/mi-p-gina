@@ -152,7 +152,7 @@ class Budget:
         if now < self.backoff:
             return "Groq está aplicando un límite temporal. Inténtalo más tarde."
         if now < self.next_request or now < self.users.get(user, 0):
-            return "Espera unos segundos antes de volver a preguntar."
+            return "Espera hasta 5 segundos antes de volver a preguntar."
         day = int(time.time() // 86400)
         with closing(sqlite3.connect(self.db)) as conn, conn:
             conn.execute("BEGIN IMMEDIATE")
@@ -162,8 +162,8 @@ class Budget:
             if not result.rowcount:
                 return "Se alcanzó el límite diario de MoonAI. Vuelve después de las 00:00 UTC."
         self.users = {key: end for key, end in self.users.items() if end > now}
-        self.users[user] = now + 20
-        self.next_request = now + 10
+        self.users[user] = now + 5
+        self.next_request = now + 5
         return None
 
 
