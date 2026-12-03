@@ -23,7 +23,7 @@ moonos_gpu_scan() {
     done <<< "$1"
     if ((GPU_COUNT > 1)); then GPU_HYBRID=1; fi
     if ((GPU_NVIDIA)); then
-        if ((legacy > 0 && uncertain == 0)); then GPU_NVIDIA_POLICY=legacy
+        if ((legacy > 0 && modern == 0 && uncertain == 0)); then GPU_NVIDIA_POLICY=legacy
         else GPU_NVIDIA_POLICY=keep; fi
         if ((modern > 0 && legacy == 0 && uncertain == 0)); then GPU_NVIDIA_MODERN=1; fi
     elif ((GPU_COUNT == 0)); then
