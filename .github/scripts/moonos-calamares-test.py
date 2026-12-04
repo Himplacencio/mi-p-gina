@@ -20,6 +20,8 @@ import sys
 import time
 
 modo, serie_path, monitor_path, capturas, log_path = sys.argv[1:6]
+# «dual»: el disco ya tiene Windows (simulado) y se instala MoonOS «junto a» él (necesita QMP_SOCK para el mouse)
+dual = len(sys.argv) > 6 and sys.argv[6] == "dual"
 os.makedirs(capturas, exist_ok=True)
 log = open(log_path, "ab")
 buf = b""
@@ -94,6 +96,69 @@ def enviar(texto):
     serie.sendall(texto.encode())
 
 
+def qmp_click(x, y, ancho=1920, alto=1080):
+    """Clic con el mouse (usb-tablet, coordenadas absolutas) por QMP."""
+    import json as _j
+    q = socket.socket(socket.AF_UNIX); q.connect(os.environ["QMP_SOCK"]); q.settimeout(3)
+    f = q.makefile("rwb")
+    f.readline()
+    def orden(o):
+        f.write((_j.dumps(o) + "\n").encode()); f.flush(); return f.readline()
+    orden({"execute": "qmp_capabilities"})
+    ax, ay = int(x * 32767 / (ancho - 1)), int(y * 32767 / (alto - 1))
+    mov = [{"type": "abs", "data": {"axis": "x", "value": ax}}, {"type": "abs", "data": {"axis": "y", "value": ay}}]
+    orden({"execute": "input-send-event", "arguments": {"events": mov}}); time.sleep(0.4)
+    for down in (True, False):
+        orden({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": down, "button": "left"}}]}})
+        time.sleep(0.15)
+    q.close()
+
+
+def buscar_barra(png):
+    """Busca la barra de particiones de Calamares («Actual») y devuelve el centro del tramo más ancho
+    (la partición de Windows). Las barras son franjas de color de 12 a 100 px de alto."""
+    from PIL import Image
+    import colorsys
+    im = Image.open(png).convert("RGB"); W, H = im.size; px = im.load()
+    tramos = []
+    for y in range(0, H, 2):
+        x = 0
+        while x < W:
+            r, g, b = px[x, y]
+            h, s_, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if s_ < 0.3 or v < 0.25:
+                x += 1; continue
+            x0 = x
+            while x < W and sum(abs(a - c) for a, c in zip(px[x, y], (r, g, b))) < 40:
+                x += 1
+            if x - x0 >= 120:
+                tramos.append((y, x0, x))
+    grupos = []
+    for y, x0, x1 in tramos:
+        for gr in grupos:
+            if abs(gr["x0"] - x0) <= 4 and abs(gr["x1"] - x1) <= 4 and y - gr["y1"] <= 4:
+                gr["y1"] = y; break
+        else:
+            grupos.append({"x0": x0, "x1": x1, "y0": y, "y1": y})
+    validos = [g for g in grupos if 12 <= g["y1"] - g["y0"] <= 100 and g["y0"] < H * 0.85]
+    print("  franjas de color encontradas:", [(g["x0"], g["x1"], g["y0"], g["y1"]) for g in validos][:8])
+    if not validos:
+        return None
+    g = max(validos, key=lambda g: (g["x1"] - g["x0"], -g["y0"]))
+    return (g["x0"] + g["x1"]) // 2, (g["y0"] + g["y1"]) // 2
+
+
+def elegir_particion_a_achicar():
+    captura("2-calamares-junto-a-windows")
+    punto = buscar_barra(os.path.join(capturas, "2-calamares-junto-a-windows.png"))
+    if not punto:
+        print("RESULTADO: no se encontró la barra de particiones para elegir Windows"); sys.exit(1)
+    print(f"  clic en la partición de Windows: {punto}")
+    qmp_click(*punto)
+    time.sleep(4)
+    captura("2-calamares-junto-a-windows-elegida")
+
+
 # Teclado: en el menú de arranque el teclado es de EE. UU.; en el escritorio, latinoamericano
 EEUU = {" ": "spc", "=": "equal", ",": "comma", ".": "dot", "-": "minus", "_": "shift-minus", "/": "slash"}
 LATAM = {" ": "spc", "-": "slash", ".": "dot", "\n": "ret"}
@@ -108,7 +173,8 @@ def escribir(texto, mapa, pausa=0.09):
 
 
 # ------------------------------------------------------------------ 1) menú de arranque de la ISO
-extra = " moonos.demo=instalador console=tty0 console=ttyS0,115200"
+# en «dual» no va moonos.demo=instalador: ese modo elige «Borrar disco» y aquí hay que conservar Windows
+extra = (" " if dual else " moonos.demo=instalador ") + "console=tty0 console=ttyS0,115200"
 arranco = False
 for intento, espera in enumerate([7, 11, 16]):
     print(f"Menú de arranque ({modo}), intento {intento + 1}: se escribe a los {espera} s")
@@ -180,6 +246,10 @@ print("VIVO-OK: la sesión en vivo llegó al escritorio")
 print("--- Arranque en vivo:\n" + (comando("cat /proc/cmdline; uname -r; ls /sys/firmware/efi >/dev/null 2>&1 && echo FIRMWARE=UEFI || echo FIRMWARE=BIOS") or "").strip())
 
 # ------------------------------------------------------------------ 3) Calamares con el teclado
+if dual:
+    print("--- Antes de instalar (lo que ve Calamares):\n" + (comando("sudo lsblk -o NAME,SIZE,FSTYPE,LABEL /dev/vda; sudo os-prober", 120) or "").strip())
+    comando("sudo mkdir -p /etc/calamares && sudo cp -a /usr/share/moonos/calamares/. /etc/calamares/ && "
+            "sudo sed -i -E 's/^initialPartitioningChoice:.*/initialPartitioningChoice: alongside/' /etc/calamares/modules/partition.conf")
 tecla("alt-f4", 2.5)                       # cerrar la Bienvenida
 tecla("ctrl-alt-t", 4.0)                   # Konsole
 escribir("moonos-install\n", LATAM)
@@ -188,7 +258,9 @@ captura("2-calamares-bienvenida")
 for nombre in ("ubicacion", "teclado", "particiones"):
     tecla("alt-s", 7.0)
     captura(f"2-calamares-{nombre}")
-tecla("alt-s", 7.0)                        # particiones («Borrar disco») → usuarios
+if dual:
+    elegir_particion_a_achicar()
+tecla("alt-s", 7.0)                        # particiones → usuarios
 captura("2-calamares-usuarios")
 escribir("luna moon", LATAM)
 time.sleep(1.0)
