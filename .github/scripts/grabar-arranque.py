@@ -241,6 +241,51 @@ elif mode == "presentacion":
     actions.append((t, "ret")); t += 4.0
     total = max(total, t)
     actions.sort(key=lambda a: a[0])
+elif mode == "notebook":
+    # Toma por toma para el video «MoonOS en una notebook» (sistema por defecto, sin modo demo):
+    # Bienvenida, el dock con el mouse, la barra de arriba (calendario), el menú buscando Steam,
+    # Luna con un chiste, el explorador, la Tienda, fastfetch y el escritorio limpio al final.
+    # Coordenadas en 1920x1080 (con 4K y escala 200 % es lo mismo). «c@x,y» = mover y hacer clic.
+    rec_from = 80.0
+    actions = []
+    t = 83.0
+    for x, y, espera in [(290, 292, 2.0), (None, None, 2.5), (300, 248, 2.2), (684, 456, 2.5), (500, 456, 2.5),
+                         (284, 336, 2.8), (290, 204, 2.0)]:
+        if x is None:
+            actions.append((t, "@610,506"))                  # el mouse sobre «Abrir Turbo MoonOS»
+        else:
+            actions.append((t - 0.7, f"@{x + 90},{y + 50}")); actions.append((t, f"c@{x},{y}"))
+        t += espera
+    actions.append((t, "alt-f4")); t += 2.5                  # Juegos, Hazlo tuyo (rosa y de vuelta al lila), Luna, Inicio
+    actions.append((t, "@960,640")); t += 1.5
+    y = ALTO - 38                                            # el dock: de izquierda a derecha, despacio
+    for x in range(760, 1164, 4):
+        actions.append((t, f"@{x},{y}")); t += 0.05
+        if x in (936, 1012):
+            t += 1.2
+    actions.append((t, "@960,560")); t += 2.0
+    actions += [(t, "@1700,300"), (t + 0.8, "c@1877,8")]     # la barra de arriba: el reloj abre el calendario
+    t += 4.5; actions.append((t, "esc")); t += 2.0
+    actions.append((t, "meta_l")); a, t = type_text("steam", t + 1.5); actions += a   # el menú buscando
+    t += 3.0; actions.append((t, "esc")); t += 2.0
+    actions.append((t, "meta_l-j")); a, t = type_text("cuentame un chiste\n", t + 1.8); actions += a
+    t += 7.5; actions.append((t, "esc")); t += 2.0
+    actions += [(t - 1.0, "@860,800"), (t, "c@857,1062")]   # el explorador desde el dock
+    t += 4.5
+    for carpeta in ("doc", "desc", "ima", "mus"):
+        a, t = type_text(carpeta + "\n", t); actions += a
+        t += 1.8; actions.append((t, "alt-up")); t += 1.2
+    actions.append((t, "alt-f4")); t += 2.0
+    actions += [(t - 1.0, "@900,800"), (t, "c@974,1062")]   # la Tienda desde el dock
+    t += 5.5; actions.append((t, "@760,520")); t += 1.0; actions.append((t, "@802,470")); t += 3.0
+    actions.append((t, "alt-f4")); t += 2.0
+    actions += [(t, "ctrl-alt-t"), (t + 2.5, "meta_l-pgup")]   # terminal con fastfetch
+    actions += [(t + 3.5 + i * 0.35, "ctrl-kp_add") for i in range(3)]
+    a, t = type_text("fastfetch\n", t + 5.0); actions += a
+    t += 6.0; a, t = type_text("exit\n", t); actions += a
+    t += 1.5; actions.append((t, "@1500,300")); t += 8.0   # escritorio limpio (para la notebook)
+    total = max(total, t)
+    actions.sort(key=lambda a: a[0])
 elif mode == "recorrido":
     rec_from = 45.0  # desde la pantalla de carga de MoonOS
     total = max(total, 140.0)
