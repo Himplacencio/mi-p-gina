@@ -1,0 +1,107 @@
+name: MoonBrowser verificación (formatos con sonido real, descargas en gaming, ZIP de resultados)
+# Prueba el código de MoonBrowser de otra rama SIN modificarla (por defecto la del PR #7).
+on:
+  push:
+    branches: [ccr-432aac13-vlydmk]
+    paths:
+      - '.github/workflows/moonbrowser-verificacion.yml'
+      - '.github/scripts/moonbrowser-formatos.py'
+      - '.github/scripts/moonbrowser-verificar.sh'
+      - '.github/scripts/moonbrowser-aislamiento.py'
+  workflow_dispatch:
+    inputs:
+      rama:
+        description: Rama con el código de MoonBrowser a probar
+        default: review/moonos-browser-renderer-recovery
+permissions:
+  contents: read
+  actions: read
+env:
+  RAMA: ${{ inputs.rama || 'review/moonos-browser-renderer-recovery' }}
+jobs:
+  ubuntu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.RAMA }}', path: nav }
+      - name: Instalar
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine xvfb xauth libxcb-cursor0 ffmpeg pulseaudio python3-psutil
+      - name: Formatos con sonido real, descarga en modo gaming y aislamiento
+        run: |
+          echo "Código probado: $RAMA @ $(git -C nav rev-parse --short HEAD)" | tee version.txt
+          bash .github/scripts/moonbrowser-verificar.sh nav/moonos/browser 2>&1 | tee salida.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moonbrowser-verificacion-ubuntu
+          path: |
+            moonbrowser-formatos.json
+            moonbrowser-aislamiento.json
+            salida.txt
+            version.txt
+  arch:
+    # El Qt WebEngine de Arch es el que lleva MoonOS: ahí importa si suenan H.264/AAC, WebM y Opus
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: archlinux:latest
+      # como en un PC con Arch: la sandbox de Chromium necesita crear espacios de nombres de usuario
+      options: --security-opt seccomp=unconfined --security-opt apparmor=unconfined --shm-size=1g
+    steps:
+      - name: Instalar (paquetes de Arch)
+        run: |
+          pacman -Syu --noconfirm --needed git python-pyqt6 python-pyqt6-webengine xorg-server-xvfb xorg-xauth \
+            ffmpeg pulseaudio pulseaudio-alsa ttf-dejavu sudo python-psutil
+          useradd -m prueba
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.RAMA }}', path: nav }
+      - name: Formatos con sonido real, descarga en modo gaming y aislamiento
+        run: |
+          git config --global --add safe.directory '*'
+          echo "Código probado: $RAMA @ $(git -C nav rev-parse --short HEAD)" | tee version.txt
+          pacman -Q qt6-webengine python-pyqt6-webengine ffmpeg | tee -a version.txt
+          chown -R prueba "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          set -o pipefail
+          sudo -u prueba env HOME=/home/prueba PYTHONFAULTHANDLER=1 QT_LOGGING_RULES='qt.webenginecontext.debug=true' bash .github/scripts/moonbrowser-verificar.sh nav/moonos/browser 2>&1 | tee salida.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moonbrowser-verificacion-arch
+          path: |
+            moonbrowser-formatos.json
+            moonbrowser-aislamiento.json
+            salida.txt
+            version.txt
+  zip:
+    # El ZIP de resultados: se descarga como lo haría una persona (API de GitHub) y se abre
+    needs: [ubuntu, arch]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar y abrir cada ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          falla=0
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | "\(.id) \(.name) \(.size_in_bytes)"' > lista.txt
+          cat lista.txt
+          [[ -s lista.txt ]] || { echo "::error::No hay artefactos"; exit 1; }
+          while read -r id nombre tam; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$nombre.zip" || { echo "❌ $nombre: no se pudo descargar"; falla=1; continue; }
+            file "$nombre.zip"
+            if unzip -t "$nombre.zip"; then
+              mkdir -p "x/$nombre" && unzip -q "$nombre.zip" -d "x/$nombre"
+              python3 -c 'import json,sys; json.load(open(sys.argv[1])); print("JSON válido")' "x/$nombre/moonbrowser-formatos.json" || falla=1
+              echo "✅ $nombre: se descargó ($(stat -c %s "$nombre.zip") bytes) y se abrió sin errores"
+            else
+              echo "❌ $nombre: el ZIP está dañado"; falla=1
+            fi
+          done < lista.txt
+          exit $falla

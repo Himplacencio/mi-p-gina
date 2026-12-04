@@ -10,8 +10,11 @@ on:
         description: 'Cuántos segundos grabar desde que se enciende'
         default: '42'
       modo:
-        description: 'arranque (encendido completo), terminal (fastfetch y free -h) musica (barra y widget de música) recorrido (Bienvenida, Tienda, dock y menú) luna (el asistente de voz) diseno (escritorio de vidrio, menú y Luna) o novedades (Luna conversa, Turbo y color) o instalador (el instalador paso a paso) o dock (el mouse pasa por el dock) o actualizar (Luna abre Actualizaciones)'
+        description: 'arranque (encendido completo), terminal (fastfetch y free -h) musica (barra y widget de música) recorrido (Bienvenida, Tienda, dock y menú) luna (el asistente de voz) diseno (escritorio de vidrio, menú y Luna) o novedades (Luna conversa, Turbo y color) o instalador (el instalador paso a paso) o dock (el mouse pasa por el dock) o actualizar (Luna abre Actualizaciones) o presentacion (recorrido por el MoonOS por defecto: Bienvenida, explorador, menú, Luna, Tienda, terminal y bloqueo) o notebook (toma por toma para el video de la notebook)'
         default: 'arranque'
+      resolucion:
+        description: 'Resolución de la VM: 1920x1080 (normal) o 3840x2160 (4K con escala 200 %, para acercamientos nítidos; el archivo sale como <modo>-4k.mp4)'
+        default: '1920x1080'
 
 permissions:
   contents: write
@@ -49,18 +52,20 @@ jobs:
           xorriso -osirrox on -indev "$ISO" \
             -extract /arch/boot/x86_64/vmlinuz-linux-zen /tmp/rec/vmlinuz \
             -extract /arch/boot/x86_64/initramfs-linux-zen.img /tmp/rec/initrd.img
+          RES="${{ inputs.resolucion }}"; RX="${RES%x*}"; RY="${RES#*x}"
+          ESCALA=1; [ "$RX" -gt 1920 ] && ESCALA=2
           sudo qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 4096 \
             -kernel /tmp/rec/vmlinuz -initrd /tmp/rec/initrd.img \
             -append "archisobasedir=arch archisolabel=$LABEL $EXTRA" \
             -drive file="$ISO",media=cdrom,readonly=on \
             -drive file=/tmp/disco.qcow2,if=virtio,format=qcow2 \
-            -device virtio-vga,xres=1920,yres=1080 -display none \
+            -device virtio-vga,xres=$RX,yres=$RY -display none \
             -nic user,model=virtio-net-pci \
             -monitor unix:/tmp/rec/monitor.sock,server,nowait -qmp unix:/tmp/rec/qmp.sock,server,nowait \
             -device qemu-xhci -device usb-tablet \
             -audiodev wav,id=snd0,path=/tmp/rec/audio.wav -device intel-hda -device hda-output,audiodev=snd0 \
             -daemonize -pidfile /tmp/rec/qemu.pid
-          sudo python3 .github/scripts/grabar-arranque.py /tmp/rec/monitor.sock /tmp/rec/frames "${{ inputs.segundos }}" "${{ inputs.modo }}"
+          sudo MOONOS_ESCALA=$ESCALA python3 .github/scripts/grabar-arranque.py /tmp/rec/monitor.sock /tmp/rec/frames "${{ inputs.segundos }}" "${{ inputs.modo }}"
           sudo kill "$(cat /tmp/rec/qemu.pid)" || true
           sleep 3
 
@@ -78,16 +83,18 @@ jobs:
               f.write(f"file '{fr[-1]['file']}'\n")
           EOF
           OUT="$GITHUB_WORKSPACE/moonos/marketing/arranque-real"
+          RES="${{ inputs.resolucion }}"; NOMBRE="${{ inputs.modo }}"
+          [ "$RES" != "1920x1080" ] && NOMBRE="$NOMBRE-4k"
           mkdir -p "$OUT"
           ffmpeg -v error -y -f concat -safe 0 -i lista.txt \
-            -vf "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p" -c:v libx264 -crf 18 -preset slow "$OUT/${{ inputs.modo }}.mp4"
-          cp frames.json "$OUT/tiempos-${{ inputs.modo }}.json"
+            -vf "fps=30,scale=${RES/x/:}:flags=lanczos,format=yuv420p" -c:v libx264 -crf 18 -preset slow "$OUT/$NOMBRE.mp4"
+          cp frames.json "$OUT/tiempos-$NOMBRE.json"
           # Sonido de la máquina (la voz de Luna, etc.), alineado con el video
           if [ -s /tmp/rec/audio.wav ]; then
             DESDE="$(python3 -c "import json; print(json.load(open('frames.json')).get('desde', 0))")"
-            ffmpeg -v error -y -ss "$DESDE" -i /tmp/rec/audio.wav -ac 2 -ar 44100 "$OUT/${{ inputs.modo }}-audio.wav" || true
-            ffmpeg -v error -y -i "$OUT/${{ inputs.modo }}.mp4" -i "$OUT/${{ inputs.modo }}-audio.wav" -map 0:v -map 1:a \
-              -c:v copy -c:a aac -shortest "$OUT/${{ inputs.modo }}-con-sonido.mp4" || true
+            ffmpeg -v error -y -ss "$DESDE" -i /tmp/rec/audio.wav -ac 2 -ar 44100 "$OUT/$NOMBRE-audio.wav" || true
+            ffmpeg -v error -y -i "$OUT/$NOMBRE.mp4" -i "$OUT/$NOMBRE-audio.wav" -map 0:v -map 1:a \
+              -c:v copy -c:a aac -shortest "$OUT/$NOMBRE-con-sonido.mp4" || true
           fi
           ls -lh "$OUT"
 

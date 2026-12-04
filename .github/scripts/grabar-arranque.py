@@ -69,6 +69,18 @@ def mouse(x, y):
         pass
 
 
+def clic():
+    """Clic izquierdo donde está el puntero (tableta USB por QMP)."""
+    for abajo in (True, False):
+        ev = [{"type": "btn", "data": {"down": abajo, "button": "left"}}]
+        qmp.sendall((json.dumps({"execute": "input-send-event", "arguments": {"events": ev}}) + "\n").encode())
+        try:
+            qmp.recv(65536)
+        except socket.timeout:
+            pass
+        time.sleep(0.06)
+
+
 # La VM usa teclado latinoamericano: el guion está donde en EE. UU. va «/»
 KEYS = {" ": "spc", "-": "slash", "\n": "ret", ".": "dot"}
 
@@ -199,6 +211,81 @@ elif mode == "dock":
             t += 1.2                         # se queda quieto sobre un ícono
     actions.append((t + 0.5, "@960,500"))
     total = max(total, t + 4.0)
+elif mode == "presentacion":
+    # Recorrido por el MoonOS de verdad (fondo y escritorio por defecto, sin modo demo), para
+    # los videos: Bienvenida página por página, el explorador pasando por sus carpetas, el menú
+    # buscando, Luna, la Tienda, fastfetch en la terminal y la pantalla de bloqueo.
+    # Coordenadas en 1920x1080 (con 4K y escala 200 % es lo mismo). «c@x,y» = mover y hacer clic.
+    rec_from = 80.0
+    actions = []
+    t = 82.0
+    for x, y in [(300, 248), (290, 292), (284, 336), (290, 204)]:      # Hazlo tuyo, Juegos, Luna, Inicio
+        actions.append((t - 0.8, f"@{x + 120},{y + 60}")); actions.append((t, f"c@{x},{y}")); t += 3.2
+    actions += [(t, "alt-f4"), (t + 2.0, "@860,700"), (t + 3.0, "c@857,1062")]  # cerrar y abrir el explorador
+    t += 7.0
+    for carpeta in ("doc", "desc", "ima", "mus"):
+        a, t = type_text(carpeta + "\n", t); actions += a
+        t += 1.8; actions.append((t, "alt-up")); t += 1.2
+    actions.append((t, "alt-f4")); t += 2.0
+    actions.append((t, "meta_l")); a, t = type_text("steam", t + 1.5); actions += a
+    t += 2.5; actions.append((t, "esc")); t += 1.5
+    actions.append((t, "meta_l-j")); a, t = type_text("cuentame un chiste\n", t + 1.8); actions += a
+    t += 7.0; actions.append((t, "esc")); t += 1.5
+    actions += [(t - 1.0, "@900,800"), (t, "c@974,1062")]               # la Tienda desde el dock
+    t += 8.0; actions.append((t, "alt-f4")); t += 2.0
+    actions += [(t, "ctrl-alt-t"), (t + 2.5, "meta_l-pgup")]
+    actions += [(t + 3.5 + i * 0.35, "ctrl-kp_add") for i in range(3)]
+    a, t = type_text("fastfetch\n", t + 5.0); actions += a
+    t += 5.0; a, t = type_text("exit\n", t); actions += a
+    t += 2.0; actions.append((t, "meta_l-l")); t += 6.0
+    actions.append((t, "ret")); t += 4.0
+    total = max(total, t)
+    actions.sort(key=lambda a: a[0])
+elif mode == "notebook":
+    # Toma por toma para el video «MoonOS en una notebook» (sistema por defecto, sin modo demo):
+    # Bienvenida, el dock con el mouse, la barra de arriba (calendario), el menú buscando Steam,
+    # Luna con un chiste, el explorador, la Tienda, fastfetch y el escritorio limpio al final.
+    # Coordenadas en 1920x1080 (con 4K y escala 200 % es lo mismo). «c@x,y» = mover y hacer clic.
+    rec_from = 80.0
+    actions = []
+    t = 83.0
+    for x, y, espera in [(290, 292, 2.0), (None, None, 2.5), (300, 248, 2.2), (684, 456, 2.5), (500, 456, 2.5),
+                         (284, 336, 2.8), (290, 204, 2.0)]:
+        if x is None:
+            actions.append((t, "@610,506"))                  # el mouse sobre «Abrir Turbo MoonOS»
+        else:
+            actions.append((t - 0.7, f"@{x + 90},{y + 50}")); actions.append((t, f"c@{x},{y}"))
+        t += espera
+    actions.append((t, "alt-f4")); t += 2.5                  # Juegos, Hazlo tuyo (rosa y de vuelta al lila), Luna, Inicio
+    actions.append((t, "@960,640")); t += 1.5
+    y = ALTO - 38                                            # el dock: de izquierda a derecha, despacio
+    for x in range(760, 1164, 4):
+        actions.append((t, f"@{x},{y}")); t += 0.05
+        if x in (936, 1012):
+            t += 1.2
+    actions.append((t, "@960,560")); t += 2.0
+    actions += [(t, "@1700,300"), (t + 0.8, "c@1877,8")]     # la barra de arriba: el reloj abre el calendario
+    t += 4.5; actions.append((t, "esc")); t += 2.0
+    actions.append((t, "meta_l")); a, t = type_text("steam", t + 1.5); actions += a   # el menú buscando
+    t += 3.0; actions.append((t, "esc")); t += 2.0
+    actions.append((t, "meta_l-j")); a, t = type_text("cuentame un chiste\n", t + 1.8); actions += a
+    t += 7.5; actions.append((t, "esc")); t += 2.0
+    actions += [(t - 1.0, "@860,800"), (t, "c@857,1062")]   # el explorador desde el dock
+    t += 4.5
+    for carpeta in ("doc", "desc", "ima", "mus"):
+        a, t = type_text(carpeta + "\n", t); actions += a
+        t += 1.8; actions.append((t, "alt-up")); t += 1.2
+    actions.append((t, "alt-f4")); t += 2.0
+    actions += [(t - 1.0, "@900,800"), (t, "c@974,1062")]   # la Tienda desde el dock
+    t += 5.5; actions.append((t, "@760,520")); t += 1.0; actions.append((t, "@802,470")); t += 3.0
+    actions.append((t, "alt-f4")); t += 2.0
+    actions += [(t, "ctrl-alt-t"), (t + 2.5, "meta_l-pgup")]   # terminal con fastfetch
+    actions += [(t + 3.5 + i * 0.35, "ctrl-kp_add") for i in range(3)]
+    a, t = type_text("fastfetch\n", t + 5.0); actions += a
+    t += 6.0; a, t = type_text("exit\n", t); actions += a
+    t += 1.5; actions.append((t, "@1500,300")); t += 8.0   # escritorio limpio (para la notebook)
+    total = max(total, t)
+    actions.sort(key=lambda a: a[0])
 elif mode == "recorrido":
     rec_from = 45.0  # desde la pantalla de carga de MoonOS
     total = max(total, 140.0)
@@ -207,12 +294,28 @@ else:
     rec_from = 0.0
     actions = [(total - 9, "meta_l"), (total - 4, "esc")]  # abrir y cerrar el menú al final
 
+# 4K: la VM arranca a 3840x2160 y se pone la escala al 200 % (mismo tamaño, el doble de detalle)
+# con una terminal antes de empezar a grabar; todo lo demás se corre esos segundos.
+# El mouse sigue usando coordenadas de 1920x1080: la tableta USB es absoluta.
+if os.environ.get("MOONOS_ESCALA", "1") != "1" and rec_from > 60:
+    ESPERA = 16.0
+    inicio = min([rec_from] + [a for a, _ in actions]) - 2.0
+    pre = [(inicio, "ctrl-alt-t")]
+    a, t = type_text("kscreen-doctor output.1.scale.2\n", inicio + 3.0); pre += a
+    a, t = type_text("exit\n", t + 3.0); pre += a
+    actions = pre + [(x + ESPERA, k) for x, k in actions]
+    rec_from += ESPERA
+    total += ESPERA
+
+acciones = [{"t": round(a - rec_from, 2), "accion": k} for a, k in actions]  # para dibujar el mouse en los videos
 frames = []
 t0 = time.time()
 while (now := time.time() - t0) < total:
     while actions and actions[0][0] <= now:
         k = actions.pop(0)[1]
-        if k.startswith("@"):
+        if k.startswith("c@"):
+            mouse(*map(int, k[2:].split(","))); time.sleep(0.05); clic()
+        elif k.startswith("@"):
             mouse(*map(int, k[1:].split(",")))
         else:
             cmd(k[1:] if k.startswith("!") else f"sendkey {k}")
@@ -224,5 +327,5 @@ while (now := time.time() - t0) < total:
     else:
         time.sleep(0.05)
 
-json.dump({"frames": frames, "duracion": total - rec_from, "modo": mode, "desde": rec_from}, open(f"{out_dir}/frames.json", "w"))
+json.dump({"frames": frames, "duracion": total - rec_from, "modo": mode, "desde": rec_from, "acciones": acciones}, open(f"{out_dir}/frames.json", "w"))
 print(f"{len(frames)} capturas en {total - rec_from:.0f} s (modo {mode})")

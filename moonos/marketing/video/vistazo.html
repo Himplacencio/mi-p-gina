@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<!-- Video vertical «Un vistazo a MoonOS»: cajas con texto, laptop, acercamientos rápidos a
+     grabaciones reales y cierre «más info en moonoslinux.com». Lo dibuja montar-vistazo.js. -->
+<style>
+  html,body{margin:0;width:1080px;height:1920px;background:#000;overflow:hidden}
+  *{box-sizing:border-box}
+  .capa{position:absolute;inset:0;display:none;overflow:hidden}
+  /* cajas */
+  .caja{position:absolute;left:120px;width:840px;height:330px;border-radius:44px;background:#1a1a1d;
+    box-shadow:inset 0 0 0 2px #26262b;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .caja span{font:800 150px/1 "Inter Display",Inter,sans-serif;color:#fff;letter-spacing:-2px;white-space:nowrap;display:block}
+  /* laptop */
+  #mundo{position:absolute;left:0;top:0;transform-origin:0 0}
+  #laptop{position:absolute;left:0;top:0;width:1000px;transform-origin:500px 560px}
+  #tapa{width:1000px;height:600px;margin:0 auto;padding:22px 22px 30px;border-radius:34px 34px 8px 8px;
+    background:#08080b;box-shadow:0 0 0 3px #b7bac2, 0 0 0 5px #6d7079}
+  #pantalla{width:956px;height:538px;overflow:hidden;border-radius:6px;position:relative;background:#000}
+  #pantalla img{width:956px;height:538px;display:block}
+  #base{width:1160px;height:44px;margin:-2px 0 0 -80px;border-radius:4px 4px 40px 40px;
+    background:linear-gradient(180deg,#eef0f4 0,#c9ccd3 35%,#9a9da5 80%,#6f727a 100%);position:relative}
+  #base:before{content:"";position:absolute;left:50%;top:0;width:190px;height:14px;margin-left:-95px;
+    border-radius:0 0 16px 16px;background:linear-gradient(180deg,#a9acb4,#c9ccd3)}
+  #teclado{width:1160px;height:420px;margin:0 0 0 -80px;background:linear-gradient(180deg,#d3d6dc,#b8bbc2);
+    border-radius:0 0 30px 30px;position:relative;display:none}
+  /* tomas de cerca */
+  #toma{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+  #fondo-toma{position:absolute;inset:-80px;background-size:cover;background-position:center;filter:blur(50px) brightness(.6)}
+  #cursor{position:absolute;left:0;top:0;width:120px;height:170px;display:none;transform-origin:8px 8px;
+    filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+  /* cierre */
+  #brillo{position:absolute;left:-400px;width:1880px;height:1300px;border-radius:50%;
+    background:radial-gradient(ellipse at center,rgba(205,200,255,.95) 0,rgba(140,125,255,.55) 28%,rgba(70,50,180,.18) 55%,rgba(0,0,0,0) 70%)}
+  #logo{position:absolute;left:0;right:0;top:600px;display:flex;align-items:center;justify-content:center;gap:34px}
+  #logo img{width:190px;height:190px}
+  #logo b{font:600 150px/1 "Inter Display",Inter,sans-serif;color:#fff;letter-spacing:-3px}
+  #mas{position:absolute;left:0;right:0;top:1010px;text-align:center;font:700 42px/1 Inter,sans-serif;color:#fff;
+    letter-spacing:12px;white-space:nowrap}
+  #web{position:absolute;left:0;right:0;top:1090px;text-align:center;font:700 104px/1 "Inter Display",Inter,sans-serif;
+    color:#fff;letter-spacing:-1px;text-shadow:0 0 40px rgba(170,160,255,.6)}
+</style></head><body>
+<div id="c-cajas" class="capa">
+  <div id="cajas" style="position:absolute;inset:0;transform-origin:540px 960px">
+    <div class="caja" style="top:375px"><span id="p1">Una nueva</span></div>
+    <div class="caja" style="top:795px"><span id="p2">distro</span></div>
+    <div class="caja" style="top:1215px"><span id="p3">Linux</span></div>
+  </div>
+</div>
+<div id="c-laptop" class="capa" style="perspective:2200px">
+  <div id="mundo"><div id="laptop">
+    <div id="tapa"><div id="pantalla"><img id="img-laptop"></div></div>
+    <div id="base"></div>
+  </div></div>
+</div>
+<div id="c-toma" class="capa" style="perspective:1600px">
+  <div id="fondo-toma"></div>
+  <img id="toma">
+</div>
+<div id="c-cierre" class="capa">
+  <div id="brillo"></div>
+  <div id="logo"><img src="../../profile/airootfs/usr/share/plasma/wallpapers/org.moonos.lunaanimada/contents/images/luna.png"><b>MoonOS</b></div>
+  <div id="mas">MÁS INFO EN:</div>
+  <div id="web">moonoslinux.com</div>
+</div>
+<svg id="cursor" viewBox="0 0 24 34"><path d="M2 2 L2 27 L8.5 21 L13 31.5 L17.5 29.5 L13 19.5 L21.5 19.5 Z"
+  fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg>
+<script>
+const $ = id => document.getElementById(id);
+const lim = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const suave = u => { u = lim(u); return u * u * (3 - 2 * u); };
+const salida = u => { u = lim(u); return 1 - Math.pow(1 - u, 3); };
+const mezcla = (a, b, u) => a + (b - a) * u;
+function mostrar(id) { for (const c of document.querySelectorAll('.capa')) c.style.display = c.id === id ? 'block' : 'none'; }
+async function cargar(img, src) {
+  if (img.getAttribute('src') !== src) { img.src = src; await img.decode().catch(() => {}); }
+}
+function cursor(x, y, clic, visible) {
+  const c = $('cursor');
+  c.style.display = visible ? 'block' : 'none';
+  c.style.transform = `translate(${x - 8}px,${y - 8}px) scale(${clic ? .82 : 1})`;
+}
+// Palabra que entra desde la izquierda, estirada y con desenfoque de movimiento
+function palabra(el, u) {
+  if (u <= 0) { el.style.opacity = 0; return; }
+  const e = salida(u / .28);
+  el.style.opacity = 1;
+  el.style.transform = `translateX(${mezcla(-620, 0, e)}px) scaleX(${mezcla(2.1, 1, e)}) scaleY(${mezcla(.7, 1, e)})`;
+  el.style.filter = `blur(${mezcla(10, 0, e)}px)`;
+}
+window.pintar = async function (escena, s) {
+  cursor(0, 0, false, false);
+  if (escena.tipo === 'cajas') {
+    mostrar('c-cajas');
+    palabra($('p1'), s - .12); palabra($('p2'), s - .5); palabra($('p3'), s - .88);
+    const z = escena.salida ? suave((s - (escena.dur - .18)) / .18) : 0;
+    $('cajas').style.transform = `scale(${1 + z * 1.8})`;
+    $('cajas').style.filter = `blur(${z * 14}px)`;
+    $('cajas').style.opacity = 1 - z * .6;
+    return;
+  }
+  if (escena.tipo === 'laptop') {
+    mostrar('c-laptop');
+    await cargar($('img-laptop'), escena.cuadro);
+    const k = escena.camara(s);  // {x,y (punto del laptop), z, rx, rz}
+    $('laptop').style.transform = `rotateX(${k.rx}deg) rotateZ(${k.rz || 0}deg)`;
+    $('mundo').style.transform = `translate(540px,${k.cy || 960}px) scale(${k.z}) translate(${-k.x}px,${-k.y}px)`;
+    $('c-laptop').style.filter = k.blur ? `blur(${k.blur}px)` : 'none';
+    if (k.cursor) cursor(k.cursor[0], k.cursor[1], k.cursor[2], true);
+    return;
+  }
+  if (escena.tipo === 'toma') {
+    mostrar('c-toma');
+    await cargar($('toma'), escena.cuadro);
+    $('fondo-toma').style.backgroundImage = `url("${escena.cuadro}")`;
+    const u = s / escena.dur;
+    const ent = salida(s / .2);          // golpe de entrada
+    const vw = mezcla(escena.ancho, escena.ancho * .9, suave(u)) * mezcla(1.25, 1, ent);
+    const z = 1080 / vw, vh = 1920 / z;
+    let cx = mezcla(escena.desde[0], escena.hasta[0], suave(u));
+    let cy = mezcla(escena.desde[1], escena.hasta[1], suave(u));
+    cx = lim(cx, vw / 2, 1920 - vw / 2); cy = lim(cy, Math.min(vh / 2, 540), Math.max(1080 - vh / 2, 540));
+    const gy = mezcla(escena.giro || 0, 0, suave(u * 1.2));
+    $('toma').style.transform = `translate(540px,960px) rotateY(${gy}deg) scale(${z}) translate(${-cx}px,${-cy}px)`;
+    $('toma').style.filter = `blur(${mezcla(9, 0, ent)}px)`;
+    if (escena.clic) {   // [x0,y0,x1,y1, momento del clic]
+      const [x0, y0, x1, y1, tc] = escena.clic, m = suave((s - .05) / (tc - .1));
+      const px = mezcla(x0, x1, m), py = mezcla(y0, y1, m);
+      // de coordenadas de la grabación a la pantalla (sin el giro, que es pequeño)
+      cursor(540 + (px - cx) * z, 960 + (py - cy) * z, Math.abs(s - tc) < .09, true);
+    }
+    return;
+  }
+  if (escena.tipo === 'cierre') {
+    mostrar('c-cierre');
+    const a = salida(s / .45);
+    $('logo').style.opacity = a;
+    $('logo').style.transform = `scale(${mezcla(1.12, 1, a)})`;
+    $('logo').style.filter = `blur(${mezcla(12, 0, a)}px)`;
+    const m = salida((s - .5) / .9);
+    $('mas').style.opacity = m;
+    $('mas').style.letterSpacing = mezcla(60, 12, m) + 'px';
+    const w = salida((s - .95) / .7);
+    $('web').style.opacity = w;
+    $('web').style.filter = `blur(${mezcla(16, 0, w)}px)`;
+    $('web').style.transform = `translateY(${mezcla(30, 0, w)}px)`;
+    const b = salida((s - .3) / 1.6);
+    $('brillo').style.top = mezcla(1900, 760, b) + 'px';
+    $('brillo').style.opacity = mezcla(0, 1, b) * (1 - suave((s - (escena.dur - .2)) / .2));
+    $('c-cierre').style.opacity = 1;
+  }
+};
+window.listo = Promise.all([...document.images].filter(i => i.src).map(i => i.decode().catch(() => {})));
+</script>
+</body></html>

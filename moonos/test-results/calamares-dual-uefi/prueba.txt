@@ -1,0 +1,50 @@
+Menú de arranque (uefi), intento 1
+  menú visto por la serie: b'MoonOS Live'
+La ISO arrancó por su menú
+--- Sesión en vivo:
+systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN0818066_$((40+2))__
+[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN0818066_$((40+2))__
+active
+PLASMA-NO
+VIVO-OK: la sesión en vivo llegó al escritorio
+--- Arranque en vivo:
+[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN0844829_$((40+2))__
+initrd=\arch\boot\x86_64\initramfs-linux-zen.img archisobasedir=arch archisosearchuuid=2026-12-04-15-20-32-00 console=tty0 console=ttyS0,115200
+7.3.6-zen1-2-zen
+FIRMWARE=UEFI
+--- Antes de instalar (lo que ve Calamares):
+sudo lsblk -o NAME,SIZE,FSTYPE,LABEL /dev/vda; sudo os-prober; echo __FIN0845069_$((40+2))__
+[liveuser@moonos ~]$ </vda; sudo os-prober; echo __FIN0845069_$((40+2))__
+NAME    SIZE FSTYPE LABEL
+vda      80G        
+├─vda1  260M vfat   SYSTEM
+├─vda2   16M        
+├─vda3   79G ntfs   Windows
+└─vda4  700M ntfs   Recuperacion
+/dev/vda1@/efi/Microsoft/Boot/bootmgfw.efi:Windows Boot Manager:Windows:efi
+--- Herramientas para achicar particiones:
+pacman -Q kpmcore ntfs-3g calamares 2>&1; for c in ntfsresize fatresize sfdisk; do printf '%s: ' $c; command -v $c || echo FALTA; done; sudo ntfsresize --info --force /dev/vda3 2>&1 | head -8; sudo ntfsresize --info --force /dev/vda2 2>&1 | head -8; echo __FIN0852175_$((40+2))__
+[liveuser@moonos ~]$ </vda2 2>&1 | head -8; echo __FIN0852175_$((40+2))__
+advertencia: database file for 'moonos' does not exist (use '-Sy' to download)
+advertencia: database file for 'core' does not exist (use '-Sy' to download)
+advertencia: database file for 'extra' does not exist (use '-Sy' to download)
+advertencia: database file for 'multilib' does not exist (use '-Sy' to download)
+kpmcore 26.08.3-1
+ntfs-3g 2026.11.30-1
+calamares 3.4.2-2
+ntfsresize: FALTA
+fatresize: FALTA
+sfdisk: /usr/bin/sfdisk
+sudo: ntfsresize: command not found
+sudo: ntfsresize: command not found
+  la Bienvenida no abrió el instalador: doble clic en el ícono «Instalar MoonOS»
+Instalador abierto: False
+--- Calamares: opciones de instalación y particiones que se pueden achicar:
+[liveuser@moonos ~]$ <stall.log | tail -80; echo __FIN0989192_$((40+2))__
+grep: /tmp/moonos-install.log: No existe el fichero o el directorio
+  franjas de color encontradas: [(713, 1417, 544, 556), (1483, 1920, 600, 640), (713, 1417, 616, 632), (0, 437, 634, 654), (1490, 1920, 638, 654), (713, 1417, 658, 678), (0, 450, 664, 708), (713, 1417, 698, 710)]
+  clic en la partición de Windows: (1065, 550)
+Esperando que Calamares monte el disco de destino…
+[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN1357895_$((40+2))__
+tail: no se puede abrir '/tmp/moonos-install.log' para lectura: No existe el fichero o el directorio
+RESULTADO: Calamares no empezó a instalar
