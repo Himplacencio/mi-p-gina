@@ -118,7 +118,7 @@ def main():
         base = f"http://127.0.0.1:{servidor.server_port}"
         moonbrowser.HOME = base + "/pestana.html"
 
-        app = QApplication([])
+        app = QApplication(sys.argv[:1])
         b = moonbrowser.Browser()
         b.show()
         try:

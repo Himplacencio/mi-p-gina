@@ -81,7 +81,7 @@ def main():
         (raiz / "c.html").write_text("<!doctype html><title>C</title><p>otro sitio</p>")
         moonbrowser.HOME = a + "/c.html"
 
-        app = QApplication([])
+        app = QApplication(sys.argv[:1])
         nav = moonbrowser.Browser()
         nav.show()
         priv = None

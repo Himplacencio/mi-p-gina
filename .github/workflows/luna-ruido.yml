@@ -1,0 +1,42 @@
+name: Luna con ruido de fondo (medición)
+on:
+  push:
+    branches: [ccr-432aac13-vlydmk]
+    paths:
+      - '.github/workflows/luna-ruido.yml'
+      - '.github/scripts/luna-ruido.py'
+  workflow_dispatch:
+    inputs:
+      rama:
+        description: Rama con el moonos-luna a medir
+        default: review/moonos-install-safety
+permissions:
+  contents: read
+jobs:
+  medir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RAMA: ${{ inputs.rama || 'review/moonos-install-safety' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.RAMA }}', path: luna }
+      - name: Bajar Vosk, el modelo en español, Piper y las voces (como la ISO)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install --quiet webrtc-noise-gain==1.2.5 || echo "sin webrtc-noise-gain"
+          bash moonos/luna-recursos.sh "$RUNNER_TEMP/raiz"
+          ls -R "$RUNNER_TEMP/raiz/usr/share/moonos/luna" | head -20
+      - name: Medir
+        run: |
+          R="$RUNNER_TEMP/raiz"
+          echo "moonos-luna de $RAMA @ $(git -C luna rev-parse --short HEAD)"
+          python3 .github/scripts/luna-ruido.py luna/moonos/profile/airootfs/usr/local/bin/moonos-luna \
+            "$R/usr/share/moonos/luna/voces" "$R/usr/share/moonos/luna/vosk-es" "$R/usr/lib/moonos-luna/libvosk.so" \
+            "$R/usr/lib/moonos-luna/piper/piper" | tee luna-ruido.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: luna-ruido
+          path: luna-ruido.*
