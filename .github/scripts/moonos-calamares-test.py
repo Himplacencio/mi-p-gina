@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Prueba del INSTALADOR GRÁFICO (Calamares) de MoonOS, como lo usa una persona.
+
+La máquina virtual arranca la ISO por su propio menú (syslinux en BIOS, systemd-boot en UEFI). En el
+menú se agregan dos opciones al arranque: «moonos.demo=instalador» (Calamares trae «Borrar disco»
+elegido, así no hace falta el mouse) y la consola serie, solo para poder vigilar la prueba. Luego:
+  1. revisa que la sesión en vivo llegue al escritorio (Plasma y SDDM);
+  2. abre el instalador con el teclado (Konsole → moonos-install) y avanza página por página;
+  3. espera a que Calamares monte el disco, copie el sistema y lo desmonte;
+  4. apaga la máquina.
+El arranque desde el disco y la revisión del sistema instalado los hace el flujo de trabajo.
+
+Uso: moonos-calamares-test.py <uefi|bios> <socket-serie> <socket-monitor> <carpeta-capturas> <log>
+Termina con código 0 si la instalación terminó.
+"""
+import os
+import socket
+import subprocess
+import sys
+import time
+
+modo, serie_path, monitor_path, capturas, log_path = sys.argv[1:6]
+os.makedirs(capturas, exist_ok=True)
+log = open(log_path, "ab")
+buf = b""
+
+
+def conectar(path):
+    for _ in range(120):
+        try:
+            c = socket.socket(socket.AF_UNIX)
+            c.connect(path)
+            c.settimeout(1)
+            return c
+        except OSError:
+            time.sleep(0.5)
+    sys.exit(f"No se pudo conectar a {path}")
+
+
+serie = conectar(serie_path)
+mon = conectar(monitor_path)
+
+
+def monitor(cmd):
+    mon.sendall((cmd + "\n").encode())
+    time.sleep(0.05)
+    try:
+        mon.recv(65536)
+    except socket.timeout:
+        pass
+
+
+def tecla(k, pausa=0.12):
+    monitor(f"sendkey {k}")
+    time.sleep(pausa)
+
+
+def captura(nombre):
+    ppm = os.path.join(capturas, nombre + ".ppm")
+    monitor(f"screendump {ppm}")
+    time.sleep(1.5)
+    try:
+        subprocess.run(["python3", "-c", "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[1][:-4] + '.png')", ppm], check=True)
+        os.remove(ppm)
+    except Exception as e:  # noqa: BLE001
+        print(f"  (no se pudo guardar la captura {nombre}: {e})")
+
+
+def bombear():
+    global buf
+    try:
+        data = serie.recv(65536)
+    except socket.timeout:
+        return
+    if data:
+        buf += data
+        log.write(data); log.flush()
+
+
+def esperar(patrones, timeout):
+    global buf
+    fin = time.time() + timeout
+    while time.time() < fin:
+        bombear()
+        for p in patrones:
+            i = buf.find(p)
+            if i >= 0:
+                buf = buf[i + len(p):]
+                return p
+    return None
+
+
+def enviar(texto):
+    serie.sendall(texto.encode())
+
+
+# Teclado: en el menú de arranque el teclado es de EE. UU.; en el escritorio, latinoamericano
+EEUU = {" ": "spc", "=": "equal", ",": "comma", ".": "dot", "-": "minus", "_": "shift-minus", "/": "slash"}
+LATAM = {" ": "spc", "-": "slash", ".": "dot", "\n": "ret"}
+
+
+def escribir(texto, mapa, pausa=0.09):
+    for ch in texto:
+        k = mapa.get(ch, ch)
+        if ch.isupper():
+            k = "shift-" + ch.lower()
+        tecla(k, pausa)
+
+
+# ------------------------------------------------------------------ 1) menú de arranque de la ISO
+extra = " moonos.demo=instalador console=tty0 console=ttyS0,115200"
+arranco = False
+for intento, espera in enumerate([7, 11, 16]):
+    print(f"Menú de arranque ({modo}), intento {intento + 1}: se escribe a los {espera} s")
+    time.sleep(espera)
+    captura(f"0-menu-arranque-{intento + 1}")
+    if modo == "bios":          # syslinux: Tab abre la línea del kernel con el cursor al final
+        tecla("tab", 0.6)
+    else:                        # systemd-boot: «e» edita la entrada elegida
+        tecla("e", 0.8)
+        tecla("end", 0.3)
+    escribir(extra, EEUU)
+    captura(f"0-menu-editado-{intento + 1}")
+    tecla("ret")
+    if esperar([b"Linux version", b"archiso", b"login:", b"systemd["], 120):
+        arranco = True
+        break
+    print("  la consola serie no muestra el arranque: se reinicia y se prueba de nuevo")
+    monitor("system_reset")
+if not arranco:
+    captura("0-sin-arranque")
+    print("RESULTADO: la ISO no arrancó con las opciones agregadas"); sys.exit(1)
+print("La ISO arrancó por su menú")
+
+# ------------------------------------------------------------------ 2) sesión en vivo
+if not esperar([b"login:"], 420):
+    captura("1-vivo-sin-login")
+    print("RESULTADO: la sesión en vivo no llegó al login de la consola"); sys.exit(1)
+time.sleep(5)
+enviar("liveuser\r")
+r = esperar([b"$ ", b"Password:", b"Contrase"], 40)
+if r in (b"Password:", b"Contrase"):
+    enviar("\r"); r = esperar([b"$ "], 40)
+if r != b"$ ":
+    print("RESULTADO: no se pudo entrar a la consola de la sesión en vivo"); sys.exit(1)
+enviar("export TERM=dumb PAGER=cat SYSTEMD_PAGER=cat\r")
+time.sleep(1)
+
+
+def comando(cmd, timeout=60):
+    """Corre un comando por la consola serie y devuelve su salida."""
+    global buf
+    marca = str(int(time.time() * 1000))[-7:]
+    buf = b""
+    enviar(f"{cmd}; echo __FIN{marca}_$((40+2))__\r")
+    fin = time.time() + timeout
+    while time.time() < fin:
+        bombear()
+        j = buf.find(f"__FIN{marca}_42__".encode())
+        if j >= 0:
+            salida = buf[:j].decode(errors="replace")
+            buf = buf[j:]
+            # quitar el eco del propio comando (primera línea)
+            return salida.split("\n", 1)[1] if "\n" in salida else ""
+    return None
+
+
+vivo = None
+for _ in range(30):            # hasta ~3 min para que Plasma termine de abrir
+    vivo = comando("systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO")
+    if vivo and "PLASMA-SI" in vivo:
+        break
+    time.sleep(6)
+print("--- Sesión en vivo:\n" + (vivo or "(sin respuesta)").strip())
+time.sleep(25)                 # que se abra la Bienvenida
+captura("1-vivo-escritorio")
+if not vivo or "PLASMA-SI" not in vivo or "active" not in vivo:
+    print("RESULTADO: la sesión en vivo no llegó al escritorio"); sys.exit(1)
+print("VIVO-OK: la sesión en vivo llegó al escritorio")
+print("--- Arranque en vivo:\n" + (comando("cat /proc/cmdline; uname -r; ls /sys/firmware/efi >/dev/null 2>&1 && echo FIRMWARE=UEFI || echo FIRMWARE=BIOS") or "").strip())
+
+# ------------------------------------------------------------------ 3) Calamares con el teclado
+tecla("alt-f4", 2.5)                       # cerrar la Bienvenida
+tecla("ctrl-alt-t", 4.0)                   # Konsole
+escribir("moonos-install\n", LATAM)
+time.sleep(25)
+captura("2-calamares-bienvenida")
+for nombre in ("ubicacion", "teclado", "particiones"):
+    tecla("alt-s", 7.0)
+    captura(f"2-calamares-{nombre}")
+tecla("alt-s", 7.0)                        # particiones («Borrar disco») → usuarios
+captura("2-calamares-usuarios")
+escribir("luna moon", LATAM)
+time.sleep(1.0)
+for _ in range(3):
+    tecla("tab", 0.6)
+escribir("moonos123", LATAM)
+tecla("tab", 0.6)
+escribir("moonos123", LATAM)
+time.sleep(2.0)
+captura("2-calamares-usuarios-listo")
+tecla("alt-s", 7.0)                        # usuarios → resumen
+captura("2-calamares-resumen")
+tecla("alt-i", 4.0)                        # «Instalar»
+tecla("alt-i", 3.0)                        # confirmar «Instalar ahora»
+captura("2-calamares-instalando")
+
+# ------------------------------------------------------------------ 4) esperar el fin de la instalación
+print("Esperando que Calamares monte el disco de destino…")
+empezo = False
+for _ in range(40):                        # hasta ~5 min para empezar
+    out = comando("findmnt -rn -o TARGET | grep -c calamares-root")
+    if out and out.strip().splitlines() and out.strip().splitlines()[-1].strip() not in ("", "0"):
+        empezo = True
+        break
+    time.sleep(8)
+if not empezo:
+    captura("3-no-empezo")
+    print((comando("tail -40 /tmp/moonos-install.log", 30) or "").strip())
+    print("RESULTADO: Calamares no empezó a instalar"); sys.exit(1)
+print("Calamares está instalando")
+t0 = time.time()
+termino = False
+n = 0
+while time.time() - t0 < 3600:
+    time.sleep(20)
+    n += 1
+    if n % 9 == 0:
+        captura(f"3-instalando-{n // 9:02d}")
+    out = comando("findmnt -rn -o TARGET | grep -c calamares-root")
+    if out is not None and out.strip().splitlines() and out.strip().splitlines()[-1].strip() == "0":
+        termino = True
+        break
+time.sleep(8)
+captura("4-calamares-final")
+cola = comando("grep -aiE 'job|error|fail|warning' /tmp/moonos-install.log | tail -60", 30) or ""
+print("--- Registro de Calamares (resumen):\n" + cola.strip())
+fallos = comando("grep -aciE 'installation failed|instalación falló|Boost.Python error|ERROR:' /tmp/moonos-install.log", 30) or "?"
+print(f"--- Líneas de error en el registro: {fallos.strip()}")
+print("--- Disco al terminar:\n" + (comando("sudo lsblk -f /dev/vda", 30) or "").strip())
+if not termino:
+    print("RESULTADO: la instalación no terminó en 60 minutos"); sys.exit(1)
+print(f"INSTALACION-OK en {int(time.time() - t0)} s; apagando")
+enviar("sudo poweroff\r")
+time.sleep(15)
+sys.exit(0)

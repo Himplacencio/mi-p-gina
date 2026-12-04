@@ -23,6 +23,21 @@ rm -rf /usr/share/moonos/calamares
 
 # El kernel se verifica al final, después de todas las operaciones de pacman.
 
+log "Dejando /boot sin compresión"
+# La raíz es btrfs montada con compress=zstd: el kernel y los initramfs quedaban comprimidos y GRUB
+# tiene que descomprimirlos al leerlos. En algunos PCs GRUB se queda en «Loading Linux linux-zen…» o
+# dice «fin prematuro del fichero». Con la marca «sin compresión» en /boot, todo lo que se escriba
+# ahí (el kernel, mkinitcpio, GRUB y las actualizaciones) queda tal cual en el disco.
+if [[ "$(findmnt -n -o FSTYPE -T /boot 2>/dev/null)" == btrfs ]]; then
+    chattr +m /boot 2>/dev/null || btrfs property set /boot compression none 2>/dev/null \
+        || log "aviso: no se pudo quitar la compresión de /boot"
+    for f in /boot/vmlinuz-* /boot/initramfs-*.img /boot/*-ucode.img; do
+        [[ -f "$f" ]] || continue
+        cp -p "$f" "$f.nuevo" && mv -f "$f.nuevo" "$f"   # archivo nuevo = se guarda sin comprimir
+    done
+    sync
+fi
+
 log "Impresoras en la red (mDNS)"
 grep -q mdns_minimal /etc/nsswitch.conf || \
     sed -i -E 's/^(hosts:.*)\bresolve\b/\1mdns_minimal [NOTFOUND=return] resolve/' /etc/nsswitch.conf

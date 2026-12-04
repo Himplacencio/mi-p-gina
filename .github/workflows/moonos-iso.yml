@@ -7,6 +7,9 @@ on:
         description: 'Prueba: ISO sin NVIDIA ni Steam/Lutris (solo para medir el tamaño; no se publica)'
         type: boolean
         default: false
+      iso_de_ejecucion:
+        description: 'Solo probar el instalador gráfico con la ISO de otra ejecución (número de ejecución); vacío = compilar'
+        default: ''
   push:
     paths:
       - 'moonos/**'
@@ -19,6 +22,8 @@ on:
       - '!moonos/README.md'
       - '.github/workflows/moonos-iso.yml'
       - '.github/scripts/moonos-vm-test.py'
+      - '.github/scripts/moonos-calamares-test.py'
+      - '.github/scripts/moonos-revisar-disco.sh'
 
 concurrency:
   group: moonos-iso-${{ github.ref }}
@@ -29,6 +34,7 @@ permissions:
 
 jobs:
   build:
+    if: inputs.iso_de_ejecucion == '' || inputs.iso_de_ejecucion == null
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
@@ -174,3 +180,103 @@ jobs:
             -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "MoonOS $VER (Beta)" --notes "$NOTES" --latest
           echo "### Publicada: MoonOS $VER" >> "$GITHUB_STEP_SUMMARY"
+
+  # Instalador gráfico de verdad (Calamares), en UEFI y en BIOS por separado, con la ISO recién compilada:
+  # arranque por el menú de la ISO → sesión en vivo → Calamares con el teclado → primer arranque desde el
+  # disco → revisión del disco (GRUB, /boot y el registro del arranque). No publica nada.
+  calamares:
+    needs: build
+    if: always() && (needs.build.result == 'success' || inputs.iso_de_ejecucion != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        modo: [uefi, bios]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: moonos-iso
+          path: /tmp/iso
+          run-id: ${{ inputs.iso_de_ejecucion || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: ISO candidata
+        run: |
+          cd /tmp/iso && ls -l && sha256sum -c *.sha256
+      - name: Instalar con Calamares y arrancar desde el disco (${{ matrix.modo }})
+        id: prueba
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf python3-pil socat btrfs-progs e2fsprogs >/dev/null
+          mkdir -p /tmp/vm/capturas && cd /tmp/vm
+          ISO="$(ls /tmp/iso/*.iso | head -1)"
+          echo "ISO probada: $(basename "$ISO") ($(cut -c1-16 "$ISO.sha256")…)" | tee -a "$GITHUB_STEP_SUMMARY"
+          qemu-img create -f qcow2 disco.qcow2 40G
+          FIRM=()
+          if [ "${{ matrix.modo }}" = uefi ]; then
+            cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd 2>/dev/null || cp /usr/share/OVMF/OVMF_VARS.fd vars.fd
+            CODE="$(ls /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd 2>/dev/null | head -1)"
+            FIRM=(-machine q35 -drive "if=pflash,format=raw,readonly=on,file=$CODE" -drive "if=pflash,format=raw,file=vars.fd")
+          fi
+          COMUN=(-enable-kvm -cpu host -smp 4 -m 6144 -device virtio-vga,xres=1920,yres=1080 -display none
+                 -nic user,model=virtio-net-pci -drive file=disco.qcow2,if=virtio,format=qcow2
+                 -serial unix:/tmp/vm/serie.sock,server,nowait -monitor unix:/tmp/vm/monitor.sock,server,nowait)
+          shot() { echo "screendump /tmp/vm/capturas/$1.ppm" | sudo socat - UNIX-CONNECT:/tmp/vm/monitor.sock >/dev/null 2>&1; }
+
+          echo "### 1) Sesión en vivo e instalación con Calamares"
+          sudo qemu-system-x86_64 "${FIRM[@]}" "${COMUN[@]}" -cdrom "$ISO" -boot d -daemonize -pidfile qemu.pid
+          sudo chmod 666 /tmp/vm/*.sock
+          if sudo python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-calamares-test.py" "${{ matrix.modo }}" serie.sock monitor.sock capturas instalacion.log | tee prueba.txt; then :; fi
+          grep -q "VIVO-OK" prueba.txt && VIVO=ok || VIVO=fallo
+          grep -q "INSTALACION-OK" prueba.txt && INST=ok || INST=fallo
+          for i in $(seq 1 60); do sudo kill -0 "$(sudo cat qemu.pid)" 2>/dev/null || break; sleep 2; done
+          sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true; sleep 3
+
+          ARR=no-probado; REV=no-probado
+          if [ "$INST" = ok ]; then
+            echo "### 2) Primer arranque desde el disco (sin la ISO)"
+            sudo rm -f serie.sock monitor.sock
+            sudo qemu-system-x86_64 "${FIRM[@]}" "${COMUN[@]}" -boot c -daemonize -pidfile qemu.pid
+            sudo chmod 666 /tmp/vm/*.sock
+            for t in 3 6 9 14 20 30 45 70 100 140 180 230; do
+              sleep $(( t - ${PREV:-0} )); PREV=$t; shot "5-disco-${t}s"
+            done
+            echo "system_powerdown" | sudo socat - UNIX-CONNECT:/tmp/vm/monitor.sock >/dev/null 2>&1
+            APAGO=no
+            for i in $(seq 1 60); do sudo kill -0 "$(sudo cat qemu.pid)" 2>/dev/null || { APAGO=si; break; }; sleep 2; done
+            echo "Se apagó solo con el botón de apagado: $APAGO"
+            sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true; sleep 3
+            echo "### 3) Revisión del disco instalado"
+            if sudo bash "$GITHUB_WORKSPACE/.github/scripts/moonos-revisar-disco.sh" disco.qcow2 "${{ matrix.modo }}" | tee revision.txt; then :; fi
+            grep -q "^REVISION-OK" revision.txt && REV=ok || REV=fallo
+            [ "$REV" = ok ] && [ "$APAGO" = si ] && ARR=ok || ARR=fallo
+          fi
+          for f in capturas/*.ppm; do [ -e "$f" ] && sudo python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[1][:-4]+'.png')" "$f" && sudo rm -f "$f"; done
+          echo "vivo=$VIVO" >> "$GITHUB_OUTPUT"; echo "instalacion=$INST" >> "$GITHUB_OUTPUT"; echo "arranque=$ARR" >> "$GITHUB_OUTPUT"
+          { echo "### Calamares ${{ matrix.modo }}"; echo "- Sesión en vivo (desde el menú de la ISO): $VIVO"; echo "- Instalación con Calamares: $INST"
+            echo "- Primer arranque desde el disco: $ARR"; echo; grep -E "^(✅|❌)" revision.txt 2>/dev/null | sed 's/^/  /'; } | tee -a "$GITHUB_STEP_SUMMARY" | tee resumen.txt
+          [ "$VIVO" = ok ] && [ "$INST" = ok ] && [ "$ARR" = ok ]
+
+      - name: Guardar los resultados en la rama
+        if: always()
+        run: |
+          [ -d /tmp/vm ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          D=moonos/test-results/calamares-${{ matrix.modo }}
+          for i in 1 2 3 4 5; do
+            git fetch -q origin "${GITHUB_REF_NAME}" && git reset -q --hard FETCH_HEAD
+            rm -rf "$D"; mkdir -p "$D"
+            sudo cp /tmp/vm/capturas/*.png "$D/" 2>/dev/null || true
+            sudo cp /tmp/vm/prueba.txt /tmp/vm/revision.txt /tmp/vm/resumen.txt /tmp/vm/instalacion.log "$D/" 2>/dev/null || true
+            sudo chown -R "$(id -u)" "$D"
+            echo "Ejecución: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID (commit $GITHUB_SHA) · vivo: ${{ steps.prueba.outputs.vivo }} · instalar: ${{ steps.prueba.outputs.instalacion }} · arrancar: ${{ steps.prueba.outputs.arranque }}" > "$D/LEEME.txt"
+            git add -A "$D"
+            git commit -q -m "Resultados de la prueba con Calamares (${{ matrix.modo }}) [skip ci]" || exit 0
+            git push origin "HEAD:${GITHUB_REF_NAME}" && break
+            sleep $((RANDOM % 10 + 3))
+          done
