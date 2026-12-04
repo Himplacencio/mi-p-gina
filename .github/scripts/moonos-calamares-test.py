@@ -154,7 +154,7 @@ def buscar_barra(png):
 def elegir_particion_a_achicar():
     captura("2-calamares-junto-a-windows")
     print("--- Calamares: opciones de instalación y particiones que se pueden achicar:\n" + (comando(
-        "grep -aiE 'resiz|alongside|osprober|os-prober|can ?be|shrink|replace|choice|ntfs' /tmp/moonos-install.log | tail -60", 60) or "").strip())
+        "grep -aiE 'resiz|alongside|osprober|os-prober|can ?be|shrink|replace|choice|ntfs|findExternal|helper|kauth|polkit|external' /tmp/moonos-install.log | tail -80", 60) or "").strip())
     punto = buscar_barra(os.path.join(capturas, "2-calamares-junto-a-windows.png"))
     if not punto:
         print("RESULTADO: no se encontró la barra de particiones para elegir Windows"); sys.exit(1)
@@ -268,12 +268,20 @@ print("--- Arranque en vivo:\n" + (comando("cat /proc/cmdline; uname -r; ls /sys
 # ------------------------------------------------------------------ 3) Calamares con el teclado
 if dual:
     print("--- Antes de instalar (lo que ve Calamares):\n" + (comando("sudo lsblk -o NAME,SIZE,FSTYPE,LABEL /dev/vda; sudo os-prober", 120) or "").strip())
+    print("--- Herramientas para achicar particiones:\n" + (comando(
+        "pacman -Q kpmcore ntfs-3g calamares 2>&1; for c in ntfsresize fatresize sfdisk; do printf '%s: ' $c; command -v $c || echo FALTA; done; "
+        "sudo ntfsresize --info --force /dev/vda3 2>&1 | head -8; sudo ntfsresize --info --force /dev/vda2 2>&1 | head -8", 120) or "").strip())
     comando("sudo mkdir -p /etc/calamares && sudo cp -a /usr/share/moonos/calamares/. /etc/calamares/ && "
             "sudo sed -i -E 's/^initialPartitioningChoice:.*/initialPartitioningChoice: alongside/' /etc/calamares/modules/partition.conf")
 tecla("alt-f4", 2.5)                       # cerrar la Bienvenida
-tecla("ctrl-alt-t", 4.0)                   # Konsole
-escribir("moonos-install\n", LATAM)
-time.sleep(25)
+# El instalador se abre desde la consola serie, en la sesión gráfica de liveuser (el atajo de Konsole a veces no
+# llega); después un clic en su barra de título le da el foco del teclado.
+comando("export XDG_RUNTIME_DIR=/run/user/$(id -u) WAYLAND_DISPLAY=wayland-0 QT_QPA_PLATFORM=wayland "
+        "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus; (setsid moonos-install >/dev/null 2>&1 &); echo lanzado")
+time.sleep(30)
+if os.environ.get("QMP_SOCK"):
+    qmp_click(960, 201)
+    time.sleep(2)
 captura("2-calamares-bienvenida")
 for nombre in ("ubicacion", "teclado", "particiones"):
     tecla("alt-s", 7.0)
