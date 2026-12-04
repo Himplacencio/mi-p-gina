@@ -69,7 +69,8 @@ de CachyOS: su política no permite redistribuirlos).
 Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/video/`
 (`montar-*.py`, tarjetas HTML que se renderizan con Playwright).
 
-- La voz la manda el dueño (ElevenLabs).
+- La voz la manda el dueño. Desde diciembre de 2026 la hace con **Google AI Studio** (voz generada
+  por Gemini; antes usaba ElevenLabs). Suele llegar en WAV, y ffmpeg la usa igual que un MP3.
 - Los momentos de la voz se miden con `ffmpeg silencedetect` y las escenas se calzan con ellos.
 
 ## Pendiente (al 3 de diciembre de 2026)

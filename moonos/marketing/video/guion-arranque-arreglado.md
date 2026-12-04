@@ -10,7 +10,14 @@ Al montar, poner en la escena 5 el nombre de esa versión.
 
 Duración: unos 35 s, vertical 1080×1920 (TikTok).
 
-## Texto para la voz (ElevenLabs)
+## Texto para la voz (Google AI Studio)
+
+En AI Studio, en «Generate speech», pegar primero esta indicación de estilo y después el texto:
+
+> Lee en español latinoamericano, con un tono cercano y tranquilo, como quien da una buena noticia a
+> su comunidad. Ritmo natural, con una pausa corta entre cada frase.
+
+Texto:
 
 > Varios de ustedes nos contaron que, después de instalar MoonOS, la PC se quedaba trabada en
 > «Loading Linux linux-zen».
