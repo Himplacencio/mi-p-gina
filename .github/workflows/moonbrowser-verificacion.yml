@@ -47,7 +47,10 @@ jobs:
     # El Qt WebEngine de Arch es el que lleva MoonOS: ahí importa si suenan H.264/AAC, WebM y Opus
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    container: archlinux:latest
+    container:
+      image: archlinux:latest
+      # como en un PC con Arch: la sandbox de Chromium necesita crear espacios de nombres de usuario
+      options: --security-opt seccomp=unconfined --security-opt apparmor=unconfined --shm-size=1g
     steps:
       - name: Instalar (paquetes de Arch)
         run: |
@@ -65,7 +68,7 @@ jobs:
           chown -R prueba "$GITHUB_WORKSPACE"
           cd "$GITHUB_WORKSPACE"
           set -o pipefail
-          sudo -u prueba env HOME=/home/prueba bash .github/scripts/moonbrowser-verificar.sh nav/moonos/browser 2>&1 | tee salida.txt
+          sudo -u prueba env HOME=/home/prueba PYTHONFAULTHANDLER=1 QT_LOGGING_RULES='qt.webenginecontext.debug=true' bash .github/scripts/moonbrowser-verificar.sh nav/moonos/browser 2>&1 | tee salida.txt
       - if: always()
         uses: actions/upload-artifact@v4
         with:
