@@ -24,8 +24,8 @@ if [[ "$ACCION" == preparar ]]; then
         sgdisk -Z /dev/nbd1 >/dev/null
         sgdisk -n1:1M:+260M -t1:ef00 -c1:"EFI system partition" \
                -n2:0:+16M -t2:0c01 -c2:"Microsoft reserved partition" \
-               -n3:0:+40G -t3:0700 -c3:"Basic data partition" \
-               -n4:0:+700M -t4:2700 -c4:"" /dev/nbd1 >/dev/null
+               -n3:0:-700M -t3:0700 -c3:"Basic data partition" \
+               -n4:0:0 -t4:2700 -c4:"" /dev/nbd1 >/dev/null     # Windows ocupa todo el disco, como en un PC real
         partprobe /dev/nbd1; udevadm settle; sleep 1
         mkfs.fat -F32 -n SYSTEM /dev/nbd1p1 >/dev/null
         mkntfs -Q -L Windows /dev/nbd1p3 >/dev/null
@@ -47,7 +47,7 @@ CFG
         umount /mnt/w
     else
         # Como Windows en BIOS (MBR): «Reservado para el sistema» 500 MB (activa) + Windows (NTFS)
-        printf 'label: dos\n1M,500M,7,*\n,40G,7\n' | sfdisk -q /dev/nbd1
+        printf 'label: dos\n1M,500M,7,*\n,,7\n' | sfdisk -q /dev/nbd1     # Windows ocupa todo el disco
         partprobe /dev/nbd1; udevadm settle; sleep 1
         mkntfs -Q -L "Reservado para el sistema" /dev/nbd1p1 >/dev/null
         mkntfs -Q -L Windows /dev/nbd1p2 >/dev/null

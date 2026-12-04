@@ -142,7 +142,8 @@ def buscar_barra(png):
                 gr["y1"] = y; break
         else:
             grupos.append({"x0": x0, "x1": x1, "y0": y, "y1": y})
-    validos = [g for g in grupos if 12 <= g["y1"] - g["y0"] <= 100 and g["y0"] < H * 0.85]
+    # solo la mitad de abajo: arriba están las opciones (Reemplazar, Borrar…), que no hay que tocar
+    validos = [g for g in grupos if 12 <= g["y1"] - g["y0"] <= 100 and H * 0.5 < g["y0"] < H * 0.85]
     print("  franjas de color encontradas:", [(g["x0"], g["x1"], g["y0"], g["y1"]) for g in validos][:8])
     if not validos:
         return None
@@ -152,6 +153,8 @@ def buscar_barra(png):
 
 def elegir_particion_a_achicar():
     captura("2-calamares-junto-a-windows")
+    print("--- Calamares: opciones de instalación y particiones que se pueden achicar:\n" + (comando(
+        "grep -aiE 'resiz|alongside|osprober|os-prober|can ?be|shrink|replace|choice|ntfs' /tmp/moonos-install.log | tail -60", 60) or "").strip())
     punto = buscar_barra(os.path.join(capturas, "2-calamares-junto-a-windows.png"))
     if not punto:
         print("RESULTADO: no se encontró la barra de particiones para elegir Windows"); sys.exit(1)
