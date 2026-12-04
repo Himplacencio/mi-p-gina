@@ -177,19 +177,23 @@ def escribir(texto, mapa, pausa=0.09):
 # en «dual» no va moonos.demo=instalador: ese modo elige «Borrar disco» y aquí hay que conservar Windows
 extra = (" " if dual else " moonos.demo=instalador ") + "console=tty0 console=ttyS0,115200"
 arranco = False
-for intento, espera in enumerate([12, 20, 30] if modo == "uefi" else [7, 11, 16]):
-    print(f"Menú de arranque ({modo}), intento {intento + 1}: se escribe a los {espera} s")
-    time.sleep(espera)
+for intento in range(3):
+    print(f"Menú de arranque ({modo}), intento {intento + 1}")
+    # esperar a que aparezca el menú (los dos escriben también por la consola serie)
+    menu = esperar([b"Automatic boot in", b"Boot in", b"Press [Tab]", b"MoonOS Live"], 90 if modo == "bios" else 12)
+    print(f"  menú visto por la serie: {menu}")
+    time.sleep(2)
     captura(f"0-menu-arranque-{intento + 1}")
     if modo == "bios":          # syslinux: Tab abre la línea del kernel con el cursor al final
-        tecla("tab", 0.6)
-    else:                        # systemd-boot: «e» edita la entrada elegida
-        tecla("e", 0.8)
-        tecla("end", 0.3)
-    escribir(extra, EEUU, pausa=0.3)          # el menú de arranque pierde teclas si van muy rápido
+        enviar("\t"); time.sleep(1.0)
+    else:                        # systemd-boot: «e» edita la entrada elegida; Fin lleva al final
+        tecla("e", 1.0); tecla("end", 0.5)
+    # el texto va por la consola serie: no depende de la distribución del teclado ni pierde teclas
+    for ch in extra:
+        enviar(ch); time.sleep(0.05)
     time.sleep(1.5)
     captura(f"0-menu-editado-{intento + 1}")
-    tecla("ret")
+    enviar("\r")
     # «archiso» no sirve como señal: ya aparece en el propio menú (syslinux también escribe por la serie)
     if esperar([b"Linux version", b"login:", b"systemd["], 120):
         arranco = True
