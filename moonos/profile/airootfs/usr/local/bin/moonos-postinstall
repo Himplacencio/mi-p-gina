@@ -33,7 +33,8 @@ if [[ "$(findmnt -n -o FSTYPE -T /boot 2>/dev/null)" == btrfs ]]; then
         || log "aviso: no se pudo quitar la compresión de /boot"
     for f in /boot/vmlinuz-* /boot/initramfs-*.img /boot/*-ucode.img; do
         [[ -f "$f" ]] || continue
-        cp -p "$f" "$f.nuevo" && mv -f "$f.nuevo" "$f"   # archivo nuevo = se guarda sin comprimir
+        # archivo nuevo = sin comprimir; --sparse=never = sin «huecos» (ver «Dejando /boot sin huecos» al final)
+        cp -p --sparse=never "$f" "$f.nuevo" && mv -f "$f.nuevo" "$f"
     done
     sync
 fi
@@ -122,6 +123,17 @@ PRESET
             log "ERROR: initramfs ausente o ilegible: $img"; exit 1;
         }
     done
+done
+
+log "Dejando /boot sin huecos"
+# El kernel llega del sistema Live como archivo «con huecos» (unsquashfs no escribe los tramos de ceros).
+# En btrfs, el lector de GRUB no entiende esos huecos y se queda en «Loading Linux linux-zen…» con
+# «fin prematuro del fichero /@/boot/vmlinuz-linux-zen». Se reescriben completos, al final de todo.
+for f in /boot/vmlinuz-* /boot/initramfs-*.img /boot/*-ucode.img; do
+    [[ -f "$f" ]] || continue
+    cp -p --sparse=never "$f" "$f.nuevo" && mv -f "$f.nuevo" "$f" || { log "ERROR: no se pudo reescribir $f"; exit 1; }
+    ocupado=$(( $(stat -c %b "$f") * $(stat -c %B "$f") ))
+    (( ocupado >= $(stat -c %s "$f") )) || { log "ERROR: $f sigue con huecos"; exit 1; }
 done
 sync || exit 1
 

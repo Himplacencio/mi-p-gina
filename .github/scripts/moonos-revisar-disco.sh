@@ -51,6 +51,12 @@ fi
 for f in initramfs-linux-zen.img initramfs-linux-zen-fallback.img; do
     [[ -s /mnt/r/boot/$f ]] && ok "$f existe ($(du -h /mnt/r/boot/$f | cut -f1))" || fallo "falta $f"
 done
+echo "--- Huecos en /boot (GRUB en btrfs no lee bien los archivos con huecos)"
+for f in vmlinuz-linux-zen initramfs-linux-zen.img initramfs-linux-zen-fallback.img; do
+    [[ -f /mnt/r/boot/$f ]] || continue
+    tam=$(stat -c %s "/mnt/r/boot/$f"); ocu=$(( $(stat -c %b "/mnt/r/boot/$f") * $(stat -c %B "/mnt/r/boot/$f") ))
+    (( ocu >= tam )) && ok "$f no tiene huecos" || fallo "$f tiene huecos (ocupa $ocu de $tam bytes): GRUB puede fallar al leerlo"
+done
 echo "--- Compresión de btrfs en /boot (GRUB lee estos archivos)"
 lsattr -d /mnt/r/boot 2>/dev/null
 for f in vmlinuz-linux-zen initramfs-linux-zen.img initramfs-linux-zen-fallback.img; do
