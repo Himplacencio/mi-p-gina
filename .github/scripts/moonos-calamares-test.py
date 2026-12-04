@@ -273,15 +273,27 @@ if dual:
         "sudo ntfsresize --info --force /dev/vda3 2>&1 | head -8; sudo ntfsresize --info --force /dev/vda2 2>&1 | head -8", 120) or "").strip())
     comando("sudo mkdir -p /etc/calamares && sudo cp -a /usr/share/moonos/calamares/. /etc/calamares/ && "
             "sudo sed -i -E 's/^initialPartitioningChoice:.*/initialPartitioningChoice: alongside/' /etc/calamares/modules/partition.conf")
-tecla("alt-f4", 2.5)                       # cerrar la Bienvenida
-# El instalador se abre desde la consola serie, en la sesión gráfica de liveuser (el atajo de Konsole a veces no
-# llega); después un clic en su barra de título le da el foco del teclado.
-comando("export XDG_RUNTIME_DIR=/run/user/$(id -u) WAYLAND_DISPLAY=wayland-0 QT_QPA_PLATFORM=wayland "
-        "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus; (setsid moonos-install >/dev/null 2>&1 &); echo lanzado")
-time.sleep(30)
-if os.environ.get("QMP_SOCK"):
-    qmp_click(960, 201)
-    time.sleep(2)
+# Como una persona: clic en «Instalar MoonOS» de la Bienvenida (si no se abre, doble clic en el ícono del escritorio)
+def calamares_abierto():
+    return (numero(comando("echo N=$(pgrep -xc calamares)")) or 0) > 0
+
+
+qmp_click(824, 395)                        # botón «Instalar MoonOS»
+for _ in range(10):
+    time.sleep(4)
+    if calamares_abierto():
+        break
+else:
+    print("  la Bienvenida no abrió el instalador: doble clic en el ícono «Instalar MoonOS»")
+    qmp_click(55, 70); time.sleep(0.2); qmp_click(55, 70)
+    for _ in range(10):
+        time.sleep(4)
+        if calamares_abierto():
+            break
+print("Instalador abierto:", calamares_abierto())
+time.sleep(20)
+qmp_click(960, 201)                        # barra de título de Calamares: foco del teclado
+time.sleep(2)
 captura("2-calamares-bienvenida")
 for nombre in ("ubicacion", "teclado", "particiones"):
     tecla("alt-s", 7.0)
