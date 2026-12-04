@@ -8,7 +8,7 @@ from pathlib import Path
 from http.server import ThreadingHTTPServer
 from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QApplication, QPushButton, QComboBox, QCheckBox
+from PyQt6.QtWidgets import QApplication, QPushButton, QCheckBox, QToolButton
 import moonbrowser
 from ui_test import Handler
 from smoke_test import wait_for
@@ -48,17 +48,20 @@ def main():
                 if dialog is None:
                     QTimer.singleShot(300,interact)
                     return
-                combo=dialog.findChild(QComboBox)
-                combo.setCurrentText("Rojo")
+                def color(nombre):
+                    for muestra in dialog.findChildren(QToolButton, "accentSwatch"):
+                        if muestra.property("accent") == nombre:
+                            muestra.click()
+                color("Rojo")
                 pump(app,3)
-                combo.setCurrentText("Azul")
+                color("Azul")
+                pump(app,3)
+                for boton in dialog.findChildren(QPushButton, "segment"):
+                    if boton.text()=="Claro":
+                        boton.click()
                 pump(app,3)
                 for box in dialog.findChildren(QCheckBox):
-                    if box.text()=="Tema claro":
-                        box.setChecked(True)
-                pump(app,3)
-                for box in dialog.findChildren(QCheckBox):
-                    if box.text()=="Pestañas verticales":
+                    if box.accessibleName()=="Pestañas verticales":
                         box.setChecked(True)
                 pump(app,3)
                 dialog.accept()

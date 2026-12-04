@@ -14,7 +14,7 @@ from PyQt6.QtCore import QUrl, Qt, QSettings, QTimer, QPointF, QRectF, QSize, QP
 from PyQt6.QtGui import QAction, QKeySequence, QActionGroup, QIcon, QPixmap, QPainter, QPen, QColor, QPainterPath, QLinearGradient, QRadialGradient, QBrush
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QTabWidget, QToolBar,
                              QLineEdit, QLabel, QFileDialog, QMessageBox, QDialog, QVBoxLayout,
-                             QListWidget, QListWidgetItem, QPushButton, QHBoxLayout, QWidget, QDockWidget, QComboBox, QCheckBox, QFormLayout, QSizePolicy, QProgressBar, QToolButton, QGridLayout, QInputDialog, QMenu, QGraphicsDropShadowEffect)
+                             QListWidget, QListWidgetItem, QPushButton, QHBoxLayout, QWidget, QDockWidget, QComboBox, QCheckBox, QFormLayout, QSizePolicy, QProgressBar, QToolButton, QGridLayout, QInputDialog, QMenu, QGraphicsDropShadowEffect, QFrame, QButtonGroup)
 from PyQt6.QtWebEngineCore import QWebEngineProfile, QWebEngineUrlRequestInterceptor, QWebEnginePage, QWebEngineUrlRequestInfo, QWebEngineDownloadRequest, QWebEngineSettings
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
@@ -182,6 +182,30 @@ def chrome_icon(name, color):
 
 
 _ICON_DIR = None
+
+
+def switch_file(on, accent, light):
+    """Interruptor redondeado (como en macOS/iPhone) guardado como PNG para la hoja de estilo."""
+    global _ICON_DIR
+    if _ICON_DIR is None:
+        _ICON_DIR = tempfile.mkdtemp(prefix="moonbrowser-ui-")
+    path = os.path.join(_ICON_DIR, f"switch-{int(on)}-{accent.strip('#')}-{int(light)}.png")
+    if not os.path.exists(path):
+        pix = QPixmap(76, 44)
+        pix.fill(Qt.GlobalColor.transparent)
+        p = QPainter(pix)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(accent) if on else (QColor(18, 16, 40, 40) if light else QColor(255, 255, 255, 46)))
+        p.drawRoundedRect(QRectF(2, 2, 72, 40), 20, 20)
+        p.setBrush(QColor(0, 0, 0, 40))
+        x = 54 if on else 22
+        p.drawEllipse(QPointF(x, 23), 17, 17)
+        p.setBrush(QColor("#ffffff"))
+        p.drawEllipse(QPointF(x, 22), 17, 17)
+        p.end()
+        pix.save(path)
+    return path.replace(os.sep, "/")
 
 
 def icon_file(name, color):
@@ -817,49 +841,181 @@ class Browser(QMainWindow):
         self.apply_appearance()
 
     def customize(self):
+        """Ventana «Personalizar», al estilo de los Ajustes de macOS: tarjetas con filas, interruptores,
+        círculos de color y una vista previa del fondo."""
         dialog = QDialog(self)
+        dialog.setObjectName("customizeDialog")
         dialog.setWindowTitle("Personalizar MoonBrowser")
-        dialog.setMinimumWidth(390)
-        form = QFormLayout(dialog)
-        form.setContentsMargins(24, 24, 24, 24)
-        form.setSpacing(14)
+        dialog.setFixedWidth(480)
+        raiz = QVBoxLayout(dialog)
+        raiz.setContentsMargins(26, 24, 26, 22)
+        raiz.setSpacing(10)
         heading = QLabel("Hazlo tuyo")
         heading.setObjectName("dialogHeading")
-        form.addRow(heading)
-        form.addRow(QLabel("Elige cómo quieres navegar."))
-        accent = QComboBox()
-        accent.addItems(list(self.ACCENTS))
-        accent.setCurrentText(self.accent)
-        light = QCheckBox("Tema claro")
-        light.setChecked(self.light)
-        compact = QCheckBox("Interfaz compacta")
-        compact.setChecked(self.compact)
-        vertical = QCheckBox("Pestañas verticales")
-        vertical.setChecked(self.vertical_tabs)
-        sidebar = QCheckBox("Mostrar barra lateral")
-        sidebar.setChecked(not self.sidebar.isHidden())
-        wallpaper = QCheckBox("Fondo en nuevas pestañas")
-        wallpaper.setChecked(self.wallpaper_enabled)
+        sub = QLabel("Colores, pestañas y fondo de MoonBrowser.")
+        sub.setObjectName("dialogSub")
+        raiz.addWidget(heading)
+        raiz.addWidget(sub)
+        raiz.addSpacing(6)
+
+        def tarjeta(titulo):
+            etiqueta = QLabel(titulo.upper())
+            etiqueta.setObjectName("cardTitle")
+            raiz.addWidget(etiqueta)
+            caja = QFrame()
+            caja.setObjectName("card")
+            capas = QVBoxLayout(caja)
+            capas.setContentsMargins(14, 4, 14, 4)
+            capas.setSpacing(0)
+            raiz.addWidget(caja)
+            raiz.addSpacing(4)
+            return capas
+
+        def fila(capas, texto, control, primera=False):
+            if not primera:
+                linea = QFrame()
+                linea.setObjectName("rowLine")
+                linea.setFixedHeight(1)
+                capas.addWidget(linea)
+            renglon = QHBoxLayout()
+            renglon.setContentsMargins(0, 9, 0, 9)
+            nombre = QLabel(texto)
+            nombre.setObjectName("rowLabel")
+            renglon.addWidget(nombre)
+            renglon.addStretch()
+            if isinstance(control, QHBoxLayout):
+                renglon.addLayout(control)
+            else:
+                renglon.addWidget(control)
+            capas.addLayout(renglon)
+
+        def interruptor(texto, activo):
+            caja = QCheckBox()
+            caja.setObjectName("switch")
+            caja.setAccessibleName(texto)
+            caja.setToolTip(texto)
+            caja.setChecked(activo)
+            caja.setCursor(Qt.CursorShape.PointingHandCursor)
+            return caja
+
+        # --- Apariencia
+        capas = tarjeta("Apariencia")
+        tema = QHBoxLayout()
+        tema.setSpacing(0)
+        oscuro = QPushButton("Oscuro")
+        claro = QPushButton("Claro")
+        grupo_tema = QButtonGroup(dialog)
+        for i, boton in enumerate((oscuro, claro)):
+            boton.setObjectName("segment")
+            boton.setProperty("lado", "izq" if i == 0 else "der")
+            boton.setCheckable(True)
+            boton.setCursor(Qt.CursorShape.PointingHandCursor)
+            grupo_tema.addButton(boton)
+            tema.addWidget(boton)
+        (claro if self.light else oscuro).setChecked(True)
+        fila(capas, "Tema", tema, primera=True)
+        colores = QHBoxLayout()
+        colores.setSpacing(9)
+        grupo_color = QButtonGroup(dialog)
+        anillo = "#1d1b29" if self.light else "#ffffff"
+        for nombre_color, hexa in self.ACCENTS.items():
+            muestra = QToolButton()
+            muestra.setObjectName("accentSwatch")
+            muestra.setProperty("accent", nombre_color)
+            muestra.setAccessibleName(nombre_color)
+            muestra.setToolTip(nombre_color)
+            muestra.setCheckable(True)
+            muestra.setFixedSize(24, 24)
+            muestra.setCursor(Qt.CursorShape.PointingHandCursor)
+            muestra.setStyleSheet(f"QToolButton{{background:{hexa};border-radius:12px;border:2px solid rgba(0,0,0,0);}}"
+                                  f"QToolButton:checked{{border:2px solid {anillo};}}"
+                                  f"QToolButton:hover{{background:{hexa};}}")
+            muestra.setChecked(nombre_color == self.accent)
+            grupo_color.addButton(muestra)
+            colores.addWidget(muestra)
+        fila(capas, "Color de acento", colores)
+        compact = interruptor("Interfaz compacta", self.compact)
+        fila(capas, "Interfaz compacta", compact)
+
+        # --- Pestañas y barras
+        capas = tarjeta("Pestañas y barras")
+        vertical = interruptor("Pestañas verticales", self.vertical_tabs)
+        fila(capas, "Pestañas verticales", vertical, primera=True)
+        sidebar = interruptor("Mostrar barra lateral", not self.sidebar.isHidden())
+        fila(capas, "Barra lateral", sidebar)
+
+        # --- Página de inicio
+        capas = tarjeta("Página de inicio")
+        wallpaper = interruptor("Fondo en nuevas pestañas", self.wallpaper_enabled)
+        fila(capas, "Mostrar fondo", wallpaper, primera=True)
+        linea = QFrame()
+        linea.setObjectName("rowLine")
+        linea.setFixedHeight(1)
+        capas.addWidget(linea)
+        bloque = QHBoxLayout()
+        bloque.setContentsMargins(0, 12, 0, 12)
+        bloque.setSpacing(14)
+        vista = QLabel()
+        vista.setObjectName("wallpaperPreview")
+        vista.setFixedSize(132, 82)
+        bloque.addWidget(vista)
+        derecha = QVBoxLayout()
+        derecha.setSpacing(6)
         fondo_nombre = QLabel()
-        def nombre_fondo():
-            fondo_nombre.setText(os.path.basename(self.wallpaper_file) if self.wallpaper_file else "Seda lunar (predeterminado)")
-        nombre_fondo()
+        fondo_nombre.setObjectName("rowLabel")
+        fondo_detalle = QLabel()
+        fondo_detalle.setObjectName("rowHint")
+        derecha.addWidget(fondo_nombre)
+        derecha.addWidget(fondo_detalle)
+        derecha.addStretch()
+        botones = QHBoxLayout()
+        botones.setSpacing(8)
         elegir = QPushButton("Elegir imagen…")
         predeterminado = QPushButton("Usar Seda lunar")
         for b in (elegir, predeterminado):
             b.setObjectName("dialogSecondary")
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            botones.addWidget(b)
+        botones.addStretch()
+        derecha.addLayout(botones)
+        bloque.addLayout(derecha)
+        capas.addLayout(bloque)
+
+        def mostrar_fondo():
+            propio = bool(self.wallpaper_file)
+            fondo_nombre.setText(os.path.basename(self.wallpaper_file) if propio else "Seda lunar")
+            fondo_detalle.setText("Imagen propia" if propio else "Predeterminado de MoonOS")
+            imagen = start_wallpaper(self.wallpaper_file).scaled(vista.size() * 2, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                                                                 Qt.TransformationMode.SmoothTransformation)
+            redonda = QPixmap(vista.size() * 2)
+            redonda.fill(Qt.GlobalColor.transparent)
+            pintor = QPainter(redonda)
+            pintor.setRenderHint(QPainter.RenderHint.Antialiasing)
+            forma = QPainterPath()
+            forma.addRoundedRect(QRectF(1, 1, redonda.width() - 2, redonda.height() - 2), 16, 16)
+            pintor.setClipPath(forma)
+            pintor.drawPixmap((redonda.width() - imagen.width()) // 2, (redonda.height() - imagen.height()) // 2, imagen)
+            pintor.setClipping(False)
+            pintor.setPen(QPen(QColor(255, 255, 255, 60) if not self.light else QColor(0, 0, 0, 40), 2))
+            pintor.drawPath(forma)
+            pintor.end()
+            redonda.setDevicePixelRatio(2)
+            vista.setPixmap(redonda)
+            vista.setEnabled(wallpaper.isChecked())
+            predeterminado.setEnabled(propio)
+
         def cambiar_fondo(ruta):
             self.wallpaper_file = ruta
             if not self.private:
                 self.settings.setValue("appearance/wallpaper_file", ruta)
                 self.settings.sync()
-            nombre_fondo()
-            predeterminado.setEnabled(bool(ruta))
+            mostrar_fondo()
             for start in self.findChildren(StartTab):
                 start.update()
+
         def elegir_fondo():
-            ruta, _ = QFileDialog.getOpenFileName(dialog, "Elegir fondo", os.path.expanduser("~/Imágenes")
-                                                  if os.path.isdir(os.path.expanduser("~/Imágenes")) else os.path.expanduser("~"),
+            inicio = os.path.expanduser("~/Imágenes")
+            ruta, _ = QFileDialog.getOpenFileName(dialog, "Elegir fondo", inicio if os.path.isdir(inicio) else os.path.expanduser("~"),
                                                   "Imágenes (*.png *.jpg *.jpeg *.webp *.bmp)")
             if not ruta:
                 return
@@ -868,37 +1024,48 @@ class Browser(QMainWindow):
                 return
             wallpaper.setChecked(True)
             cambiar_fondo(ruta)
+
         elegir.clicked.connect(elegir_fondo)
         predeterminado.clicked.connect(lambda: cambiar_fondo(""))
-        predeterminado.setEnabled(bool(self.wallpaper_file))
-        fila_fondo = QHBoxLayout()
-        fila_fondo.addWidget(elegir)
-        fila_fondo.addWidget(predeterminado)
-        form.addRow("Color de acento", accent)
-        for control in (light, compact, vertical, sidebar, wallpaper):
-            form.addRow(control)
-        form.addRow("Fondo", fondo_nombre)
-        form.addRow(fila_fondo)
+        mostrar_fondo()
+
         def apply():
-            self.accent = accent.currentText()
-            self.light = light.isChecked()
+            elegido = grupo_color.checkedButton()
+            self.accent = elegido.property("accent") if elegido else self.accent
+            self.light = claro.isChecked()
             self.compact = compact.isChecked()
             self.vertical_tabs = vertical.isChecked()
             self.wallpaper_enabled = wallpaper.isChecked()
             self.sidebar.setVisible(sidebar.isChecked())
             self.apply_appearance()
+            anillo = "#1d1b29" if self.light else "#ffffff"
+            for muestra in grupo_color.buttons():
+                hexa = self.ACCENTS[muestra.property("accent")]
+                muestra.setStyleSheet(f"QToolButton{{background:{hexa};border-radius:12px;border:2px solid rgba(0,0,0,0);}}"
+                                      f"QToolButton:checked{{border:2px solid {anillo};}}"
+                                      f"QToolButton:hover{{background:{hexa};}}")
+            vista.setEnabled(self.wallpaper_enabled)
             if not self.private:
                 for key, value in (("accent", self.accent), ("light", self.light),
                     ("compact", self.compact), ("vertical_tabs", self.vertical_tabs),
                     ("sidebar", sidebar.isChecked()), ("wallpaper", self.wallpaper_enabled)):
                     self.settings.setValue("appearance/" + key, value)
                 self.settings.sync()
-        accent.currentTextChanged.connect(lambda _: apply())
-        for control in (light, compact, vertical, sidebar, wallpaper):
+
+        grupo_color.buttonClicked.connect(lambda _b: apply())
+        grupo_tema.buttonClicked.connect(lambda _b: apply())
+        for control in (compact, vertical, sidebar, wallpaper):
             control.toggled.connect(lambda _: apply())
+        raiz.addSpacing(6)
+        pie = QHBoxLayout()
+        pie.addStretch()
         done = QPushButton("Listo")
+        done.setObjectName("dialogPrimary")
+        done.setDefault(True)
+        done.setCursor(Qt.CursorShape.PointingHandCursor)
         done.clicked.connect(dialog.accept)
-        form.addRow(done)
+        pie.addWidget(done)
+        raiz.addLayout(pie)
         dialog.exec()
 
     def apply_appearance(self):
@@ -940,6 +1107,9 @@ class Browser(QMainWindow):
         pad = 3 if self.compact or reduced else 5
         bar_pad = "3px 8px" if self.compact else "6px 10px"
         self.address.setFixedHeight(26 if self.compact else 30)
+        switch_on = switch_file(True, accent, light)
+        switch_off = switch_file(False, accent, light)
+        card_bg = "rgba(255,255,255,200)" if light else "rgba(255,255,255,10)"
         close_icon = icon_file("close", muted)
         close_hover = icon_file("close", fg)
         font = "font-family:'Inter','Noto Sans','Cantarell',sans-serif;"
@@ -1011,7 +1181,24 @@ class Browser(QMainWindow):
                 color:white;border-radius:{0 if reduced else 18}px;font-size:13px;font-weight:600;}}
             QPushButton#glassPill:hover, QPushButton#gamingPill:hover {{background:rgba(255,255,255,44);}}
             QPushButton#gamingPill:checked {{background:{accent};color:#160f30;border-color:rgba(255,255,255,140);}}
-            QLabel#dialogHeading {{font-size:22px;font-weight:700;color:{fg};}}
+            QLabel#dialogHeading {{font-size:24px;font-weight:700;color:{fg};}}
+            QLabel#dialogSub {{font-size:13px;color:{muted};}}
+            QLabel#cardTitle {{font-size:11px;font-weight:600;color:{muted};letter-spacing:1px;padding:6px 0 0 4px;}}
+            QFrame#card {{background:{card_bg};border:1px solid {hair};border-radius:{0 if reduced else 12}px;}}
+            QFrame#rowLine {{background:{hair};border:0;}}
+            QLabel#rowLabel {{font-size:13px;color:{fg};background:transparent;}}
+            QLabel#rowHint {{font-size:12px;color:{muted};background:transparent;}}
+            QLabel#wallpaperPreview {{background:transparent;}}
+            QCheckBox#switch {{background:transparent;spacing:0;}}
+            QCheckBox#switch::indicator {{width:38px;height:22px;image:url({switch_off});}}
+            QCheckBox#switch::indicator:checked {{image:url({switch_on});}}
+            QPushButton#segment {{background:{field};color:{fg};border:1px solid {hair};padding:5px 16px;font-size:12px;font-weight:500;}}
+            QPushButton#segment[lado="izq"] {{border-top-left-radius:{small}px;border-bottom-left-radius:{small}px;
+                border-top-right-radius:0;border-bottom-right-radius:0;border-right:0;}}
+            QPushButton#segment[lado="der"] {{border-top-right-radius:{small}px;border-bottom-right-radius:{small}px;
+                border-top-left-radius:0;border-bottom-left-radius:0;}}
+            QPushButton#segment:checked {{background:{accent};color:#160f30;border-color:{accent};font-weight:600;}}
+            QDialog QPushButton#dialogPrimary {{background:{accent};color:#160f30;font-weight:600;padding:7px 26px;border:0;border-radius:{small}px;}}
             QToolButton, QPushButton {{background:transparent;color:{fg};border:1px solid transparent;
                 border-radius:{small}px;padding:{pad}px;}}
             QToolButton:hover, QPushButton:hover {{background:{hover};}}
