@@ -16,7 +16,7 @@ Ejecutarlo como usuario normal, nunca como root. No desactivar el sandbox de Chr
 ## Qué funciona (con pruebas automáticas en CI)
 
 - Diseño elegante inspirado en Safari: una sola barra con la dirección al centro (muestra solo el sitio), pestañas que llenan el ancho y se ocultan si hay una sola, mensajes flotantes y vidrio esmerilado real en la página de inicio. Tema oscuro y claro.
-- Pestañas, atrás/adelante, recarga, búsqueda con DuckDuckGo, página de inicio propia con fondo lunar.
+- Pestañas, atrás/adelante, recarga, búsqueda con DuckDuckGo, página de inicio propia con el fondo «Seda lunar» de MoonOS (`fondo-seda.jpg`).
 - Favoritos, historial, descargas con su lista, restaurar la sesión anterior y ventana privada.
 - **Pantalla completa** en videos (YouTube y otros): Esc o cambiar de pestaña para salir.
 - Audio y video: H.264 + AAC (MP4), VP9/VP8/AV1 (WebM), Opus, Vorbis, AAC, MP3, FLAC y WAV,

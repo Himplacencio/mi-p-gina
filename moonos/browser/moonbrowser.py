@@ -14,7 +14,7 @@ from PyQt6.QtCore import QUrl, Qt, QSettings, QTimer, QPointF, QRectF, QSize, QP
 from PyQt6.QtGui import QAction, QKeySequence, QActionGroup, QIcon, QPixmap, QPainter, QPen, QColor, QPainterPath, QLinearGradient, QRadialGradient, QBrush
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QTabWidget, QToolBar,
                              QLineEdit, QLabel, QFileDialog, QMessageBox, QDialog, QVBoxLayout,
-                             QListWidget, QListWidgetItem, QPushButton, QHBoxLayout, QWidget, QDockWidget, QComboBox, QCheckBox, QFormLayout, QSizePolicy, QProgressBar, QToolButton, QGridLayout, QInputDialog, QMenu)
+                             QListWidget, QListWidgetItem, QPushButton, QHBoxLayout, QWidget, QDockWidget, QComboBox, QCheckBox, QFormLayout, QSizePolicy, QProgressBar, QToolButton, QGridLayout, QInputDialog, QMenu, QGraphicsDropShadowEffect)
 from PyQt6.QtWebEngineCore import QWebEngineProfile, QWebEngineUrlRequestInterceptor, QWebEnginePage, QWebEngineUrlRequestInfo, QWebEngineDownloadRequest, QWebEngineSettings
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
@@ -199,75 +199,29 @@ def icon_file(name, color):
 # animation, extra Chromium process or repaint-time image scaling is required.
 _WALLPAPER = None
 _SCALED_WALLPAPER = (QSize(), None, None)
+FONDO = Path(__file__).resolve().parent / "fondo-seda.jpg"
+
+
 def lunar_wallpaper():
+    """Fondo «Seda lunar», el mismo estilo del escritorio de MoonOS. Se carga una sola vez.
+    Si falta el archivo, se dibuja un degradado nocturno sencillo (sin red ni recursos externos)."""
     global _WALLPAPER
     if _WALLPAPER is not None:
         return _WALLPAPER
-    w, h = 1440, 900
-    image = QPixmap(w, h)
-    image.fill(QColor("#38365f"))
-    p = QPainter(image)
-    p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    sky = QLinearGradient(0, 0, w * .28, h)
-    for at, color in ((0, "#30345e"), (.40, "#55558d"), (.68, "#8875ac"), (.85, "#d1a1ba"), (1, "#e1b6bc")):
-        sky.setColorAt(at, QColor(color))
-    p.fillRect(image.rect(), QBrush(sky))
-    rng = random.Random(27)
-    p.setPen(Qt.PenStyle.NoPen)
-    for _ in range(125):
-        x, y = rng.uniform(0, w), rng.uniform(0, h*.65)
-        r = rng.uniform(.35, 1.35)
-        p.setBrush(QColor(240, 233, 255, rng.randint(32, 105)))
-        p.drawEllipse(QPointF(x, y), r, r)
-    # A softly lit moon, not a neon outline.
-    cx, cy, r = 905, 342, 278
-    halo = QRadialGradient(cx, cy, r*1.35)
-    halo.setColorAt(0, QColor(202, 187, 238, 52))
-    halo.setColorAt(.76, QColor(206, 185, 237, 25))
-    halo.setColorAt(1, QColor(206, 185, 237, 0))
-    p.setBrush(QBrush(halo))
-    p.drawEllipse(QPointF(cx, cy), r*1.35, r*1.35)
-    moon = QLinearGradient(cx-r*.85, cy+r*.65, cx+r*.8, cy-r*.85)
-    for at,color in ((0,"#464575"),(.48,"#7773a7"),(.8,"#ada0d0"),(1,"#d5c4e6")):
-        moon.setColorAt(at,QColor(color))
-    disc = QPainterPath()
-    disc.addEllipse(QPointF(cx,cy),r,r)
-    p.fillPath(disc,QBrush(moon))
-    p.save()
-    p.setClipPath(disc)
-    for _ in range(2400):
-        x,y = rng.uniform(cx-r,cx+r),rng.uniform(cy-r,cy+r)
-        if (x-cx)**2+(y-cy)**2 > r*r:
-            continue
-        size = rng.uniform(1,9)
-        p.setBrush(QColor(45,40,80,rng.randint(5,20)))
-        p.drawEllipse(QPointF(x,y),size,size*.65)
-    p.restore()
-    # Layered distant ridges and mist, with a soft twilight horizon.
-    def ridge(points, top, bottom):
-        path = QPainterPath(QPointF(0, h))
-        for x,y in points:
-            path.lineTo(x,y)
-        path.lineTo(w,h)
-        path.closeSubpath()
-        fill = QLinearGradient(0, min(y for _,y in points), 0, h)
-        fill.setColorAt(0,QColor(top))
-        fill.setColorAt(1,QColor(bottom))
-        p.fillPath(path,QBrush(fill))
-    ridge([(0,645),(105,605),(210,650),(330,605),(460,690),(565,630),(670,665),(780,615),(910,681),(1050,605),(1170,645),(1300,580),(1440,640)],"#8477a2","#b4a0b5")
-    ridge([(0,675),(115,574),(155,603),(218,535),(285,595),(350,633),(430,720),(530,675),(650,735),(760,680),(870,708),(1010,630),(1095,660),(1220,570),(1308,516),(1380,564),(1440,540)],"#514e7c","#7b7197")
-    ridge([(0,755),(110,704),(185,739),(270,680),(350,750),(450,795),(560,730),(645,770),(720,740),(825,788),(960,725),(1040,759),(1150,665),(1230,702),(1350,630),(1440,680)],"#393b65","#5b517c")
-    for x,y,rx,ry in ((220,814,390,72),(700,790,440,55),(1250,823,460,82)):
-        p.save()
-        p.translate(x,y)
-        p.scale(rx,ry)
-        mist = QRadialGradient(0,0,1)
-        mist.setColorAt(0,QColor(212,180,219,92))
-        mist.setColorAt(1,QColor(212,180,219,0))
-        p.setBrush(QBrush(mist))
-        p.drawEllipse(QPointF(0,0),1,1)
-        p.restore()
-    p.end()
+    image = QPixmap(str(FONDO)) if FONDO.exists() else QPixmap()
+    if image.isNull():
+        w, h = 1440, 900
+        image = QPixmap(w, h)
+        p = QPainter(image)
+        cielo = QLinearGradient(0, 0, w, h)
+        for at, color in ((0, "#0d0b24"), (.55, "#2a2266"), (1, "#5b4aa8")):
+            cielo.setColorAt(at, QColor(color))
+        p.fillRect(image.rect(), QBrush(cielo))
+        luz = QRadialGradient(w * .78, h * .22, w * .55)
+        luz.setColorAt(0, QColor(243, 232, 210, 70))
+        luz.setColorAt(1, QColor(243, 232, 210, 0))
+        p.fillRect(image.rect(), QBrush(luz))
+        p.end()
     _WALLPAPER = image
     return image
 
@@ -348,6 +302,12 @@ class StartTab(QWidget):
         customize.clicked.connect(browser.customize)
         bottom.addWidget(customize)
         outer.addLayout(bottom)
+        for etiqueta in (self.clock, self.date, section):
+            sombra = QGraphicsDropShadowEffect(etiqueta)
+            sombra.setBlurRadius(22)
+            sombra.setOffset(0, 1)
+            sombra.setColor(QColor(10, 6, 30, 150))
+            etiqueta.setGraphicsEffect(sombra)
         # Superficies de vidrio: el fondo se ve desenfocado detrás de ellas
         self._glass = [(self.search, 14), (self.gaming, 18), (customize, 18)]
 
@@ -375,20 +335,24 @@ class StartTab(QWidget):
         if _SCALED_WALLPAPER[0] != self.size():
             fondo = lunar_wallpaper().scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatioByExpanding,
                                              Qt.TransformationMode.SmoothTransformation)
-            # desenfoque barato y suave: achicar mucho y volver a agrandar (dos pasadas)
-            borroso = fondo
-            for factor in (10, 3):
-                chico = borroso.scaled(max(1, borroso.width() // factor), max(1, borroso.height() // factor),
-                                       Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
-                borroso = chico.scaled(fondo.size(), Qt.AspectRatioMode.IgnoreAspectRatio,
-                                       Qt.TransformationMode.SmoothTransformation)
+            # desenfoque suave (como el vidrio de macOS): achicar a la mitad varias veces y volver a
+            # agrandar al doble por pasos; así no quedan bordes escalonados
+            borroso = fondo.toImage()
+            tamanos = []
+            for _ in range(5):
+                tamanos.append(borroso.size())
+                borroso = borroso.scaled(max(1, borroso.width() // 2), max(1, borroso.height() // 2),
+                                         Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            for tam in reversed(tamanos):
+                borroso = borroso.scaled(tam, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            borroso = QPixmap.fromImage(borroso)
             _SCALED_WALLPAPER = (self.size(), fondo, borroso)
         _, fondo, borroso = _SCALED_WALLPAPER
         ox, oy = (self.width() - fondo.width()) // 2, (self.height() - fondo.height()) // 2
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.drawPixmap(ox, oy, fondo)
-        p.fillRect(self.rect(), QColor(20, 16, 48, 70))
+        p.fillRect(self.rect(), QColor(16, 12, 42, 92))
         for widget, radio in self._glass:
             if not widget.isVisible():
                 continue
@@ -446,6 +410,11 @@ class StartTab(QWidget):
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
             button.setIconSize(QSize(52, 52))
             button.setIcon(icono)
+            sombra = QGraphicsDropShadowEffect(button)
+            sombra.setBlurRadius(18)
+            sombra.setOffset(0, 2)
+            sombra.setColor(QColor(10, 6, 30, 120))
+            button.setGraphicsEffect(sombra)
             return button
 
         for n, (label,url,glyph,color) in enumerate(data):
@@ -848,7 +817,7 @@ class Browser(QMainWindow):
         vertical.setChecked(self.vertical_tabs)
         sidebar = QCheckBox("Mostrar barra lateral")
         sidebar.setChecked(not self.sidebar.isHidden())
-        wallpaper = QCheckBox("Fondo lunar en nuevas pestañas")
+        wallpaper = QCheckBox("Fondo de MoonOS en nuevas pestañas")
         wallpaper.setChecked(self.wallpaper_enabled)
         form.addRow("Color de acento", accent)
         for control in (light, compact, vertical, sidebar, wallpaper):
