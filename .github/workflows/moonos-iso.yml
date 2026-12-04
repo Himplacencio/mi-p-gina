@@ -231,13 +231,15 @@ jobs:
             FIRM=(-machine q35 -drive "if=pflash,format=raw,readonly=on,file=$CODE" -drive "if=pflash,format=raw,file=vars.fd")
           fi
           COMUN=(-enable-kvm -cpu host -smp 4 -m 6144 -device virtio-vga,xres=1920,yres=1080 -display none
-                 -nic user,model=virtio-net-pci -drive file=disco.qcow2,if=virtio,format=qcow2
+                 -netdev user,id=red -device virtio-net-pci,netdev=red,romfile=
+                 -drive file=disco.qcow2,if=none,id=disco,format=qcow2 -device virtio-blk-pci,drive=disco,bootindex=1
                  -serial unix:/tmp/vm/serie.sock,server,nowait -monitor unix:/tmp/vm/monitor.sock,server,nowait
                  -qmp unix:/tmp/vm/qmp.sock,server,nowait -device qemu-xhci -device usb-tablet)
           shot() { echo "screendump /tmp/vm/capturas/$1.ppm" | sudo socat - UNIX-CONNECT:/tmp/vm/monitor.sock >/dev/null 2>&1; }
 
           echo "### 1) Sesión en vivo e instalación con Calamares"
-          sudo qemu-system-x86_64 "${FIRM[@]}" "${COMUN[@]}" -cdrom "$ISO" -boot d -daemonize -pidfile qemu.pid
+          sudo qemu-system-x86_64 "${FIRM[@]}" "${COMUN[@]}" -drive "file=$ISO,if=none,id=cd,media=cdrom,readonly=on" \
+            -device ide-cd,drive=cd,bootindex=0 -daemonize -pidfile qemu.pid
           sudo chmod 666 /tmp/vm/*.sock
           if sudo QMP_SOCK=/tmp/vm/qmp.sock python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-calamares-test.py" "$FW" serie.sock monitor.sock capturas instalacion.log $DUAL | tee prueba.txt; then :; fi
           grep -q "VIVO-OK" prueba.txt && VIVO=ok || VIVO=fallo
@@ -249,7 +251,7 @@ jobs:
           if [ "$INST" = ok ]; then
             echo "### 2) Primer arranque desde el disco (sin la ISO)"
             sudo rm -f serie.sock monitor.sock qmp.sock
-            sudo qemu-system-x86_64 "${FIRM[@]}" "${COMUN[@]}" -boot c -daemonize -pidfile qemu.pid
+            sudo qemu-system-x86_64 "${FIRM[@]}" "${COMUN[@]}" -daemonize -pidfile qemu.pid
             sudo chmod 666 /tmp/vm/*.sock
             for t in 3 6 9 14 20 30 45 70 100 140 180 230; do
               sleep $(( t - ${PREV:-0} )); PREV=$t; shot "5-disco-${t}s"
@@ -271,7 +273,7 @@ jobs:
             grep -q "^WINDOWS-OK" windows.txt && WIN=ok || WIN=fallo
             echo "### 5) Arrancar Windows desde el menú de GRUB"
             sudo rm -f serie.sock monitor.sock qmp.sock
-            sudo qemu-system-x86_64 "${FIRM[@]}" "${COMUN[@]}" -boot c -daemonize -pidfile qemu.pid
+            sudo qemu-system-x86_64 "${FIRM[@]}" "${COMUN[@]}" -daemonize -pidfile qemu.pid
             sudo chmod 666 /tmp/vm/*.sock
             if sudo python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-elegir-windows.py" "$FW" serie.sock monitor.sock capturas | tee -a windows.txt; then :; fi
             grep -q "^WINDOWS-ARRANCO-OK" windows.txt && WINARR=ok || WINARR=fallo

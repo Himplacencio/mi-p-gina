@@ -12,6 +12,7 @@ import sys
 import time
 
 modo, serie_p, mon_p, capturas = sys.argv[1:5]
+capturas = os.path.abspath(capturas)
 
 
 def conectar(p):

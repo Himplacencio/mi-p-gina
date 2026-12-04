@@ -20,6 +20,7 @@ import sys
 import time
 
 modo, serie_path, monitor_path, capturas, log_path = sys.argv[1:6]
+capturas = os.path.abspath(capturas)   # QEMU corre en segundo plano desde «/»: la ruta tiene que ser completa
 # «dual»: el disco ya tiene Windows (simulado) y se instala MoonOS «junto a» él (necesita QMP_SOCK para el mouse)
 dual = len(sys.argv) > 6 and sys.argv[6] == "dual"
 os.makedirs(capturas, exist_ok=True)
@@ -176,7 +177,7 @@ def escribir(texto, mapa, pausa=0.09):
 # en «dual» no va moonos.demo=instalador: ese modo elige «Borrar disco» y aquí hay que conservar Windows
 extra = (" " if dual else " moonos.demo=instalador ") + "console=tty0 console=ttyS0,115200"
 arranco = False
-for intento, espera in enumerate([7, 11, 16]):
+for intento, espera in enumerate([12, 20, 30] if modo == "uefi" else [7, 11, 16]):
     print(f"Menú de arranque ({modo}), intento {intento + 1}: se escribe a los {espera} s")
     time.sleep(espera)
     captura(f"0-menu-arranque-{intento + 1}")
