@@ -11,6 +11,7 @@ Cuenta una orden como entendida si Luna hace lo mismo que con la frase limpia (m
 Uso: luna-ruido.py <moonos-luna> <carpeta-voces> <carpeta-modelo-vosk> <libvosk.so> <piper>
 """
 import array
+import ctypes
 import os
 import json
 import math
@@ -109,6 +110,30 @@ def reconocer(muestras, proceso=None):
     return (texto + " " + o.final()).strip()
 
 
+def reconocer_palabras(muestras, margen_db=12):
+    """Mejora propuesta: Vosk dice en qué momento se dijo cada palabra; se quitan las palabras cuyo volumen
+    queda más de «margen_db» por debajo de la palabra más fuerte (quien habla a Luna está más cerca)."""
+    import numpy as np
+    o = Oido(RATE)
+    o.lib.vosk_recognizer_set_words.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    o.lib.vosk_recognizer_set_words(o.rec, 1)
+    datos = muestras.tobytes()
+    palabras = []
+    for i in range(0, len(datos), 3200):
+        if o.lib.vosk_recognizer_accept_waveform(o.rec, datos[i:i + 3200], len(datos[i:i + 3200])):
+            palabras += json.loads(o.lib.vosk_recognizer_result(o.rec) or b"{}").get("result", [])
+    palabras += json.loads(o.lib.vosk_recognizer_final_result(o.rec) or b"{}").get("result", [])
+    if not palabras:
+        return ""
+    x = np.frombuffer(datos, dtype=np.int16).astype(np.float64)
+    def nivel(w):
+        seg = x[int(w["start"] * RATE):max(int(w["end"] * RATE), int(w["start"] * RATE) + 160)]
+        return 20 * np.log10(np.sqrt(np.mean(seg ** 2)) + 1e-9)
+    niveles = [nivel(w) for w in palabras]
+    tope = max(niveles)
+    return " ".join(w["word"] for w, n in zip(palabras, niveles) if n >= tope - margen_db)
+
+
 def accion(dicho):
     a = entender(dicho)
     return json.dumps({k: v for k, v in a.items() if k not in ("respuesta", "entendido")}, sort_keys=True, ensure_ascii=False)
@@ -166,15 +191,18 @@ def main():
             print(f"  limpia [{voz.stem}] «{frase}» → «{oido_limpio}» {'✓' if ok_limpio else '✗'}", flush=True)
             resultados.setdefault("limpio", []).append(ok_limpio)
         palabras["limpio"] = [palabras_bien(reconocer(c[1]), c[0]) for c in casos]
+        lf = [palabras_bien(reconocer_palabras(c[1]), c[0]) for c in casos]
+        print(f"Sin ruido: actual {100 * sum(palabras['limpio']) / len(casos):.1f} % de palabras bien · palabras fuertes {100 * sum(lf) / len(casos):.1f} %")
         for nombre_ruido, ruido in ruidos.items():
             if solo and nombre_ruido != solo:
                 continue
             for snr in (20, 10, 5, 0):
-                for metodo, proc in procesos.items():
+                for metodo, proc in list(procesos.items()) + [("palabras fuertes", "palabras")]:
                     clave = f"{nombre_ruido} {snr:>2} dB | {metodo}"
                     oks, pal = [], []
                     for frase, limpio, esperado in casos:
-                        oido = reconocer(mezclar(limpio, ruido, snr), proc)
+                        mezcla = mezclar(limpio, ruido, snr)
+                        oido = reconocer_palabras(mezcla) if proc == "palabras" else reconocer(mezcla, proc)
                         oks.append(accion(oido) == esperado)
                         pal.append(palabras_bien(oido, frase))
                     resultados[clave] = oks

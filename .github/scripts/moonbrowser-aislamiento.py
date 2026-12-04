@@ -103,14 +103,30 @@ def main():
 
             # Procesos de páginas: Chromium los crea copiando su proceso «zygote» (por eso llevan ese nombre).
             def zygotes():
-                return {h.pid for h in psutil.Process().children(recursive=True) if "--type=zygote" in " ".join(h.cmdline())}
-            sin_sandbox = any("--no-sandbox" in " ".join(h.cmdline()) for h in psutil.Process().children(recursive=True))
+                """Todos los procesos hijos de Qt WebEngine, salvo los de GPU y utilidades."""
+                vivos = set()
+                for h in psutil.Process().children(recursive=True):
+                    try:
+                        linea = " ".join(h.cmdline())
+                    except psutil.Error:
+                        linea = ""
+                    if "--type=gpu" not in linea and "--type=utility" not in linea:
+                        vivos.add(h.pid)
+                return vivos
+
+            def arbol():
+                for h in psutil.Process().children(recursive=True):
+                    try:
+                        print(f"     {h.pid:>6} ← {h.ppid():>6} {' '.join(h.cmdline())[:110]}")
+                    except psutil.Error as e:
+                        print(f"     {h.pid:>6} (no se puede leer: {e.__class__.__name__})")
             antes = zygotes()
             # el mismo sitio (127.0.0.1) con un iframe de un TERCER sitio (127.0.0.2): con aislamiento por sitio
             # el iframe necesita un proceso nuevo; sin aislamiento comparte el de la página
             cargar(app, v1, a + "/a3.html")
             esperar(app, lambda: False, 2.0)
             despues = zygotes()
+            print("  procesos de Qt WebEngine (pid ← padre, orden):"); arbol()
             nuevos = len(despues - antes)
             leer3 = js(app, v1.page(), "(()=>{try{return 'LEYO: '+document.getElementById('f').contentDocument.title}"
                                        "catch(e){return 'BLOQUEADO: '+e.name}})()")
