@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 from datetime import datetime, timezone
 from urllib.parse import quote_plus
-from PyQt6.QtCore import QUrl, Qt, QSettings, QTimer, QPointF, QRectF, QSize, QPoint, QEvent
+from PyQt6.QtCore import QUrl, Qt, QSettings, QTimer, QPointF, QRectF, QSize, QPoint, QEvent, QObject
 from PyQt6.QtGui import QAction, QKeySequence, QActionGroup, QIcon, QPixmap, QPainter, QPen, QColor, QPainterPath, QLinearGradient, QRadialGradient, QBrush
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QTabWidget, QToolBar,
                              QLineEdit, QLabel, QFileDialog, QMessageBox, QDialog, QVBoxLayout,
@@ -267,6 +267,90 @@ def lunar_wallpaper():
     return image
 
 
+class RoundedDialog(QDialog):
+    """Ventana con esquinas redondeadas (como las hojas de macOS): sin marco del sistema, con su propio
+    título, botón de cerrar y sombra suave. Se mueve arrastrando cualquier parte vacía."""
+    SOMBRA = 14
+    RADIO = 18
+
+    def __init__(self, browser, titulo):
+        super().__init__(browser)
+        self.browser = browser
+        self.setWindowTitle(titulo)
+        self.setObjectName("roundedDialog")
+        self.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        exterior = QVBoxLayout(self)
+        m = self.SOMBRA
+        exterior.setContentsMargins(m, m, m, m)
+        self.cuerpo = QWidget()
+        self.cuerpo.setObjectName("roundedBody")
+        exterior.addWidget(self.cuerpo)
+        self.contenido = QVBoxLayout(self.cuerpo)
+        self.contenido.setContentsMargins(24, 16, 24, 20)
+        self.contenido.setSpacing(10)
+        cabecera = QHBoxLayout()
+        self.titulo = QLabel(titulo)
+        self.titulo.setObjectName("sheetTitle")
+        cabecera.addWidget(self.titulo)
+        cabecera.addStretch()
+        cerrar = QToolButton()
+        cerrar.setObjectName("sheetClose")
+        cerrar.setToolTip("Cerrar")
+        cerrar.setAccessibleName("Cerrar")
+        cerrar.setIcon(chrome_icon("close", browser.tema["muted"]))
+        cerrar.setIconSize(QSize(14, 14))
+        cerrar.setFixedSize(26, 26)
+        cerrar.clicked.connect(self.reject)
+        cabecera.addWidget(cerrar)
+        self.contenido.addLayout(cabecera)
+        self._arrastre = None
+
+    def paintEvent(self, event):
+        t = self.browser.tema
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        m, r = self.SOMBRA, self.RADIO
+        caja = QRectF(self.rect()).adjusted(m, m, -m, -m)
+        p.setPen(Qt.PenStyle.NoPen)
+        for i in range(m, 0, -2):          # sombra suave alrededor
+            p.setBrush(QColor(0, 0, 0, int(26 * (1 - i / m)) + 2))
+            p.drawRoundedRect(caja.adjusted(-i, -i + 3, i, i + 3), r + i, r + i)
+        p.setBrush(QColor(t["dialog"]))
+        p.setPen(QPen(QColor(t["borde"]), 1))
+        p.drawRoundedRect(caja, r, r)
+        p.end()
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton and self.windowHandle() is not None:
+            if not self.windowHandle().startSystemMove():
+                self._arrastre = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        if self._arrastre is not None and event.buttons() & Qt.MouseButton.LeftButton:
+            self.move(event.globalPosition().toPoint() - self._arrastre)
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        self._arrastre = None
+        super().mouseReleaseEvent(event)
+
+
+class _Redondear(QObject):
+    """Redondea también los menús que crea Qt WebEngine (clic derecho) y las ayudas emergentes."""
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Type.Polish and isinstance(obj, QWidget) and obj.isWindow():
+            if isinstance(obj, QMenu) or obj.inherits("QTipLabel"):
+                if not obj.testAttribute(Qt.WidgetAttribute.WA_TranslucentBackground):
+                    obj.setWindowFlags(obj.windowFlags() | Qt.WindowType.FramelessWindowHint | Qt.WindowType.NoDropShadowWindowHint)
+                    obj.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        return False
+
+
+_REDONDEAR = None
+
+
 class StartTab(QWidget):
     """Offline native dashboard with shared static wallpaper and real controls."""
     DEFAULT_SHORTCUTS = (
@@ -470,13 +554,34 @@ class StartTab(QWidget):
         self.shortcuts.addWidget(add,len(data)//6,len(data)%6)
 
     def add_shortcut(self):
-        title, ok = QInputDialog.getText(self,"Agregar acceso","Nombre")
-        if not ok or not title.strip():
+        caja = RoundedDialog(self.browser, "Agregar a Favoritos")
+        caja.setFixedWidth(420 + 2 * RoundedDialog.SOMBRA)
+        nombre = QLineEdit()
+        nombre.setPlaceholderText("Nombre (por ejemplo: Steam)")
+        direccion = QLineEdit()
+        direccion.setPlaceholderText("Dirección (por ejemplo: store.steampowered.com)")
+        for campo in (nombre, direccion):
+            campo.setObjectName("sheetField")
+            caja.contenido.addWidget(campo)
+        caja.contenido.addSpacing(6)
+        pie = QHBoxLayout()
+        pie.addStretch()
+        cancelar = QPushButton("Cancelar")
+        cancelar.setObjectName("dialogSecondary")
+        cancelar.clicked.connect(caja.reject)
+        agregar = QPushButton("Agregar")
+        agregar.setObjectName("dialogPrimary")
+        agregar.setDefault(True)
+        agregar.clicked.connect(caja.accept)
+        pie.addWidget(cancelar)
+        pie.addWidget(agregar)
+        caja.contenido.addLayout(pie)
+        nombre.setFocus()
+        if caja.exec() != QDialog.DialogCode.Accepted:
             return
-        url, ok = QInputDialog.getText(self,"Agregar acceso","Dirección HTTPS o HTTP")
-        if not ok:
+        title, url = nombre.text(), direccion.text().strip()
+        if not title.strip() or not url:
             return
-        url = url.strip()
         if not url.startswith(("https://","http://")):
             url = "https://" + url
         if not self.browser.safe_url(url):
@@ -510,6 +615,11 @@ class Browser(QMainWindow):
         self._nav_actions = {}
         self._address_view = None
         self.setWindowTitle("MoonBrowser · Privado" if private else f"MoonBrowser {VERSION}")
+        global _REDONDEAR
+        if _REDONDEAR is None and QApplication.instance() is not None:
+            _REDONDEAR = _Redondear(QApplication.instance())
+            QApplication.instance().installEventFilter(_REDONDEAR)
+        self.tema = {"dialog": "#2a2740", "borde": "#4a4566", "muted": "#a9a5c0"}
         self._fullscreen_view = None
         self._fullscreen_restore = []
         self.resize(1200, 780)
@@ -672,6 +782,7 @@ class Browser(QMainWindow):
             self.browser_menu.addAction(action)
         self.browser_menu.insertSeparator(menu.menuAction())
         self.find_bar = QToolBar("Buscar")
+        self.find_bar.setObjectName("findBar")
         self.find_bar.setMovable(False)
         self.addToolBar(Qt.ToolBarArea.BottomToolBarArea, self.find_bar)
         self.find_input = QLineEdit()
@@ -751,6 +862,30 @@ class Browser(QMainWindow):
         self._address_full = texto
         self.address.setText(texto if self.address.hasFocus() else self.pretty_address(texto))
         self.address.setModified(False)
+
+    def aviso(self, titulo, texto, pregunta=False, padre=None):
+        """Mensaje en ventana redondeada. Con pregunta=True devuelve True si se eligió «Sí»."""
+        caja = RoundedDialog(self, titulo)
+        caja.setFixedWidth(420 + 2 * RoundedDialog.SOMBRA)
+        cuerpo = QLabel(texto)
+        cuerpo.setObjectName("sheetText")
+        cuerpo.setWordWrap(True)
+        caja.contenido.addWidget(cuerpo)
+        caja.contenido.addSpacing(6)
+        pie = QHBoxLayout()
+        pie.addStretch()
+        if pregunta:
+            no = QPushButton("Cancelar")
+            no.setObjectName("dialogSecondary")
+            no.clicked.connect(caja.reject)
+            pie.addWidget(no)
+        si = QPushButton("Sí" if pregunta else "Aceptar")
+        si.setObjectName("dialogPrimary")
+        si.setDefault(True)
+        si.clicked.connect(caja.accept)
+        pie.addWidget(si)
+        caja.contenido.addLayout(pie)
+        return caja.exec() == QDialog.DialogCode.Accepted
 
     def toggle_sidebar(self):
         self.sidebar.setVisible(self.sidebar.isHidden())
@@ -843,18 +978,15 @@ class Browser(QMainWindow):
     def customize(self):
         """Ventana «Personalizar», al estilo de los Ajustes de macOS: tarjetas con filas, interruptores,
         círculos de color y una vista previa del fondo."""
-        dialog = QDialog(self)
+        dialog = RoundedDialog(self, "Personalizar MoonBrowser")
         dialog.setObjectName("customizeDialog")
-        dialog.setWindowTitle("Personalizar MoonBrowser")
-        dialog.setFixedWidth(480)
-        raiz = QVBoxLayout(dialog)
-        raiz.setContentsMargins(26, 24, 26, 22)
-        raiz.setSpacing(10)
-        heading = QLabel("Hazlo tuyo")
-        heading.setObjectName("dialogHeading")
+        dialog.setFixedWidth(480 + 2 * RoundedDialog.SOMBRA)
+        dialog.titulo.setText("Hazlo tuyo")
+        dialog.titulo.setObjectName("dialogHeading")
+        raiz = dialog.contenido
+        raiz.setContentsMargins(26, 14, 26, 22)
         sub = QLabel("Colores, pestañas y fondo de MoonBrowser.")
         sub.setObjectName("dialogSub")
-        raiz.addWidget(heading)
         raiz.addWidget(sub)
         raiz.addSpacing(6)
 
@@ -1020,7 +1152,7 @@ class Browser(QMainWindow):
             if not ruta:
                 return
             if QPixmap(ruta).isNull():
-                QMessageBox.warning(dialog, "Fondo", "No se pudo abrir esa imagen.")
+                self.aviso("Fondo", "No se pudo abrir esa imagen.")
                 return
             wallpaper.setChecked(True)
             cambiar_fondo(ruta)
@@ -1102,11 +1234,13 @@ class Browser(QMainWindow):
         chrome = bottom if reduced else f"qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 {top},stop:1 {bottom})"
         if reduced:
             field, field_focus, tab_sel = solid_field, solid_field, solid_field
-        radius = 0 if reduced else 9
-        small = 0 if reduced else 7
+        radius = 0 if reduced else 12
+        small = 0 if reduced else 9
         pad = 3 if self.compact or reduced else 5
         bar_pad = "3px 8px" if self.compact else "6px 10px"
         self.address.setFixedHeight(26 if self.compact else 30)
+        self.tema = {"dialog": "#f7f6fb" if light else "#262338", "borde": "#d6d4e0" if light else "#3d3957",
+                     "muted": muted}
         switch_on = switch_file(True, accent, light)
         switch_off = switch_file(False, accent, light)
         card_bg = "rgba(255,255,255,200)" if light else "rgba(255,255,255,10)"
@@ -1134,6 +1268,24 @@ class Browser(QMainWindow):
             * {{{font}}}
             QMainWindow {{background:{chrome};color:{fg};}}
             QDialog {{background:{bottom};color:{fg};}}
+            QDialog#roundedDialog, QDialog#customizeDialog {{background:transparent;}}
+            QWidget#roundedBody {{background:transparent;}}
+            QLabel#sheetTitle {{font-size:17px;font-weight:700;color:{fg};}}
+            QLabel#sheetText {{font-size:13px;color:{fg};line-height:140%;}}
+            QToolButton#sheetClose {{background:{field};border:0;border-radius:13px;padding:0;}}
+            QToolButton#sheetClose:hover {{background:{pressed};}}
+            QLineEdit#sheetField {{min-height:22px;padding:7px 12px;border-radius:{radius}px;}}
+            QListWidget {{border-radius:{radius}px;padding:6px;outline:0;}}
+            QListWidget::item {{padding:8px 10px;border-radius:{small}px;margin:1px 0;}}
+            QListWidget::item:hover {{background:{hover};}}
+            QListWidget::item:selected {{background:{accent};color:#160f30;}}
+            QScrollBar:vertical {{background:transparent;width:10px;margin:4px 2px;}}
+            QScrollBar::handle:vertical {{background:{pressed};border-radius:3px;min-height:30px;}}
+            QScrollBar::handle:vertical:hover {{background:{muted};}}
+            QScrollBar:horizontal {{background:transparent;height:10px;margin:2px 4px;}}
+            QScrollBar::handle:horizontal {{background:{pressed};border-radius:3px;min-width:30px;}}
+            QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{background:transparent;border:0;width:0;height:0;}}
+            QToolBar#findBar {{background:{bottom};border:0;border-top:1px solid {hair};padding:6px 10px;spacing:6px;}}
             QToolBar {{background:transparent;border:0;spacing:4px;padding:{pad}px;}}
             QToolBar#navigation {{background:transparent;border:0;padding:{bar_pad};spacing:2px;}}
             QToolBar#navigation > QToolButton {{min-width:26px;min-height:26px;padding:3px;border-radius:{small}px;}}
@@ -1225,7 +1377,7 @@ class Browser(QMainWindow):
             QCheckBox {{spacing:9px;}}
             QComboBox {{min-height:22px;}}
             QStatusBar {{background:{bottom};color:{muted};}}
-            QToolTip {{background:{menu_bg};color:{fg};border:1px solid {menu_border};padding:4px 8px;border-radius:6px;}}
+            QToolTip {{background:{menu_bg};color:{fg};border:1px solid {menu_border};padding:5px 10px;border-radius:{0 if reduced else 8}px;}}
         """)
 
     @staticmethod
@@ -1278,10 +1430,9 @@ class Browser(QMainWindow):
             self.statusBar().showMessage("Biblioteca no disponible en ventana privada", 4000)
             return
         key = "library/" + kind
-        dialog = QDialog(self)
-        dialog.setWindowTitle("Historial" if kind == "history" else "Favoritos")
-        dialog.resize(650, 450)
-        layout = QVBoxLayout(dialog)
+        dialog = RoundedDialog(self, "Historial" if kind == "history" else "Favoritos")
+        dialog.resize(650, 470)
+        layout = dialog.contenido
         search = QLineEdit()
         search.setPlaceholderText("Buscar páginas")
         layout.addWidget(search)
@@ -1289,12 +1440,16 @@ class Browser(QMainWindow):
         layout.addWidget(listing)
         buttons = QHBoxLayout()
         open_button = QPushButton("Abrir en pestaña")
+        open_button.setObjectName("dialogPrimary")
         remove_button = QPushButton("Eliminar")
-        buttons.addWidget(open_button)
+        remove_button.setObjectName("dialogSecondary")
         buttons.addWidget(remove_button)
         if kind == "history":
             clear_button = QPushButton("Borrar historial")
+            clear_button.setObjectName("dialogSecondary")
             buttons.addWidget(clear_button)
+        buttons.addStretch()
+        buttons.addWidget(open_button)
         layout.addLayout(buttons)
 
         def refresh():
@@ -1304,7 +1459,7 @@ class Browser(QMainWindow):
                 title = str(record.get("title") or record["url"])
                 url = record["url"]
                 if needle in (title + " " + url).casefold():
-                    item = QListWidgetItem(title + "\\n" + url)
+                    item = QListWidgetItem(title + "\n" + url)
                     item.setData(Qt.ItemDataRole.UserRole, url)
                     listing.addItem(item)
 
@@ -1322,7 +1477,7 @@ class Browser(QMainWindow):
                 refresh()
 
         def clear_history():
-            if QMessageBox.question(dialog, "Borrar historial", "¿Eliminar todas las páginas del historial?") == QMessageBox.StandardButton.Yes:
+            if self.aviso("Borrar historial", "¿Eliminar todas las páginas del historial?", pregunta=True):
                 self.write_records(key, [])
                 refresh()
 
@@ -1381,9 +1536,9 @@ class Browser(QMainWindow):
                 else "Modo rendimiento desactivado", 5000)
 
     def show_shield_stats(self):
-        QMessageBox.information(self, "MoonShield",
-            f"Solicitudes bloqueadas en esta ventana: {self.shield.blocked_requests}\\n"
-            f"Dominios en los filtros: {len(self.shield.domains)}\\n"
+        self.aviso("MoonShield",
+            f"Solicitudes bloqueadas en esta ventana: {self.shield.blocked_requests}\n"
+            f"Dominios en los filtros: {len(self.shield.domains)}\n"
             "El contador no equivale a anuncios visibles ni registra direcciones.")
 
     def import_filters(self):
@@ -1405,7 +1560,7 @@ class Browser(QMainWindow):
             self.settings.sync()
             self.statusBar().showMessage(f"MoonShield: {len(self.shield.domains)} dominios", 5000)
         except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "MoonShield", str(exc))
+            self.aviso("MoonShield", str(exc))
 
     def toggle_site_exception(self, enabled):
         view = self.view()
@@ -1475,11 +1630,11 @@ class Browser(QMainWindow):
                 fields[key] = int(value.split()[0])
             total = fields["MemTotal"]
             available = fields["MemAvailable"]
-            QMessageBox.information(self, "Memoria del sistema",
+            self.aviso("Memoria del sistema",
                 f"RAM total: {total / 1024:.0f} MiB\nRAM disponible: {available / 1024:.0f} MiB\n"
                 "Estas cifras corresponden al sistema completo, no solo al navegador.")
         except (OSError, ValueError, KeyError):
-            QMessageBox.information(self, "Memoria", "Medición no disponible.")
+            self.aviso("Memoria", "Medición no disponible.")
 
     def open_private(self):
         window = Browser(private=True)
@@ -1499,14 +1654,17 @@ class Browser(QMainWindow):
         self.find_bar.hide()
 
     def show_downloads(self):
-        dialog = QDialog(self)
-        dialog.setWindowTitle("Descargas")
-        dialog.resize(620, 420)
-        layout = QVBoxLayout(dialog)
+        dialog = RoundedDialog(self, "Descargas")
+        dialog.resize(620, 440)
+        layout = dialog.contenido
         listing = QListWidget()
         layout.addWidget(listing)
         cancel = QPushButton("Cancelar descarga seleccionada")
-        layout.addWidget(cancel)
+        cancel.setObjectName("dialogSecondary")
+        fila_cancelar = QHBoxLayout()
+        fila_cancelar.addStretch()
+        fila_cancelar.addWidget(cancel)
+        layout.addLayout(fila_cancelar)
 
         def refresh():
             selected = listing.currentRow()
