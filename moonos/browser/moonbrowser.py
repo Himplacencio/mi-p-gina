@@ -6,10 +6,11 @@ import json
 import time
 import re
 import random
+import tempfile
 from pathlib import Path
 from datetime import datetime, timezone
 from urllib.parse import quote_plus
-from PyQt6.QtCore import QUrl, Qt, QSettings, QTimer, QPointF, QRectF, QSize
+from PyQt6.QtCore import QUrl, Qt, QSettings, QTimer, QPointF, QRectF, QSize, QPoint, QEvent
 from PyQt6.QtGui import QAction, QKeySequence, QActionGroup, QIcon, QPixmap, QPainter, QPen, QColor, QPainterPath, QLinearGradient, QRadialGradient, QBrush
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QTabWidget, QToolBar,
                              QLineEdit, QLabel, QFileDialog, QMessageBox, QDialog, QVBoxLayout,
@@ -163,6 +164,12 @@ def chrome_icon(name, color):
             line((3, y), (21, y))
             painter.setBrush(QColor(color))
             painter.drawEllipse(QPointF(x, y), 2.2, 2.2)
+    elif name == "sidebar":
+        painter.drawRoundedRect(QRectF(3, 5, 18, 14), 3, 3)
+        line((9, 5), (9, 19))
+    elif name == "close":
+        line((8, 8), (16, 16))
+        line((16, 8), (8, 16))
     elif name == "gaming":
         line((7, 7), (17, 7), (21, 17), (18, 19), (14, 15), (10, 15), (6, 19), (3, 17), (7, 7))
         line((8, 9), (8, 13))
@@ -174,10 +181,24 @@ def chrome_icon(name, color):
     return QIcon(pixmap)
 
 
+_ICON_DIR = None
+
+
+def icon_file(name, color):
+    """Guarda un ícono como PNG para usarlo en la hoja de estilo (Qt solo acepta archivos ahí)."""
+    global _ICON_DIR
+    if _ICON_DIR is None:
+        _ICON_DIR = tempfile.mkdtemp(prefix="moonbrowser-ui-")
+    path = os.path.join(_ICON_DIR, f"{name}-{color.strip('#')}.png")
+    if not os.path.exists(path):
+        chrome_icon(name, color).pixmap(QSize(24, 24), 2.0).save(path)
+    return path.replace(os.sep, "/")
+
+
 # One shared offline wallpaper, generated once at a fixed resolution. No network,
 # animation, extra Chromium process or repaint-time image scaling is required.
 _WALLPAPER = None
-_SCALED_WALLPAPER = (QSize(), None)
+_SCALED_WALLPAPER = (QSize(), None, None)
 def lunar_wallpaper():
     global _WALLPAPER
     if _WALLPAPER is not None:
@@ -266,45 +287,43 @@ class StartTab(QWidget):
         self.setObjectName("startTab")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(28, 20, 28, 20)
-        outer.setSpacing(12)
+        outer.setContentsMargins(32, 24, 32, 22)
+        outer.setSpacing(0)
+        outer.addStretch(3)
         self.clock = QLabel()
         self.clock.setObjectName("startClock")
-        self.clock.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self.clock.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.date = QLabel()
         self.date.setObjectName("startDate")
-        self.date.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self.date.setAlignment(Qt.AlignmentFlag.AlignCenter)
         outer.addWidget(self.clock)
         outer.addWidget(self.date)
+        outer.addSpacing(28)
         self.clock_timer = QTimer(self)
         self.clock_timer.setInterval(15000)
         self.clock_timer.timeout.connect(self.update_clock)
         self.update_clock()
-        outer.addStretch(2)
         panel = QWidget()
         panel.setObjectName("startPanel")
-        panel.setMaximumWidth(780)
+        panel.setMaximumWidth(680)
         panel.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         layout = QVBoxLayout(panel)
-        layout.setContentsMargins(12, 8, 12, 8)
-        layout.setSpacing(16)
-        brand = QLabel("☾  Moon<span style='color:#d9baff'>Browser</span>")
-        brand.setObjectName("startTitle")
-        brand.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(brand)
-        subtitle = QLabel("Tu espacio en la web.")
-        subtitle.setObjectName("startSubtitle")
-        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(subtitle)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(14)
         self.search = QLineEdit()
         self.search.setObjectName("startSearch")
-        self.search.setPlaceholderText("Buscar en la web")
+        self.search.setPlaceholderText("Buscar en la web o escribir una dirección")
         self.search.setAccessibleName("Buscar en la web")
         self.search.returnPressed.connect(lambda: browser.navigate_text(self.search.text()))
         layout.addWidget(self.search)
         self.search_action = self.search.addAction(chrome_icon("search", "#ffffff"), QLineEdit.ActionPosition.LeadingPosition)
+        layout.addSpacing(12)
+        section = QLabel("Favoritos")
+        section.setObjectName("startSection")
+        layout.addWidget(section)
         self.shortcuts = QGridLayout()
-        self.shortcuts.setSpacing(12)
+        self.shortcuts.setHorizontalSpacing(6)
+        self.shortcuts.setVerticalSpacing(6)
         layout.addLayout(self.shortcuts)
         self.refresh_shortcuts()
         center = QHBoxLayout()
@@ -312,9 +331,9 @@ class StartTab(QWidget):
         center.addWidget(panel, 9)
         center.addStretch(1)
         outer.addLayout(center)
-        outer.addStretch(3)
+        outer.addStretch(4)
         bottom = QHBoxLayout()
-        self.gaming = QPushButton("Modo Gaming")
+        self.gaming = QPushButton("Modo gaming")
         self.gaming.setObjectName("gamingPill")
         self.gaming.setCheckable(True)
         self.gaming.setChecked(browser.gaming_action.isChecked())
@@ -329,6 +348,8 @@ class StartTab(QWidget):
         customize.clicked.connect(browser.customize)
         bottom.addWidget(customize)
         outer.addLayout(bottom)
+        # Superficies de vidrio: el fondo se ve desenfocado detrás de ellas
+        self._glass = [(self.search, 14), (self.gaming, 18), (customize, 18)]
 
     def update_clock(self):
         now = datetime.now()
@@ -352,17 +373,33 @@ class StartTab(QWidget):
             return
         global _SCALED_WALLPAPER
         if _SCALED_WALLPAPER[0] != self.size():
-            _SCALED_WALLPAPER = (self.size(), lunar_wallpaper().scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                                                       Qt.TransformationMode.SmoothTransformation))
-        wallpaper = _SCALED_WALLPAPER[1]
+            fondo = lunar_wallpaper().scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                                             Qt.TransformationMode.SmoothTransformation)
+            # desenfoque barato y suave: achicar mucho y volver a agrandar (dos pasadas)
+            borroso = fondo
+            for factor in (10, 3):
+                chico = borroso.scaled(max(1, borroso.width() // factor), max(1, borroso.height() // factor),
+                                       Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+                borroso = chico.scaled(fondo.size(), Qt.AspectRatioMode.IgnoreAspectRatio,
+                                       Qt.TransformationMode.SmoothTransformation)
+            _SCALED_WALLPAPER = (self.size(), fondo, borroso)
+        _, fondo, borroso = _SCALED_WALLPAPER
+        ox, oy = (self.width() - fondo.width()) // 2, (self.height() - fondo.height()) // 2
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        clip = QPainterPath()
-        clip.addRoundedRect(QRectF(self.rect()), 22, 22)
-        p.setClipPath(clip)
-        p.drawPixmap((self.width()-wallpaper.width())//2,
-                     (self.height()-wallpaper.height())//2,wallpaper)
-        p.fillRect(self.rect(), QColor(27,24,65,46))
+        p.drawPixmap(ox, oy, fondo)
+        p.fillRect(self.rect(), QColor(20, 16, 48, 70))
+        for widget, radio in self._glass:
+            if not widget.isVisible():
+                continue
+            r = QRectF(widget.geometry().translated(widget.parentWidget().mapTo(self, QPoint(0, 0))))
+            forma = QPainterPath()
+            forma.addRoundedRect(r, radio, radio)
+            p.save()
+            p.setClipPath(forma)
+            p.drawPixmap(ox, oy, borroso)
+            p.fillRect(r, QColor(255, 255, 255, 18))
+            p.restore()
         p.end()
 
     def refresh_shortcuts(self):
@@ -373,39 +410,50 @@ class StartTab(QWidget):
         data = list(self.DEFAULT_SHORTCUTS)
         data.extend((str(r.get("title") or QUrl(r["url"]).host()), r["url"], "↗", "#f4f1ff")
                     for r in self.browser.read_records("appearance/shortcuts")[:6])
-        for n, (label,url,glyph,color) in enumerate(data):
-            button = QToolButton()
-            button.setObjectName("shortcutTile")
-            button.setText(label[:20])
-            button.setToolTip(url)
-            button.setAccessibleName(label)
-            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-            button.setIconSize(QSize(32,32))
-            pix = QPixmap(64,64)
+        def tile(glyph, color, glass=False):
+            """Ícono de Favoritos al estilo Safari: cuadrado redondeado de 52 px con una letra o símbolo."""
+            pix = QPixmap(104, 104)
             pix.fill(Qt.GlobalColor.transparent)
             p = QPainter(pix)
             p.setRenderHint(QPainter.RenderHint.Antialiasing)
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(color))
-            p.drawRoundedRect(3,3,58,58,15,15)
-            p.setPen(QColor("#27203f" if color=="#f4f1ff" else "#ffffff"))
+            if glass:
+                p.setPen(QPen(QColor(255, 255, 255, 110), 2))
+                p.setBrush(QColor(255, 255, 255, 46))
+            else:
+                p.setPen(Qt.PenStyle.NoPen)
+                grad = QLinearGradient(0, 0, 0, 104)
+                base = QColor(color)
+                grad.setColorAt(0, base.lighter(112))
+                grad.setColorAt(1, base.darker(108))
+                p.setBrush(QBrush(grad))
+            p.drawRoundedRect(QRectF(4, 4, 96, 96), 24, 24)
+            p.setPen(QColor("#27203f" if color == "#f4f1ff" else "#ffffff"))
             font = p.font()
-            font.setPixelSize(33)
+            font.setPixelSize(46)
             font.setBold(True)
             p.setFont(font)
             p.drawText(pix.rect(), Qt.AlignmentFlag.AlignCenter, glyph)
             p.end()
             pix.setDevicePixelRatio(2)
-            button.setIcon(QIcon(pix))
+            return QIcon(pix)
+
+        def boton(label, tip, icono):
+            button = QToolButton()
+            button.setObjectName("shortcutTile")
+            button.setText(label[:16])
+            button.setToolTip(tip)
+            button.setAccessibleName(label)
+            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+            button.setIconSize(QSize(52, 52))
+            button.setIcon(icono)
+            return button
+
+        for n, (label,url,glyph,color) in enumerate(data):
+            button = boton(label, url, tile(glyph, color))
             button.clicked.connect(lambda checked=False, u=url: self.browser.open_url(QUrl(u)))
             self.shortcuts.addWidget(button,n//6,n%6)
-        add = QToolButton()
-        add.setObjectName("shortcutTile")
-        add.setText("Agregar")
+        add = boton("Agregar", "Agregar un sitio a Favoritos", tile("+", "#ffffff", glass=True))
         add.setAccessibleName("Agregar acceso directo")
-        add.setIcon(chrome_icon("plus","#ffffff"))
-        add.setIconSize(QSize(32,32))
-        add.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
         add.setEnabled(len(data)<11)
         add.clicked.connect(self.add_shortcut)
         self.shortcuts.addWidget(add,len(data)//6,len(data)%6)
@@ -470,7 +518,7 @@ class Browser(QMainWindow):
         self.tabs.setDocumentMode(True)
         self.tabs.setTabsClosable(True)
         self.tabs.setMovable(True)
-        self.tabs.tabBar().setExpanding(False)
+        self.tabs.tabBar().setExpanding(True)
         self.tabs.tabBar().setDrawBase(False)
         self.tabs.tabBar().setElideMode(Qt.TextElideMode.ElideRight)
         self.tabs.tabBar().setUsesScrollButtons(True)
@@ -491,45 +539,69 @@ class Browser(QMainWindow):
         bar.setIconSize(QSize(16, 16))
         self.navigation = bar
         self.addToolBar(bar)
-        for label, fn, shortcut in [
-            ("←", lambda: self.with_view(lambda v: v.back()), "Alt+Left"),
-            ("→", lambda: self.with_view(lambda v: v.forward()), "Alt+Right"),
-            ("↻", lambda: self.with_view(lambda v: v.reload()), "Ctrl+R"),
-            ("×", lambda: self.with_view(lambda v: v.stop()), "Esc"),
-            ("⌂", lambda: self.open_url(QUrl(HOME)), ""),
-            ("+", lambda: self.new_tab(), "Ctrl+T"),
+        self.sidebar_action = QAction("Barra lateral", self)
+        self.sidebar_action.setToolTip("Mostrar u ocultar la barra lateral")
+        self.sidebar_action.triggered.connect(self.toggle_sidebar)
+        self._chrome_actions.append((self.sidebar_action, "sidebar"))
+        bar.addAction(self.sidebar_action)
+        acciones = {}
+        for icon, label, fn, shortcut in [
+            ("back", "Atrás", lambda: self.with_view(lambda v: v.back()), "Alt+Left"),
+            ("forward", "Adelante", lambda: self.with_view(lambda v: v.forward()), "Alt+Right"),
+            ("reload", "Recargar", lambda: self.with_view(lambda v: v.reload()), "Ctrl+R"),
+            ("stop", "Detener carga", lambda: self.with_view(lambda v: v.stop()), "Esc"),
+            ("home", "Inicio MoonOS", lambda: self.open_url(QUrl(HOME)), ""),
+            ("plus", "Nueva pestaña", lambda: self.new_tab(), "Ctrl+T"),
         ]:
             action = QAction(label, self)
-            action.setToolTip({"←": "Atrás", "→": "Adelante", "↻": "Recargar", "×": "Detener carga", "⌂": "Inicio MoonOS", "+": "Nueva pestaña"}[label])
+            action.setToolTip(label)
             action.triggered.connect(fn)
-            icon = {"←": "back", "→": "forward", "↻": "reload", "×": "stop", "⌂": "home", "+": "plus"}[label]
             self._chrome_actions.append((action, icon))
             self._nav_actions[icon] = action
             if shortcut: action.setShortcut(QKeySequence(shortcut))
-            bar.addAction(action)
+            self.addAction(action)
+            acciones[icon] = action
+        bar.addAction(acciones["back"])
+        bar.addAction(acciones["forward"])
+        # Dirección al centro, como en Safari
+        centro = QWidget()
+        centro.setObjectName("addressHolder")
+        centro.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        fila = QHBoxLayout(centro)
+        fila.setContentsMargins(0, 0, 0, 0)
+        fila.addStretch(1)
         self.address = QLineEdit()
         self.address.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.address.setMinimumWidth(180)
+        self.address.setMaximumWidth(760)
+        self.address.setFixedHeight(30)
+        self._address_full = ""
         self.address.setObjectName("omnibox")
-        self.address.setClearButtonEnabled(True)
         self.address.setPlaceholderText("Busca o escribe una dirección")
+        self.address.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.address.returnPressed.connect(self.navigate)
-        bar.addWidget(self.address)
+        self.address.installEventFilter(self)
+        fila.addWidget(self.address, 8)
+        fila.addStretch(1)
+        bar.addWidget(centro)
         self.shield_action = QAction("MoonShield", self)
         self.shield_action.setCheckable(True)
         self.shield_action.setChecked(True)
+        self.shield_action.setToolTip("MoonShield: bloquea publicidad y rastreadores conocidos")
         self.shield_action.toggled.connect(self.toggle_shield)
-        bar.addAction(self.shield_action)
+        self.address.addAction(self.shield_action, QLineEdit.ActionPosition.LeadingPosition)
+        self.address.addAction(self._nav_actions["reload"], QLineEdit.ActionPosition.TrailingPosition)
+        self.address.addAction(self._nav_actions["stop"], QLineEdit.ActionPosition.TrailingPosition)
+        self._nav_actions["stop"].setVisible(False)
         self._chrome_actions.append((self.shield_action,"shield"))
         self.settings = QSettings("MoonOS", "MoonBrowser")
         self.shield.domains = frozenset(BLOCKED) | parse_domains(self.settings.value("shield/domains", "", type=str))
         self.shield.exceptions = parse_domains(self.settings.value("shield/exceptions", "", type=str))
-        self.performance_action = QAction("Rendimiento", self)
+        self.performance_action = QAction("Menos efectos (rendimiento)", self)
         self.performance_action.setCheckable(True)
         self.performance_action.setToolTip("Reduce efectos visuales de la interfaz")
         self.performance_action.setChecked(self.settings.value("performance/reduced_effects", False, type=bool))
         self.performance_action.toggled.connect(self.set_performance_mode)
-        bar.addAction(self.performance_action)
         self.browser_menu_button = QToolButton(bar)
         self.browser_menu_button.setObjectName("browserMenu")
         self.browser_menu_button.setToolTip("Menú de MoonBrowser")
@@ -554,7 +626,12 @@ class Browser(QMainWindow):
         self.restore_action.setChecked(self.settings.value("session/restore", False, type=bool))
         self.restore_action.toggled.connect(self.set_restore_session)
         self.restore_action.setEnabled(not private)
+        self.browser_menu.addAction(self._nav_actions["home"])
         menu = self.browser_menu.addMenu("Herramientas")
+        menu.addAction(self.performance_action)
+        for m in (self.browser_menu, menu):
+            m.setWindowFlags(m.windowFlags() | Qt.WindowType.FramelessWindowHint | Qt.WindowType.NoDropShadowWindowHint)
+            m.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         menu.addAction(self.restore_action)
         menu.addAction("Importar lista de dominios MoonShield", self.import_filters)
         menu.addAction("Estadísticas MoonShield", self.show_shield_stats)
@@ -604,13 +681,16 @@ class Browser(QMainWindow):
         self.setup_appearance()
         self.status = QLabel("MoonShield activo · Beta en desarrollo")
         self.statusBar().addPermanentWidget(self.status)
-        self.progress = QProgressBar()
+        self.statusBar().hide()          # los mensajes se muestran en un aviso flotante (self.toast)
+        self.toast = QLabel(self)
+        self.toast.setObjectName("toast")
+        self.toast.hide()
+        self.statusBar().messageChanged.connect(self.show_toast)
+        self.progress = QProgressBar(self.address)
         self.progress.setObjectName("loadProgress")
         self.progress.setTextVisible(False)
-        self.progress.setFixedWidth(115)
-        self.progress.setFixedHeight(5)
+        self.progress.setFixedHeight(2)
         self.progress.hide()
-        self.statusBar().addPermanentWidget(self.progress)
         saved = self.read_records("session/tabs") if not private and self.restore_action.isChecked() else []
         if saved:
             blocked = self.tabs.blockSignals(True)
@@ -625,6 +705,63 @@ class Browser(QMainWindow):
         else:
             self.new_tab("about:blank" if private else None)
         self.set_performance_mode(self.performance_action.isChecked(), notify=False)
+
+    def show_toast(self, text):
+        if not text:
+            self.toast.hide()
+            return
+        self.toast.setText(text)
+        self.toast.setWordWrap(len(text) > 70)
+        self.toast.setMaximumWidth(max(260, self.width() // 2))
+        self.toast.adjustSize()
+        self.place_toast()
+        self.toast.show()
+        self.toast.raise_()
+
+    def place_toast(self):
+        if hasattr(self, "toast"):
+            area = self.centralWidget().geometry() if self.centralWidget() else self.rect()
+            self.toast.move(area.left() + 14, area.bottom() - self.toast.height() - 14)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.place_toast()
+
+    @staticmethod
+    def pretty_address(texto):
+        """Como Safari: solo el sitio (sin «https://» ni «www.») mientras no se está escribiendo."""
+        url = QUrl(texto)
+        if url.scheme() in ("http", "https") and url.host():
+            host = url.host()
+            return host[4:] if host.startswith("www.") else host
+        return "" if texto == "about:blank" else texto
+
+    def set_address(self, texto):
+        self._address_full = texto
+        self.address.setText(texto if self.address.hasFocus() else self.pretty_address(texto))
+        self.address.setModified(False)
+
+    def toggle_sidebar(self):
+        self.sidebar.setVisible(self.sidebar.isHidden())
+        if not self.private:
+            self.settings.setValue("appearance/sidebar", not self.sidebar.isHidden())
+
+    def eventFilter(self, obj, event):
+        if obj is getattr(self, "address", None):
+            tipo = event.type()
+            if tipo == QEvent.Type.FocusIn:
+                obj.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+                if not obj.isModified() and self._address_full:
+                    obj.setText(self._address_full)
+                QTimer.singleShot(0, obj.selectAll)
+            elif tipo == QEvent.Type.FocusOut:
+                obj.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                if not obj.isModified():
+                    obj.setText(self.pretty_address(self._address_full))
+                obj.setCursorPosition(0)
+            elif tipo == QEvent.Type.Resize and hasattr(self, "progress"):
+                self.progress.setGeometry(12, obj.height() - 3, max(0, obj.width() - 24), 2)
+        return super().eventFilter(obj, event)
 
     ACCENTS = {"Morado": "#a78bfa", "Azul": "#60a5fa", "Verde": "#4ade80",
                "Rojo": "#fb7185", "Ámbar": "#fbbf24"}
@@ -682,6 +819,7 @@ class Browser(QMainWindow):
         self.sidebar.setVisible(self.settings.value("appearance/sidebar", False, type=bool))
         self.navigation.addAction(self.gaming_action)
         self._chrome_actions.append((self.gaming_action,"gaming"))
+        self.navigation.addAction(self._nav_actions["plus"])
         self.navigation.addWidget(self.browser_menu_button)
         settings_action = self.browser_menu.addAction("Personalizar", self.customize)
         settings_action.setToolTip("Personalizar MoonBrowser")
@@ -746,75 +884,132 @@ class Browser(QMainWindow):
         if key == self._appearance_key:
             return
         self._appearance_key = key
-        bg, surface, field, fg, muted, border = (
-            ("#f1f2f7", "#ffffff", "#e9eaf2", "#202036", "#57566d", "#d8d9e4")
-            if self.light else ("#343251", "#494466", "#625a83", "#f8f5ff", "#d0c6e1", "#6e658d"))
-        glass_border = border if reduced else ("rgba(120,112,160,45)" if self.light else "rgba(231,218,255,42)")
-        glass_surface = surface if reduced else ("rgba(255,255,255,165)" if self.light else "rgba(169,151,214,31)")
-        glass_field = field if reduced else ("rgba(220,218,239,155)" if self.light else "rgba(193,175,235,55)")
-        radius = 0 if reduced else 16
-        pad = 4 if self.compact or reduced else 7
-        glow = "#686087" if self.light else "#514667"
-        start_bg = "#393552" if reduced else f"qradialgradient(cx:0.5,cy:0.37,radius:0.78,stop:0 {glow},stop:1 #393552)"
+        light = self.light
+        # Paleta inspirada en Safari: barra unificada, vidrio suave y líneas finas
+        if light:
+            top, bottom = "#f8f7fc", "#eeedf4"
+            fg, muted = "#1d1b29", "#6b6880"
+            field, field_focus = "rgba(18,16,40,14)", "#ffffff"
+            hover, pressed = "rgba(18,16,40,12)", "rgba(18,16,40,22)"
+            hair = "rgba(18,16,40,26)"
+            tab_sel, tab_sel_border = "rgba(255,255,255,235)", "rgba(18,16,40,22)"
+            menu_bg, menu_border = "rgba(250,249,253,246)", "rgba(18,16,40,30)"
+            toast_bg, toast_fg = "rgba(255,255,255,240)", "#1d1b29"
+            surface, solid_field = "#ffffff", "#e9e8f0"
+        else:
+            top, bottom = "#2b2840", "#232134"
+            fg, muted = "#f3f1fb", "#a9a5c0"
+            field, field_focus = "rgba(255,255,255,18)", "rgba(255,255,255,28)"
+            hover, pressed = "rgba(255,255,255,16)", "rgba(255,255,255,26)"
+            hair = "rgba(255,255,255,20)"
+            tab_sel, tab_sel_border = "rgba(255,255,255,26)", "rgba(255,255,255,30)"
+            menu_bg, menu_border = "rgba(40,37,58,246)", "rgba(255,255,255,30)"
+            toast_bg, toast_fg = "rgba(32,30,48,236)", "#f3f1fb"
+            surface, solid_field = "#34314b", "#3f3b58"
+        chrome = bottom if reduced else f"qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 {top},stop:1 {bottom})"
+        if reduced:
+            field, field_focus, tab_sel = solid_field, solid_field, solid_field
+        radius = 0 if reduced else 9
+        small = 0 if reduced else 7
+        pad = 3 if self.compact or reduced else 5
+        bar_pad = "3px 8px" if self.compact else "6px 10px"
+        self.address.setFixedHeight(26 if self.compact else 30)
+        close_icon = icon_file("close", muted)
+        close_hover = icon_file("close", fg)
+        font = "font-family:'Inter','Noto Sans','Cantarell',sans-serif;"
+        apagado = "#bdbbc9" if light else "#5f5b78"
         for action, icon in self._chrome_actions:
-            action.setIcon(chrome_icon(icon, fg))
+            color = accent if (icon == "shield" and self.shield_action.isChecked()) else fg
+            imagen = chrome_icon(icon, color)
+            imagen.addPixmap(chrome_icon(icon, apagado).pixmap(QSize(24, 24), 2.0), QIcon.Mode.Disabled)
+            action.setIcon(imagen)
         for start in self.findChildren(StartTab):
             start.update()
         for button in self.findChildren(QPushButton):
             icon = button.property("chromeIcon")
             if icon:
                 button.setIcon(chrome_icon(icon, accent if button.objectName() == "startShortcut" else muted))
-        self.tabs.setTabPosition(QTabWidget.TabPosition.West if self.vertical_tabs else QTabWidget.TabPosition.North)
+        vertical = self.vertical_tabs
+        self.tabs.setTabPosition(QTabWidget.TabPosition.West if vertical else QTabWidget.TabPosition.North)
+        self.tabs.tabBar().setExpanding(not vertical)
+        self.tabs.tabBar().setAutoHide(not vertical)
+        tab_size = ("min-width:170px;max-width:240px;" if vertical else "min-width:90px;")
         self.setStyleSheet(f"""
-            QMainWindow, QDialog, QStatusBar {{background:{bg};color:{fg};}}
-            QToolBar {{background:{surface};border:0;spacing:4px;padding:{pad}px;}}
-            QToolBar#navigation {{background:{glass_surface};border:1px solid {glass_border};border-radius:{radius}px;margin:4px 6px 2px;padding:3px;}}
-            QToolBar#navigation QToolButton {{padding:4px;}}
+            * {{{font}}}
+            QMainWindow {{background:{chrome};color:{fg};}}
+            QDialog {{background:{bottom};color:{fg};}}
+            QToolBar {{background:transparent;border:0;spacing:4px;padding:{pad}px;}}
+            QToolBar#navigation {{background:transparent;border:0;padding:{bar_pad};spacing:2px;}}
+            QToolBar#navigation > QToolButton {{min-width:26px;min-height:26px;padding:3px;border-radius:{small}px;}}
             QToolButton#browserMenu::menu-indicator {{image:none;}}
-            QMainWindow::separator {{background:{border};width:1px;height:1px;}}
-            QProgressBar#loadProgress {{background:{field};border:0;border-radius:2px;}}
-            QProgressBar#loadProgress::chunk {{background:{accent};border-radius:2px;}}
-            QLineEdit#omnibox {{min-height:22px;padding:3px 12px;background:{glass_field};border:1px solid {glass_border};border-radius:{radius}px;}}
-            QWidget#startTab {{background:{start_bg};}}
+            QWidget#addressHolder {{background:transparent;}}
+            QLineEdit#omnibox {{padding:0 6px;background:{field};color:{fg};
+                border:1px solid transparent;border-radius:{radius}px;font-size:13px;selection-background-color:{accent};}}
+            QLineEdit#omnibox:hover {{background:{field_focus};}}
+            QLineEdit#omnibox:focus {{background:{field_focus};border:1px solid {accent};}}
+            QLineEdit#omnibox QToolButton {{padding:0;margin:0;border:0;border-radius:5px;min-width:0;min-height:0;background:transparent;}}
+            QLineEdit#omnibox QToolButton:hover {{background:{hover};}}
+            QProgressBar#loadProgress {{background:transparent;border:0;border-radius:1px;}}
+            QProgressBar#loadProgress::chunk {{background:{accent};border-radius:1px;}}
+            QLabel#toast {{background:{toast_bg};color:{toast_fg};border:1px solid {hair};border-radius:{radius}px;
+                padding:8px 14px;font-size:12px;}}
+            QMainWindow::separator {{background:{hair};width:1px;height:1px;}}
+            QTabWidget::pane {{border:0;border-top:1px solid {hair};background:{bottom};margin:0;}}
+            QTabWidget::tab-bar {{left:0;}}
+            QTabBar {{background:transparent;border:0;qproperty-drawBase:0;}}
+            QTabBar::tab {{background:transparent;color:{muted};padding:{pad + 1}px 10px;margin:0 3px 6px 3px;
+                border:1px solid transparent;border-radius:{small}px;font-size:12px;{tab_size}}}
+            QTabBar::tab:first {{margin-left:10px;}}
+            QTabBar::tab:last {{margin-right:10px;}}
+            QTabBar::tab:hover {{background:{hover};color:{fg};}}
+            QTabBar::tab:selected {{background:{tab_sel};color:{fg};border:1px solid {tab_sel_border};}}
+            QTabBar::close-button {{image:url({close_icon});subcontrol-position:right;width:14px;height:14px;
+                border-radius:4px;margin:1px;}}
+            QTabBar::close-button:hover {{image:url({close_hover});background:{hover};}}
+            QTabBar QToolButton {{background:{bottom};border:0;}}
+            QWidget#startTab {{background:{"#2a2640" if reduced else "transparent"};}}
             QWidget#startPanel {{background:transparent;}}
             QWidget#startTab QLabel {{background:transparent;}}
-            QLabel#startTitle {{font-size:46px;font-weight:600;color:white;}}
-            QLabel#startClock {{font-size:38px;font-weight:400;color:white;}}
-            QLabel#startDate {{font-size:13px;color:#eee7fb;}}
-            QLabel#startEyebrow {{font-size:11px;font-weight:600;color:{accent};}}
-            QLabel#startSubtitle {{font-size:16px;color:#f1e9fb;}}
-            QLineEdit#startSearch {{min-height:36px;padding:12px 18px;border-radius:{radius}px;background:rgba(245,235,255,49);border:1px solid rgba(255,255,255,56);color:white;placeholder-text-color:#f0eafa;}}
-            QPushButton#startShortcut {{background:{surface};border:1px solid {border};padding:15px 8px;}}
-            QPushButton#startShortcut:hover {{border-color:{accent};background:{field};}}
-            QToolButton#shortcutTile {{min-width:64px;min-height:62px;padding:10px 5px;background:rgba(240,230,255,36);border:1px solid rgba(255,255,255,43);border-radius:{radius}px;color:white;}}
-            QToolButton#shortcutTile:hover {{background:rgba(240,230,255,92);border-color:#e9d7ff;}}
-            QPushButton#glassPill, QPushButton#gamingPill {{padding:10px 16px;background:rgba(75,63,118,135);border:1px solid rgba(255,255,255,40);color:white;border-radius:{radius}px;}}
-            QPushButton#gamingPill:checked {{background:#8056b8;border-color:#d1b5ee;}}
-            QLabel#dialogHeading {{font-size:23px;font-weight:700;color:{accent};}}
+            QLabel#startClock {{font-size:84px;font-weight:200;color:white;letter-spacing:2px;}}
+            QLabel#startDate {{font-size:16px;font-weight:500;color:rgba(255,255,255,220);}}
+            QLabel#startSection {{font-size:13px;font-weight:700;color:rgba(255,255,255,235);padding-left:6px;}}
+            QLineEdit#startSearch {{min-height:26px;padding:12px 18px;border-radius:{0 if reduced else 14}px;
+                background:{"#3f3b58" if reduced else "rgba(255,255,255,30)"};border:1px solid rgba(255,255,255,60);
+                color:white;font-size:15px;selection-background-color:{accent};}}
+            QLineEdit#startSearch:focus {{background:{"#3f3b58" if reduced else "rgba(255,255,255,44)"};border:1px solid rgba(255,255,255,120);}}
+            QToolButton#shortcutTile {{min-width:84px;max-width:96px;min-height:92px;padding:8px 4px 6px;
+                background:transparent;border:1px solid transparent;border-radius:{0 if reduced else 16}px;color:white;font-size:12px;}}
+            QToolButton#shortcutTile:hover {{background:rgba(255,255,255,30);border-color:rgba(255,255,255,40);}}
+            QPushButton#glassPill, QPushButton#gamingPill {{padding:9px 16px;
+                background:{"#3f3b58" if reduced else "rgba(255,255,255,26)"};border:1px solid rgba(255,255,255,55);
+                color:white;border-radius:{0 if reduced else 18}px;font-size:13px;font-weight:600;}}
+            QPushButton#glassPill:hover, QPushButton#gamingPill:hover {{background:rgba(255,255,255,44);}}
+            QPushButton#gamingPill:checked {{background:{accent};color:#160f30;border-color:rgba(255,255,255,140);}}
+            QLabel#dialogHeading {{font-size:22px;font-weight:700;color:{fg};}}
             QToolButton, QPushButton {{background:transparent;color:{fg};border:1px solid transparent;
-                border-radius:{radius}px;padding:{pad}px;}}
-            QToolButton:hover, QPushButton:hover, QMenu::item:selected {{background:{field};border-color:{border};}}
-            QToolButton:checked {{background:{field};border-color:{accent};}}
-            QLineEdit, QComboBox, QListWidget {{background:{field};color:{fg};border:1px solid {border};
-                border-radius:{radius}px;padding:{pad}px;selection-background-color:{accent};}}
-            QLineEdit:focus {{border:1px solid {accent};}}
-            QTabWidget::pane {{border:0;background:{bg};margin:3px 8px 8px 2px;}}
-            QTabBar {{background:{bg};border:0;}}
-            QToolButton:disabled {{color:{muted};background:transparent;}}
-            QTabBar::tab {{background:{glass_surface};color:{muted};padding:{pad}px 12px;
-                border:1px solid transparent;border-radius:{radius}px;margin:3px 2px;max-width:200px;}}
-            QTabBar::tab:hover {{background:{field};color:{fg};}}
-            QTabBar::close-button {{subcontrol-position:right;width:16px;height:16px;}}
-            QTabBar::tab:selected {{color:{fg};border:1px solid {glass_border};background:{glass_field};}}
-            QMenu {{background:{surface};color:{fg};border:1px solid {border};padding:5px;}}
+                border-radius:{small}px;padding:{pad}px;}}
+            QToolButton:hover, QPushButton:hover {{background:{hover};}}
+            QToolButton:pressed, QPushButton:pressed {{background:{pressed};}}
+            QToolButton:checked {{background:{hover};border-color:{accent};}}
+            QToolButton:disabled {{background:transparent;}}
+            QDialog QPushButton {{background:{accent};color:#160f30;font-weight:600;padding:7px 18px;border-radius:{small}px;}}
+            QLineEdit, QComboBox, QListWidget {{background:{field};color:{fg};border:1px solid {hair};
+                border-radius:{small}px;padding:{pad}px;selection-background-color:{accent};}}
+            QLineEdit:focus, QComboBox:focus {{border:1px solid {accent};}}
+            QMenu {{background:{menu_bg};color:{fg};border:1px solid {menu_border};border-radius:{0 if reduced else 12}px;padding:6px;}}
+            QMenu::item {{padding:6px 26px 6px 12px;border-radius:{small}px;}}
+            QMenu::item:selected {{background:{accent};color:#160f30;}}
+            QMenu::item:disabled {{color:{muted};}}
+            QMenu::separator {{height:1px;background:{hair};margin:5px 8px;}}
             QLabel, QCheckBox {{color:{fg};}}
-            QWidget#sidePanel {{background:{glass_surface};border:1px solid {glass_border};border-radius:{radius}px;}}
-            QLabel#brand {{color:{accent};font-size:28px;font-weight:600;padding:8px 0;}}
+            QWidget#sidePanel {{background:transparent;border:0;border-right:1px solid {hair};}}
+            QLabel#brand {{color:{accent};font-size:26px;font-weight:600;padding:6px 0;}}
             QLabel#section {{color:{muted};font-size:10px;padding:10px 0 4px;}}
             QPushButton#sideButton {{padding:4px;border-radius:{radius}px;}}
             QCheckBox {{spacing:9px;}}
             QComboBox {{min-height:22px;}}
-            QStatusBar QLabel {{color:{muted};}}
+            QStatusBar {{background:{bottom};color:{muted};}}
+            QToolTip {{background:{menu_bg};color:{fg};border:1px solid {menu_border};padding:4px 8px;border-radius:6px;}}
         """)
 
     @staticmethod
@@ -1173,6 +1368,9 @@ class Browser(QMainWindow):
                               ("forward", live and view.history().canGoForward()),
                               ("reload", live), ("stop", live and view.loading)):
             self._nav_actions[name].setEnabled(bool(enabled))
+        cargando = live and view.loading
+        self._nav_actions["stop"].setVisible(bool(cargando))
+        self._nav_actions["reload"].setVisible(live and not cargando)
 
     def load_started(self, view):
         view.loading = True
@@ -1316,6 +1514,7 @@ class Browser(QMainWindow):
             live.setUrl(url)
         if isinstance(self.view(), StartTab) and hasattr(self, "address"):
             self.address.clear()
+            self._address_full = ""
             self._address_view = self.view()
             self.update_navigation_controls()
             if hasattr(self, "shield_exception_action"):
@@ -1327,7 +1526,7 @@ class Browser(QMainWindow):
             current = self.view()
             # Preserve text being edited during a redirect, but always refresh when switching tabs.
             if self._address_view is not current or not (self.address.hasFocus() and self.address.isModified()):
-                self.address.setText(current.url().toString())
+                self.set_address(current.url().toString())
             self._address_view = current
             self.update_navigation_controls()
             if hasattr(self, "shield_exception_action"):
@@ -1385,6 +1584,8 @@ class Browser(QMainWindow):
 
     def toggle_shield(self, enabled):
         self.shield.enabled = enabled
+        self._appearance_key = None
+        self.apply_appearance()
         self.status.setText("MoonShield activo · Filtros básicos" if enabled else "MoonShield desactivado")
         self.with_view(lambda v: v.reload())
     def download(self, request):

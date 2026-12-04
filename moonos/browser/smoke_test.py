@@ -1,3 +1,4 @@
+import sys
 import os
 import ssl
 import subprocess
@@ -49,7 +50,7 @@ def main():
         os.environ["XDG_DATA_HOME"] = profile
         os.environ["XDG_CACHE_HOME"] = profile
         os.environ["XDG_CONFIG_HOME"] = profile
-        app = QApplication([])
+        app = QApplication(sys.argv[:1])
         app.setApplicationName("MoonBrowserTest")
         browser = moonbrowser.Browser()
         browser.show()

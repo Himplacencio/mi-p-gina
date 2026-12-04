@@ -33,7 +33,7 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         for key in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"):
             os.environ[key] = str(Path(directory) / key)
-        app = QApplication([])
+        app = QApplication(sys.argv[:1])
         browser = browser_module.Browser()
         browser.show()
         try:

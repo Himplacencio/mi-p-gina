@@ -76,9 +76,22 @@ def main():
         revisar("versión beta en el título", "0.2 beta" in nav.windowTitle(), f"«{nav.windowTitle()}»")
 
         def clic():
-            destino = v.focusProxy() or v
-            QTest.mouseClick(destino, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(300, 300))
+            """Como una persona: clic sobre el botón; si el motor aún no lo recibe, Enter con el botón enfocado.
+            Las dos cuentan como acción de la persona, que es lo que exige la pantalla completa."""
+            for intento in range(6):
+                esperar(app, lambda: False, 0.6)
+                destino = v.focusProxy() or v
+                QTest.mouseMove(destino, QPoint(300, 300))
+                QTest.mouseClick(destino, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(300, 300))
+                if esperar(app, lambda: nav.isFullScreen(), 2):
+                    return
+                js(app, v.page(), "document.getElementById('b').focus(); 1")
+                QTest.keyClick(v.focusProxy() or v, Qt.Key.Key_Return)
+                if esperar(app, lambda: nav.isFullScreen(), 2):
+                    return
+                print(f"  (intento {intento + 1}: el motor todavía no recibió el clic)")
 
+        pestanas_antes = nav.tabs.tabBar().isVisible()   # con una sola pestaña la fila se oculta, como en Safari
         clic()
         entro = esperar(app, lambda: nav.isFullScreen() and nav._fullscreen_view is v, 10)
         esperar(app, lambda: False, 0.8)
@@ -92,7 +105,7 @@ def main():
         esperar(app, lambda: False, 0.8)
         doc = js(app, v.page(), "!!document.fullscreenElement")
         revisar("Esc sale de pantalla completa", salio and doc is False, f"(ventana completa: {nav.isFullScreen()}, la página lo ve: {doc})")
-        revisar("vuelven las pestañas y la barra", nav.tabs.tabBar().isVisible() and nav.navigation.isVisible())
+        revisar("vuelven las pestañas y la barra", nav.tabs.tabBar().isVisible() == pestanas_antes and nav.navigation.isVisible())
 
         clic()
         esperar(app, lambda: nav.isFullScreen(), 10)

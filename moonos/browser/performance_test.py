@@ -1,4 +1,5 @@
 """Repeatable Linux browser benchmark; PSS avoids double-counting shared pages."""
+import sys
 import json
 import os
 import platform
@@ -122,7 +123,7 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         for key in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"):
             os.environ[key] = str(Path(directory) / key)
-        app = QApplication([])
+        app = QApplication(sys.argv[:1])
         settings = QSettings("MoonOS", "MoonBrowser")
         urls = [moonbrowser.HOME + f"restored-{i}" for i in range(10)]
         settings.setValue("session/restore", True)

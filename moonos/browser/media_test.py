@@ -1,4 +1,5 @@
 """Exercise actual HTML5 audio/video playback using locally generated fixtures."""
+import sys
 import functools
 import json
 import os
@@ -55,7 +56,7 @@ document.getElementById("playButton").addEventListener("click", function (event)
         server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(SimpleHTTPRequestHandler, directory=directory))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         moonbrowser.HOME = f"http://127.0.0.1:{server.server_port}/index.html"
-        app = QApplication([])
+        app = QApplication(sys.argv[:1])
         browser = moonbrowser.Browser()
         browser.show()
         state = {"stage": "loading"}
