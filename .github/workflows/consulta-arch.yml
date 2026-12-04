@@ -1,0 +1,18 @@
+name: Consulta de paquetes de Arch (ntfsresize)
+on:
+  push:
+    branches: [ccr-432aac13-vlydmk]
+    paths: ['.github/workflows/consulta-arch.yml']
+permissions:
+  contents: read
+jobs:
+  consulta:
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    steps:
+      - run: |
+          pacman -Sy --noconfirm >/dev/null && pacman -Fy --noconfirm >/dev/null
+          echo "--- ¿Qué paquete trae ntfsresize / fatresize?"; pacman -F ntfsresize fatresize || true
+          echo "--- ntfs-3g"; pacman -Si ntfs-3g | grep -E "Versión|Version|Depende|Depends|Opcional|Optional" || true
+          echo "--- Archivos de ntfs-3g en bin"; pacman -Fl ntfs-3g | grep /bin/ || true
+          echo "--- Paquetes con ntfs en el nombre"; pacman -Ss ntfs || true
