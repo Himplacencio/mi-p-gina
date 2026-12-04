@@ -2,27 +2,27 @@ Menú de arranque (bios), intento 1
   menú visto por la serie: b'MoonOS Live'
 La ISO arrancó por su menú
 --- Sesión en vivo:
-systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN1184652_$((40+2))__
-[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN1184652_$((40+2))__
+systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN7063753_$((40+2))__
+[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN7063753_$((40+2))__
 active
-PLASMA-NO
+PLASMA-SI
 VIVO-OK: la sesión en vivo llegó al escritorio
 --- Arranque en vivo:
-[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN1211432_$((40+2))__
-BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-zen archisobasedir=arch archisosearchuuid=2026-12-04-15-20-32-00  initrd=/arch/boot/x86_64/initramfs-linux-zen.img console=tty0 console=ttyS0,115200
+[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN7090541_$((40+2))__
+BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-zen archisobasedir=arch archisosearchuuid=2026-12-04-17-18-56-00  initrd=/arch/boot/x86_64/initramfs-linux-zen.img console=tty0 console=ttyS0,115200
 7.3.6-zen1-2-zen
 FIRMWARE=BIOS
 --- Antes de instalar (lo que ve Calamares):
-sudo lsblk -o NAME,SIZE,FSTYPE,LABEL /dev/vda; sudo os-prober; echo __FIN1211674_$((40+2))__
-[liveuser@moonos ~]$ </vda; sudo os-prober; echo __FIN1211674_$((40+2))__
+sudo lsblk -o NAME,SIZE,FSTYPE,LABEL /dev/vda; sudo os-prober; echo __FIN7090615_$((40+2))__
+[liveuser@moonos ~]$ </vda; sudo os-prober; echo __FIN7090615_$((40+2))__
 NAME    SIZE FSTYPE LABEL
 vda      80G        
 ├─vda1  500M ntfs   Reservado para el sistema
 └─vda2 79.5G ntfs   Windows
 /dev/vda1:Windows 10:Windows:chain
 --- Herramientas para achicar particiones:
-pacman -Q kpmcore ntfs-3g calamares 2>&1; for c in ntfsresize fatresize sfdisk; do printf '%s: ' $c; command -v $c || echo FALTA; done; sudo ntfsresize --info --force /dev/vda3 2>&1 | head -8; sudo ntfsresize --info --force /dev/vda2 2>&1 | head -8; echo __FIN1218328_$((40+2))__
-[liveuser@moonos ~]$ </vda2 2>&1 | head -8; echo __FIN1218328_$((40+2))__
+pacman -Q kpmcore ntfs-3g calamares 2>&1; for c in ntfsresize fatresize sfdisk; do printf '%s: ' $c; command -v $c || echo FALTA; done; sudo ntfsresize --info --force /dev/vda3 2>&1 | head -8; sudo ntfsresize --info --force /dev/vda2 2>&1 | head -8; echo __FIN7092443_$((40+2))__
+[liveuser@moonos ~]$ </vda2 2>&1 | head -8; echo __FIN7092443_$((40+2))__
 advertencia: database file for 'moonos' does not exist (use '-Sy' to download)
 advertencia: database file for 'core' does not exist (use '-Sy' to download)
 advertencia: database file for 'extra' does not exist (use '-Sy' to download)
@@ -30,19 +30,102 @@ advertencia: database file for 'multilib' does not exist (use '-Sy' to download)
 kpmcore 26.08.3-1
 ntfs-3g 2026.11.30-1
 calamares 3.4.2-2
-ntfsresize: FALTA
+ntfsresize: /usr/bin/ntfsresize
 fatresize: FALTA
 sfdisk: /usr/bin/sfdisk
-sudo: ntfsresize: command not found
-sudo: ntfsresize: command not found
-  la Bienvenida no abrió el instalador: doble clic en el ícono «Instalar MoonOS»
-Instalador abierto: False
+ntfsresize v2026.11.30 (libntfs-3g)
+ERROR(2): Failed to check '/dev/vda3' mount state: No existe el fichero o el directorio
+Probably /etc/mtab is missing. It's too risky to continue. You might try
+an another Linux distro.
+ntfsresize v2026.11.30 (libntfs-3g)
+Device name        : /dev/vda2
+NTFS volume version: 3.1
+Cluster size       : 4096 bytes
+Current volume size: 85374005760 bytes (85375 MB)
+Current device size: 85374009344 bytes (85375 MB)
+Checking filesystem consistency ...
+  0.00 percent completed100.00 percent completed
+Instalador abierto: True
 --- Calamares: opciones de instalación y particiones que se pueden achicar:
-[liveuser@moonos ~]$ <stall.log | tail -80; echo __FIN1355534_$((40+2))__
-grep: /tmp/moonos-install.log: No existe el fichero o el directorio
-  franjas de color encontradas: [(713, 1417, 544, 556), (1483, 1920, 600, 640), (713, 1417, 616, 632), (0, 437, 634, 654), (1490, 1920, 638, 654), (713, 1417, 658, 678), (0, 450, 664, 708), (713, 1417, 698, 710)]
-  clic en la partición de Windows: (1065, 550)
+[liveuser@moonos ~]$ <stall.log | tail -80; echo __FIN7151003_$((40+2))__
+    Checking device "/dev/vda1" for fstab (fs= "ntfs" ) 
+     Available storage B: 520744960 "(0GiB)" for "/dev/vda1" length: 1024000 sectorsUsed: 6920 fsType: "ntfs" 
+17:58:16 [6]: OsproberEntryList PartUtils::runOsprober(DeviceModel*)
+    os-prober lines after cleanup: 
+17:58:16 [2]: void ChoicePage::updateActionDescriptionsTr()
+    WARNING: Invalid osprober count, labels and buttons not updated. 
+17:58:16 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partition selected for alongside or replace 
+17:58:16 [6]: void ChoicePage::updateDeviceStatePreview()
+17:58:16 [6]: void ChoicePage::setupActions()
+     Available storage B: 520744960 "(0GiB)" for "/dev/vda1" length: 1024000 sectorsUsed: 6920 fsType: "ntfs" 
+    ..  Checking if "/dev/vda1" can be replaced. 
+    ..  Partition "/dev/vda2" authorized for resize + autopartition install. 
+    .. contains resizable "/dev/vda2" 
+    ..  Checking if "/dev/vda2" can be replaced. 
+    ..  Partition "/dev/vda2" authorized for replace install. 
+    .. contains replaceable "/dev/vda2" 
+17:58:16 [6]: void ChoicePage::updateActionDescriptionsTr()
+    Setting texts for 1 non-empty osprober entry 
+17:58:16 [6]: void ChoicePage::continueApplyDeviceChoice()
+17:58:16 [6]: void ChoicePage::applyActionChoice(InstallChoice)
+    InstallChoice Config::Alongside "alongside" 
+17:58:16 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partition selected for alongside or replace 
+17:58:16 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
+17:58:16 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partition selected for alongside or replace 
+17:58:16 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partition selected for alongside or replace 
+09:59:00 [6]: void ChoicePage::applyActionChoice(InstallChoice)
+    InstallChoice Config::Alongside "alongside" 
+09:59:00 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partition selected for alongside or replace 
+09:59:00 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
+09:59:00 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partition selected for alongside or replace
+  franjas de color encontradas: [(638, 1472, 606, 620), (1494, 1920, 606, 620), (1499, 1920, 622, 648), (710, 1463, 644, 674), (0, 426, 646, 662), (0, 434, 664, 708), (710, 1463, 722, 752), (0, 430, 728, 748)]
+  clic en la partición de Windows: (1055, 613)
 Esperando que Calamares monte el disco de destino…
-[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN1724329_$((40+2))__
-tail: no se puede abrir '/tmp/moonos-install.log' para lectura: No existe el fichero o el directorio
+[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN7518950_$((40+2))__
+    All requirements have been checked. 
+17:58:17 [6]: void Calamares::RequirementsModel::describe() const
+    Requirements model has 6 items 
+    .. requirement 0 "partitions" satisfied? true mandatory? true 
+    .. requirement 1 "ram" satisfied? true mandatory? true 
+    .. requirement 2 "power" satisfied? true mandatory? false 
+    .. requirement 3 "internet" satisfied? true mandatory? false 
+    .. requirement 4 "root" satisfied? true mandatory? true 
+    .. requirement 5 "screen" satisfied? true mandatory? false 
+17:58:42 [6]: static LocaleConfiguration LocaleConfiguration::fromLanguageAndLocation(const QString&, const QStringList&, const QString&)
+    Mapping "es_MX" in "US" to locale. 
+    .. Got best match for "es_MX" as "es_MX.UTF-8" 
+09:58:42 [6]: static LocaleConfiguration LocaleConfiguration::fromLanguageAndLocation(const QString&, const QStringList&, const QString&)
+    Mapping "es_MX" in "US" to locale. 
+    .. Got best match for "es_MX" as "es_MX.UTF-8" 
+09:58:42 [6]: static LocaleConfiguration LocaleConfiguration::fromLanguageAndLocation(const QString&, const QStringList&, const QString&)
+    Mapping "es_MX" in "US" to locale. 
+    .. Got best match for "es_MX" as "es_MX.UTF-8" 
+09:58:51 [6]: void Config::guessLocaleKeyboardLayout()
+    Got locale language "es_MX.UTF-8" 
+    .. looking for locale part "MX" 
+    .. looking for locale part "es" 
+    .. matched "es" 
+WARNING: Running setxkbmap against an Xwayland server
+09:58:51 [6]: void applyXkb(const BasicLayoutInfo&, AdditionalLayoutInfo&)
+    xkbmap selection changed to:  "es" - "" 
+09:58:51 [2]: void applyLocale1(const BasicLayoutInfo&, AdditionalLayoutInfo&)
+    WARNING: Interface "org.freedesktop.locale1" is not valid. 
+09:59:00 [6]: void ChoicePage::applyActionChoice(InstallChoice)
+    InstallChoice Config::Alongside "alongside" 
+09:59:00 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partition selected for alongside or replace 
+09:59:00 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
+    Updating partitioning preview widgets. 
+09:59:00 [6]: void PartitionSplitterWidget::setupItems(QVector<PartitionSplitterItem>&)
+    PSI added item "/dev/vda1" size 524288000 
+09:59:00 [6]: void PartitionSplitterWidget::setupItems(QVector<PartitionSplitterItem>&)
+    PSI added item "/dev/vda2" size 85374009344 
+09:59:00 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partition selected for alongside or replace
 RESULTADO: Calamares no empezó a instalar
