@@ -94,6 +94,16 @@ class BrowserView(QWebEngineView):
     def createWindow(self, window_type):
         return self.browser.new_tab("about:blank")
 
+    def contextMenuEvent(self, event):
+        # Copia las acciones del menú de Qt a un menú ya creado sin marco,
+        # así se ve redondeado y no se cierra al soltar el clic.
+        estandar = self.createStandardContextMenu()
+        menu = redondear_menu(QMenu(self))
+        menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        menu.addActions(estandar.actions())
+        menu.destroyed.connect(estandar.deleteLater)
+        menu.popup(event.globalPos())
+
 
 class DeferredTab(QWidget):
     """A restored tab with no WebEngine page until selected."""
@@ -337,18 +347,11 @@ class RoundedDialog(QDialog):
         super().mouseReleaseEvent(event)
 
 
-class _Redondear(QObject):
-    """Redondea también los menús que crea Qt WebEngine (clic derecho) y las ayudas emergentes."""
-    def eventFilter(self, obj, event):
-        if event.type() == QEvent.Type.Polish and isinstance(obj, QWidget) and obj.isWindow():
-            if isinstance(obj, QMenu) or obj.inherits("QTipLabel"):
-                if not obj.testAttribute(Qt.WidgetAttribute.WA_TranslucentBackground):
-                    obj.setWindowFlags(obj.windowFlags() | Qt.WindowType.FramelessWindowHint | Qt.WindowType.NoDropShadowWindowHint)
-                    obj.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        return False
-
-
-_REDONDEAR = None
+def redondear_menu(menu):
+    """Quita el marco cuadrado del menú para que se vean sus esquinas redondeadas."""
+    menu.setWindowFlags(menu.windowFlags() | Qt.WindowType.FramelessWindowHint | Qt.WindowType.NoDropShadowWindowHint)
+    menu.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+    return menu
 
 
 class StartTab(QWidget):
@@ -615,10 +618,6 @@ class Browser(QMainWindow):
         self._nav_actions = {}
         self._address_view = None
         self.setWindowTitle("MoonBrowser · Privado" if private else f"MoonBrowser {VERSION}")
-        global _REDONDEAR
-        if _REDONDEAR is None and QApplication.instance() is not None:
-            _REDONDEAR = _Redondear(QApplication.instance())
-            QApplication.instance().installEventFilter(_REDONDEAR)
         self.tema = {"dialog": "#2a2740", "borde": "#4a4566", "muted": "#a9a5c0"}
         self._fullscreen_view = None
         self._fullscreen_restore = []
@@ -751,8 +750,7 @@ class Browser(QMainWindow):
         menu = self.browser_menu.addMenu("Herramientas")
         menu.addAction(self.performance_action)
         for m in (self.browser_menu, menu):
-            m.setWindowFlags(m.windowFlags() | Qt.WindowType.FramelessWindowHint | Qt.WindowType.NoDropShadowWindowHint)
-            m.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+            redondear_menu(m)
         menu.addAction(self.restore_action)
         menu.addAction("Importar lista de dominios MoonShield", self.import_filters)
         menu.addAction("Estadísticas MoonShield", self.show_shield_stats)
