@@ -135,6 +135,7 @@ luz('Principal', (-4, -4.5, 5), 900, 4, (1, .95, .9))
 luz('Relleno', (5, -3, 2.5), 180, 5, (.75, .7, 1))
 luz('Borde morado', (-1.5, 6, 3.5), 2600, 3, (.55, .35, 1))
 luz('Borde azul', (4, 5, 1.5), 900, 2, (.35, .45, 1))
+bpy.context.object.visible_glossy = False    # sin la mancha de su reflejo en la mesa
 # brillo morado detrás, en el fondo (como un cielo de noche)
 fondo = principled('Pared', (.01, .008, .02), 0, .9)
 caja('Pared', (0, 9, 4), (40, .1, 12), fondo, 0)
