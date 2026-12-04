@@ -1,32 +1,54 @@
-# MoonBrowser · prototipo 0.1
+# MoonBrowser · beta 0.2
 
-Navegador experimental para MoonOS. Motor QtWebEngine del sistema, interfaz PyQt6.
-No sustituye Firefox ni forma parte de la ISO todavía.
+Navegador de MoonOS. Usa el motor Qt WebEngine del sistema (Chromium) con una interfaz propia en PyQt6.
+Es una **beta**: sirve para el día a día, pero no reemplaza a Firefox, que sigue viniendo en MoonOS.
+Todavía no viene en la ISO.
 
-## Probar en una VM de MoonOS / Arch
+## Probarlo en MoonOS o Arch
 
 ```bash
 sudo pacman -Syu --needed python-pyqt6 python-pyqt6-webengine
 python moonos/browser/moonbrowser.py
 ```
 
-Ejecutar como usuario normal, nunca como root. Mantener el sandbox de Chromium habilitado.
-Dependencias y disponibilidad deben verificarse en la VM.
+Ejecutarlo como usuario normal, nunca como root. No desactivar el sandbox de Chromium.
 
-## Implementado en código (pendiente de prueba gráfica)
+## Qué funciona (con pruebas automáticas en CI)
 
-- Navegación HTTPS, búsqueda DuckDuckGo, pestañas, recarga, atrás/adelante.
-- Perfil persistente independiente, diálogo de descargas.
-- MoonShield básico: bloqueo de cinco dominios publicitarios/rastreadores en subrecursos.
-- Tema morado y atajos Ctrl+L/T/W/R.
+- Pestañas, atrás/adelante, recarga, búsqueda con DuckDuckGo, página de inicio propia con fondo lunar.
+- Favoritos, historial, descargas con su lista, restaurar la sesión anterior y ventana privada.
+- **Pantalla completa** en videos (YouTube y otros): Esc o cambiar de pestaña para salir.
+- Audio y video: H.264 + AAC (MP4), VP9/VP8/AV1 (WebM), Opus, Vorbis, AAC, MP3, FLAC y WAV,
+  con sonido real comprobado.
+- **Modo gaming**: congela y descarta las pestañas de fondo para liberar RAM y CPU. Respeta las que
+  están sonando y las descargas, y las descartadas vuelven a cargar al abrirlas.
+- Al restaurar una sesión solo carga la pestaña elegida; las demás cargan al abrirlas.
+- Si se cae el proceso de una página, la pestaña se recupera (Ctrl+R para reintentar).
+- Seguridad: cada pestaña de otro sitio va en su propio proceso encerrado (sandbox con seccomp), las
+  páginas no pueden leer archivos del equipo y se rechazan los certificados inválidos.
+- MoonShield: bloquea los dominios de publicidad y rastreo de su lista. Cada persona puede sumar
+  dominios propios y excepciones por sitio.
 
-## Pendiente antes de distribuir
+## Lo que todavía no hace (decirlo así en la beta)
 
-- Pruebas de navegación, TLS, permisos, ventanas emergentes, descargas y persistencia.
-- Motor de filtros con listas mantenidas y excepciones por sitio; no se garantiza bloqueo de anuncios de vídeo.
-- Marcadores, historial visible, gestión de descargas y preferencias.
-- Suspensión de pestañas, modo gaming, integración Luna.
-- Medir RAM/CPU en igualdad de condiciones frente a Brave y Firefox; no publicar cifras inventadas.
-- Empaquetado opcional, actualizaciones del motor, licencias y revisión de seguridad.
+- **Netflix, Spotify, Disney+, Prime Video, Max y Crunchyroll no funcionan.** Necesitan Widevine, el
+  sistema anticopia de Google, que Qt WebEngine no trae y que MoonOS no puede incluir. Al entrar a
+  esos sitios, MoonBrowser avisa que se usen en Firefox.
+- **Micrófono, cámara y notificaciones** están bloqueados siempre por seguridad, así que Discord web
+  o Meet no pueden usar el micrófono. Falta un aviso para permitirlo sitio por sitio.
+- **MoonShield es una protección básica**, no un bloqueador completo: su lista trae 5 dominios. No
+  promete bloquear los anuncios de YouTube.
+- Un iframe de otro sitio comparte el proceso de la página que lo contiene. Falta decidir si se
+  activa `--site-per-process` (más aislamiento, algo más de RAM).
+- Las cifras de RAM y CPU se midieron en CI sin tarjeta gráfica: falta medir en un PC real antes de
+  compararlo con Brave o Firefox. No publicar cifras sin medirlas.
 
-No grabar demostraciones ficticias como producto terminado. Grabar la aplicación ejecutándose en una VM, con páginas de prueba y datos no personales.
+## Pruebas
+
+`.github/workflows/moonbrowser-smoke.yml` corre en cada cambio de `dev/moonbrowser` y de las ramas
+`review/moonos-*`. Prueba la interfaz, los formatos multimedia, el rendimiento, MoonShield, la
+estabilidad, la pantalla completa, el aviso de DRM y la grabación de la demo.
+Para correr una prueba a mano:
+`QT_QPA_PLATFORM=xcb xvfb-run python3 moonos/browser/fullscreen_test.py`.
+
+Para los videos, grabar la aplicación de verdad en una VM, con páginas de prueba y sin datos personales.

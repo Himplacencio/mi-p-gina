@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MoonBrowser: experimental native Qt browser for MoonOS."""
+"""MoonBrowser: native Qt browser for MoonOS (beta)."""
 import sys
 import os
 import json
@@ -17,7 +17,10 @@ from PyQt6.QtWidgets import (QApplication, QMainWindow, QTabWidget, QToolBar,
 from PyQt6.QtWebEngineCore import QWebEngineProfile, QWebEngineUrlRequestInterceptor, QWebEnginePage, QWebEngineUrlRequestInfo, QWebEngineDownloadRequest, QWebEngineSettings
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
+VERSION = "0.2 beta"
 DEFAULT_HOME = "https://moonoslinux.com/"
+# Sitios que exigen Widevine (DRM de Google). Qt WebEngine no lo trae y MoonOS no puede redistribuirlo.
+DRM_SITES = ("netflix.com", "open.spotify.com", "disneyplus.com", "primevideo.com", "max.com", "hbomax.com", "crunchyroll.com")
 HOME = DEFAULT_HOME
 # Conservative starter rules, not a complete ad-blocking engine.
 BLOCKED = ("doubleclick.net", "googlesyndication.com", "googleadservices.com",
@@ -447,13 +450,16 @@ class Browser(QMainWindow):
         self._chrome_actions = []
         self._nav_actions = {}
         self._address_view = None
-        self.setWindowTitle("MoonBrowser · Privado" if private else "MoonBrowser · Experimental")
+        self.setWindowTitle("MoonBrowser · Privado" if private else f"MoonBrowser {VERSION}")
+        self._fullscreen_view = None
+        self._fullscreen_restore = []
         self.resize(1200, 780)
         self.profile = QWebEngineProfile(self) if private else QWebEngineProfile("MoonBrowser", self)
         self.profile.setHttpCacheMaximumSize(64 * 1024 * 1024)
         self.shield = MoonShield(self.profile)
         self.profile.setUrlRequestInterceptor(self.shield)
         self.profile.downloadRequested.connect(self.download)
+        self.profile.settings().setAttribute(QWebEngineSettings.WebAttribute.FullScreenSupportEnabled, True)
         self.profile.settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, False)
         self.profile.settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, False)
         self.profile.settings().setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanAccessClipboard, False)
@@ -470,6 +476,12 @@ class Browser(QMainWindow):
         self.tabs.tabBar().setUsesScrollButtons(True)
         self.tabs.tabCloseRequested.connect(self.close_tab)
         self.tabs.currentChanged.connect(self.sync)
+        self.tabs.currentChanged.connect(lambda _i: self.leave_fullscreen_shortcut() if self._fullscreen_view is not None and self.view() is not self._fullscreen_view else None)
+        salir = QAction(self)
+        salir.setShortcut(QKeySequence(Qt.Key.Key_Escape))
+        salir.setShortcutContext(Qt.ShortcutContext.WindowShortcut)
+        salir.triggered.connect(lambda: self.leave_fullscreen_shortcut() if self._fullscreen_view is not None else None)
+        self.addAction(salir)
         self.setCentralWidget(self.tabs)
         bar = QToolBar("Navegación")
         bar.setMovable(False)
@@ -1144,6 +1156,7 @@ class Browser(QMainWindow):
         page = view.page()
         page.featurePermissionRequested.connect(
             lambda origin, feature, p=page: self.request_permission(p, origin, feature))
+        page.fullScreenRequested.connect(lambda request, v=view: self.fullscreen_requested(v, request))
         view.loadStarted.connect(lambda v=view: self.load_started(v))
         view.loadProgress.connect(lambda progress, v=view: self.load_progress(v, progress))
         view.loadFinished.connect(lambda ok, v=view: self.load_finished(v, ok))
@@ -1180,6 +1193,50 @@ class Browser(QMainWindow):
             self.progress.hide()
             self.update_navigation_controls()
             self.statusBar().showMessage("Página cargada" if ok else "No se pudo completar la carga", 3000)
+            self.drm_notice(view)
+
+    # ---- Pantalla completa (videos de YouTube, juegos web, etc.)
+    def fullscreen_requested(self, view, request):
+        request.accept()
+        if request.toggleOn():
+            self.enter_fullscreen(view)
+        else:
+            self.exit_fullscreen()
+
+    def enter_fullscreen(self, view):
+        if self._fullscreen_view is not None:
+            return
+        self._fullscreen_view = view
+        barras = [w for w in self.findChildren((QToolBar, QDockWidget)) if w.parent() is self]
+        barras += [self.tabs.tabBar(), self.statusBar()]
+        self._fullscreen_restore = [(w, w.isVisible()) for w in barras]
+        self._fullscreen_was_maximized = self.isMaximized()
+        for w, _ in self._fullscreen_restore:
+            w.hide()
+        self.showFullScreen()
+        self.statusBar().showMessage("Pulsa Esc para salir de la pantalla completa", 4000)
+
+    def exit_fullscreen(self, *_):
+        if self._fullscreen_view is None:
+            return
+        self._fullscreen_view = None
+        for w, visible in self._fullscreen_restore:
+            w.setVisible(visible)
+        self._fullscreen_restore = []
+        self.showMaximized() if self._fullscreen_was_maximized else self.showNormal()
+
+    def leave_fullscreen_shortcut(self):
+        view = self._fullscreen_view
+        if view is not None and self.tabs.indexOf(view) >= 0:
+            view.page().triggerAction(QWebEnginePage.WebAction.ExitFullScreen)
+        self.exit_fullscreen()
+
+    def drm_notice(self, view):
+        host = view.url().host().lower()
+        if any(host == d or host.endswith("." + d) for d in DRM_SITES):
+            self.statusBar().showMessage(
+                "Este sitio necesita Widevine (protección anticopia de Google), que MoonBrowser beta no incluye. "
+                "Para ver o escuchar aquí, usa Firefox.", 15000)
 
     def request_permission(self, page, origin, feature):
         # Deny by default until a dedicated per-origin permission UI is audited.
@@ -1210,6 +1267,8 @@ class Browser(QMainWindow):
             self.tabs.setTabToolTip(index, title)
     def close_tab(self, index):
         if not 0 <= index < self.tabs.count(): return
+        if self._fullscreen_view is not None and self.tabs.widget(index) is self._fullscreen_view:
+            self.exit_fullscreen()
         if self.tabs.count() == 1:
             self.new_tab("about:blank" if self.private else None)
         view = self.tabs.widget(index)
