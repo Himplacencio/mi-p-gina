@@ -1,10 +1,89 @@
-Menú de arranque (uefi), intento 1: se escribe a los 12 s
-  la consola serie no muestra el arranque: se reinicia y se prueba de nuevo
-Menú de arranque (uefi), intento 2: se escribe a los 20 s
-  la consola serie no muestra el arranque: se reinicia y se prueba de nuevo
-Menú de arranque (uefi), intento 3: se escribe a los 30 s
-  (no se pudo guardar la captura 0-menu-arranque-3: Command '['python3', '-c', "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[1][:-4] + '.png')", '/tmp/vm/capturas/0-menu-arranque-3.ppm']' returned non-zero exit status 1.)
-  (no se pudo guardar la captura 0-menu-editado-3: Command '['python3', '-c', "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[1][:-4] + '.png')", '/tmp/vm/capturas/0-menu-editado-3.ppm']' returned non-zero exit status 1.)
-  la consola serie no muestra el arranque: se reinicia y se prueba de nuevo
-  (no se pudo guardar la captura 0-sin-arranque: Command '['python3', '-c', "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[1][:-4] + '.png')", '/tmp/vm/capturas/0-sin-arranque.ppm']' returned non-zero exit status 1.)
-RESULTADO: la ISO no arrancó con las opciones agregadas
+Menú de arranque (uefi), intento 1
+  menú visto por la serie: b'MoonOS Live'
+La ISO arrancó por su menú
+--- Sesión en vivo:
+]3008;end=f44c2fe9-a6b9-495c-8c9b-0684c1842724;exit=success\]3008;start=b1dc4ed0-5e7f-49a6-900a-19484c1fc1eb;type=shell;machineid=68fb4f72f33340428bc10ac3e7fa032e;user=liveuser;hostname=moonos;bootid=ebf0e667-fc3a-407f-9bed-94f85d657220;pid=1187;cwd=/home/liveuser\[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN2010474_$((40+2))__
+]3008;start=70a4a33b-edf2-4ad8-841b-cb81273f152d;type=command;machineid=68fb4f72f33340428bc10ac3e7fa032e;user=liveuser;hostname=moonos;bootid=ebf0e667-fc3a-407f-9bed-94f85d657220;pid=1187;cwd=/home/liveuser\active
+PLASMA-SI
+VIVO-OK: la sesión en vivo llegó al escritorio
+--- Arranque en vivo:
+]3008;end=70a4a33b-edf2-4ad8-841b-cb81273f152d;exit=success\]3008;start=b1dc4ed0-5e7f-49a6-900a-19484c1fc1eb;type=shell;machineid=68fb4f72f33340428bc10ac3e7fa032e;user=liveuser;hostname=moonos;bootid=ebf0e667-fc3a-407f-9bed-94f85d657220;pid=1187;cwd=/home/liveuser\[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN2037235_$((40+2))__
+]3008;start=02a58ff4-514a-4cd2-914c-0267250bf21f;type=command;machineid=68fb4f72f33340428bc10ac3e7fa032e;user=liveuser;hostname=moonos;bootid=ebf0e667-fc3a-407f-9bed-94f85d657220;pid=1187;cwd=/home/liveuser\initrd=\arch\boot\x86_64\initramfs-linux-zen.img archisobasedir=arch archisosearchuuid=2026-12-04-12-39-45-00 moonos.demo=instalador console=tty0 console=ttyS0,115200
+7.3.6-zen1-2-zen
+FIRMWARE=UEFI
+Esperando que Calamares monte el disco de destino…
+Calamares está instalando
+--- Registro de Calamares (resumen):
+]3008;end=8dc033cc-978c-44dc-b658-a10808302e28;exit=success\]3008;start=b1dc4ed0-5e7f-49a6-900a-19484c1fc1eb;type=shell;machineid=68fb4f72f33340428bc10ac3e7fa032e;user=liveuser;hostname=moonos;bootid=ebf0e667-fc3a-407f-9bed-94f85d657220;pid=1187;cwd=/home/liveuser\[liveuser@moonos ~]$ <stall.log | tail -60; echo __FIN5764705_$((40+2))__
+]3008;start=879bb845-eeb4-4ed3-9ef3-5ae8993f8f19;type=command;machineid=68fb4f72f33340428bc10ac3e7fa032e;user=liveuser;hostname=moonos;bootid=ebf0e667-fc3a-407f-9bed-94f85d657220;pid=1187;cwd=/home/liveuser\08:54:28 [6]: bool SetKeyboardLayoutJob::writeVConsoleData(const QString&, const QString&) const
+08:54:28 [6]: QString SetKeyboardLayoutJob::findConvertedKeymap(const QString&) const
+08:54:28 [6]: bool SetKeyboardLayoutJob::writeX11Data(const QString&) const
+08:54:28 [6]: virtual void Calamares::JobThread::run()
+    Starting job "localecfg" ( 17 / 33 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+[PYTHON JOB]: "/tmp/calamares-root-ir9scdp1/etc/locale.gen done" 
+[PYTHON JOB]: "/tmp/calamares-root-ir9scdp1/etc/locale.conf done" 
+[PYTHON JOB]: "/tmp/calamares-root-ir9scdp1/etc/default done" 
+08:54:36 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Configuring <pre>sudo</pre> users…" ( 18 / 33 ) 
+08:54:36 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Preparing groups…" ( 19 / 33 ) 
+08:54:36 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Crear usuario lunam" ( 20 / 33 ) 
+08:54:36 [6]: virtual Calamares::JobResult CreateUserJob::exec()
+08:54:36 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Definir contraseña para el usuario lunam." ( 21 / 33 ) 
+08:54:36 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Definir contraseña para el usuario root." ( 22 / 33 ) 
+08:54:36 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Hostname: moonos-x8664" ( 23 / 33 ) 
+08:54:36 [6]: virtual void Calamares::JobThread::run()
+    Starting job "displaymanager" ( 24 / 33 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+[PYTHON JOB]: "Using rootMountPoint '/tmp/calamares-root-ir9scdp1'" 
+[PYTHON JOB]: ".. selected DE plasma" 
+    WARNING: Unknown GS key autoLoginUser 
+[PYTHON JOB]: "Unsetting autologin." 
+08:54:36 [6]: virtual void Calamares::JobThread::run()
+    Starting job "networkcfg" ( 25 / 33 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+08:54:36 [6]: virtual void Calamares::JobThread::run()
+    Starting job "hwclock" ( 26 / 33 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+[PYTHON JOB]: "Hwclock set using RTC method." 
+08:54:37 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Running shell processes…" ( 27 / 33 ) 
+08:57:01 [6]: virtual void Calamares::JobThread::run()
+    Starting job "services-systemd" ( 28 / 33 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+08:57:01 [6]: virtual void Calamares::JobThread::run()
+    Starting job "initcpiocfg" ( 29 / 33 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+08:57:02 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Creating initramfs with mkinitcpio…" ( 30 / 33 ) 
+08:57:02 [6]: virtual Calamares::JobResult InitcpioJob::exec()
+08:57:29 [6]: virtual void Calamares::JobThread::run()
+    Starting job "grubcfg" ( 31 / 33 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+08:57:29 [6]: virtual void Calamares::JobThread::run()
+    Starting job "bootloader" ( 32 / 33 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+[PYTHON JOB]: "Bootloader: grub (efi)" 
+[PYTHON JOB]: "install_hybrid_grub: False" 
+[PYTHON JOB]: "UEFI Fallback: True" 
+[PYTHON JOB]: "  .. installing 'bootx64.efi' fallback firmware" 
+08:57:31 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Unmounting file systems…" ( 33 / 33 ) 
+08:57:31 [6]: Calamares::JobResult unmountTargetMounts(const QString&)
+--- Líneas de error en el registro: ]3008;end=879bb845-eeb4-4ed3-9ef3-5ae8993f8f19;exit=success\grep -aciE 'installation failed|instalación falló|Boost.Python error|ERROR:' /tmp/moonos-install.log; echo __FIN5764898_$((40+2))__
+]3008;start=b1dc4ed0-5e7f-49a6-900a-19484c1fc1eb;type=shell;machineid=68fb4f72f33340428bc10ac3e7fa032e;user=liveuser;hostname=moonos;bootid=ebf0e667-fc3a-407f-9bed-94f85d657220;pid=1187;cwd=/home/liveuser\[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN5764898_$((40+2))__
+]3008;start=79f4b6d1-da5c-4c11-b403-9db979b3a274;type=command;machineid=68fb4f72f33340428bc10ac3e7fa032e;user=liveuser;hostname=moonos;bootid=ebf0e667-fc3a-407f-9bed-94f85d657220;pid=1187;cwd=/home/liveuser\0
+--- Disco al terminar:
+]3008;end=79f4b6d1-da5c-4c11-b403-9db979b3a274;exit=success\]3008;start=b1dc4ed0-5e7f-49a6-900a-19484c1fc1eb;type=shell;machineid=68fb4f72f33340428bc10ac3e7fa032e;user=liveuser;hostname=moonos;bootid=ebf0e667-fc3a-407f-9bed-94f85d657220;pid=1187;cwd=/home/liveuser\[liveuser@moonos ~]$ sudo lsblk -f /dev/vda; echo __FIN5764934_$((40+2))__
+]3008;start=ebe6e2a8-6c38-459c-80c7-8adcd77be972;type=command;machineid=68fb4f72f33340428bc10ac3e7fa032e;user=liveuser;hostname=moonos;bootid=ebf0e667-fc3a-407f-9bed-94f85d657220;pid=1187;cwd=/home/liveuser\NAME FSTYPE FSVER LABEL UUID                                 FSAVAIL FSUSE% MOUNTPOINTS
+vda                                                                         
+├─vda1
+│    vfat   FAT32       4C74-42E1                                           
+└─vda2
+     btrfs              b878378e-a68d-4cba-a2c7-752b825b26f6
+RESULTADO: la instalación no terminó en 60 minutos
