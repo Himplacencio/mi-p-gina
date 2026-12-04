@@ -5,6 +5,7 @@
 2. Esc sale: vuelven las barras y la página deja de estar en pantalla completa.
 3. Cambiar de pestaña durante la pantalla completa también sale.
 4. En Netflix/Spotify aparece el aviso de que falta Widevine (sin abrir esos sitios: se simula la dirección).
+5. Fondo de la página de inicio: «Seda lunar» por defecto, imagen propia y vuelta al predeterminado.
 Uso: QT_QPA_PLATFORM=xcb xvfb-run python3 fullscreen_test.py
 """
 import functools
@@ -129,6 +130,25 @@ def main():
             nav.drm_notice(Falsa(sitio))
             aviso = "Widevine" in nav.statusBar().currentMessage()
             revisar(f"aviso de DRM en {QUrl(sitio).host()}", aviso == debe, f"(aviso: {aviso})")
+
+        # Fondo propio: la persona elige una imagen; si se borra, vuelve el predeterminado «Seda lunar»
+        from PyQt6.QtGui import QColor, QPixmap
+        roja = Path(d) / "mi-fondo.png"
+        img = QPixmap(800, 500)
+        img.fill(QColor("#c0392b"))
+        img.save(str(roja))
+        seda = moonbrowser.lunar_wallpaper()
+        revisar("Seda lunar es el fondo predeterminado", nav.wallpaper_file == "" and seda.width() >= 1440,
+                f"({seda.width()}×{seda.height()})")
+        revisar("usa la imagen elegida", moonbrowser.start_wallpaper(str(roja)).size() == img.size())
+        revisar("si la imagen no existe vuelve Seda lunar", moonbrowser.start_wallpaper(str(Path(d) / "no-existe.png")) is seda)
+        nav.wallpaper_file = str(roja)
+        inicio = moonbrowser.StartTab(nav)          # la página de inicio propia (sin motor web)
+        nav.tabs.setCurrentIndex(nav.tabs.addTab(inicio, "Nueva pestaña"))
+        esperar(app, lambda: False, 1.0)
+        muestra = inicio.grab().toImage().pixelColor(inicio.width() - 20, inicio.height() // 2)
+        revisar("la página de inicio muestra el fondo propio", muestra.red() > muestra.blue() + 40,
+                f"(color de muestra {muestra.name()})")
 
         for w in (nav,):
             w.lifecycle_timer.stop()

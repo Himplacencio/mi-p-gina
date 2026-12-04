@@ -198,7 +198,24 @@ def icon_file(name, color):
 # One shared offline wallpaper, generated once at a fixed resolution. No network,
 # animation, extra Chromium process or repaint-time image scaling is required.
 _WALLPAPER = None
-_SCALED_WALLPAPER = (QSize(), None, None)
+_SCALED_WALLPAPER = (None, None, None)
+_CUSTOM_WALLPAPERS = {}
+
+
+def start_wallpaper(path=""):
+    """Fondo de la página de inicio: la imagen que eligió la persona o, si no hay o no se puede leer,
+    el predeterminado «Seda lunar»."""
+    if path:
+        if path not in _CUSTOM_WALLPAPERS:
+            image = QPixmap(path)
+            if not image.isNull() and max(image.width(), image.height()) > 3840:
+                image = image.scaled(3840, 3840, Qt.AspectRatioMode.KeepAspectRatio,
+                                     Qt.TransformationMode.SmoothTransformation)
+            _CUSTOM_WALLPAPERS.clear()          # solo se guarda una imagen propia en memoria
+            _CUSTOM_WALLPAPERS[path] = image
+        if not _CUSTOM_WALLPAPERS[path].isNull():
+            return _CUSTOM_WALLPAPERS[path]
+    return lunar_wallpaper()
 FONDO = Path(__file__).resolve().parent / "fondo-seda.jpg"
 
 
@@ -332,8 +349,9 @@ class StartTab(QWidget):
         if self.browser.performance_action.isChecked() or not self.browser.wallpaper_enabled or not self.width() or not self.height():
             return
         global _SCALED_WALLPAPER
-        if _SCALED_WALLPAPER[0] != self.size():
-            fondo = lunar_wallpaper().scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+        clave = (self.size().width(), self.size().height(), self.browser.wallpaper_file)
+        if _SCALED_WALLPAPER[0] != clave:
+            fondo = start_wallpaper(self.browser.wallpaper_file).scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatioByExpanding,
                                              Qt.TransformationMode.SmoothTransformation)
             # desenfoque suave (como el vidrio de macOS): achicar a la mitad varias veces y volver a
             # agrandar al doble por pasos; así no quedan bordes escalonados
@@ -346,7 +364,7 @@ class StartTab(QWidget):
             for tam in reversed(tamanos):
                 borroso = borroso.scaled(tam, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
             borroso = QPixmap.fromImage(borroso)
-            _SCALED_WALLPAPER = (self.size(), fondo, borroso)
+            _SCALED_WALLPAPER = (clave, fondo, borroso)
         _, fondo, borroso = _SCALED_WALLPAPER
         ox, oy = (self.width() - fondo.width()) // 2, (self.height() - fondo.height()) // 2
         p = QPainter(self)
@@ -741,6 +759,9 @@ class Browser(QMainWindow):
         self.compact = self.settings.value("appearance/compact", False, type=bool)
         self.vertical_tabs = self.settings.value("appearance/vertical_tabs", False, type=bool)
         self.wallpaper_enabled = self.settings.value("appearance/wallpaper", True, type=bool)
+        self.wallpaper_file = self.settings.value("appearance/wallpaper_file", "", type=str)
+        if self.wallpaper_file and not os.path.isfile(self.wallpaper_file):
+            self.wallpaper_file = ""            # la imagen se borró o se movió: vuelve Seda lunar
         self.sidebar = QDockWidget("MoonBrowser", self)
         self.sidebar.setObjectName("moonSidebar")
         self.sidebar.setFeatures(QDockWidget.DockWidgetFeature.NoDockWidgetFeatures)
@@ -817,11 +838,47 @@ class Browser(QMainWindow):
         vertical.setChecked(self.vertical_tabs)
         sidebar = QCheckBox("Mostrar barra lateral")
         sidebar.setChecked(not self.sidebar.isHidden())
-        wallpaper = QCheckBox("Fondo de MoonOS en nuevas pestañas")
+        wallpaper = QCheckBox("Fondo en nuevas pestañas")
         wallpaper.setChecked(self.wallpaper_enabled)
+        fondo_nombre = QLabel()
+        def nombre_fondo():
+            fondo_nombre.setText(os.path.basename(self.wallpaper_file) if self.wallpaper_file else "Seda lunar (predeterminado)")
+        nombre_fondo()
+        elegir = QPushButton("Elegir imagen…")
+        predeterminado = QPushButton("Usar Seda lunar")
+        for b in (elegir, predeterminado):
+            b.setObjectName("dialogSecondary")
+        def cambiar_fondo(ruta):
+            self.wallpaper_file = ruta
+            if not self.private:
+                self.settings.setValue("appearance/wallpaper_file", ruta)
+                self.settings.sync()
+            nombre_fondo()
+            predeterminado.setEnabled(bool(ruta))
+            for start in self.findChildren(StartTab):
+                start.update()
+        def elegir_fondo():
+            ruta, _ = QFileDialog.getOpenFileName(dialog, "Elegir fondo", os.path.expanduser("~/Imágenes")
+                                                  if os.path.isdir(os.path.expanduser("~/Imágenes")) else os.path.expanduser("~"),
+                                                  "Imágenes (*.png *.jpg *.jpeg *.webp *.bmp)")
+            if not ruta:
+                return
+            if QPixmap(ruta).isNull():
+                QMessageBox.warning(dialog, "Fondo", "No se pudo abrir esa imagen.")
+                return
+            wallpaper.setChecked(True)
+            cambiar_fondo(ruta)
+        elegir.clicked.connect(elegir_fondo)
+        predeterminado.clicked.connect(lambda: cambiar_fondo(""))
+        predeterminado.setEnabled(bool(self.wallpaper_file))
+        fila_fondo = QHBoxLayout()
+        fila_fondo.addWidget(elegir)
+        fila_fondo.addWidget(predeterminado)
         form.addRow("Color de acento", accent)
         for control in (light, compact, vertical, sidebar, wallpaper):
             form.addRow(control)
+        form.addRow("Fondo", fondo_nombre)
+        form.addRow(fila_fondo)
         def apply():
             self.accent = accent.currentText()
             self.light = light.isChecked()
@@ -961,6 +1018,9 @@ class Browser(QMainWindow):
             QToolButton:pressed, QPushButton:pressed {{background:{pressed};}}
             QToolButton:checked {{background:{hover};border-color:{accent};}}
             QToolButton:disabled {{background:transparent;}}
+            QDialog QPushButton#dialogSecondary {{background:{field};color:{fg};font-weight:500;padding:6px 14px;border:1px solid {hair};border-radius:{small}px;}}
+            QDialog QPushButton#dialogSecondary:hover {{background:{hover};}}
+            QDialog QPushButton#dialogSecondary:disabled {{color:{muted};}}
             QDialog QPushButton {{background:{accent};color:#160f30;font-weight:600;padding:7px 18px;border-radius:{small}px;}}
             QLineEdit, QComboBox, QListWidget {{background:{field};color:{fg};border:1px solid {hair};
                 border-radius:{small}px;padding:{pad}px;selection-background-color:{accent};}}
