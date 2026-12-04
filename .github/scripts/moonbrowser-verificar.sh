@@ -19,4 +19,7 @@ echo "=== Formatos y descargas en modo gaming"
 xvfb-run -a -s "-screen 0 1280x900x24" python3 "$AQUI/moonbrowser-formatos.py" || falla=1
 echo "=== Aislamiento de páginas"
 xvfb-run -a -s "-screen 0 1280x900x24" python3 "$AQUI/moonbrowser-aislamiento.py" || falla=1
+echo "=== Control: aislamiento con --site-per-process forzado (solo informativo)"
+QTWEBENGINE_CHROMIUM_FLAGS="$QTWEBENGINE_CHROMIUM_FLAGS --site-per-process" xvfb-run -a -s "-screen 0 1280x900x24" \
+    python3 "$AQUI/moonbrowser-aislamiento.py" | grep -E "iframe|procesos|RESULTADO" || true
 exit $falla

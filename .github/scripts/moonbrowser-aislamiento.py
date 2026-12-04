@@ -77,8 +77,8 @@ def main():
         a, b_ = f"http://127.0.0.1:{p}", f"http://localhost:{p}"
         (raiz / "a.html").write_text('<!doctype html><title>A</title><script>document.cookie="sesion=normal; path=/"</script>'
                                      f'<iframe id="f" src="{b_}/b.html"></iframe>')
-        (raiz / "a3.html").write_text(f'<!doctype html><title>A3</title><iframe id="f" src="http://127.0.0.2:{p}/b.html"></iframe>')
-        (raiz / "b.html").write_text("<!doctype html><title>B</title><p>sitio B</p>")
+        (raiz / "a3.html").write_text(f'<!doctype html><title>A3</title><script>window.msj=[];addEventListener("message",e=>msj.push(e.data))</script><iframe id="f" src="http://127.0.0.2:{p}/b.html"></iframe>')
+        (raiz / "b.html").write_text("<!doctype html><title>B</title><p>sitio B</p><script>parent.postMessage('cargo:'+location.host,'*')</script>")
         (raiz / "c.html").write_text("<!doctype html><title>C</title><p>otro sitio</p>")
         moonbrowser.HOME = a + "/c.html"
 
@@ -120,6 +120,7 @@ def main():
                         print(f"     {h.pid:>6} ← {h.ppid():>6} {' '.join(h.cmdline())[:110]}")
                     except psutil.Error as e:
                         print(f"     {h.pid:>6} (no se puede leer: {e.__class__.__name__})")
+            sin_sandbox = any("--no-sandbox" in " ".join(h.cmdline()) for h in psutil.Process().children(recursive=True))
             antes = zygotes()
             # el mismo sitio (127.0.0.1) con un iframe de un TERCER sitio (127.0.0.2): con aislamiento por sitio
             # el iframe necesita un proceso nuevo; sin aislamiento comparte el de la página
@@ -130,6 +131,9 @@ def main():
             nuevos = len(despues - antes)
             leer3 = js(app, v1.page(), "(()=>{try{return 'LEYO: '+document.getElementById('f').contentDocument.title}"
                                        "catch(e){return 'BLOQUEADO: '+e.name}})()")
+            cargo = js(app, v1.page(), "JSON.stringify(window.msj||[])")
+            print(f"  el iframe de 127.0.0.2 avisó que cargó: {cargo}")
+            print(f"  opciones de Chromium: {os.environ.get('QTWEBENGINE_CHROMIUM_FLAGS', '')}")
             anotar("iframe_en_otro_proceso", nuevos >= 1 and v1.page().renderProcessPid() == p1,
                    f"la página siguió en su proceso {v1.page().renderProcessPid()} y el iframe de 127.0.0.2 abrió {nuevos} proceso(s) nuevo(s); leerlo → {leer3}")
             encerrados = []
