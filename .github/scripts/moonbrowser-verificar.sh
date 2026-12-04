@@ -14,4 +14,9 @@ pactl set-default-sink moonbrowser_test
 echo "Qt: $(python3 -c 'from PyQt6.QtCore import QT_VERSION_STR; print(QT_VERSION_STR)')"
 python3 -c 'from PyQt6.QtWebEngineCore import qWebEngineChromiumVersion as v; print("Chromium:", v())' 2>/dev/null || true
 export QT_QPA_PLATFORM=xcb QTWEBENGINE_CHROMIUM_FLAGS="--disable-gpu ${EXTRA_FLAGS:-}" PYTHONPATH="$NAV"
-xvfb-run -a -s "-screen 0 1280x900x24" python3 "$AQUI/moonbrowser-formatos.py"
+falla=0
+echo "=== Formatos y descargas en modo gaming"
+xvfb-run -a -s "-screen 0 1280x900x24" python3 "$AQUI/moonbrowser-formatos.py" || falla=1
+echo "=== Aislamiento de páginas"
+xvfb-run -a -s "-screen 0 1280x900x24" python3 "$AQUI/moonbrowser-aislamiento.py" || falla=1
+exit $falla

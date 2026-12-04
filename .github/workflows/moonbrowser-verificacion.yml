@@ -7,6 +7,7 @@ on:
       - '.github/workflows/moonbrowser-verificacion.yml'
       - '.github/scripts/moonbrowser-formatos.py'
       - '.github/scripts/moonbrowser-verificar.sh'
+      - '.github/scripts/moonbrowser-aislamiento.py'
   workflow_dispatch:
     inputs:
       rama:
@@ -28,8 +29,8 @@ jobs:
       - name: Instalar
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine xvfb xauth libxcb-cursor0 ffmpeg pulseaudio
-      - name: Formatos con sonido real y descarga en modo gaming
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine xvfb xauth libxcb-cursor0 ffmpeg pulseaudio python3-psutil
+      - name: Formatos con sonido real, descarga en modo gaming y aislamiento
         run: |
           echo "Código probado: $RAMA @ $(git -C nav rev-parse --short HEAD)" | tee version.txt
           bash .github/scripts/moonbrowser-verificar.sh nav/moonos/browser 2>&1 | tee salida.txt
@@ -39,6 +40,7 @@ jobs:
           name: moonbrowser-verificacion-ubuntu
           path: |
             moonbrowser-formatos.json
+            moonbrowser-aislamiento.json
             salida.txt
             version.txt
   arch:
@@ -50,12 +52,12 @@ jobs:
       - name: Instalar (paquetes de Arch)
         run: |
           pacman -Syu --noconfirm --needed git python-pyqt6 python-pyqt6-webengine xorg-server-xvfb xorg-xauth \
-            ffmpeg pulseaudio pulseaudio-alsa ttf-dejavu sudo
+            ffmpeg pulseaudio pulseaudio-alsa ttf-dejavu sudo python-psutil
           useradd -m prueba
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with: { ref: '${{ env.RAMA }}', path: nav }
-      - name: Formatos con sonido real y descarga en modo gaming
+      - name: Formatos con sonido real, descarga en modo gaming y aislamiento
         run: |
           git config --global --add safe.directory '*'
           echo "Código probado: $RAMA @ $(git -C nav rev-parse --short HEAD)" | tee version.txt
@@ -70,6 +72,7 @@ jobs:
           name: moonbrowser-verificacion-arch
           path: |
             moonbrowser-formatos.json
+            moonbrowser-aislamiento.json
             salida.txt
             version.txt
   zip:
