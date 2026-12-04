@@ -24,26 +24,42 @@ const LIMPIAR_4K = 'scale=3840:2160:flags=lanczos';
 const FONDO = path.join(__dirname, '../../profile/airootfs/usr/share/wallpapers/MoonOS-Seda/contents/images/2560x1440.jpg');
 const VENTANAS = { tienda: ['../tienda.png', 430, 190], hazlo: ['../bienvenida-hazlo-tuyo.png', 460, 210] };
 
-// Golpes de la música medidos con librosa (segundos desde que empieza el video).
-// [desde, hasta, escena]
-const DOCK_MOUSE = t => [Math.min(1298, 620 + 6 * (t - 10.2) / .05), 1042];   // mouse del modo dock (4K)
+// Grabación hecha para este video (modo «notebook» de grabar-arranque.py, 4K): cada toma tiene su
+// propia acción. El mouse no sale en las capturas de QEMU: se dibuja con las acciones guardadas.
+const GRAB = 'notebook-4k.mp4';
+const ACCIONES = JSON.parse(fs.readFileSync(path.join(REAL, 'tiempos-notebook-4k.json'))).acciones
+  .filter(a => /^c?@/.test(a.accion))
+  .map(a => ({ t: a.t, clic: a.accion.startsWith('c'), p: a.accion.replace(/^c?@/, '').split(',').map(Number) }));
+function mouseEn(t) {                 // posición (con un deslizamiento corto entre puntos) y si hace clic
+  let i = -1;
+  while (i + 1 < ACCIONES.length && ACCIONES[i + 1].t <= t) i++;
+  if (i < 0) return null;
+  const a = ACCIONES[i], b = ACCIONES[i - 1];
+  const u = Math.min(1, (t - a.t) / .22), e = u * u * (3 - 2 * u);
+  const p = b && t - a.t < .22 && a.t - b.t > .06 ? [b.p[0] + (a.p[0] - b.p[0]) * e, b.p[1] + (a.p[1] - b.p[1]) * e] : a.p;
+  return [p[0], p[1], ACCIONES.some(c => c.clic && t >= c.t && t - c.t < .14)];
+}
+
+// [desde, hasta, escena]: los cortes son los mismos del video de referencia (van en los golpes de la
+// canción). Tomas planas y muy cerca, como en el original (comentario = toma del original).
+const T = (desde, ancho, de, a, extra = {}) => ({ tipo: 'toma', video: GRAB, filtro: LIMPIAR_4K, desde, ancho, de, a, ...extra });
 const ESCENAS = [
-  [0.00, 1.68, { tipo: 'cajas', golpes: [.05, .42, .89, 1.10] }],
-  [1.68, 3.02, { tipo: 'render', carpeta: 'acercar' }],
-  // cada toma copia el tipo de toma del video original en ese mismo golpe (comentario = toma original)
-  [3.02, 3.72, { tipo: 'toma', video: 'dock-4k.mp4', desde: 12.6, filtro: LIMPIAR_4K, ancho: 230, de: [950, 1052], a: [985, 1052], dock: true, libre: true }], // dos íconos gigantes
-  [3.72, 4.60, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 41.4, ancho: 520, giro: 7, de: [300, 230], a: [340, 260] }],   // búsqueda en fotos
-  [4.60, 4.97, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 45.2, ancho: 420, giroZ: -3, de: [700, 500], a: [720, 500] }], // avatar
-  [4.97, 5.76, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 47.4, ancho: 620, giro: -6, de: [960, 560], a: [1010, 570] }], // contraseña
-  [5.76, 6.34, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 5.4, ancho: 520, giro: 7, de: [620, 420], a: [660, 460], clic: [900, 700, 610, 506, .45] }], // barra con pastillas
-  [6.34, 7.46, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 21.9, vel: 3, ancho: 340, giro: -5, de: [690, 400], a: [700, 440] }], // explorador
-  [7.46, 8.41, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 63.1, ancho: 520, giro: 6, de: [760, 380], a: [800, 420], clic: [1050, 700, 802, 470, .6] }], // reproductor
-  [8.41, 8.87, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 2.6, ancho: 400, giroZ: 3, de: [560, 330], a: [600, 360], clic: [760, 600, 684, 456, .3] }], // reloj grande
-  [8.87, 9.64, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 50, ancho: 700, giro: -7, de: [960, 520], a: [1010, 520] }],   // notificación
-  [9.64, 10.43, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 74.5, ancho: 540, giro: 6, de: [460, 290], a: [640, 300] }], // editor
-  [10.43, 10.83, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 39.8, ancho: 460, giroZ: -3, de: [280, 160], a: [320, 200] }], // lanzador
-  [10.83, 11.22, { tipo: 'toma', video: 'presentacion-4k.mp4', filtro: LIMPIAR_4K, desde: 9.3, ancho: 400, giro: -6, de: [330, 300], a: [360, 320] }], // app de reloj
-  [11.22, 13.55, { tipo: 'render', carpeta: 'alejar' }],
+  [0.00, 1.36, { tipo: 'cajas', golpes: [.05, .42, .89, 1.10] }],
+  [1.36, 2.90, { tipo: 'render', carpeta: 'acercar' }],                                         // la notebook se abre y se acerca
+  [2.90, 3.78, T(21.0, 340, [1560, 120], [1790, 120], { libre: true })],                       // la barra de arriba
+  [3.78, 4.46, T(25.2, 210, [905, 1030], [935, 1030], { libre: true })],                       // íconos gigantes con el mouse
+  [4.46, 4.93, T(42.6, 520, [300, 120], [320, 135])],                                          // buscador
+  [4.93, 5.69, T(48.9, 560, [880, 560], [960, 560])],                                          // escribir (contraseña)
+  [5.69, 6.39, T(34.2, 620, [1620, 200], [1640, 240])],                                        // pastillas de la barra
+  [6.39, 7.53, T(64.6, 360, [650, 360], [660, 440], { vel: 3 })],                              // explorador
+  [7.53, 8.27, T(83.3, 1150, [960, 520], [960, 520])],                                         // ventana que aparece
+  [8.27, 8.77, T(9.45, 460, [600, 440], [620, 456])],                                          // pantalla grande (color)
+  [8.77, 9.60, T(52.2, 760, [930, 520], [990, 520])],                                          // aviso
+  [9.60, 10.40, T(97.6, 620, [420, 160], [640, 260], { vel: 2 })],                             // editor de texto
+  [10.40, 10.74, T(39.4, 700, [330, 270], [340, 280])],                                        // lanzador
+  [10.74, 11.20, T(5.0, 560, [660, 400], [700, 430])],                                         // buscador oscuro
+  [11.20, 11.63, T(14.9, 560, [470, 260], [500, 280])],                                        // barra lateral
+  [11.63, 13.55, { tipo: 'render', carpeta: 'alejar' }],                                       // la notebook se aleja y se cierra
   [13.55, 16.88, { tipo: 'cierre' }],
 ];
 
@@ -89,9 +105,9 @@ const ESCENAS = [
     const e = (ESCENAS.find(([a, z]) => t >= a - 1e-6 && t < z - 1e-6) || ESCENAS[ESCENAS.length - 1])[2];
     const s = t - e.ini, j = Math.round(s * FPS);
     const d = { tipo: e.tipo, s, dur: e.dur, golpes: e.golpes, ancho: e.ancho, de: e.de, a: e.a, giro: e.giro, giroZ: e.giroZ, clic: e.clic, libre: e.libre };
+    if (e.video === GRAB) d.mouse = mouseEn(e.desde + s * (e.vel || 1));
     if (e.cuadro) d.cuadro = e.cuadro(j);
-    if (e.dock) d.mouse = DOCK_MOUSE(e.desde + s);
-    if (e.tipo === 'render' && e.carpeta === 'alejar') d.salidaBlur = 8 * Math.max(0, (s - (e.dur - .1)) / .1);
+    if (e.tipo === 'render' && e.carpeta === 'alejar') d.salidaBlur = 0;
     await p.evaluate(d => window.pintar(d), d);
     await p.screenshot({ path: path.join(cuadros, `f${String(k).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 95 });
     if (k % 90 === 0) process.stdout.write(`${t.toFixed(1)} s\n`);

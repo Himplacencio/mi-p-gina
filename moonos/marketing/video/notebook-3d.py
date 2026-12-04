@@ -167,9 +167,10 @@ for f in range(1, n + 1):
     else:
         # desde la pantalla hacia atrás hasta ver la notebook entera, girando un poco
         e = 1 - (1 - u) ** 3
-        mira = centro.lerp(Vector((0, .45, .95)), e)
-        pos = (centro + normal * 1.7).lerp(Vector((3.0, -8.4, 3.9)), e)
-        lente, fstop = mezcla(50, 55, e), mezcla(2.8, 4.5, e)
+        # termina de frente y centrada, como en el video de referencia
+        mira = centro.lerp(Vector((0, .3, .85)), e)
+        pos = (centro + normal * 1.7).lerp(Vector((.35, -6.4, 2.7)), e)
+        lente, fstop = 50, mezcla(2.8, 4.5, e)
         # al final la tapa se cierra y la pantalla se apaga
         c = suave((u - .74) / .26)
         tapa.rotation_euler.x = mezcla(ABIERTA, CERRADA, c)

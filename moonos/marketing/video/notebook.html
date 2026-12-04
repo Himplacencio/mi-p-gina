@@ -61,9 +61,9 @@ const rebote = u => { u = lim(u); const c = 1.9; return 1 + (c + 1) * Math.pow(u
 const mezcla = (a, b, u) => a + (b - a) * u;
 function mostrar(id) { for (const c of document.querySelectorAll('.capa')) c.style.display = c.id === id ? 'block' : 'none'; }
 async function cargar(img, src) { if (img.getAttribute('src') !== src) { img.src = src; await img.decode().catch(() => {}); } }
-function cursor(x, y, clic, visible) {
+function cursor(x, y, clic, visible, k = 1) {
   const c = $('cursor'); c.style.display = visible ? 'block' : 'none';
-  c.style.transform = `translate(${x - 8}px,${y - 8}px) scale(${clic ? .82 : 1})`;
+  c.style.transform = `translate(${x - 8}px,${y - 8}px) scale(${k * (clic ? .82 : 1)})`;
 }
 // Palabra que cae desde arriba con rebote en el golpe
 function palabra(el, u) {
@@ -111,7 +111,7 @@ window.pintar = async function (d) {
       const [x0, y0, x1, y1, tc] = d.clic, m = suave((s - .03) / (tc - .08));
       cursor(540 + (mezcla(x0, x1, m) - cx) * z, 960 + (mezcla(y0, y1, m) - cy) * z, Math.abs(s - tc) < .08, true);
     }
-    if (d.mouse) cursor(540 + (d.mouse[0] - cx) * z, 960 + (d.mouse[1] - cy) * z, false, true);
+    if (d.mouse) cursor(540 + (d.mouse[0] - cx) * z, 960 + (d.mouse[1] - cy) * z, d.mouse[2], true, Math.max(.28, z * .24));
     return;
   }
   if (d.tipo === 'cierre') {
