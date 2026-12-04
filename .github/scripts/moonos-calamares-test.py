@@ -14,6 +14,7 @@ Uso: moonos-calamares-test.py <uefi|bios> <socket-serie> <socket-monitor> <carpe
 Termina con código 0 si la instalación terminó.
 """
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -233,9 +234,18 @@ def comando(cmd, timeout=60):
         if j >= 0:
             salida = buf[:j].decode(errors="replace")
             buf = buf[j:]
+            # la consola de MoonOS agrega marcas invisibles (OSC 3008 de systemd, colores): se quitan
+            salida = re.sub(r"\x1b\][^\x07\x1b]*(\x07|\x1b\\)", "", salida)
+            salida = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", salida).replace("\r", "")
             # quitar el eco del propio comando (primera línea)
             return salida.split("\n", 1)[1] if "\n" in salida else ""
     return None
+
+
+def numero(salida):
+    """Lee «N=<número>» de la salida de un comando (None si no está)."""
+    m = re.findall(r"N=(\d+)", salida or "")
+    return int(m[-1]) if m else None
 
 
 vivo = None
@@ -288,8 +298,8 @@ captura("2-calamares-instalando")
 print("Esperando que Calamares monte el disco de destino…")
 empezo = False
 for _ in range(40):                        # hasta ~5 min para empezar
-    out = comando("findmnt -rn -o TARGET | grep -c calamares-root")
-    if out and out.strip().splitlines() and out.strip().splitlines()[-1].strip() not in ("", "0"):
+    out = numero(comando("echo N=$(findmnt -rn -o TARGET | grep -c calamares-root)"))
+    if out not in (None, 0):
         empezo = True
         break
     time.sleep(8)
@@ -306,8 +316,8 @@ while time.time() - t0 < 3600:
     n += 1
     if n % 9 == 0:
         captura(f"3-instalando-{n // 9:02d}")
-    out = comando("findmnt -rn -o TARGET | grep -c calamares-root")
-    if out is not None and out.strip().splitlines() and out.strip().splitlines()[-1].strip() == "0":
+    out = numero(comando("echo N=$(findmnt -rn -o TARGET | grep -c calamares-root)"))
+    if out == 0:
         termino = True
         break
 time.sleep(8)
