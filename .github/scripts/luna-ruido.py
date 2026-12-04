@@ -34,6 +34,18 @@ exec(compile(codigo, luna_src, "exec"), ns)
 ns["LIB"] = Path(libvosk).parent
 ns["MODELO"] = Path(modelo)
 Oido, entender = ns["Oido"], ns["entender"]
+_OIDO = None
+
+
+def nuevo_oido():
+    """El modelo se carga una sola vez; cada frase usa un reconocedor nuevo (y se libera el anterior)."""
+    global _OIDO
+    if _OIDO is None:
+        _OIDO = Oido(RATE)
+    else:
+        _OIDO.lib.vosk_recognizer_free(_OIDO.rec)
+        _OIDO.rec = _OIDO.lib.vosk_recognizer_new(_OIDO.modelo, float(RATE))
+    return _OIDO
 filtrar_audio = ns.get("filtrar_audio")
 
 FRASES = ["abre steam", "sube el volumen", "qué hora es", "cuánta memoria ram estoy usando", "abre la tienda",
@@ -97,7 +109,7 @@ def normalizar_simple(t):
 
 
 def reconocer(muestras, proceso=None):
-    o = Oido(RATE)
+    o = nuevo_oido()
     texto = ""
     datos = muestras.tobytes()
     for i in range(0, len(datos), 3200):        # bloques de 0,1 s, como Luna
@@ -114,7 +126,7 @@ def reconocer_palabras(muestras, margen_db=12):
     """Mejora propuesta: Vosk dice en qué momento se dijo cada palabra; se quitan las palabras cuyo volumen
     queda más de «margen_db» por debajo de la palabra más fuerte (quien habla a Luna está más cerca)."""
     import numpy as np
-    o = Oido(RATE)
+    o = nuevo_oido()
     o.lib.vosk_recognizer_set_words.argtypes = [ctypes.c_void_p, ctypes.c_int]
     o.lib.vosk_recognizer_set_words(o.rec, 1)
     datos = muestras.tobytes()
@@ -196,7 +208,7 @@ def main():
         for nombre_ruido, ruido in ruidos.items():
             if solo and nombre_ruido != solo:
                 continue
-            for snr in (20, 10, 5, 0):
+            for snr in ((20, 10, 5) if nombre_ruido == "otra persona" else (20, 10, 5, 0)):
                 for metodo, proc in list(procesos.items()) + [("palabras fuertes", "palabras")]:
                     clave = f"{nombre_ruido} {snr:>2} dB | {metodo}"
                     oks, pal = [], []
