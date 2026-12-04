@@ -71,12 +71,13 @@ def main():
         for k in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"):
             os.environ[k] = str(raiz / k)
         (raiz / "secreto.txt").write_text("dato local secreto")
-        srv = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silencio, directory=d))
+        srv = ThreadingHTTPServer(("0.0.0.0", 0), functools.partial(Silencio, directory=d))
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         p = srv.server_port
         a, b_ = f"http://127.0.0.1:{p}", f"http://localhost:{p}"
         (raiz / "a.html").write_text('<!doctype html><title>A</title><script>document.cookie="sesion=normal; path=/"</script>'
                                      f'<iframe id="f" src="{b_}/b.html"></iframe>')
+        (raiz / "a3.html").write_text(f'<!doctype html><title>A3</title><iframe id="f" src="http://127.0.0.2:{p}/b.html"></iframe>')
         (raiz / "b.html").write_text("<!doctype html><title>B</title><p>sitio B</p>")
         (raiz / "c.html").write_text("<!doctype html><title>C</title><p>otro sitio</p>")
         moonbrowser.HOME = a + "/c.html"
@@ -100,22 +101,32 @@ def main():
                                       "catch(e){return 'BLOQUEADO: '+e.name}})()")
             anotar("iframe_de_otro_sitio", leer and ("BLOQUEADO" in leer or leer == "LEYO: undefined"), f"leer el iframe de localhost desde 127.0.0.1 → {leer}")
 
-            # todos los procesos de páginas de Qt WebEngine
-            hijos = [h for h in psutil.Process().children(recursive=True) if "QtWebEngineProcess" in " ".join(h.cmdline())]
-            renders = [h for h in hijos if "--type=renderer" in " ".join(h.cmdline())]
-            sitio = "--site-per-process" in " ".join(" ".join(h.cmdline()) for h in renders) or len(renders) >= 3
-            res["procesos_de_paginas"] = len(renders)
-            print(f"  procesos de páginas abiertos: {len(renders)} (2 pestañas + 1 iframe de otro sitio)")
-            anotar("iframe_en_otro_proceso", len(renders) >= 3 or sitio, f"{len(renders)} procesos de páginas")
+            # Procesos de páginas: Chromium los crea copiando su proceso «zygote» (por eso llevan ese nombre).
+            def zygotes():
+                return {h.pid for h in psutil.Process().children(recursive=True) if "--type=zygote" in " ".join(h.cmdline())}
+            sin_sandbox = any("--no-sandbox" in " ".join(h.cmdline()) for h in psutil.Process().children(recursive=True))
+            antes = zygotes()
+            # el mismo sitio (127.0.0.1) con un iframe de un TERCER sitio (127.0.0.2): con aislamiento por sitio
+            # el iframe necesita un proceso nuevo; sin aislamiento comparte el de la página
+            cargar(app, v1, a + "/a3.html")
+            esperar(app, lambda: False, 2.0)
+            despues = zygotes()
+            nuevos = len(despues - antes)
+            leer3 = js(app, v1.page(), "(()=>{try{return 'LEYO: '+document.getElementById('f').contentDocument.title}"
+                                       "catch(e){return 'BLOQUEADO: '+e.name}})()")
+            anotar("iframe_en_otro_proceso", nuevos >= 1 and v1.page().renderProcessPid() == p1,
+                   f"la página siguió en su proceso {v1.page().renderProcessPid()} y el iframe de 127.0.0.2 abrió {nuevos} proceso(s) nuevo(s); leerlo → {leer3}")
             encerrados = []
-            for h in renders:
-                st = Path(f"/proc/{h.pid}/status").read_text()
+            for pid in sorted({p1, p2} | (despues - antes)):
+                try:
+                    st = Path(f"/proc/{pid}/status").read_text()
+                except OSError:
+                    continue
                 camp = dict(line.split(":", 1) for line in st.splitlines() if ":" in line)
-                encerrados.append((h.pid, camp.get("Seccomp", "?").strip(), camp.get("NoNewPrivs", "?").strip()))
-            sand = bool(encerrados) and all(s == "2" and n == "1" for _, s, n in encerrados)
-            sin_sandbox = any("--no-sandbox" in " ".join(h.cmdline()) for h in hijos)
+                encerrados.append((pid, camp.get("Seccomp", "?").strip(), camp.get("NoNewPrivs", "?").strip()))
+            sand = bool(encerrados) and all(s_ == "2" and n == "1" for _, s_, n in encerrados)
             anotar("sandbox_de_paginas", sand and not sin_sandbox,
-                   f"seccomp/sin-privilegios por proceso: {encerrados}" + (" (¡corre con --no-sandbox!)" if sin_sandbox else ""))
+                   f"(proceso, seccomp, sin-privilegios-nuevos): {encerrados}" + (" (¡corre con --no-sandbox!)" if sin_sandbox else ""))
 
             archivo = js(app, v1.page(), f"fetch('file://{raiz}/secreto.txt').then(r=>r.text()).then(t=>window.r='LEYO').catch(e=>window.r='BLOQUEADO'); 1")
             esperar(app, lambda: False, 1.5)

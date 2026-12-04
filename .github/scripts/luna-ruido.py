@@ -11,6 +11,7 @@ Cuenta una orden como entendida si Luna hace lo mismo que con la frase limpia (m
 Uso: luna-ruido.py <moonos-luna> <carpeta-voces> <carpeta-modelo-vosk> <libvosk.so> <piper>
 """
 import array
+import os
 import json
 import math
 import random
@@ -66,15 +67,32 @@ def rms(x):
 
 def mezclar(voz, ruido, snr_db):
     """Pone 0,6 s de ruido antes y después (como en una sala) y mezcla a la relación pedida."""
+    import numpy as np
+    v = np.frombuffer(voz.tobytes(), dtype=np.int16).astype(np.float64)
     pre = int(0.6 * RATE)
-    total = len(voz) + 2 * pre
-    r = (ruido * (total // len(ruido) + 1))[:total]
-    k = rms(voz) / (rms(r) * 10 ** (snr_db / 20))
-    out = array.array("h", (0 for _ in range(total)))
-    for i in range(total):
-        v = voz[i - pre] if pre <= i < pre + len(voz) else 0
-        out[i] = max(-32768, min(32767, int(v + r[i] * k)))
-    return out
+    total = len(v) + 2 * pre
+    r = np.resize(np.frombuffer(ruido.tobytes(), dtype=np.int16).astype(np.float64), total)
+    k = np.sqrt(np.mean(v ** 2)) / (np.sqrt(np.mean(r ** 2)) * 10 ** (snr_db / 20))
+    out = r * k
+    out[pre:pre + len(v)] += v
+    return array.array("h", np.clip(out, -32768, 32767).astype(np.int16).tobytes())
+
+
+def palabras_bien(dicho, frase):
+    """Porcentaje de palabras de la frase que aparecen bien en lo que entendió (sin tildes)."""
+    a, b = normalizar_simple(frase).split(), normalizar_simple(dicho).split()
+    # distancia de edición por palabras
+    d = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        prev, d[0] = d[0], i
+        for j, y in enumerate(b, 1):
+            prev, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, prev + (x != y))
+    return max(0.0, 1 - d[len(b)] / max(1, len(a)))
+
+
+def normalizar_simple(t):
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", t.lower()) if unicodedata.category(c) != "Mn")
 
 
 def reconocer(muestras, proceso=None):
@@ -132,7 +150,9 @@ def main():
         ruidos["música"] = leer(d / "musica.wav")[0]
 
         resultados = {}
+        palabras = {}
         casos = []
+        solo = os.environ.get("RUIDO")
         for i, frase in enumerate(FRASES):
             voz = lista[i % max(1, len(lista) - 1)]   # la última voz se usa para la «otra persona»
             decir(frase, voz, d / f"f{i}.wav")
@@ -140,21 +160,29 @@ def main():
             esperado = accion(frase)
             oido_limpio = reconocer(limpio)
             ok_limpio = accion(oido_limpio) == esperado
+            if esperado == accion("blablá cualquier cosa sin sentido"):
+                print(f"  (se omite «{frase}»: Luna no la trata como orden ni escrita)"); continue
             casos.append((frase, limpio, esperado))
             print(f"  limpia [{voz.stem}] «{frase}» → «{oido_limpio}» {'✓' if ok_limpio else '✗'}", flush=True)
             resultados.setdefault("limpio", []).append(ok_limpio)
+        palabras["limpio"] = [palabras_bien(reconocer(c[1]), c[0]) for c in casos]
         for nombre_ruido, ruido in ruidos.items():
+            if solo and nombre_ruido != solo:
+                continue
             for snr in (20, 10, 5, 0):
                 for metodo, proc in procesos.items():
                     clave = f"{nombre_ruido} {snr:>2} dB | {metodo}"
-                    oks = []
+                    oks, pal = [], []
                     for frase, limpio, esperado in casos:
                         oido = reconocer(mezclar(limpio, ruido, snr), proc)
                         oks.append(accion(oido) == esperado)
+                        pal.append(palabras_bien(oido, frase))
                     resultados[clave] = oks
-                    print(f"{clave:<38} {sum(oks):>2}/{len(oks)} órdenes entendidas", flush=True)
-        resumen = {k: f"{sum(v)}/{len(v)}" for k, v in resultados.items()}
-        Path("luna-ruido.json").write_text(json.dumps(resumen, indent=2, ensure_ascii=False))
+                    palabras[clave] = pal
+                    print(f"{clave:<38} {sum(oks):>2}/{len(oks)} órdenes entendidas · {100 * sum(pal) / len(pal):5.1f} % de palabras bien", flush=True)
+        resumen = {k: {"ordenes": f"{sum(v)}/{len(v)}", "palabras_pct": round(100 * sum(palabras.get(k, [0])) / max(1, len(palabras.get(k, [0]))), 1)}
+                   for k, v in resultados.items()}
+        Path(f"luna-ruido-{solo or 'todo'}.json").write_text(json.dumps(resumen, indent=2, ensure_ascii=False))
 
 
 if __name__ == "__main__":
