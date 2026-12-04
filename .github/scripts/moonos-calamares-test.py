@@ -186,10 +186,12 @@ for intento, espera in enumerate([12, 20, 30] if modo == "uefi" else [7, 11, 16]
     else:                        # systemd-boot: «e» edita la entrada elegida
         tecla("e", 0.8)
         tecla("end", 0.3)
-    escribir(extra, EEUU)
+    escribir(extra, EEUU, pausa=0.3)          # el menú de arranque pierde teclas si van muy rápido
+    time.sleep(1.5)
     captura(f"0-menu-editado-{intento + 1}")
     tecla("ret")
-    if esperar([b"Linux version", b"archiso", b"login:", b"systemd["], 120):
+    # «archiso» no sirve como señal: ya aparece en el propio menú (syslinux también escribe por la serie)
+    if esperar([b"Linux version", b"login:", b"systemd["], 120):
         arranco = True
         break
     print("  la consola serie no muestra el arranque: se reinicia y se prueba de nuevo")
