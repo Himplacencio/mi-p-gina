@@ -46,17 +46,17 @@ const T = (desde, ancho, de, a, extra = {}) => ({ tipo: 'toma', video: GRAB, fil
 const ESCENAS = [
   [0.00, 1.36, { tipo: 'cajas', golpes: [.05, .42, .89, 1.10] }],
   [1.36, 2.90, { tipo: 'render', carpeta: 'acercar' }],                                         // la notebook se abre y se acerca
-  [2.90, 3.78, T(21.0, 340, [1560, 120], [1790, 120], { libre: true })],                       // la barra de arriba
-  [3.78, 4.46, T(25.2, 210, [905, 1030], [935, 1030], { libre: true })],                       // íconos gigantes con el mouse
+  [2.90, 3.78, T(21.0, 280, [1580, 110], [1780, 110], { libre: true })],                       // la barra de arriba
+  [3.78, 4.46, T(26.0, 210, [915, 1030], [940, 1030], { libre: true })],                       // íconos gigantes con el mouse
   [4.46, 4.93, T(42.6, 520, [300, 120], [320, 135])],                                          // buscador
   [4.93, 5.69, T(48.9, 560, [880, 560], [960, 560])],                                          // escribir (contraseña)
-  [5.69, 6.39, T(34.2, 620, [1620, 200], [1640, 240])],                                        // pastillas de la barra
+  [5.69, 6.39, T(34.8, 620, [1620, 200], [1640, 240])],                                        // pastillas de la barra
   [6.39, 7.53, T(64.6, 360, [650, 360], [660, 440], { vel: 3 })],                              // explorador
-  [7.53, 8.27, T(83.3, 1150, [960, 520], [960, 520])],                                         // ventana que aparece
+  [7.53, 8.27, T(83.95, 1150, [960, 520], [960, 520])],                                         // ventana que aparece
   [8.27, 8.77, T(9.45, 460, [600, 440], [620, 456])],                                          // pantalla grande (color)
   [8.77, 9.60, T(52.2, 760, [930, 520], [990, 520])],                                          // aviso
-  [9.60, 10.40, T(97.6, 620, [420, 160], [640, 260], { vel: 2 })],                             // editor de texto
-  [10.40, 10.74, T(39.4, 700, [330, 270], [340, 280])],                                        // lanzador
+  [9.60, 10.40, T(98.5, 680, [560, 551], [720, 551], { vel: 1.6, sinMouse: true })],                             // editor de texto
+  [10.40, 10.74, T(40.25, 700, [330, 270], [340, 280])],                                        // lanzador
   [10.74, 11.20, T(5.0, 560, [660, 400], [700, 430])],                                         // buscador oscuro
   [11.20, 11.63, T(14.9, 560, [470, 260], [500, 280])],                                        // barra lateral
   [11.63, 13.55, { tipo: 'render', carpeta: 'alejar' }],                                       // la notebook se aleja y se cierra
@@ -105,7 +105,7 @@ const ESCENAS = [
     const e = (ESCENAS.find(([a, z]) => t >= a - 1e-6 && t < z - 1e-6) || ESCENAS[ESCENAS.length - 1])[2];
     const s = t - e.ini, j = Math.round(s * FPS);
     const d = { tipo: e.tipo, s, dur: e.dur, golpes: e.golpes, ancho: e.ancho, de: e.de, a: e.a, giro: e.giro, giroZ: e.giroZ, clic: e.clic, libre: e.libre };
-    if (e.video === GRAB) d.mouse = mouseEn(e.desde + s * (e.vel || 1));
+    if (e.video === GRAB && !e.sinMouse) d.mouse = mouseEn(e.desde + s * (e.vel || 1));
     if (e.cuadro) d.cuadro = e.cuadro(j);
     if (e.tipo === 'render' && e.carpeta === 'alejar') d.salidaBlur = 0;
     await p.evaluate(d => window.pintar(d), d);
