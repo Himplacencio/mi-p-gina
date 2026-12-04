@@ -278,18 +278,16 @@ def calamares_abierto():
     return (numero(comando("echo N=$(pgrep -xc calamares)")) or 0) > 0
 
 
-qmp_click(824, 395)                        # botón «Instalar MoonOS»
-for _ in range(10):
-    time.sleep(4)
-    if calamares_abierto():
-        break
-else:
-    print("  la Bienvenida no abrió el instalador: doble clic en el ícono «Instalar MoonOS»")
-    qmp_click(55, 70); time.sleep(0.2); qmp_click(55, 70)
-    for _ in range(10):
+for intento in range(5):                   # la Bienvenida puede tardar en aparecer: se reintenta
+    qmp_click(824, 395)                    # botón «Instalar MoonOS»
+    for _ in range(6):
         time.sleep(4)
         if calamares_abierto():
             break
+    if calamares_abierto():
+        break
+    captura(f"1-reintento-instalar-{intento + 1}")
+    print(f"  intento {intento + 1}: el instalador todavía no se abrió")
 print("Instalador abierto:", calamares_abierto())
 time.sleep(20)
 qmp_click(960, 201)                        # barra de título de Calamares: foco del teclado
