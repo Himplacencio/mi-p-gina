@@ -91,7 +91,7 @@ const ESCENAS = [
     const d = { tipo: e.tipo, s, dur: e.dur, golpes: e.golpes, ancho: e.ancho, de: e.de, a: e.a, giro: e.giro, giroZ: e.giroZ, clic: e.clic, libre: e.libre };
     if (e.cuadro) d.cuadro = e.cuadro(j);
     if (e.dock) d.mouse = DOCK_MOUSE(e.desde + s);
-    if (e.tipo === 'render' && e.carpeta === 'alejar') d.salidaBlur = 10 * Math.max(0, (s - (e.dur - .15)) / .15);
+    if (e.tipo === 'render' && e.carpeta === 'alejar') d.salidaBlur = 8 * Math.max(0, (s - (e.dur - .1)) / .1);
     await p.evaluate(d => window.pintar(d), d);
     await p.screenshot({ path: path.join(cuadros, `f${String(k).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 95 });
     if (k % 90 === 0) process.stdout.write(`${t.toFixed(1)} s\n`);

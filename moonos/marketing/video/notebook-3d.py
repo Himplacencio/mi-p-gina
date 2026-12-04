@@ -58,9 +58,9 @@ primera = sorted(f for f in os.listdir(carpeta) if f.endswith('.jpg'))[0]
 img = bpy.data.images.load(os.path.join(carpeta, primera)); img.source = 'SEQUENCE'
 tex.image = img; tex.image_user.frame_duration = n; tex.image_user.frame_start = 1; tex.image_user.use_auto_refresh = True
 tex.interpolation = 'Cubic'
-em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = 1.15
-nt.links.new(tex.outputs['Color'], em.inputs['Color'])
-nt.links.new(em.outputs[0], nt.nodes.new('ShaderNodeOutputMaterial').inputs[0])   # pantalla mate, sin reflejos
+em_pant = nt.nodes.new('ShaderNodeEmission'); em_pant.inputs['Strength'].default_value = 1.15
+nt.links.new(tex.outputs['Color'], em_pant.inputs['Color'])
+nt.links.new(em_pant.outputs[0], nt.nodes.new('ShaderNodeOutputMaterial').inputs[0])   # pantalla mate, sin reflejos
 
 # --- geometría ---
 def caja(nombre, centro, tam, mat, bisel=.02, padre=None, seg=4, radio=0, eje=2):
@@ -103,7 +103,8 @@ caja('Muesca frontal', (0, -1.075, G - .004), (.5, .03, .012), bisagra, .006)
 caja('Bisagra', (0, 1.03, G + .025), (2.5, .07, .05), bisagra, .02)
 
 bpy.ops.object.empty_add(location=(0, 1.05, G + .03)); tapa = bpy.context.object
-tapa.rotation_euler.x = math.radians(-20)            # abierta ~110°
+ABIERTA, CERRADA = math.radians(-20), math.radians(89.5)   # abierta ~110° / tapa sobre el teclado
+tapa.rotation_euler.x = ABIERTA
 LH = 2.0                                             # alto de la tapa
 caja('Tapa', (0, 0, LH / 2), (3.1, .032, LH), aluminio, .012, tapa, 5, radio=.16, eje=1)
 caja('Marco', (0, -.0165, LH / 2), (3.07, .002, LH - .03), marco, 0, tapa, radio=.145, eje=1)
@@ -155,17 +156,24 @@ normal = (tapa.matrix_world.to_3x3() @ Vector((0, -1, 0))).normalized()
 for f in range(1, n + 1):
     u = (f - 1) / max(1, n - 1)
     if toma == 'acercar':
-        # desde el teclado hacia el dock, subiendo un poco
+        # la tapa se abre y la pantalla se enciende; la cámara va del teclado al dock
+        a = 1 - (1 - min(1, u / .38)) ** 3
+        tapa.rotation_euler.x = mezcla(CERRADA, ABIERTA, a)
+        em_pant.inputs['Strength'].default_value = 1.15 * suave((u - .12) / .25)
         e = suave(u)
-        mira = Vector((mezcla(.15, 0, e), mezcla(.95, dock.y, e), mezcla(.75, dock.z, e)))
-        pos = Vector((mezcla(1.1, .05, e), mezcla(-1.45, dock.y - .72, e), mezcla(.42, dock.z + .45, e)))
-        lente, fstop = mezcla(32, 55, e), 1.6
+        mira = Vector((mezcla(.1, 0, e), mezcla(.7, dock.y, e), mezcla(.45, dock.z, e)))
+        pos = Vector((mezcla(1.7, .05, e), mezcla(-2.7, dock.y - .72, e), mezcla(.75, dock.z + .45, e)))
+        lente, fstop = mezcla(30, 55, e), mezcla(2.4, 1.6, e)
     else:
         # desde la pantalla hacia atrás hasta ver la notebook entera, girando un poco
         e = 1 - (1 - u) ** 3
         mira = centro.lerp(Vector((0, .45, .95)), e)
         pos = (centro + normal * 1.7).lerp(Vector((3.0, -8.4, 3.9)), e)
         lente, fstop = mezcla(50, 55, e), mezcla(2.8, 4.5, e)
+        # al final la tapa se cierra y la pantalla se apaga
+        c = suave((u - .74) / .26)
+        tapa.rotation_euler.x = mezcla(ABIERTA, CERRADA, c)
+        em_pant.inputs['Strength'].default_value = 1.15 * (1 - suave((u - .8) / .17))
     cam.location = pos
     cam.rotation_euler = (mira - pos).to_track_quat('-Z', 'Y').to_euler()
     cam.data.lens = lente; cam.data.dof.aperture_fstop = fstop
@@ -173,6 +181,8 @@ for f in range(1, n + 1):
     for o, campos in ((cam, ('location', 'rotation_euler')), (foco, ('location',))):
         for c in campos: o.keyframe_insert(c, frame=f)
     cam.data.keyframe_insert('lens', frame=f); cam.data.dof.keyframe_insert('aperture_fstop', frame=f)
+    tapa.keyframe_insert('rotation_euler', frame=f)
+    em_pant.inputs['Strength'].keyframe_insert('default_value', frame=f)
 
 desde, hasta = int(op.get('desde', 1)), int(op.get('hasta', n))
 for f in range(desde, hasta + 1):
