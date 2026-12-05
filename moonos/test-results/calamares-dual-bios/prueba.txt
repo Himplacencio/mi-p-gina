@@ -2,27 +2,25 @@ Menú de arranque (bios), intento 1
   menú visto por la serie: b'MoonOS Live'
 La ISO arrancó por su menú
 --- Sesión en vivo:
-systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN6409601_$((40+2))__
-[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN6409601_$((40+2))__
+[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN9926181_$((40+2))__
 active
-PLASMA-NO
+PLASMA-SI
 VIVO-OK: la sesión en vivo llegó al escritorio
 --- Arranque en vivo:
-[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN6436380_$((40+2))__
-BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-zen archisobasedir=arch archisosearchuuid=2026-12-05-01-28-52-00  initrd=/arch/boot/x86_64/initramfs-linux-zen.img console=tty0 console=ttyS0,115200
+[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN9952927_$((40+2))__
+BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-zen archisobasedir=arch archisosearchuuid=2026-12-05-02-26-52-00  initrd=/arch/boot/x86_64/initramfs-linux-zen.img console=tty0 console=ttyS0,115200
 7.3.6-zen1-2-zen
 FIRMWARE=BIOS
 --- Antes de instalar (lo que ve Calamares):
-sudo lsblk -o NAME,SIZE,FSTYPE,LABEL /dev/vda; sudo os-prober; echo __FIN6436609_$((40+2))__
-[liveuser@moonos ~]$ </vda; sudo os-prober; echo __FIN6436609_$((40+2))__
+[liveuser@moonos ~]$ </vda; sudo os-prober; echo __FIN9953082_$((40+2))__
 NAME    SIZE FSTYPE LABEL
 vda      80G        
 ├─vda1  500M ntfs   Reservado para el sistema
 └─vda2 79.5G ntfs   Windows
 /dev/vda1:Windows 10:Windows:chain
 --- Herramientas para achicar particiones:
-pacman -Q kpmcore ntfs-3g calamares 2>&1; for c in ntfsresize fatresize sfdisk; do printf '%s: ' $c; command -v $c || echo FALTA; done; sudo ntfsresize --info --force /dev/vda3 2>&1 | head -8; sudo ntfsresize --info --force /dev/vda2 2>&1 | head -8; echo __FIN6443077_$((40+2))__
-[liveuser@moonos ~]$ </vda2 2>&1 | head -8; echo __FIN6443077_$((40+2))__
+pacman -Q kpmcore ntfs-3g calamares 2>&1; for c in ntfsresize fatresize sfdisk; do printf '%s: ' $c; command -v $c || echo FALTA; done; sudo ntfsresize --info --force /dev/vda3 2>&1 | head -8; sudo ntfsresize --info --force /dev/vda2 2>&1 | head -8; echo __FIN9958401_$((40+2))__
+[liveuser@moonos ~]$ </vda2 2>&1 | head -8; echo __FIN9958401_$((40+2))__
 advertencia: database file for 'moonos' does not exist (use '-Sy' to download)
 advertencia: database file for 'core' does not exist (use '-Sy' to download)
 advertencia: database file for 'extra' does not exist (use '-Sy' to download)
@@ -48,17 +46,17 @@ Checking filesystem consistency ...
   intento 1: el instalador todavía no se abrió
 Instalador abierto: True
 --- Calamares: opciones de instalación y particiones que se pueden achicar:
-[liveuser@moonos ~]$ <stall.log | tail -80; echo __FIN6529433_$((40+2))__
+[liveuser@moonos ~]$ <stall.log | tail -80; echo __FIN0044160_$((40+2))__
     Checking device "/dev/vda1" for fstab (fs= "ntfs" ) 
      Available storage B: 520744960 "(0GiB)" for "/dev/vda1" length: 1024000 sectorsUsed: 6920 fsType: "ntfs" 
-02:07:55 [6]: OsproberEntryList PartUtils::runOsprober(DeviceModel*)
+03:06:30 [6]: OsproberEntryList PartUtils::runOsprober(DeviceModel*)
     os-prober lines after cleanup: 
-02:07:55 [2]: void ChoicePage::updateActionDescriptionsTr()
+03:06:30 [2]: void ChoicePage::updateActionDescriptionsTr()
     WARNING: Invalid osprober count, labels and buttons not updated. 
-02:07:55 [6]: bool ChoicePage::calculateNextEnabled() const
+03:06:30 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-02:07:55 [6]: void ChoicePage::updateDeviceStatePreview()
-02:07:55 [6]: void ChoicePage::setupActions()
+03:06:30 [6]: void ChoicePage::updateDeviceStatePreview()
+03:06:30 [6]: void ChoicePage::setupActions()
      Available storage B: 520744960 "(0GiB)" for "/dev/vda1" length: 1024000 sectorsUsed: 6920 fsType: "ntfs" 
     ..  Checking if "/dev/vda1" can be replaced. 
     ..  Partition "/dev/vda2" authorized for resize + autopartition install. 
@@ -66,31 +64,31 @@ Instalador abierto: True
     ..  Checking if "/dev/vda2" can be replaced. 
     ..  Partition "/dev/vda2" authorized for replace install. 
     .. contains replaceable "/dev/vda2" 
-02:07:55 [6]: void ChoicePage::updateActionDescriptionsTr()
+03:06:30 [6]: void ChoicePage::updateActionDescriptionsTr()
     Setting texts for 1 non-empty osprober entry 
-02:07:55 [6]: void ChoicePage::continueApplyDeviceChoice()
-02:07:55 [6]: void ChoicePage::applyActionChoice(InstallChoice)
+03:06:30 [6]: void ChoicePage::continueApplyDeviceChoice()
+03:06:30 [6]: void ChoicePage::applyActionChoice(InstallChoice)
     InstallChoice Config::Alongside "alongside" 
-02:07:55 [6]: bool ChoicePage::calculateNextEnabled() const
+03:06:30 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-02:07:55 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
-02:07:55 [6]: bool ChoicePage::calculateNextEnabled() const
+03:06:30 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
+03:06:30 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-02:07:55 [6]: bool ChoicePage::calculateNextEnabled() const
+03:06:30 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-21:08:38 [6]: void ChoicePage::applyActionChoice(InstallChoice)
+20:07:13 [6]: void ChoicePage::applyActionChoice(InstallChoice)
     InstallChoice Config::Alongside "alongside" 
-21:08:38 [6]: bool ChoicePage::calculateNextEnabled() const
+20:07:13 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-21:08:38 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
-21:08:38 [6]: bool ChoicePage::calculateNextEnabled() const
+20:07:13 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
+20:07:13 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace
-  franjas de color encontradas: [(1503, 1920, 590, 650), (638, 1472, 608, 622), (709, 1464, 644, 674), (0, 433, 646, 662), (0, 442, 664, 708), (709, 1464, 722, 752), (0, 436, 724, 748), (0, 430, 746, 758)]
+  franjas de color encontradas: [(1497, 1920, 600, 656), (638, 1472, 608, 622), (0, 434, 642, 654), (709, 1464, 644, 674), (0, 443, 656, 708), (0, 444, 716, 736), (709, 1464, 722, 752), (638, 1472, 754, 784)]
   clic en la partición de Windows: (1055, 615)
 Esperando que Calamares monte el disco de destino…
-[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN6898380_$((40+2))__
+[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN0412658_$((40+2))__
     All requirements have been checked. 
-02:07:56 [6]: void Calamares::RequirementsModel::describe() const
+03:06:32 [6]: void Calamares::RequirementsModel::describe() const
     Requirements model has 6 items 
     .. requirement 0 "partitions" satisfied? true mandatory? true 
     .. requirement 1 "ram" satisfied? true mandatory? true 
@@ -98,35 +96,35 @@ Esperando que Calamares monte el disco de destino…
     .. requirement 3 "internet" satisfied? true mandatory? false 
     .. requirement 4 "root" satisfied? true mandatory? true 
     .. requirement 5 "screen" satisfied? true mandatory? false 
-02:08:20 [6]: static LocaleConfiguration LocaleConfiguration::fromLanguageAndLocation(const QString&, const QStringList&, const QString&)
+03:06:55 [6]: static LocaleConfiguration LocaleConfiguration::fromLanguageAndLocation(const QString&, const QStringList&, const QString&)
     Mapping "es_MX" in "US" to locale. 
     .. Got best match for "es_MX" as "es_MX.UTF-8" 
-21:08:20 [6]: static LocaleConfiguration LocaleConfiguration::fromLanguageAndLocation(const QString&, const QStringList&, const QString&)
+20:06:55 [6]: static LocaleConfiguration LocaleConfiguration::fromLanguageAndLocation(const QString&, const QStringList&, const QString&)
     Mapping "es_MX" in "US" to locale. 
     .. Got best match for "es_MX" as "es_MX.UTF-8" 
-21:08:20 [6]: static LocaleConfiguration LocaleConfiguration::fromLanguageAndLocation(const QString&, const QStringList&, const QString&)
+20:06:55 [6]: static LocaleConfiguration LocaleConfiguration::fromLanguageAndLocation(const QString&, const QStringList&, const QString&)
     Mapping "es_MX" in "US" to locale. 
     .. Got best match for "es_MX" as "es_MX.UTF-8" 
-21:08:29 [6]: void Config::guessLocaleKeyboardLayout()
+20:07:04 [6]: void Config::guessLocaleKeyboardLayout()
     Got locale language "es_MX.UTF-8" 
     .. looking for locale part "MX" 
     .. looking for locale part "es" 
     .. matched "es" 
 WARNING: Running setxkbmap against an Xwayland server
-21:08:29 [6]: void applyXkb(const BasicLayoutInfo&, AdditionalLayoutInfo&)
+20:07:04 [6]: void applyXkb(const BasicLayoutInfo&, AdditionalLayoutInfo&)
     xkbmap selection changed to:  "es" - "" 
-21:08:29 [2]: void applyLocale1(const BasicLayoutInfo&, AdditionalLayoutInfo&)
+20:07:04 [2]: void applyLocale1(const BasicLayoutInfo&, AdditionalLayoutInfo&)
     WARNING: Interface "org.freedesktop.locale1" is not valid. 
-21:08:38 [6]: void ChoicePage::applyActionChoice(InstallChoice)
+20:07:13 [6]: void ChoicePage::applyActionChoice(InstallChoice)
     InstallChoice Config::Alongside "alongside" 
-21:08:38 [6]: bool ChoicePage::calculateNextEnabled() const
+20:07:13 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-21:08:38 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
+20:07:13 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
     Updating partitioning preview widgets. 
-21:08:38 [6]: void PartitionSplitterWidget::setupItems(QVector<PartitionSplitterItem>&)
+20:07:13 [6]: void PartitionSplitterWidget::setupItems(QVector<PartitionSplitterItem>&)
     PSI added item "/dev/vda1" size 524288000 
-21:08:38 [6]: void PartitionSplitterWidget::setupItems(QVector<PartitionSplitterItem>&)
+20:07:13 [6]: void PartitionSplitterWidget::setupItems(QVector<PartitionSplitterItem>&)
     PSI added item "/dev/vda2" size 85374009344 
-21:08:38 [6]: bool ChoicePage::calculateNextEnabled() const
+20:07:13 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace
 RESULTADO: Calamares no empezó a instalar
