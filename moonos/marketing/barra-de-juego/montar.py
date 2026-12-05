@@ -1,6 +1,9 @@
 """Video vertical (1080x1920, 30 s) de la barra de juego, estilo limpio y elegante:
 fondo claro, letras grandes, la grabación en marcos redondeados con sombra suave y fundidos.
 Uso: python3 montar.py grabacion.mp4 salida.mp4 [musica.wav]
+Las duraciones de las escenas van calzadas con la voz (voz.wav, medida con ffmpeg silencedetect):
+  0,0 Barra de juego · 5,7 Super + G · 10,5 procesador · 14,6 últimos 30 s · 18,2 volumen
+  22,9 sin salir del juego · 26,2 diseño y código · 30,6 gratis y libre (fin a los 36 s)
 La grabación sale de grabar.py (la barra con datos de ejemplo encima de juego.png)."""
 import subprocess, sys
 import numpy as np
@@ -81,7 +84,7 @@ def portada(dur, fondo, capas, i, salida=True):
 T1 = texto([("Barra de juego", fuente("InterDisplay-SemiBold.otf", 118), 26),
             ("MoonOS  ×  Quantum Linux", fuente("Inter-Regular.otf", 40), 0)], (245, 245, 247), 900)
 T1b = texto([("Para Linux. Gratis y libre.", fuente("Inter-Regular.otf", 34), 0)], (150, 150, 158), 1080)
-escena(3.5)(lambda i: portada(3.5, NEGRO, [(T1, 0.2), (T1b, 1.0)], i))
+escena(5.8)(lambda i: portada(5.8, NEGRO, [(T1, 0.15), (T1b, 1.6)], i))
 
 def con_video(titulo, sub, ini, dur, recorte, zoom=(1.0, 1.06), caja=(960, 860), centro_y=1080):
     """titulo arriba y la grabación recortada en un marco redondeado, con acercamiento lento."""
@@ -110,11 +113,11 @@ def con_video(titulo, sub, ini, dur, recorte, zoom=(1.0, 1.06), caja=(960, 860),
 
 # (los segundos salen de las marcas que imprime grabar.py)
 for args in [
-    ("Super + G", "y aparece encima de tu juego.", 1.7, 3.9, (60, 0, 1260, 620), (1.0, 1.05), (1000, 760), 1040),
-    ("Todo a la vista", "Procesador, gráfica y memoria.", 9.2, 4.0, (90, 130, 670, 590), (1.0, 1.06), (940, 860), 1080),
-    ("Los últimos 30 s", "guardados con un clic.", 8.4, 4.2, (690, 130, 1230, 520), (1.0, 1.05), (960, 860), 1060),
-    ("Volumen por app", "Juego, Discord y música por separado.", 14.9, 4.0, (1270, 130, 1830, 470), (1.0, 1.05), (960, 860), 1040),
-    ("Sin salir del juego", "Esc o Super + G para volver.", 19.6, 5.0, (0, 0, 1920, 1080), (1.0, 1.08), (1040, 760), 1020),
+    ("Super + G", "y aparece encima de tu juego.", 1.7, 5.2, (60, 0, 1260, 620), (1.0, 1.05), (1000, 760), 1040),
+    ("Todo a la vista", "Procesador, gráfica y memoria.", 9.2, 4.5, (90, 130, 670, 590), (1.0, 1.06), (940, 860), 1080),
+    ("Los últimos 30 s", "guardados con un clic.", 8.6, 4.0, (690, 130, 1230, 520), (1.0, 1.05), (960, 860), 1060),
+    ("Volumen por app", "Juego, Discord y música por separado.", 15.15, 5.1, (1270, 130, 1830, 470), (1.0, 1.05), (960, 860), 1040),
+    ("Sin salir del juego", "Esc o Super + G para volver.", 20.8, 3.7, (0, 0, 1920, 1080), (1.0, 1.08), (1040, 760), 1020),
 ]:
     dur = args[3]; escena(dur)(con_video(*args))
 
@@ -122,11 +125,11 @@ T7 = texto([("Diseño", (fuente("Inter-Regular.otf", 36), GRIS), 10),
             ("Quantum Linux", fuente("InterDisplay-SemiBold.otf", 76), 70),
             ("Código", (fuente("Inter-Regular.otf", 36), GRIS), 10),
             ("MoonOS", fuente("InterDisplay-SemiBold.otf", 76), 0)], TINTA, 900)
-escena(3.0)(lambda i: portada(3.0, CLARO, [(T7, 0.15)], i))
+escena(4.8)(lambda i: portada(4.8, CLARO, [(T7, 0.15)], i))
 T8 = texto([("Barra de juego", fuente("InterDisplay-SemiBold.otf", 96), 30),
             ("Código libre · GPL-3.0", fuente("Inter-Regular.otf", 38), 18),
             ("moonoslinux.com", (fuente("Inter-Medium.otf", 40), (200, 190, 255)), 0)], (245, 245, 247), 940)
-escena(3.6)(lambda i: portada(3.6, NEGRO, [(T8, 0.15)], i))
+escena(5.7)(lambda i: portada(5.7, NEGRO, [(T8, 0.15)], i))
 
 # ---------------- render con fundidos cruzados de 0,4 s entre escenas
 cmd = ["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"]
@@ -147,3 +150,7 @@ for n, (dur, f) in enumerate(escenas):
     cola = nueva
 out.stdin.close(); out.wait()
 print("listo", SALIDA, sum(d for d, _ in escenas) - CRUCE / FPS * (len(escenas) - 1), "s")
+# Mezcla final con la voz (la música queda bajita debajo):
+#   ffmpeg -i sin-voz.mp4 -i voz-barra.wav -filter_complex "[0:a]volume=0.22[m];[1:a]aresample=44100,
+#     pan=stereo|c0=c0|c1=c0[v];[m][v]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]"
+#     -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k barra-de-juego-tiktok.mp4
