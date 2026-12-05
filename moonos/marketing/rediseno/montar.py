@@ -6,7 +6,10 @@ Uso: python3 montar.py rediseno.mp4 carpeta-sddm salida.mp4 [musica.wav]
   rediseno.mp4   grabación real de la VM (workflow «Grabar el arranque», modo «rediseno»)
   carpeta-sddm   cuadros s_0000.png… del inicio de sesión (sddm-clip.py: el tema real de SDDM
                  con datos de ejemplo, escribiendo la contraseña)
-Las duraciones de ESCENAS se ajustan a la voz cuando llegue (medir con ffmpeg silencedetect)."""
+Las duraciones de ESCENAS van calzadas con la voz (voz-rediseno.wav, medida con ffmpeg silencedetect):
+  0,0 cambió de cara · 2,7 pantalla de inicio · 10,5 barra y dock · 17,2 isla · 22,3 panel
+  28,5 botones e íconos · 34,9 Hazlo tuyo · 39,5 gratis y hecho para jugar (fin ~46 s).
+Cada escena dura lo que hay hasta la frase siguiente + 0,4 s (el fundido cruzado se come 0,4 s por corte)."""
 import glob, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -92,21 +95,21 @@ def con_video(titulo, sub, fuente_cuadros, dur, recorte, zoom=(1.0, 1.06), caja=
 
 # ---------------- escenas (los segundos de la grabación salen de tiempos-rediseno.json)
 ESCENAS = [
-    (3.4, lambda d: portada(NEGRO, [(texto([("MoonOS", fuente("Inter-Regular.otf", 44), 26),
+    (2.8, lambda d: portada(NEGRO, [(texto([("MoonOS", fuente("Inter-Regular.otf", 44), 26),
                                             ("cambió de cara", fuente("InterDisplay-SemiBold.otf", 112), 0)], BLANCO, 930), 0.15)])),
-    (4.6, lambda d: con_video("Inicio de sesión", "Tu foto, tu contraseña y listo.", leer_sddm(0.6, d), d,
+    (8.2, lambda d: con_video("Inicio de sesión", "Tu foto, tu contraseña y listo.", leer_sddm(0.3, d), d,
                               (360, 120, 1560, 1020), (1.0, 1.08))),
-    (4.8, lambda d: con_video("Barra arriba, dock abajo", "Los íconos crecen al pasar el mouse.", leer(9.2, d + 0.5), d,
+    (7.1, lambda d: con_video("Barra arriba, dock abajo", "Los íconos crecen al pasar el mouse.", leer(7.4, d + 0.5), d,
                               (0, 0, 1920, 1080), (1.0, 1.05), (1040, 800))),
-    (4.4, lambda d: con_video("Isla dinámica", "Tu música y el volumen, a la vista.", leer(37.3, d + 0.5), d,
+    (5.5, lambda d: con_video("Isla dinámica", "Tu música y el volumen, a la vista.", leer(37.3, d + 0.5), d,
                               (600, 0, 1320, 300), (1.0, 1.04))),
-    (5.6, lambda d: con_video("Tócala y se abre", "Música, volumen, Wi-Fi y accesos rápidos.", leer(15.2, d + 0.5), d,
+    (6.5, lambda d: con_video("Tócala y se abre", "Música, volumen, Wi-Fi y accesos rápidos.", leer(15.2, d + 0.5), d,
                               (720, 0, 1200, 470), (1.0, 1.04))),
-    (4.4, lambda d: con_video("Botones a la izquierda", "e íconos nuevos en todo el sistema.", leer(29.6, d + 0.5), d,
+    (6.8, lambda d: con_video("Botones a la izquierda", "e íconos nuevos en todo el sistema.", leer(28.6, d + 0.5), d,
                               (0, 0, 1920, 1080), (1.0, 1.06), (1040, 800))),
-    (4.2, lambda d: con_video("¿No te convence?", "Lo quitas con un clic en «Hazlo tuyo».", leer(1.4, d + 0.5), d,
+    (5.1, lambda d: con_video("¿No te convence?", "Lo quitas con un clic en «Hazlo tuyo».", leer(0.8, d + 0.5), d,
                               (0, 0, 1920, 1080), (1.0, 1.05), (1040, 800))),
-    (4.8, lambda d: portada(NEGRO, [(texto([("MoonOS", fuente("InterDisplay-SemiBold.otf", 110), 30),
+    (7.4, lambda d: portada(NEGRO, [(texto([("MoonOS", fuente("InterDisplay-SemiBold.otf", 110), 30),
                                             ("Llega pronto como actualización.", fuente("Inter-Regular.otf", 38), 16),
                                             ("Gratis y hecho para jugar.", fuente("Inter-Regular.otf", 38), 40),
                                             ("moonoslinux.com", (fuente("Inter-Medium.otf", 42), LILA), 0)], BLANCO, 930), 0.15)])),

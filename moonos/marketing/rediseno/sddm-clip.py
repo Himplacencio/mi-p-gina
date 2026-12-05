@@ -64,10 +64,10 @@ def tecla(ch):
         QGuiApplication.sendEvent(v, QKeyEvent(tp, Qt.Key.Key_A, Qt.KeyboardModifier.NoModifier, ch))
 def cuadro():
     i = n[0]
-    if i in range(40, 40 + 8 * 7, 7): tecla("x")
+    if i in range(75, 75 + 8 * 6, 6): tecla("x")
     v.grabWindow().save(f"{salida}/s_{i:04d}.png")
     n[0] += 1
-    if n[0] >= 135: app.quit()
+    if n[0] >= 270: app.quit()
 t = QTimer(); t.timeout.connect(cuadro)
 QTimer.singleShot(1200, lambda: t.start(33))
 app.exec()
