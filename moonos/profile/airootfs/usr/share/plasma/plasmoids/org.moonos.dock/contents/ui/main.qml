@@ -15,10 +15,10 @@ PlasmoidItem {
 
     // el ícono en reposo ocupa casi todo el alto de la barra; al crecer llega justo hasta el borde
     // de arriba (la barra recorta lo que se sale, así que el zoom se limita a lo que cabe)
-    readonly property int icono: Math.max(16, Math.round(Math.min(height, Kirigami.Units.gridUnit * 5) * 0.68))
-    readonly property int celda: Math.round(icono * 1.18)
+    readonly property int icono: Math.max(16, Math.round(Math.min(height, Kirigami.Units.gridUnit * 8) * 0.76))
+    readonly property int celda: Math.round(icono * 1.12)
     readonly property real zoom: Math.max(1, Math.min(Plasmoid.configuration.zoom, (height * 0.98 - margen) / icono))
-    readonly property int margen: Math.round(icono * 0.2)     // lugar para el puntito de abajo
+    readonly property int margen: Math.round(icono * 0.16)    // lugar para el puntito de abajo
     property real mouseX: -1000          // posición del mouse sobre el dock (-1000 = fuera)
 
     Layout.minimumWidth: fila.implicitWidth
