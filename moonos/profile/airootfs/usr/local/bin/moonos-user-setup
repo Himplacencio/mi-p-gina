@@ -3,13 +3,20 @@
 # con el estilo de MoonOS (todo se puede cambiar luego en «Hazlo tuyo»):
 #   - tema oscuro con el esquema de colores «MoonOS» (índigo y lavanda)
 #   - fondo de la luna
+#   - íconos, cursor y botones de ventana al estilo macOS (WhiteSur)
 #   - estilo «MoonOS Dock»: barra arriba (con música), dock de vidrio centrado
 #     y widgets de vidrio en el escritorio
 flag="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-user-setup-done"
 if [[ -e "$flag" ]]; then
     # Ya configurado antes: solo cambiar el dock viejo por el nuevo (una vez), con las mismas apps.
     # (Se activa cuando el dock nuevo esté probado en una máquina virtual: MOONOS_DOCK_NUEVO=1)
-    [[ "${MOONOS_DOCK_NUEVO:-0}" == 1 && -x /usr/local/bin/moonos-dock-nuevo ]] && exec /usr/local/bin/moonos-dock-nuevo
+    [[ "${MOONOS_DOCK_NUEVO:-0}" == 1 && -x /usr/local/bin/moonos-dock-nuevo ]] && /usr/local/bin/moonos-dock-nuevo
+    # Estilo macOS (íconos, cursor y botones de ventana WhiteSur) para quien ya tenía MoonOS,
+    # una sola vez. Apagado hasta que salga el video que lo muestra: MOONOS_ESTILO_MAC=1
+    mac="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-mac-hecho"
+    if [[ "${MOONOS_ESTILO_MAC:-0}" == 1 && ! -e "$mac" && -x /usr/local/bin/moonos-estilo-mac ]]; then
+        sleep 5; /usr/local/bin/moonos-estilo-mac && touch "$mac"
+    fi
     exit 0
 fi
 
@@ -24,6 +31,9 @@ plasma-apply-lookandfeel -a org.kde.breezedark.desktop >/dev/null 2>&1 || true
 # Pantalla de carga propia de MoonOS (el tema de arriba pone la de KDE)
 kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.moonos.splash >/dev/null 2>&1 || true
 plasma-apply-colorscheme MoonOS >/dev/null 2>&1 || true
+# Estilo macOS: íconos, cursor y botones de ventana WhiteSur (si están instalados)
+[[ -x /usr/local/bin/moonos-estilo-mac ]] && /usr/local/bin/moonos-estilo-mac
+touch "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-mac-hecho"
 
 plasma_js() {
     busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$1" >/dev/null 2>&1 || true

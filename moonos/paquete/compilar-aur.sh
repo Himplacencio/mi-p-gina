@@ -33,7 +33,8 @@ for p in "$@"; do
     (cd "$dir" && runuser -u compila -- env PKGDEST="$SALIDA" makepkg --noconfirm)
     # para que el siguiente paquete pueda usarlo como dependencia
     rm -f "$SALIDA"/*-debug-*.pkg.tar.zst
-    pacman -U --noconfirm --asdeps $(ls "$SALIDA"/"$p"-[0-9]*.pkg.tar.zst) >/dev/null
+    # (la versión empieza con un número, o con «r» en los paquetes -git: r6.2cb7219)
+    pacman -U --noconfirm --asdeps $(ls "$SALIDA"/"$p"-[0-9r]*.pkg.tar.zst) >/dev/null
 done
 mkdir -p "$OUT"
 cp "$SALIDA"/*.pkg.tar.zst "$OUT/"

@@ -3,8 +3,15 @@ name: Paquetes del AUR para MoonOS (instalador)
 # MoonOS es Arch Linux puro. Lo que no está en los repositorios oficiales de Arch
 # (el instalador Calamares y ckbcomp) se compila aquí desde el AUR y se publica en el
 # repositorio de MoonOS. Se ejecuta a mano y una vez al mes para tener versiones nuevas.
+# También los temas WhiteSur (íconos, cursor y botones de ventana del estilo macOS, GPL-3.0).
+# A mano se puede compilar solo una parte (por ejemplo «whitesur-icon-theme»).
 on:
   workflow_dispatch:
+    inputs:
+      paquetes:
+        description: 'Paquetes del AUR a compilar (separados por espacios; vacío = todos)'
+        required: false
+        default: ''
   schedule:
     - cron: '17 6 3 * *'
   push:
@@ -27,11 +34,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Compilar ckbcomp y calamares desde el AUR
+      - name: Compilar los paquetes desde el AUR
+        env:
+          PAQUETES: ${{ inputs.paquetes }}
         run: |
           mkdir -p /tmp/nuevos
+          lista="${PAQUETES:-ckbcomp calamares whitesur-icon-theme whitesur-kde-theme whitesur-cursor-theme-git}"
           sudo docker run --rm -v "$PWD/moonos/paquete:/s:ro" -v /tmp/nuevos:/out archlinux:latest \
-            bash /s/compilar-aur.sh /out ckbcomp calamares
+            bash /s/compilar-aur.sh /out $lista
           sudo chown -R "$(id -u)" /tmp/nuevos
 
       - name: Publicar en el repositorio de MoonOS

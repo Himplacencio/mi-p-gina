@@ -1,0 +1,39 @@
+#!/bin/bash
+# Estilo macOS de MoonOS: íconos WhiteSur, cursor WhiteSur y ventanas con los tres botones
+# redondos de colores a la izquierda (cerrar, minimizar, maximizar).
+# Uso:  moonos-estilo-mac          → lo pone
+#       moonos-estilo-mac quitar   → vuelve a Breeze (íconos, cursor y ventanas de KDE)
+# Solo cambia lo que esté instalado; si falta un tema, ese punto se deja como estaba.
+set -u
+kw() { kwriteconfig6 "$@" >/dev/null 2>&1 || true; }
+recargar_ventanas() {
+    qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 \
+        || dbus-send --session --dest=org.kde.KWin --type=method_call /KWin org.kde.KWin.reconfigure >/dev/null 2>&1 || true
+}
+iconos() {
+    if [[ -x /usr/lib/plasma-changeicons ]]; then /usr/lib/plasma-changeicons "$1" >/dev/null 2>&1 && return; fi
+    kw --file kdeglobals --group Icons --key Theme "$1"
+}
+
+if [[ "${1:-}" == quitar ]]; then
+    iconos breeze-dark
+    plasma-apply-cursortheme breeze_cursors >/dev/null 2>&1 || true
+    kw --file kwinrc --group org.kde.kdecoration2 --key library org.kde.breeze
+    kw --file kwinrc --group org.kde.kdecoration2 --key theme Breeze
+    kw --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft MS
+    kw --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight HIAX
+    recargar_ventanas
+    exit 0
+fi
+
+[[ -d /usr/share/icons/WhiteSur-dark ]] && iconos WhiteSur-dark
+[[ -d /usr/share/icons/WhiteSur-cursors ]] && { plasma-apply-cursortheme WhiteSur-cursors >/dev/null 2>&1 || true; }
+if [[ -d /usr/share/aurorae/themes/WhiteSur-dark ]]; then
+    kw --file kwinrc --group org.kde.kdecoration2 --key library org.kde.kwin.aurorae
+    kw --file kwinrc --group org.kde.kdecoration2 --key theme __aurorae__svg__WhiteSur-dark
+    # como en macOS: cerrar, minimizar y maximizar a la izquierda; nada a la derecha
+    kw --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft XIA
+    kw --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight ""
+    recargar_ventanas
+fi
+exit 0

@@ -20,7 +20,7 @@ RAIZ="$TMP/raiz"; mkdir -p "$RAIZ"
 # Qué va en el paquete (rutas dentro de airootfs). Lo exclusivo del modo Live no va.
 incluir=(
   usr/local/bin/moonos-actualizar usr/local/bin/moonos-bienvenida usr/local/bin/moonos-branding
-  usr/local/bin/moonos-dock-nuevo usr/local/bin/moonos-drivers usr/local/bin/moonos-firewall usr/local/bin/moonos-gamemode
+  usr/local/bin/moonos-dock-nuevo usr/local/bin/moonos-estilo-mac usr/local/bin/moonos-drivers usr/local/bin/moonos-firewall usr/local/bin/moonos-gamemode
   usr/local/bin/moonos-gamemode-config usr/local/bin/moonos-luna usr/local/bin/moonos-novedades usr/local/bin/moonos-postinstall
   usr/local/bin/moonos-steam-gamemode usr/local/bin/moonos-tienda usr/local/bin/moonos-acerca usr/local/bin/moonos-clima usr/local/bin/moonos-musica
   usr/share/applications/moonos-acerca.desktop usr/share/applications/moonos-clima.desktop usr/share/applications/moonos-musica.desktop
