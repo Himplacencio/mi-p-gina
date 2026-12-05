@@ -81,6 +81,20 @@ def clic():
         time.sleep(0.06)
 
 
+def rueda(n):
+    """Gira la rueda del mouse n pasos hacia abajo (o hacia arriba si n es negativo)."""
+    boton = "wheel-down" if n > 0 else "wheel-up"
+    for _ in range(abs(n)):
+        for abajo in (True, False):
+            ev = [{"type": "btn", "data": {"down": abajo, "button": boton}}]
+            qmp.sendall((json.dumps({"execute": "input-send-event", "arguments": {"events": ev}}) + "\n").encode())
+            try:
+                qmp.recv(65536)
+            except socket.timeout:
+                pass
+        time.sleep(0.08)
+
+
 # La VM usa teclado latinoamericano: el guion está donde en EE. UU. va «/»
 KEYS = {" ": "spc", "-": "slash", "\n": "ret", ".": "dot"}
 
@@ -295,8 +309,9 @@ elif mode == "rediseno":
     a, t = type_text("setsid -f moonos-demo-musica --forzar\n", 83.5); actions += a
     a, t = type_text("exit\n", t + 1.5); actions += a
     t = 91.0
-    actions += [(t - 0.8, "@420,310"), (t, "c@300,248")]        # Bienvenida: «Hazlo tuyo» (casilla Estilo macOS)
-    t += 5.0; actions.append((t, "alt-f4")); t += 1.0
+    actions += [(t - 0.8, "@420,310"), (t, "c@300,248")]        # Bienvenida: «Hazlo tuyo»
+    actions.append((t + 1.5, "w@820,520,7"))                     # baja hasta «Estilo del escritorio» (casilla Estilo macOS)
+    t += 6.0; actions.append((t, "alt-f4")); t += 1.0
     actions.append((t, "@960,640")); t += 3.0                    # el escritorio limpio con la isla
     y = ALTO - 36                                                # el mouse pasa por el dock
     for x in range(800, 1124, 4):
@@ -347,7 +362,9 @@ t0 = time.time()
 while (now := time.time() - t0) < total:
     while actions and actions[0][0] <= now:
         k = actions.pop(0)[1]
-        if k.startswith("c@"):
+        if k.startswith("w@"):           # «w@x,y,n»: mover y girar la rueda n pasos
+            x, y, n = map(int, k[2:].split(",")); mouse(x, y); time.sleep(0.05); rueda(n)
+        elif k.startswith("c@"):
             mouse(*map(int, k[2:].split(","))); time.sleep(0.05); clic()
         elif k.startswith("@"):
             mouse(*map(int, k[1:].split(",")))
