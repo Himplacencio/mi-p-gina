@@ -192,6 +192,9 @@ class Bienvenida(QMainWindow):
         sl.addLayout(brand); sl.addSpacing(16)
 
         self.stack = QStackedWidget()
+        # La Bienvenida se abre al iniciar sesión, a veces antes de que se aplique el estilo macOS:
+        # cada vez que se cambia de página se vuelve a mirar el tema, para que la casilla diga la verdad
+        self.stack.currentChanged.connect(lambda _i: self.revisar_estilo_mac())
         self.navs = QButtonGroup(self)
         pages = [("🏠  Inicio", self.page_inicio()), ("🎨  Hazlo tuyo", self.page_tuyo()),
                  ("🎮  Juegos", self.page_juegos()), ("🎙  Luna", self.page_luna()),
@@ -221,6 +224,19 @@ class Bienvenida(QMainWindow):
         lay.addWidget(side); lay.addLayout(right, 1)
 
     # ---------- utilidades ----------
+    def revisar_estilo_mac(self):
+        mac = getattr(self, "casilla_mac", None)
+        if mac is None:
+            return
+        try:
+            tema = subprocess.run(["kreadconfig6", "--file", "kdeglobals", "--group", "Icons", "--key", "Theme"],
+                                  capture_output=True, text=True, timeout=5).stdout.strip()
+        except Exception:
+            return
+        mac.blockSignals(True)
+        mac.setChecked(tema.startswith("WhiteSur") or tema == "MoonOS-Sur")
+        mac.blockSignals(False)
+
     def notify(self, text):
         self.toast.setText("✓  " + text); self.toast.show()
         if not hasattr(self, "_ocultar"):  # un solo temporizador: un aviso nuevo no se corta por el anterior
@@ -365,12 +381,8 @@ class Bienvenida(QMainWindow):
         c.lay.addWidget(wid)
         if Path("/usr/local/bin/moonos-estilo-mac").exists():
             mac = QCheckBox("Estilo macOS: íconos, cursor y botones de ventana redondos a la izquierda (WhiteSur)")
-            try:
-                tema = subprocess.run(["kreadconfig6", "--file", "kdeglobals", "--group", "Icons", "--key", "Theme"],
-                                      capture_output=True, text=True, timeout=5).stdout.strip()
-            except Exception:
-                tema = ""
-            mac.setChecked(tema.startswith("WhiteSur") or tema == "MoonOS-Sur")
+            self.casilla_mac = mac
+            self.revisar_estilo_mac()
             mac.toggled.connect(lambda on: (run("/usr/local/bin/moonos-estilo-mac", *([] if on else ["quitar"])),
                                             self.notify("Estilo macOS " + ("activado" if on else "quitado: vuelve el de KDE"))))
             c.lay.addWidget(mac)
