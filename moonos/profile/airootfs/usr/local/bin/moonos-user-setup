@@ -17,6 +17,18 @@ if [[ -e "$flag" ]]; then
     if [[ "${MOONOS_ESTILO_MAC:-0}" == 1 && ! -e "$mac" && -x /usr/local/bin/moonos-estilo-mac ]]; then
         sleep 5; /usr/local/bin/moonos-estilo-mac && touch "$mac"
     fi
+    # Isla de MoonOS en la barra de arriba para quien ya tenía MoonOS (una sola vez; si la barra
+    # está personalizada, agregar-isla.js no la toca)
+    isla="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-isla-hecha"
+    if [[ ! -e "$isla" && -f /usr/share/moonos/estilos/agregar-isla.js ]]; then
+        for _ in $(seq 1 60); do
+            busctl --user list 2>/dev/null | grep -q '^org.kde.plasmashell ' && break
+            sleep 1
+        done
+        sleep 3
+        busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \
+            "$(cat /usr/share/moonos/estilos/agregar-isla.js)" >/dev/null 2>&1 && touch "$isla"
+    fi
     exit 0
 fi
 
@@ -108,4 +120,5 @@ for dev in $(busctl --user get-property org.kde.KWin /org/kde/KWin/InputDevice \
 done
 
 mkdir -p "$(dirname "$flag")"
+touch "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-isla-hecha"
 touch "$flag"
