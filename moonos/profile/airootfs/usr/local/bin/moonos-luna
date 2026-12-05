@@ -1114,10 +1114,15 @@ class Oreja(QObject):
     listo = pyqtSignal(str)
     error = pyqtSignal(str)
 
-    def __init__(self, segundos=8):
+    def __init__(self, segundos=8, filtro=None):
         super().__init__()
         self.segundos = segundos
         self.parar = False
+        # Filtro de ruido de fondo (0 = apagado … 10 = máximo): lo que suena más bajo que el umbral
+        # se le pasa a Vosk como silencio, para que el ventilador o la música bajita no se «entiendan»
+        if filtro is None:
+            filtro = leer_conf().get("filtro_ruido", 2)
+        self.umbral = max(0, min(10, int(filtro))) * 0.004
 
     def correr(self):
         try:
@@ -1139,6 +1144,8 @@ class Oreja(QObject):
                 muestras = memoryview(d).cast("h")
                 rms = math.sqrt(sum(x * x for x in muestras[::8]) / max(1, len(muestras[::8]))) / 32768
                 self.nivel.emit(min(1.0, rms * 6))
+                if rms < self.umbral:
+                    d = bytes(len(d))
                 fin, texto = o.oir(d)
                 if texto and texto != ultimo:
                     ultimo = texto; habla = True; silencio = 0; self.parcial.emit(texto)
@@ -1415,6 +1422,12 @@ class Ajustes(QWidget):
         self.oido.setObjectName("muted"); self.oido.setWordWrap(True)
         pb = QPushButton("🎙  Probar"); pb.clicked.connect(self._probar_mic); pb.setEnabled(puede_escuchar())
         fila = QHBoxLayout(); fila.addWidget(pb); fila.addWidget(self.barra, 1); c.addLayout(fila); c.addWidget(self.oido)
+        fr = QLabel("Filtrar ruido de fondo (súbelo si Luna «oye» cosas que no dijiste; bájalo si no te escucha):")
+        fr.setObjectName("muted"); fr.setWordWrap(True); c.addWidget(fr)
+        filtro = QSlider(Qt.Orientation.Horizontal); filtro.setRange(0, 10); filtro.setValue(int(self.conf.get("filtro_ruido", 2)))
+        filtro.valueChanged.connect(lambda x: self._cambia("filtro_ruido", x))
+        fila = QHBoxLayout(); fila.addWidget(QLabel("Nada")); fila.addWidget(filtro, 1); fila.addWidget(QLabel("Mucho"))
+        c.addLayout(fila)
         v.addWidget(f)
 
         f, c = tarjeta("Atajo de teclado", f"Ahora es {ATAJO}. Puedes cambiarlo en Configuración → Atajos → Luna.")
