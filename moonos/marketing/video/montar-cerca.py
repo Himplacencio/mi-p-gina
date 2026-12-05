@@ -166,9 +166,9 @@ def etiqueta(texto):
 ETIQUETA = etiqueta('MoonOS de cerca')
 
 # Encuadres (cx, cy, ancho) en 1920x1080 medidos sobre la grabación
-MUSICA_C = (960, 540, 1150)      # la ventana de Música entera
-LISTA_C = (480, 420, 420)        # la lista de canciones
-LETRA_C = (600, 560, 600)        # la letra en grande
+MUSICA_C = (1110, 540, 600)      # la ventana de Música entera
+LISTA_C = (520, 400, 400)        # la lista de canciones
+LETRA_C = (600, 520, 560)        # la letra en grande
 
 
 def con_etiqueta(im, alfa=1.0):
@@ -233,7 +233,7 @@ def toma_logo(t, d):
 
 def toma_reloj(t, d):
     """El reloj de la pantalla de bloqueo, muy de cerca (arriba) con el anillo de luz abajo."""
-    return cerca(LOCK + 3.0, d, t, (960, 430, 500), (960, 400, 420))
+    return cerca(LOCK + 4.5, d, t, (960, 450, 480), (960, 410, 420))
 
 
 def toma_abajo(t, d):
@@ -244,8 +244,8 @@ def toma_abajo(t, d):
 
 
 def toma_giro(t, d):
-    """La notebook gira de 3/4 a de frente, con la pantalla de bloqueo."""
-    lista = cuadros(LOCK + 3.0, d + .1, ancho=1920)
+    """La notebook gira de 3/4 a de frente, con el escritorio."""
+    lista = cuadros(ESCRITORIO + 0.5, d + .1, ancho=1920)
     k = min(23, int(t / d * 24))
     return notebook(f'giro_{k:02d}', cuadro_en(lista, int(t * FPS)), zoom=1.05)
 
@@ -287,7 +287,7 @@ def toma_lado(t, d):
 
 def toma_reproductor(t, d):
     """El reproductor flotando sobre el fondo (la ventana entera, con fondo alrededor)."""
-    return cerca(MUSICA_PLAY + 1.0, d, t, MUSICA_C[:2] + (MUSICA_C[2],), MUSICA_C[:2] + (MUSICA_C[2] * .9,))
+    return cerca(MUSICA_PLAY + 1.0, d, t, MUSICA_C[:2] + (MUSICA_C[2],), MUSICA_C[:2] + (MUSICA_C[2] * .88,))
 
 
 def toma_lista(t, d):
