@@ -75,7 +75,7 @@ jobs:
           if [ "${{ inputs.modo }}" = cerca ]; then          # canciones de demostración y ciudad de Clima
             python3 -c "import PIL" 2>/dev/null || pip install -q pillow
             python3 .github/scripts/demo-musica.py /tmp/demo
-            EXTRA_DISCO="-drive file=fat:ro:/tmp/demo,format=raw,if=virtio"
+            EXTRA_DISCO="-drive file=fat:/tmp/demo,format=raw,if=virtio,readonly=on"
           fi
           RES="${{ inputs.resolucion }}"; RX="${RES%x*}"; RY="${RES#*x}"
           ESCALA=1; [ "$RX" -gt 1920 ] && ESCALA=2
