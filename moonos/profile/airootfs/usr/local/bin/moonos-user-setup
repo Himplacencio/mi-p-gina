@@ -66,7 +66,7 @@ if [[ -f /usr/share/moonos/estilos/dock.js ]]; then
 fi
 
 # A veces el dock nace sin su lista de apps: se vuelve a poner si quedó vacía
-sleep 3
+reparar_dock() {
 plasma_js "
 var APPS = 'preferred://filemanager,preferred://browser,applications:steam.desktop,applications:moonos-tienda.desktop,applications:moonos-luna.desktop,applications:org.kde.konsole.desktop';
 panels().forEach(function (p) {
@@ -76,6 +76,9 @@ panels().forEach(function (p) {
         if (l.indexOf('moonos-tienda') < 0) { w.writeConfig('launchers', APPS); w.reloadConfig(); }
     });
 });"
+}
+sleep 3
+reparar_dock
 
 # Fondo: la luna animada si se pidió en el arranque (videos de demostración); si no, la fija
 if grep -qE 'moonos.demo=(musica|luna|recorrido)' /proc/cmdline 2>/dev/null; then
@@ -89,6 +92,9 @@ fi
 sleep 2
 [[ -x /usr/local/bin/moonos-estilo-mac ]] && /usr/local/bin/moonos-estilo-mac
 touch "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-mac-hecho"
+# y se revisa el dock otra vez: al cambiar los íconos, Plasma recarga las apps
+sleep 4
+reparar_dock
 
 mkdir -p "$(dirname "$flag")"
 touch "$flag"

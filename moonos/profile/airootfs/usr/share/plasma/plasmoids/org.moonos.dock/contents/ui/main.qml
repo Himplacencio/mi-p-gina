@@ -42,11 +42,30 @@ PlasmoidItem {
         // La lista de apps NO se enlaza con la configuración: enlazadas se avisaban en círculo y,
         // si algo las movía al mismo tiempo (por ejemplo cambiar el tema de íconos al iniciar),
         // Qt cortaba el enlace y el dock quedaba vacío. Se copian a mano en las dos direcciones.
+        // Solo se guarda lo que la persona cambió (fijar o quitar una app). Si la lista cambia sola
+        // (Plasma recargando las apps al cambiar el tema de íconos, por ejemplo) NO se guarda: antes
+        // eso podía guardar una lista vacía y el dock quedaba vacío para siempre.
         Component.onCompleted: root.cargarLanzadores()
-        onLauncherListChanged: if (!root.copiando && JSON.stringify(launcherList) !== JSON.stringify(Plasmoid.configuration.launchers))
-                                   Plasmoid.configuration.launchers = launcherList
+        onLauncherListChanged: {
+            if (root.copiando) return
+            if (root.porUsuario) {
+                root.porUsuario = false
+                if (JSON.stringify(launcherList) !== JSON.stringify(Plasmoid.configuration.launchers))
+                    Plasmoid.configuration.launchers = launcherList
+            } else if (launcherList.length < (Plasmoid.configuration.launchers || []).length) {
+                reponer.restart()
+            }
+        }
     }
+    Timer { id: reponer; interval: 1500; onTriggered: root.cargarLanzadores() }   // vuelve a lo guardado
     property bool copiando: false
+    property bool porUsuario: false
+    function fijarOQuitar(url, fijada) {
+        porUsuario = true
+        if (fijada) tareas.requestRemoveLauncher(url); else tareas.requestAddLauncher(url)
+        finUsuario.restart()     // por si el aviso del cambio llega un poco después
+    }
+    Timer { id: finUsuario; interval: 1000; onTriggered: root.porUsuario = false }
     function cargarLanzadores() {
         const guardados = Plasmoid.configuration.launchers || []
         if (JSON.stringify(guardados) === JSON.stringify(tareas.launcherList)) return
@@ -170,7 +189,7 @@ PlasmoidItem {
                         readonly property bool fijada: tareas.launcherPosition(url) >= 0
                         text: fijada ? "Quitar del dock" : "Fijar en el dock"
                         icon: fijada ? "window-unpin" : "window-pin"
-                        onClicked: fijada ? tareas.requestRemoveLauncher(url) : tareas.requestAddLauncher(url)
+                        onClicked: root.fijarOQuitar(url, fijada)
                     }
                     PlasmaExtras.MenuItem {
                         visible: !tarea.esLanzador
