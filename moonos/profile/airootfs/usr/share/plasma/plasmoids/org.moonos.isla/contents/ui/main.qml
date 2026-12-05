@@ -1,15 +1,15 @@
 /*
  * Isla de MoonOS — widget para el centro de la barra de arriba (KDE Plasma 6).
  * Una píldora negra que crece para mostrar la canción que suena, el volumen cuando se cambia
- * y la batería cuando se conecta el cargador. Con un clic se abren los controles de la música.
- * El dibujo está en Isla.qml; el volumen y la batería en Volumen.qml y Bateria.qml.
+ * y la batería cuando se conecta el cargador. Con un clic abre un panel (Panel.qml) con la música,
+ * el volumen, Wi-Fi, Bluetooth y accesos rápidos (captura, Música, Clima, Ajustes, bloquear y apagar).
+ * El dibujo está en Isla.qml y Panel.qml; el volumen, la batería y las órdenes en Volumen.qml,
+ * Bateria.qml y Ejecutar.qml (cada uno en un Loader: si uno falla, lo demás sigue funcionando).
  */
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
-import org.kde.plasma.components as PC3
-import org.kde.kirigami as Kirigami
 import org.kde.plasma.private.mpris as Mpris
 
 PlasmoidItem {
@@ -40,6 +40,7 @@ PlasmoidItem {
     }
     Timer { id: finAviso; interval: 2200; onTriggered: root.avisoTipo = "" }
     Loader {
+        id: volumen
         source: "Volumen.qml"
         onLoaded: item.cambio.connect(function (nivel, mudo) {
             root.avisar(mudo ? "mudo" : "volumen", nivel, mudo ? i18n("Silencio") : Math.round(nivel * 100) + " %")
@@ -51,6 +52,37 @@ PlasmoidItem {
             root.avisar(cargando ? "cargando" : "bateria", nivel,
                         (cargando ? i18n("Cargando") : i18n("Batería")) + " · " + Math.round(nivel * 100) + " %")
         })
+    }
+
+    Loader { id: ejecutar; source: "Ejecutar.qml" }
+    function correr(orden, alTerminar) { if (ejecutar.item) ejecutar.item.correr(orden, alTerminar) }
+
+    // ---------- Wi-Fi y Bluetooth: se leen al abrir el panel ----------
+    property var wifi: undefined
+    property var bluetooth: undefined
+    function leerEstado() {
+        correr("nmcli radio wifi", function (salida) { root.wifi = salida.indexOf("enabled") >= 0 ? true : salida.indexOf("disabled") >= 0 ? false : undefined })
+        correr("bluetoothctl show", function (salida) { root.bluetooth = /Powered: yes/.test(salida) ? true : /Powered: no/.test(salida) ? false : undefined })
+    }
+    onExpandedChanged: if (expanded) leerEstado()
+    function hacer(nombre) {
+        const abrir = { "captura": "spectacle -r", "musica": "moonos-musica", "clima": "moonos-clima", "ajustes": "systemsettings",
+                        "bloquear": "loginctl lock-session",
+                        "apagar": "dbus-send --session --dest=org.kde.LogoutPrompt --type=method_call /LogoutPrompt org.kde.LogoutPrompt.promptShutDown" }
+        if (nombre === "anterior") call("Previous")
+        else if (nombre === "siguiente") call("Next")
+        else if (nombre === "pausa") call("PlayPause")
+        else if (nombre === "mudo") { if (volumen.item) volumen.item.alternarMudo() }
+        else if (nombre === "wifi") {
+            const on = root.wifi !== true; root.wifi = on
+            correr("nmcli radio wifi " + (on ? "on" : "off"), function () { leerEstado() })
+        } else if (nombre === "bluetooth") {
+            const on = root.bluetooth !== true; root.bluetooth = on
+            correr((on ? "rfkill unblock bluetooth; " : "") + "bluetoothctl power " + (on ? "on" : "off"), function () { leerEstado() })
+        } else if (abrir[nombre]) {
+            root.expanded = false
+            correr(abrir[nombre])
+        }
     }
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
@@ -79,74 +111,25 @@ PlasmoidItem {
         }
     }
 
-    // ---------- al hacer clic: la isla grande con los controles ----------
+    // ---------- al hacer clic: el panel con la música, el volumen, Wi-Fi, Bluetooth y accesos ----------
     fullRepresentation: Item {
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 22
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 8
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 18
-        Layout.minimumHeight: Kirigami.Units.gridUnit * 7
-
-        ColumnLayout {
+        Layout.preferredWidth: panel.implicitWidth
+        Layout.preferredHeight: panel.implicitHeight
+        Layout.minimumWidth: panel.implicitWidth
+        Layout.minimumHeight: panel.implicitHeight
+        Panel {
+            id: panel
             anchors.fill: parent
-            anchors.margins: Kirigami.Units.largeSpacing
-            spacing: Kirigami.Units.smallSpacing
-            RowLayout {
-                spacing: Kirigami.Units.largeSpacing
-                Layout.fillWidth: true
-                Item {
-                    Layout.preferredWidth: Kirigami.Units.gridUnit * 3.6
-                    Layout.preferredHeight: Layout.preferredWidth
-                    Rectangle {
-                        anchors.fill: parent; radius: 12
-                        gradient: Gradient {
-                            GradientStop { position: 0; color: "#b8a8ff" }
-                            GradientStop { position: 1; color: "#5a3fd8" }
-                        }
-                        Text { anchors.centerIn: parent; text: "♪"; color: "white"; font.pixelSize: parent.height * 0.5; visible: grande.status !== Image.Ready }
-                    }
-                    Image { id: grande; anchors.fill: parent; source: root.art; fillMode: Image.PreserveAspectCrop; visible: status === Image.Ready }
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 2
-                    PC3.Label {
-                        text: root.track !== "" ? root.track : i18n("Nada sonando")
-                        font.bold: true; font.pixelSize: Kirigami.Units.gridUnit * 1.05
-                        elide: Text.ElideRight; Layout.fillWidth: true
-                    }
-                    PC3.Label {
-                        text: root.track !== "" ? root.artist : i18n("Abre Música, Spotify o un video y aparecerá aquí")
-                        opacity: 0.7; elide: Text.ElideRight; Layout.fillWidth: true; wrapMode: Text.WordWrap
-                        maximumLineCount: 2
-                    }
-                }
-            }
-            RowLayout {
-                visible: root.lengthUs > 0
-                spacing: Kirigami.Units.smallSpacing
-                PC3.Label { text: root.fmt(root.positionUs); font.family: "monospace"; opacity: 0.8 }
-                Rectangle {
-                    Layout.fillWidth: true; Layout.preferredHeight: 5; radius: 2.5
-                    color: Qt.rgba(1, 1, 1, 0.18)
-                    Rectangle {
-                        height: parent.height; radius: parent.radius; color: Kirigami.Theme.highlightColor
-                        width: root.lengthUs > 0 ? parent.width * Math.min(1, root.positionUs / root.lengthUs) : 0
-                    }
-                }
-                PC3.Label { text: "-" + root.fmt(root.lengthUs - root.positionUs); font.family: "monospace"; opacity: 0.8 }
-            }
-            RowLayout {
-                visible: root.track !== ""
-                Layout.alignment: Qt.AlignHCenter
-                spacing: Kirigami.Units.gridUnit
-                PC3.ToolButton { icon.name: "media-skip-backward"; onClicked: root.call("Previous") }
-                PC3.ToolButton {
-                    icon.name: root.playing ? "media-playback-pause" : "media-playback-start"
-                    icon.width: Kirigami.Units.iconSizes.medium; icon.height: icon.width
-                    onClicked: root.call("PlayPause")
-                }
-                PC3.ToolButton { icon.name: "media-skip-forward"; onClicked: root.call("Next") }
-            }
+            conFondo: false
+            track: root.track; artist: root.artist; art: root.art; playing: root.playing
+            progreso: root.lengthUs > 0 ? root.positionUs / root.lengthUs : 0
+            tiempo: root.lengthUs > 0 ? root.fmt(root.positionUs) : ""
+            falta: root.lengthUs > 0 ? "-" + root.fmt(root.lengthUs - root.positionUs) : ""
+            volumen: volumen.item ? volumen.item.nivel : -1
+            mudo: volumen.item ? volumen.item.mudo : false
+            wifi: root.wifi; bluetooth: root.bluetooth
+            onAccion: (nombre) => root.hacer(nombre)
+            onVolumenPedido: (nivel) => { if (volumen.item) volumen.item.poner(nivel) }
         }
     }
 }
