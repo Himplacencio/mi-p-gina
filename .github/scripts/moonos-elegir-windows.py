@@ -3,7 +3,8 @@
 
 El «Windows» de la prueba (simulado) escribe WINDOWS-SIMULADO-ARRANCO por la consola serie.
 Uso: moonos-elegir-windows.py <uefi|bios> <socket-serie> <socket-monitor> <carpeta-capturas>
-Prueba con 0, 1 y 2 subidas desde la última entrada (en UEFI la última es «Configuración del firmware»).
+Cuenta las entradas desde arriba: «MoonOS Linux», «Opciones avanzadas» y luego Windows (la 3.ª). Desde abajo
+no sirve, porque el firmware UEFI agrega entradas propias al final («UEFI Misc Device», etc.).
 """
 import os
 import socket
@@ -58,21 +59,22 @@ def captura(nombre):
     os.path.exists(ppm) and os.remove(ppm)
 
 
-ordenes = [1, 0, 2] if modo == "uefi" else [0, 1, 2]
-for intento, subir in enumerate(ordenes, 1):
+ordenes = [2, 3, 1]                   # cuántas veces bajar desde la primera entrada
+for intento, bajar in enumerate(ordenes, 1):
     buf = b""
     t0 = time.time()
-    while time.time() - t0 < 14:       # flecha abajo hasta el final (también detiene la cuenta regresiva de 5 s)
-        m("sendkey down"); time.sleep(0.35)
-    for _ in range(subir):
-        m("sendkey up"); time.sleep(0.4)
+    while time.time() - t0 < 14:       # flecha arriba hasta la primera entrada (también detiene la cuenta regresiva de 5 s)
+        m("sendkey up"); time.sleep(0.35)
+    for _ in range(bajar):
+        m("sendkey down"); time.sleep(0.4)
     captura(f"6-grub-menu-{intento}")
     m("sendkey ret")
     if leer(30):
         captura(f"6-windows-arranco-{intento}")
-        print(f"WINDOWS-ARRANCO-OK: GRUB arrancó Windows (entrada {subir} arriba de la última)")
+        print(f"WINDOWS-ARRANCO-OK: GRUB arrancó Windows (entrada n.º {bajar + 1} del menú)")
         sys.exit(0)
     captura(f"6-sin-windows-{intento}")
+    print("  consola serie:", buf[-300:].decode("utf-8", "replace").replace("\r", "").strip()[-300:] or "(nada)")
     print(f"  intento {intento}: sin señal de Windows; se reinicia")
     m("system_reset"); time.sleep(1)
 print("WINDOWS-ARRANCO-FALLO: no se pudo arrancar Windows desde el menú de GRUB")

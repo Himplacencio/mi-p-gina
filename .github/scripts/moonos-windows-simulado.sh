@@ -49,8 +49,9 @@ CFG
         # Como Windows en BIOS (MBR): «Reservado para el sistema» 500 MB (activa) + Windows (NTFS)
         printf 'label: dos\n1M,500M,7,*\n,,7\n' | sfdisk -q /dev/nbd1     # Windows ocupa todo el disco
         partprobe /dev/nbd1; udevadm settle; sleep 1
-        mkntfs -Q -L "Reservado para el sistema" /dev/nbd1p1 >/dev/null
-        mkntfs -Q -L Windows /dev/nbd1p2 >/dev/null
+        # Con la geometría que pone Windows (sin ella, el código de arranque de NTFS no sabe dónde está)
+        mkntfs -Q -H 255 -S 63 -p "$(cat /sys/class/block/nbd1p1/start)" -L "Reservado para el sistema" /dev/nbd1p1 >/dev/null
+        mkntfs -Q -H 255 -S 63 -p "$(cat /sys/class/block/nbd1p2/start)" -L Windows /dev/nbd1p2 >/dev/null
         WIN=/dev/nbd1p2; ESP=/dev/nbd1p1
         mount "$ESP" /mnt/w
         mkdir -p /mnt/w/Boot
@@ -74,8 +75,13 @@ _start:
 msg: .asciz "WINDOWS-SIMULADO-ARRANCO\r\n"
 ASM
         as --32 -o /tmp/vbr.o /tmp/vbr.S && ld -m elf_i386 -Ttext=0x7c54 --oformat binary -o /tmp/vbr.bin /tmp/vbr.o
+        sleep 2    # ntfs-3g termina de cerrar después de umount
         [[ "$(stat -c %s /tmp/vbr.bin)" -lt 420 ]] && dd if=/tmp/vbr.bin of=/dev/nbd1p1 bs=1 seek=84 conv=notrunc status=none
-        sync
+        sync; blockdev --flushbufs /dev/nbd1p1 /dev/nbd1
+        cp /tmp/vbr.bin "$DATOS/vbr.bin"
+        cmp -s -n "$(stat -c %s /tmp/vbr.bin)" -i "$((2048*512+84))":0 /dev/nbd1 /tmp/vbr.bin \
+            && echo "código de arranque de «Windows» escrito ($(stat -c %s /tmp/vbr.bin) bytes)" \
+            || echo "AVISO: el código de arranque de «Windows» no quedó escrito"
     fi
     # Archivos de «Windows» y de una persona (2 GB entre todos): no pueden cambiar
     mount "$WIN" /mnt/w
@@ -120,6 +126,13 @@ if [[ "$MODO" == uefi ]]; then
 else
     huellas "$ESP" "$DATOS/reservada-despues.sha256" && cmp -s "$DATOS/reservada-antes.sha256" "$DATOS/reservada-despues.sha256" \
         && ok "«Reservado para el sistema» intacta (bootmgr y BCD)" || fallo "cambió «Reservado para el sistema»"
+    # El código de arranque de la partición (lo que GRUB encadena) tiene que seguir siendo el de «Windows»
+    N="$(stat -c %s "$DATOS/vbr.bin" 2>/dev/null || echo 0)"
+    if (( N > 0 )) && cmp -s -n "$N" -i 84:0 "$ESP" "$DATOS/vbr.bin"; then
+        ok "el código de arranque de Windows sigue intacto"
+    else
+        fallo "el código de arranque de Windows cambió"; echo "  sector 1 de $ESP:"; head -c 128 "$ESP" | od -An -tx1 | head -8
+    fi
 fi
 RAIZ="$(blkid -t TYPE=btrfs -o device /dev/nbd1p* 2>/dev/null | head -1)"
 mkdir -p /mnt/r
