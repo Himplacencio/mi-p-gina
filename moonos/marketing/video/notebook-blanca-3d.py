@@ -2,7 +2,8 @@
 # Renderiza la notebook con la pantalla apagada y guarda dónde caen las 4 esquinas de la pantalla
 # en cada cuadro (esquinas.json). Después montar-cerca.py pone la grabación de MoonOS encima, en
 # perspectiva: así se puede cambiar lo que se ve en la pantalla sin volver a renderizar.
-# Tomas: frente (quieta), giro (de 3/4 a frente, 24 cuadros), lado (desde la izquierda, quieta).
+# Tomas: frente (quieta), giro (de 3/4 a frente, 24 cuadros), lado (desde la izquierda, quieta) y de cerca:
+# abajo, cerca_izq y cerca_der.
 # Uso: python notebook-blanca-3d.py -- <salida/> [--muestras 64] [--porcentaje 100] [--tomas frente,giro,lado]
 import bpy, math, sys, os, json
 from mathutils import Vector
@@ -11,7 +12,7 @@ from bpy_extras.object_utils import world_to_camera_view
 args = sys.argv[sys.argv.index('--') + 1:]
 salida = args[0]
 op = {args[i][2:]: args[i + 1] for i in range(1, len(args) - 1, 2) if args[i].startswith('--')}
-tomas = op.get('tomas', 'frente,giro,lado').split(',')
+tomas = op.get('tomas', 'frente,giro,lado,abajo,cerca_izq,cerca_der').split(',')
 os.makedirs(salida, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -117,9 +118,14 @@ esq_local = [Vector((-W / 2, -.019, abajo + H)), Vector((W / 2, -.019, abajo + H
 centro = tapa.matrix_world @ Vector((0, -.019, abajo + H / 2))
 
 
-def poner_camara(angulo, distancia, alto_cam, lente=50):
+def en_pantalla(fx, fy):
+    """Punto del mundo en la pantalla (fx, fy de 0 a 1, y hacia abajo)."""
+    return tapa.matrix_world @ Vector(((fx - .5) * W, -.019, abajo + (1 - fy) * H))
+
+
+def poner_camara(angulo, distancia, alto_cam, lente=50, mira=None):
     a = math.radians(angulo)
-    mira = centro + Vector((0, 0, -.35))
+    mira = mira if mira is not None else centro + Vector((0, 0, -.35))
     pos = mira + Vector((math.sin(a) * distancia, -math.cos(a) * distancia, alto_cam))
     cam.location = pos
     cam.rotation_euler = (mira - pos).to_track_quat('-Z', 'Y').to_euler()
@@ -146,9 +152,19 @@ if 'frente' in tomas:
     poner_camara(0, 7.0, .3); render('frente')
 if 'lado' in tomas:
     poner_camara(-38, 7.0, .25); render('lado')
+# tomas de cerca (como si la cámara estuviera a centímetros de la notebook)
+if 'abajo' in tomas:          # de frente: la parte de abajo de la pantalla (barra y dock) y el teclado
+    poner_camara(0, 2.1, .4, 40, mira=en_pantalla(.5, .85) + Vector((0, 0, -.12))); render('abajo')
+if 'cerca_izq' in tomas:      # en ángulo desde la izquierda, la pantalla llena el cuadro
+    poner_camara(-30, 2.7, .3, 40, mira=en_pantalla(.42, .45)); render('cerca_izq')
+if 'cerca_der' in tomas:      # en ángulo desde la derecha, un poco desde abajo
+    poner_camara(24, 2.6, .12, 40, mira=en_pantalla(.58, .5)); render('cerca_der')
 if 'giro' in tomas:
     for f in range(24):
         e = f / 23; e = 1 - (1 - e) ** 3
         poner_camara(42 * (1 - e), 7.0, .9 - .6 * e); render(f'giro_{f:02d}')
-with open(os.path.join(salida, 'esquinas.json'), 'w') as fh:
-    json.dump(esquinas, fh, indent=0)
+ruta = os.path.join(salida, 'esquinas.json')            # se suma a lo que ya estaba renderizado
+viejas = json.load(open(ruta)) if os.path.exists(ruta) else {}
+viejas.update(esquinas)
+with open(ruta, 'w') as fh:
+    json.dump(viejas, fh, indent=0)
