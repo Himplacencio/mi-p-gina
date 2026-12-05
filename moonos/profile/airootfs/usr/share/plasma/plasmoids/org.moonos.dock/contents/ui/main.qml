@@ -39,11 +39,24 @@ PlasmoidItem {
         filterByActivity: true
         virtualDesktop: escritorios.currentDesktop
         activity: actividades.currentActivity
-        launcherList: Plasmoid.configuration.launchers
-        // guardar en la configuración solo si cambió de verdad (si no, se avisan en círculo)
-        onLauncherListChanged: if (JSON.stringify(launcherList) !== JSON.stringify(Plasmoid.configuration.launchers))
+        // La lista de apps NO se enlaza con la configuración: enlazadas se avisaban en círculo y,
+        // si algo las movía al mismo tiempo (por ejemplo cambiar el tema de íconos al iniciar),
+        // Qt cortaba el enlace y el dock quedaba vacío. Se copian a mano en las dos direcciones.
+        Component.onCompleted: root.cargarLanzadores()
+        onLauncherListChanged: if (!root.copiando && JSON.stringify(launcherList) !== JSON.stringify(Plasmoid.configuration.launchers))
                                    Plasmoid.configuration.launchers = launcherList
     }
+    property bool copiando: false
+    function cargarLanzadores() {
+        const guardados = Plasmoid.configuration.launchers || []
+        if (JSON.stringify(guardados) === JSON.stringify(tareas.launcherList)) return
+        copiando = true
+        tareas.launcherList = guardados
+        copiando = false
+    }
+    // cuando la configuración cambia desde afuera (Bienvenida, scripts de estilo), se vuelve a copiar
+    readonly property var lanzadoresGuardados: Plasmoid.configuration.launchers
+    onLanzadoresGuardadosChanged: cargarLanzadores()
 
     HoverHandler {
         id: encima

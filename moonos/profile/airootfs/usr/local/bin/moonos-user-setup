@@ -31,9 +31,6 @@ plasma-apply-lookandfeel -a org.kde.breezedark.desktop >/dev/null 2>&1 || true
 # Pantalla de carga propia de MoonOS (el tema de arriba pone la de KDE)
 kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.moonos.splash >/dev/null 2>&1 || true
 plasma-apply-colorscheme MoonOS >/dev/null 2>&1 || true
-# Estilo macOS: íconos, cursor y botones de ventana WhiteSur (si están instalados)
-[[ -x /usr/local/bin/moonos-estilo-mac ]] && /usr/local/bin/moonos-estilo-mac
-touch "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-mac-hecho"
 
 plasma_js() {
     busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$1" >/dev/null 2>&1 || true
@@ -86,6 +83,12 @@ if grep -qE 'moonos.demo=(musica|luna|recorrido)' /proc/cmdline 2>/dev/null; the
 else
     plasma-apply-wallpaperimage /usr/share/wallpapers/MoonOS-Seda/contents/images/2560x1440.jpg >/dev/null 2>&1 || true
 fi
+
+# Estilo macOS: íconos, cursor y botones de ventana WhiteSur (si están instalados). Va al final,
+# con el dock ya armado: cambiar los íconos mientras el dock nacía lo dejaba vacío.
+sleep 2
+[[ -x /usr/local/bin/moonos-estilo-mac ]] && /usr/local/bin/moonos-estilo-mac
+touch "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-mac-hecho"
 
 mkdir -p "$(dirname "$flag")"
 touch "$flag"
