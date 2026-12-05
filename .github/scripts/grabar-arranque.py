@@ -352,7 +352,8 @@ elif mode == "cerca":
 
     t = 93.0 + 4.0                                               # escritorio limpio
     actions.append((t, "meta_l-l")); t += 7.0                    # bloqueo: el reloj grande
-    actions.append((t, "ret")); t += 4.0
+    actions.append((t, "ret")); t += 1.5                         # el 1.º Enter muestra la contraseña,
+    actions.append((t, "ret")); t += 3.5                         # el 2.º desbloquea (la sesión en vivo no tiene)
     a, t = app("moonos-clima", t); actions += a; t += 8.0         # Clima
     actions.append((t, "alt-f4")); t += 1.5
     a, t = app("moonos-musica", t); actions += a; t += 3.0        # Música
