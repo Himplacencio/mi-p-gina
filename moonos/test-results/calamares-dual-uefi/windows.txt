@@ -1,14 +1,14 @@
 --- Particiones antes
-/dev/nbd1p1 : start=        2048, size=      532480, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=31E7D4D0-7EA3-4E80-BA82-6D1576FA84CB, name="EFI system partition"
-/dev/nbd1p2 : start=      534528, size=       32768, type=E3C9E316-0B5C-4DB8-817D-F92DF00215AE, uuid=EFEEEE71-DEA7-4E7E-BE85-1D06F6D4A18D, name="Microsoft reserved partition"
-/dev/nbd1p3 : start=      567296, size=   165771231, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=CC0890C3-BADE-49C0-8063-82C1C2C768B2, name="Basic data partition"
-/dev/nbd1p4 : start=   166338560, size=     1433567, type=DE94BBA4-06D1-4D40-A16A-BFD50179D6AC, uuid=FA16E803-A13D-4DDB-8400-9A0A159C74E6
+/dev/nbd1p1 : start=        2048, size=      532480, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=3FAFD4F5-27C5-4C12-9DD4-97BF2B686EFE, name="EFI system partition"
+/dev/nbd1p2 : start=      534528, size=       32768, type=E3C9E316-0B5C-4DB8-817D-F92DF00215AE, uuid=C58B4539-E714-4D5D-902E-4D6DE43403BD, name="Microsoft reserved partition"
+/dev/nbd1p3 : start=      567296, size=   165771231, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=8F9244B6-2971-488B-9655-1B7F9E389242, name="Basic data partition"
+/dev/nbd1p4 : start=   166338560, size=     1433567, type=DE94BBA4-06D1-4D40-A16A-BFD50179D6AC, uuid=45602D2F-00FB-432A-91A6-C2733562583D
 --- Particiones después
-/dev/nbd1p1 : start=        2048, size=      532480, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=31E7D4D0-7EA3-4E80-BA82-6D1576FA84CB, name="EFI system partition"
-/dev/nbd1p2 : start=      534528, size=       32768, type=E3C9E316-0B5C-4DB8-817D-F92DF00215AE, uuid=EFEEEE71-DEA7-4E7E-BE85-1D06F6D4A18D, name="Microsoft reserved partition"
-/dev/nbd1p3 : start=      567296, size=    82885616, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=CC0890C3-BADE-49C0-8063-82C1C2C768B2, name="Basic data partition"
-/dev/nbd1p4 : start=   166338560, size=     1433567, type=DE94BBA4-06D1-4D40-A16A-BFD50179D6AC, uuid=FA16E803-A13D-4DDB-8400-9A0A159C74E6
-/dev/nbd1p5 : start=    83452913, size=    82885614, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=68D95F09-1A42-4D8F-A952-2CB99CA2F38B, name="root"
+/dev/nbd1p1 : start=        2048, size=      532480, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=3FAFD4F5-27C5-4C12-9DD4-97BF2B686EFE, name="EFI system partition"
+/dev/nbd1p2 : start=      534528, size=       32768, type=E3C9E316-0B5C-4DB8-817D-F92DF00215AE, uuid=C58B4539-E714-4D5D-902E-4D6DE43403BD, name="Microsoft reserved partition"
+/dev/nbd1p3 : start=      567296, size=    82885616, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=8F9244B6-2971-488B-9655-1B7F9E389242, name="Basic data partition"
+/dev/nbd1p4 : start=   166338560, size=     1433567, type=DE94BBA4-06D1-4D40-A16A-BFD50179D6AC, uuid=45602D2F-00FB-432A-91A6-C2733562583D
+/dev/nbd1p5 : start=    83452913, size=    82885614, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=3FAF4A73-B4C5-4695-8876-F63095A382F4, name="root"
 NAME      SIZE FSTYPE LABEL        PARTTYPENAME
 nbd1       80G                     
 ├─nbd1p1  260M vfat   SYSTEM       EFI System
@@ -26,13 +26,10 @@ You might resize at 1680953344 bytes or 1681 MB (freeing 40757 MB).
 ✅ el gestor de arranque de Windows sigue intacto en la partición EFI
 ✅ MoonOS quedó en /dev/nbd1p5 (39.5G)
 --- Entradas de GRUB
-menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-898fdeeb-ecc8-4822-987c-d9a771f4684f' 
-submenu 'Advanced options for MoonOS Linux' $menuentry_id_option 'gnulinux-advanced-898fdeeb-ecc8-4822-987c-d9a771f4684f' 
-menuentry 'Windows Boot Manager (on /dev/vda1)' $menuentry_id_option 'osprober-efi-A374-61B9' 
+menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-3fa4b599-ecb5-4c1a-bdd4-7592441c5562' 
+submenu 'Advanced options for MoonOS Linux' $menuentry_id_option 'gnulinux-advanced-3fa4b599-ecb5-4c1a-bdd4-7592441c5562' 
+menuentry 'Windows Boot Manager (on /dev/vda1)' $menuentry_id_option 'osprober-efi-9FEC-07FA' 
 ✅ GRUB tiene la entrada de Windows (os-prober la encontró)
 
 WINDOWS-OK
-  intento 1: sin señal de Windows; se reinicia
-  intento 2: sin señal de Windows; se reinicia
-  intento 3: sin señal de Windows; se reinicia
-WINDOWS-ARRANCO-FALLO: no se pudo arrancar Windows desde el menú de GRUB
+WINDOWS-ARRANCO-OK: GRUB arrancó Windows (entrada n.º 3 del menú)
