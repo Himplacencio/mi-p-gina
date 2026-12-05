@@ -33,7 +33,7 @@ incluir=(
   usr/share/pixmaps/moonos.png usr/share/pixmaps/moonos-luna.png
   usr/share/plasma/look-and-feel/org.moonos.splash
   usr/share/plasma/plasmoids/org.moonos.calendario usr/share/plasma/plasmoids/org.moonos.luna
-  usr/share/plasma/plasmoids/org.moonos.musica usr/share/plasma/plasmoids/org.moonos.reloj usr/share/plasma/plasmoids/org.moonos.dock
+  usr/share/plasma/plasmoids/org.moonos.musica usr/share/plasma/plasmoids/org.moonos.reloj usr/share/plasma/plasmoids/org.moonos.dock usr/share/plasma/plasmoids/org.moonos.isla
   usr/share/plasma/wallpapers/org.moonos.lunaanimada
   usr/share/sddm/themes/moonos usr/share/wallpapers/MoonOS usr/share/wallpapers/MoonOS-Seda usr/share/wallpapers/MoonOS-Marea
   etc/systemd/user/moonos-actualizar.service etc/systemd/user/moonos-actualizar.timer

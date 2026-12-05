@@ -488,7 +488,7 @@ class Bienvenida(QMainWindow):
             plasma_script("panels().forEach(p => { if (p.location === 'top' || p.widgets('org.kde.plasma.systemtray').length) { if (!p.widgets('org.moonos.musica').length) p.addWidget('org.moonos.musica'); } })")
             self.notify("Música en la barra activada")
         else:
-            plasma_script("panels().forEach(p => p.widgets('org.moonos.musica').forEach(w => w.remove()))")
+            plasma_script("panels().forEach(p => p.widgets('org.moonos.musica').concat(p.widgets('org.moonos.isla')).forEach(w => w.remove()))")
             self.notify("Música quitada de la barra")
 
     def firewall(self, on, caja):

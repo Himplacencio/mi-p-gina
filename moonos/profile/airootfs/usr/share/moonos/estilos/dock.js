@@ -15,7 +15,7 @@ function lanzadores(tareas) {
 panels().forEach(function (p) { p.remove(); });
 
 // 1) Barra superior fina (estilo macOS): luna y menú de la app a la izquierda;
-//    música, bandeja y fecha + hora en una línea a la derecha
+//    la isla al centro; bandeja y fecha + hora en una línea a la derecha
 var top = new Panel;
 top.location = 'top';
 top.height = Math.round(gridUnit * 1.35);
@@ -24,7 +24,13 @@ var menu = top.addWidget('org.kde.plasma.kickoff');
 try { menu.currentConfigGroup = ['General']; menu.writeConfig('icon', '/usr/share/pixmaps/moonos.png'); } catch (e) {}
 top.addWidget('org.kde.plasma.appmenu');
 top.addWidget('org.kde.plasma.panelspacer');
-top.addWidget('org.moonos.musica');
+// al centro, la Isla de MoonOS (música, volumen y batería); si no está, la música de siempre
+if (knownWidgetTypes.indexOf('org.moonos.isla') >= 0) {
+    top.addWidget('org.moonos.isla');
+    top.addWidget('org.kde.plasma.panelspacer');
+} else {
+    top.addWidget('org.moonos.musica');
+}
 top.addWidget('org.kde.plasma.systemtray');
 var reloj = top.addWidget('org.kde.plasma.digitalclock');
 try {

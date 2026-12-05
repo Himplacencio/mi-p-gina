@@ -30,7 +30,8 @@ de CachyOS: su política no permite redistribuirlos).
   - `moonos-luna`: asistente de voz (Vosk + Piper, voz «Sofía»)
   - `moonos-turbo`, `moonos-actualizar`, `moonos-novedades`, `moonos-install` y `moonos-postinstall`
 - Plasmoides propios en `moonos/profile/airootfs/usr/share/plasma/plasmoids/`. Entre ellos
-  `org.moonos.dock`, el dock cuyos íconos crecen al pasar el mouse.
+  `org.moonos.dock`, el dock cuyos íconos crecen al pasar el mouse, y `org.moonos.isla`, la «isla»
+  del centro de la barra de arriba (música, volumen y batería; el dibujo está en `Isla.qml`).
 - Instalador: Calamares 3.4.2, compilado desde AUR al repositorio de MoonOS. Su configuración está en
   `moonos/profile/airootfs/usr/share/moonos/calamares/`.
 
