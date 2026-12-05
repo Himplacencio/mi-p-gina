@@ -96,13 +96,22 @@ def notebook(nombre, pantalla, zoom=1.0, cx=540, cy=960, fondo=BLANCO, borroso=0
     return base.filter(ImageFilter.GaussianBlur(borroso)) if borroso > .3 else base
 
 
-def cerca(lista, i, u, desde, hasta):
-    """Toma cercana a pantalla completa: recorta de cada cuadro una ventana 9:16 que va de `desde` a
-    `hasta` (cx, cy, ancho en px de la lista)."""
-    im = cuadro_en(lista, i)
-    cx, cy, ancho = [a + (b - a) * u for a, b in zip(desde, hasta)]
-    alto = ancho * H / W
-    return im.transform((W, H), Image.EXTENT, (cx - ancho / 2, cy - alto / 2, cx + ancho / 2, cy + alto / 2), Image.BICUBIC)
+def cerca(t0, d, t, desde, hasta, curva=None):
+    """Toma cercana a pantalla completa: de la grabación (desde t0) recorta una ventana 9:16 que va
+    de `desde` a `hasta` = (cx, cy, ancho) en coordenadas de 1920x1080."""
+    x0 = min(desde[0] - desde[2] / 2, hasta[0] - hasta[2] / 2); x1 = max(desde[0] + desde[2] / 2, hasta[0] + hasta[2] / 2)
+    hy = lambda v: v[2] * H / W / 2
+    y0 = min(desde[1] - hy(desde), hasta[1] - hy(hasta)); y1 = max(desde[1] + hy(desde), hasta[1] + hy(hasta))
+    x0, y0 = max(0, int(x0) - 2), max(0, int(y0) - 2); x1, y1 = min(1920, int(x1) + 2), min(1080, int(y1) + 2)
+    ancho = min(int((x1 - x0) * S), int((x1 - x0) * W / min(desde[2], hasta[2]) * 1.3)) // 2 * 2
+    lista = cuadros(t0, d + .1, caja=(x0, y0, x1 - x0, y1 - y0), ancho=ancho)
+    k = lista[0].width / (x1 - x0)
+    im = cuadro_en(lista, int(t * FPS))
+    u = (curva or suave)(t / d)
+    cx, cy, a = [p + (q - p) * u for p, q in zip(desde, hasta)]
+    al = a * H / W
+    caja = ((cx - a / 2 - x0) * k, (cy - al / 2 - y0) * k, (cx + a / 2 - x0) * k, (cy + al / 2 - y0) * k)
+    return im.transform((W, H), Image.EXTENT, caja, Image.BICUBIC)
 
 
 # ------------------------------------------------------------------ textos y logo
@@ -185,9 +194,10 @@ LOCK = cuando('meta_l-l')
 CLIMA_FIN = cuando('alt-f4', 1)
 PGUP = cuando('meta_l-pgup')
 EXPL = cuando('meta_l-e')
+MUSICA_PLAY = cuando('l', -1) - 5.0                 # «l» abre la letra 5 s después del play
 DOCK = cuando('@800,1044')
 ACERCA_FIN = cuando('alt-f4', 4)
-ESCRITORIO = 1.0
+ESCRITORIO = ACERCA_FIN + 1.5                     # escritorio limpio (al final de la grabación)
 
 
 def toma_logo(t, d):
@@ -207,20 +217,18 @@ def toma_logo(t, d):
 
 
 def toma_reloj(t, d):
-    """El reloj grande de la pantalla de bloqueo, muy de cerca."""
-    lista = cuadros(LOCK + 2.0, d + .1, caja=(560, 120, 800, 700), ancho=1600)
-    return cerca(lista, int(t * FPS), t / d, (800, 520, 640), (800, 520, 560))
+    """El reloj de la pantalla de bloqueo, muy de cerca (arriba) con el anillo de luz abajo."""
+    return cerca(LOCK + 3.0, d, t, (960, 430, 500), (960, 400, 420))
 
 
 def toma_isla(t, d):
-    """La barra de arriba con la isla y el fondo, de cerca y desplazándose."""
-    lista = cuadros(ESCRITORIO, d + .1, caja=(600, 0, 720, 900), ancho=1440)
-    return cerca(lista, int(t * FPS), t / d, (620, 760, 760), (820, 760, 700))
+    """La barra de arriba con la isla y las ondas del fondo, desplazándose."""
+    return cerca(ESCRITORIO + 2.5, d, t, (880, 300, 340), (1040, 300, 340), curva=lambda u: u)
 
 
 def toma_giro(t, d):
     """La notebook gira de 3/4 a de frente, con la pantalla de bloqueo."""
-    lista = cuadros(LOCK + 2.0, d + .1, ancho=1920)
+    lista = cuadros(LOCK + 3.0, d + .1, ancho=1920)
     k = min(23, int(t / d * 24))
     return notebook(f'giro_{k:02d}', cuadro_en(lista, int(t * FPS)), zoom=1.05)
 
@@ -233,17 +241,16 @@ def toma_fondo(t, d):
 
 def toma_clima(t, d):
     lista = cuadros(CLIMA_FIN - d - .4, d + .1, ancho=1920)
-    return notebook('frente', cuadro_en(lista, int(t * FPS)), zoom=1.1 + .35 * suave(t / d))
+    u = suave(t / d)
+    return notebook('frente', cuadro_en(lista, int(t * FPS)), zoom=1.12 + .38 * u, cy=960 - 60 * u)
 
 
 def toma_portada(t, d):
-    lista = cuadros(PGUP - 9.0, d + .1, caja=(560, 140, 800, 800), ancho=1600)
-    return cerca(lista, int(t * FPS), t / d, (800, 700, 760), (800, 760, 640))
+    return cerca(MUSICA_PLAY + .6, d, t, (1108, 500, 560), (1108, 480, 480))
 
 
 def toma_explorador(t, d):
-    lista = cuadros(EXPL + 2.5, d + .1, caja=(400, 160, 1120, 760), ancho=2240)
-    return cerca(lista, int(t * FPS), t / d, (700, 760, 900), (900, 740, 860))
+    return cerca(EXPL + 2.5, d, t, (840, 470, 440), (900, 470, 400))
 
 
 def toma_lado(t, d):
@@ -253,29 +260,26 @@ def toma_lado(t, d):
 
 
 def toma_dock(t, d):
-    lista = cuadros(DOCK + .9, d + .1, caja=(660, 760, 600, 320), ancho=1800)
-    return cerca(lista, int(t * FPS), t / d, (900, 760, 560), (940, 740, 520))
+    return cerca(DOCK + 1.0, d, t, (960, 800, 300), (960, 820, 280), curva=lambda u: u)
 
 
 def toma_letra(t, d):
-    lista = cuadros(PGUP - 3.2, d + .1, caja=(620, 160, 900, 760), ancho=1800)
-    return cerca(lista, int(t * FPS), t / d, (900, 700, 760), (900, 640, 700))
+    return cerca(PGUP - 3.0, d, t, (940, 560, 520), (940, 540, 470))
 
 
 def toma_letra_nb(t, d):
     lista = cuadros(PGUP - 2.0, d + .1, ancho=1920)
-    return notebook('frente', cuadro_en(lista, int(t * FPS)), zoom=1.0 + .9 * suave(t / d), cy=960 - 40 * suave(t / d))
+    u = suave(t / d)
+    return notebook('frente', cuadro_en(lista, int(t * FPS)), zoom=1.0 + .62 * u, cy=960 - 68 * u)
 
 
 def toma_letra_grande(t, d):
-    lista = cuadros(PGUP + 1.5, d + .1, caja=(360, 60, 1200, 960), ancho=2400)
-    return cerca(lista, int(t * FPS), t / d, (1000, 900, 900), (1000, 980, 860))
+    return cerca(PGUP + 1.5, d, t, (600, 560, 600), (600, 575, 560), curva=lambda u: u)
 
 
 def toma_acerca(t, d):
-    lista = cuadros(ACERCA_FIN - 4.0, d + .1, caja=(460, 140, 1000, 820), ancho=2000)
-    u = suave(t / d)
-    return cerca(lista, int(t * FPS), t / d, (1000, 820, 1100), (1000, 820, 1400))
+    """«Acerca de MoonOS»: empieza en el logo y se aleja para ver los datos del PC."""
+    return cerca(ACERCA_FIN - 4.5, d, t, (960, 400, 420), (960, 540, 600), curva=sale)
 
 
 def toma_blanco(t, d, previo):
