@@ -14,27 +14,25 @@ Disklabel type: gpt
 /dev/nbd0p5  83452913 166338526 82885614 39.5G Linux filesystem
 ✅ partición EFI (FAT32)
 --- GRUB (/boot/grub/grub.cfg)
-menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-6090279d-4b46-4063-92f9-45e2bd45c5f9' {
-	linux	/@/boot/vmlinuz-linux-zen root=UUID=6090279d-4b46-4063-92f9-45e2bd45c5f9 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-109be129-7d3f-4d0a-bd00-8cf9ad5a44ec' {
+	linux	/@/boot/vmlinuz-linux-zen root=UUID=109be129-7d3f-4d0a-bd00-8cf9ad5a44ec rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 	initrd	/@/boot/initramfs-linux-zen.img
-		linux	/@/boot/vmlinuz-linux-zen root=UUID=6090279d-4b46-4063-92f9-45e2bd45c5f9 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+		linux	/@/boot/vmlinuz-linux-zen root=UUID=109be129-7d3f-4d0a-bd00-8cf9ad5a44ec rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 		initrd	/@/boot/initramfs-linux-zen.img
-		linux	/@/boot/vmlinuz-linux-zen root=UUID=6090279d-4b46-4063-92f9-45e2bd45c5f9 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+		linux	/@/boot/vmlinuz-linux-zen root=UUID=109be129-7d3f-4d0a-bd00-8cf9ad5a44ec rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 		initrd	/@/boot/initramfs-linux-zen-fallback.img
-menuentry 'Windows Boot Manager (on /dev/vda1)' $menuentry_id_option 'osprober-efi-8565-5A18' {
-        linux /@/boot/memtest86+/memtest86x64.efi 
+menuentry 'Windows Boot Manager (on /dev/vda1)' $menuentry_id_option 'osprober-efi-5C0E-F8ED' {
 ✅ GRUB carga /boot/vmlinuz-linux-zen con root=UUID
 ✅ GRUB carga initramfs-linux-zen.img
 --- /boot
 total 250720
-drwxr-xr-x 1 root root       178 Dec  5 20:57 .
-dr-xr-xr-x 1 root root       136 Dec  5 20:22 ..
-drwxr-xr-x 1 root root         0 Dec  5 20:50 efi
-drwxr-xr-x 1 root root        84 Dec  5 20:57 grub
--rw------- 1 root root 225130381 Dec  5 20:57 initramfs-linux-zen-fallback.img
--rw------- 1 root root  12861907 Dec  5 20:57 initramfs-linux-zen.img
-drwxr-xr-x 1 root root        88 Dec  5 20:56 memtest86+
--r--r--r-- 1 root root  18735616 Dec  5 20:26 vmlinuz-linux-zen
+drwxr-xr-x 1 root root       158 Dec  5 23:03 .
+dr-xr-xr-x 1 root root       136 Dec  5 22:19 ..
+drwxr-xr-x 1 root root         0 Dec  5 22:56 efi
+drwxr-xr-x 1 root root        84 Dec  5 23:03 grub
+-rw------- 1 root root 225130381 Dec  5 23:03 initramfs-linux-zen-fallback.img
+-rw------- 1 root root  12861907 Dec  5 23:02 initramfs-linux-zen.img
+-r--r--r-- 1 root root  18735616 Dec  5 22:25 vmlinuz-linux-zen
 ✅ el kernel de /boot es idéntico al del paquete (7.3.6-zen1-2-zen)
 ✅ initramfs-linux-zen.img existe (13M)
 ✅ initramfs-linux-zen-fallback.img existe (215M)
@@ -49,14 +47,14 @@ drwxr-xr-x 1 root root        88 Dec  5 20:56 memtest86+
 ✅ initramfs-linux-zen-fallback.img está guardado sin comprimir
 --- Registro del primer arranque
 IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
-  0 045514b2a70a4e67ba77c65af6b1135e Sat 2026-12-05 20:58:42 UTC Sat 2026-12-05 21:02:24 UTC
+  0 790c1aaacaf54e8a913a9601bfaafabb Sat 2026-12-05 23:04:21 UTC Sat 2026-12-05 23:08:03 UTC
 Linux version 7.3.6-zen1-2-zen (linux-zen@archlinux) (gcc (GCC) 16.2.1 20260810, GNU ld (GNU Binutils) 2.47) #1 ZEN SMP PREEMPT_DYNAMIC Sat, 28 Nov 2026 21:16:24 +0000
-Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=6090279d-4b46-4063-92f9-45e2bd45c5f9 rw rootflags=subvol=@ quiet nowatchdog loglevel=3
+Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=109be129-7d3f-4d0a-bd00-8cf9ad5a44ec rw rootflags=subvol=@ quiet nowatchdog loglevel=3
 ✅ arrancó el kernel linux-zen
 ✅ llegó al modo gráfico (graphical.target)
 ✅ arrancó la pantalla de inicio (SDDM)
 --- Errores del primer arranque
-[    1.992161] moonos-x8664 kernel: virt/tdx: TDX not supported by the host platform
-[  224.074741] moonos-x8664 dbus-broker-launch[420]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
+[    2.035838] moonos-x8664 kernel: virt/tdx: TDX not supported by the host platform
+[  224.031863] moonos-x8664 dbus-broker-launch[419]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
 
 REVISION-OK
