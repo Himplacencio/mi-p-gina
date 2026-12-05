@@ -46,7 +46,7 @@ try {
 //    (los íconos crecen y se levantan con el mouse); si no está, el de Plasma.
 var dock = new Panel;
 dock.location = 'bottom';
-dock.height = Math.round(gridUnit * 3.6);
+dock.height = Math.round(gridUnit * 3.9);   // ~70 px con la letra normal (probado en un notebook)
 var tareas = null;
 if (knownWidgetTypes.indexOf('org.moonos.dock') >= 0) tareas = dock.addWidget('org.moonos.dock');
 if (!tareas) tareas = dock.addWidget('org.kde.plasma.icontasks');
