@@ -46,9 +46,9 @@ const T = (video, desde, ancho, de, a, extra = {}) => ({ tipo: 'toma', video, fi
 const ESCENAS = [
   [0.00, 1.36, { tipo: 'cajas', golpes: [.05, .42, .89, 1.10] }],
   [1.36, 2.90, { tipo: 'render', carpeta: 'acercar' }],                                              // la notebook se abre y se acerca
-  [2.90, 3.78, T(RD, cuando(RD, 'audionext') - .2, 300, [900, 40], [960, 40], { libre: true })],       // la isla cambia de canción
+  [2.90, 3.78, T(RD, cuando(RD, 'audionext') - .2, 240, [930, 70], [960, 70], { libre: true })],       // la isla cambia de canción
   [3.78, 4.46, T(NB, 26.0, 210, [915, 1030], [940, 1030], { libre: true })],                            // íconos gigantes con el mouse
-  [4.46, 5.25, T(RD, cuando(RD, 'c@960,18') + .2, 520, [960, 200], [960, 215])],                       // el panel de la isla se abre
+  [4.46, 5.25, T(RD, cuando(RD, 'c@960,18') + 1.0, 520, [960, 200], [960, 215])],                       // el panel de la isla se abre
   [5.25, 5.69, T(RD, cuando(RD, 'c@1110,104') - .3, 300, [1060, 110], [1080, 110])],                   // siguiente canción
   [5.69, 6.39, T(RD, cuando(RD, 'meta_l-e') + 2.2, 320, [620, 250], [660, 270])],                       // botones a la izquierda
   [6.39, 7.53, T(RD, cuando(RD, 'meta_l-e') + 3.0, 620, [900, 480], [960, 500])],                       // explorador con íconos nuevos
