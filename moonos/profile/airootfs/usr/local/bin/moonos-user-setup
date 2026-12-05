@@ -96,5 +96,16 @@ touch "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-mac-hecho"
 sleep 4
 reparar_dock
 
+# Panel táctil de notebook: desplazamiento natural (mueves los dedos hacia abajo y la página sube,
+# como en el celular). Solo los paneles táctiles; el mouse con ruedita queda como siempre.
+# KWin guarda el cambio en kcminputrc, así que se puede quitar en Configuración → Panel táctil.
+for dev in $(busctl --user get-property org.kde.KWin /org/kde/KWin/InputDevice \
+                 org.kde.KWin.InputDeviceManager devicesSysNames 2>/dev/null | grep -o '"[^"]*"' | tr -d '"'); do
+    ruta="/org/kde/KWin/InputDevice/$dev"
+    if busctl --user get-property org.kde.KWin "$ruta" org.kde.KWin.InputDevice touchpad 2>/dev/null | grep -q true; then
+        busctl --user set-property org.kde.KWin "$ruta" org.kde.KWin.InputDevice naturalScroll b true >/dev/null 2>&1 || true
+    fi
+done
+
 mkdir -p "$(dirname "$flag")"
 touch "$flag"
