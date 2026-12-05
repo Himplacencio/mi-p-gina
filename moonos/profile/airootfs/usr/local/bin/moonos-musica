@@ -434,6 +434,11 @@ class Ventana(QWidget):
         self.cargar_biblioteca()
         if os.environ.get("MOONOS_MUSICA_VISTA") == "letras":
             self.bt_letras.setChecked(True)
+        # Al abrir, el teclado va a la ventana (Espacio = play/pausa, L = letra), no al buscador:
+        # el buscador recibe el foco solo si lo tocas.
+        self.filtro.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        QTimer.singleShot(0, self.setFocus)
 
     def boton(self, nombre, lado, alternable=False):
         b = QPushButton(); b.setFixedSize(lado, lado); b.setCheckable(alternable)

@@ -96,7 +96,7 @@ def rueda(n):
 
 
 # La VM usa teclado latinoamericano: el guion está donde en EE. UU. va «/»
-KEYS = {" ": "spc", "-": "slash", "\n": "ret", ".": "dot"}
+KEYS = {" ": "spc", "-": "slash", "\n": "ret", ".": "dot", "/": "shift-7", ";": "shift-comma"}
 
 
 def type_text(text, start, gap=0.13):
@@ -333,6 +333,41 @@ elif mode == "rediseno":
     t += 3.0
     actions += [(t, "volumeup"), (t + 0.6, "volumeup"), (t + 1.2, "volumeup")]   # la isla muestra el volumen
     t += 4.5
+    total = max(total, t)
+    actions.sort(key=lambda a: a[0])
+elif mode == "cerca":
+    # Para el video «una mirada de cerca» (estilo de tomas cercanas sobre una notebook): escritorio,
+    # pantalla de bloqueo con el reloj, Clima, Música (reproductor y letra), explorador, dock y
+    # «Acerca de MoonOS». Las canciones de demostración y la ciudad de Clima llegan en un disco FAT
+    # de solo lectura (lo arma .github/scripts/demo-musica.py). Coordenadas en 1920x1080.
+    rec_from = 92.0
+    actions = [(80.0, "ctrl-alt-t")]
+    a, t = type_text("sudo mount -o ro /dev/vdb1 /mnt; bash /mnt/preparar.sh; exit\n", 83.5); actions += a
+    actions += [(t + 2.0, "alt-f4"), (t + 3.0, "@1915,700")]      # cierra Bienvenida; el mouse a un costado
+
+    def app(nombre, t):
+        acc = [(t, "ctrl-alt-t")]
+        a, t = type_text(f"setsid -f {nombre}; exit\n", t + 2.5)
+        return acc + a, t
+
+    t = 93.0 + 4.0                                               # escritorio limpio
+    actions.append((t, "meta_l-l")); t += 7.0                    # bloqueo: el reloj grande
+    actions.append((t, "ret")); t += 4.0
+    a, t = app("moonos-clima", t); actions += a; t += 8.0         # Clima
+    actions.append((t, "alt-f4")); t += 1.5
+    a, t = app("moonos-musica", t); actions += a; t += 3.0        # Música
+    actions.append((t, "spc")); t += 5.0                         # play: portada
+    actions.append((t, "l")); t += 6.0                           # letra sincronizada
+    actions.append((t, "meta_l-pgup")); t += 6.0                 # letra en grande (maximizada)
+    actions.append((t, "alt-f4")); t += 1.5
+    actions.append((t, "meta_l-e")); t += 6.0                    # explorador
+    actions.append((t, "alt-f4")); t += 1.5
+    y = ALTO - 36                                                # el mouse pasa por el dock
+    for x in range(800, 1124, 4):
+        actions.append((t, f"@{x},{y}")); t += 0.04
+    actions.append((t, "@1915,700")); t += 1.5
+    a, t = app("moonos-acerca", t); actions += a; t += 6.0        # Acerca de MoonOS
+    actions.append((t, "alt-f4")); t += 4.0                      # escritorio al final
     total = max(total, t)
     actions.sort(key=lambda a: a[0])
 elif mode == "recorrido":
