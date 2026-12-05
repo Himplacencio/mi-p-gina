@@ -92,6 +92,17 @@ log "Configurando el modo juego (GameMode)"
 log "Intentando configurar drivers ahora (si hay internet)"
 /usr/local/bin/moonos-drivers --install || true
 
+log "GRUB: buscar otros sistemas (Windows) al armar el menú de arranque"
+# El GRUB de Arch trae /etc/default/grub con la búsqueda de otros sistemas apagada, y Calamares
+# solo usa nuestro valor si ese archivo no existe: al instalar junto a Windows, el menú no lo mostraba.
+if [[ -f /etc/default/grub ]]; then
+    if grep -qE '^#?\s*GRUB_DISABLE_OS_PROBER=' /etc/default/grub; then
+        sed -i -E 's/^#?\s*GRUB_DISABLE_OS_PROBER=.*/GRUB_DISABLE_OS_PROBER=false/' /etc/default/grub
+    else
+        echo 'GRUB_DISABLE_OS_PROBER=false' >> /etc/default/grub
+    fi
+fi
+
 log "Verificando kernel e initramfs antes de configurar GRUB"
 for pkgbase in linux-zen; do
     kernel=""
