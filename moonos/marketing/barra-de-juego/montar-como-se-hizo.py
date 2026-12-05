@@ -1,7 +1,7 @@
 """Video vertical «Cómo hicimos la barra de juego» (1080x1920, unos 28 s, sin voz: la música se pone en TikTok).
-Es el compañero del video de Quantum Linux (la barra en acción): acá se cuenta cómo se hizo.
+Es el compañero del video de Quantum OS (la barra en acción): acá se cuenta cómo se hizo.
   1. Título · 2. El diseño (la ficha de Quantum, de arriba hacia abajo) · 3. El código (barra.py)
-  4. Juntos (cómo se fue armando) · 5. El resultado (la barra abierta) · 6. «Diseñada por Quantum Linux»
+  4. Juntos (cómo se fue armando) · 5. El resultado (la barra abierta) · 6. «Diseñada por Quantum OS»
 Uso: python3 montar-como-se-hizo.py <ficha-diseno.png> <barra.py> <grabacion.mp4> <salida.mp4>
   ficha-diseno.png: captura de página entera (1080 de ancho) de la ficha de diseño v3 de Quantum
   grabacion.mp4: la que sale de grabar.py (la barra se abre a los 2,0 s)"""
@@ -73,7 +73,7 @@ def escena(dur):
 # 1 · título
 T1 = texto([("Cómo hicimos", (fuente("Inter-Regular.otf", 52), (190, 185, 210)), 14),
             ("la barra de juego", fuente("InterDisplay-SemiBold.otf", 108), 34),
-            ("MoonOS  ×  Quantum Linux", (fuente("Inter-Regular.otf", 40), LILA), 0)], (245, 245, 247), 920)
+            ("MoonOS  ×  Quantum OS", (fuente("Inter-Regular.otf", 40), LILA), 0)], (245, 245, 247), 920)
 @escena(3.0)
 def _(t):
     im = NOCHE.convert("RGBA"); aparecer(im, T1, t - 0.2, 0.9, 40); return im
@@ -85,7 +85,7 @@ VW, VH = 900, 1180                               # ventana de la tarjeta en pant
 esc = VW / ficha.width
 ficha = ficha.resize((VW, int(ficha.height * esc)), Image.LANCZOS)
 BAJA = min(ficha.height - VH, int(2600 * esc))   # hasta colores y tipografía
-T2 = titulo("1 · EL DISEÑO", "Quantum Linux", "dibujó cada detalle: colores, letras y medidas.")
+T2 = titulo("1 · EL DISEÑO", "Quantum OS", "dibujó cada detalle: colores, letras y medidas.")
 @escena(6.0)
 def _(t):
     im = CLARO.convert("RGBA")
@@ -126,11 +126,11 @@ def _(t):
 
 
 # 4 · juntos: cómo se fue armando
-PASOS = [("Quantum Linux", "Diseño v3 de la barra", (150, 110, 255)),
+PASOS = [("Quantum OS", "Diseño v3 de la barra", (150, 110, 255)),
          ("MoonOS", "Primera versión en Python", (60, 60, 70)),
-         ("Quantum Linux", "Revisión y sugerencias", (150, 110, 255)),
+         ("Quantum OS", "Revisión y sugerencias", (150, 110, 255)),
          ("MoonOS", "Arreglos de la revisión", (60, 60, 70)),
-         ("Quantum Linux", "Clips de 30 s, Wayfire y animaciones", (150, 110, 255)),
+         ("Quantum OS", "Clips de 30 s, Wayfire y animaciones", (150, 110, 255)),
          ("Los dos", "Todo unido en una sola barra", (40, 160, 110))]
 T4 = titulo("3 · JUNTOS", "Paso a paso", "cada uno mejoró lo del otro.")
 def fila(quien, que, color):
@@ -188,10 +188,10 @@ def _(t):
 
 # 6 · cierre
 T6 = texto([("Diseñada por", (fuente("Inter-Regular.otf", 44), (190, 185, 210)), 16),
-            ("Quantum Linux", fuente("InterDisplay-SemiBold.otf", 112), 30),
+            ("Quantum OS", fuente("InterDisplay-SemiBold.otf", 112), 30),
             ("Código: MoonOS · libre (GPL-3.0)", (fuente("Inter-Regular.otf", 36), (150, 150, 160)), 0)],
            (245, 245, 247), 820)
-T6b = texto([("Mira el video de Quantum Linux", (fuente("Inter-SemiBold.otf", 44), (245, 245, 247)), 14),
+T6b = texto([("Mira el video de Quantum OS", (fuente("Inter-SemiBold.otf", 44), (245, 245, 247)), 14),
              ("para verla en acción", (fuente("Inter-Regular.otf", 40), LILA), 0)], (245, 245, 247), 1220)
 @escena(4.5)
 def _(t):
