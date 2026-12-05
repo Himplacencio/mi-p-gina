@@ -1,5 +1,5 @@
 // Pantalla de inicio de sesión de MoonOS (tema de SDDM, Qt 6)
-// Fondo de la luna desenfocado, reloj grande, tarjeta de vidrio con el usuario y la contraseña,
+// Fondo «Marea lunar» (moonos/fondos/fondo-marea.py con el halo a la derecha), reloj grande, tarjeta de vidrio con el usuario y la contraseña,
 // y abajo: usuario, sesión y botones de suspender / reiniciar / apagar.
 import QtQuick
 import QtQuick.Effects
@@ -47,7 +47,7 @@ Rectangle {
     }
 
     // ---------- fondo ----------
-    // El fondo viene ya desenfocado (fondo.jpg): así no depende de efectos de la tarjeta gráfica.
+    // El fondo viene ya suavizado (fondo.jpg): así no depende de efectos de la tarjeta gráfica.
     // Si en theme.conf se pone otra imagen en «background», se usa esa tal cual.
     Image {
         anchors.fill: parent

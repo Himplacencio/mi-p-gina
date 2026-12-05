@@ -1,6 +1,7 @@
 """Fondo «Marea lunar» de MoonOS: un halo de luz azul y violeta que se curva sobre la noche.
 
-Uso: python3 fondo-marea.py salida.jpg [ancho alto]
+Uso: python3 fondo-marea.py salida.jpg [ancho alto [x y radio]]
+     x, y y radio ubican el halo (por defecto 0.64 0.25 0.165; el inicio de sesión usa 0.80 0.25 0.13).
 """
 import sys
 
@@ -22,7 +23,7 @@ def mezcla(c1, c2, t):
 img = mezcla(C("#050818"), C("#141a52"), np.clip(u * 0.7 + (1 - y / H) * 0.6, 0, 1.3) / 1.3)
 
 # halo principal: anillo de luz alrededor de un círculo grande, corrido a la derecha
-cx, cy, r = 0.64, 0.25, 0.165
+cx, cy, r = (float(a) for a in sys.argv[4:7]) if len(sys.argv) > 6 else (0.64, 0.25, 0.165)
 d = np.sqrt((u - cx) ** 2 + (v - cy) ** 2)
 angulo = np.arctan2(v - cy, u - cx)
 borde = d - r * (1 + 0.015 * np.sin(3 * angulo + 0.6))           # anillo apenas ondulado
