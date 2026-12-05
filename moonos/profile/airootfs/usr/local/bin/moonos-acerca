@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""Acerca de MoonOS: muestra la información del PC en una ventana de vidrio.
+
+Nombre del equipo, versión de MoonOS, kernel, escritorio, procesador, tarjeta gráfica,
+memoria, disco y modelo del PC. El botón «Copiar información» deja todo en el
+portapapeles, listo para pegarlo en Discord cuando alguien pide ayuda.
+
+No manda nada a internet ni guarda nada.
+Pruebas: MOONOS_SHOT=foto.png guarda una captura y sale.
+"""
+import os
+import platform
+import re
+import shutil
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer
+from PyQt6.QtGui import QColor, QGuiApplication, QLinearGradient, QPainter, QPainterPath, QPixmap, QRadialGradient
+from PyQt6.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout,
+                             QWidget)
+
+LOGO = "/usr/share/pixmaps/moonos.png"
+if not os.path.exists(LOGO):   # al probar desde el repositorio
+    LOGO = str(Path(__file__).resolve().parents[2] / "share/pixmaps/moonos.png")
+
+STYLE = """
+* { font-family: 'Noto Sans', sans-serif; color: #eeeaff; }
+QLabel#titulo { font-size: 26px; font-weight: 800; letter-spacing: 1px; }
+QLabel#sub { font-size: 13px; color: #a9a3d6; }
+QFrame#tarjeta { background: rgba(26, 22, 64, 0.78); border: 1px solid rgba(169, 150, 255, 0.22);
+                 border-radius: 18px; }
+QLabel#etiqueta { font-size: 11.5px; font-weight: 700; letter-spacing: 1px; color: #8f89bd; }
+QLabel#valor { font-size: 14px; color: #f2efff; }
+QFrame#linea { background: rgba(169, 150, 255, 0.14); }
+QPushButton { border: 0; border-radius: 12px; padding: 10px 18px; font-weight: 700; font-size: 13px; }
+QPushButton#principal { background: #a996ff; color: #120e2e; }
+QPushButton#principal:hover { background: #bcadff; }
+QPushButton#secundario { background: rgba(169, 150, 255, 0.14); color: #e4dcff; }
+QPushButton#secundario:hover { background: rgba(169, 150, 255, 0.24); }
+QPushButton#cerrar { background: rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 0;
+                     font-size: 15px; color: #cfc8f5; }
+QPushButton#cerrar:hover { background: rgba(255, 110, 140, 0.55); color: white; }
+"""
+
+
+# ---------------------------------------------------------------- datos del PC
+def leer(ruta):
+    try:
+        return Path(ruta).read_text(errors="replace").strip()
+    except OSError:
+        return ""
+
+
+def ejecutar(*args):
+    try:
+        return subprocess.run(args, capture_output=True, text=True, timeout=3).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def version_moonos():
+    v = ejecutar("pacman", "-Q", "moonos-base")
+    if v:
+        return "MoonOS " + v.split()[-1].split("-")[0]
+    os_release = leer("/etc/os-release")
+    m = re.search(r'^PRETTY_NAME="?([^"\n]+)', os_release, re.M)
+    return m.group(1) if m else "MoonOS"
+
+
+def escritorio():
+    v = ejecutar("plasmashell", "--version")
+    m = re.search(r"(\d+(\.\d+)+)", v)
+    sesion = os.environ.get("XDG_SESSION_TYPE", "")
+    nombre = f"KDE Plasma {m.group(1)}" if m else (os.environ.get("XDG_CURRENT_DESKTOP") or "—")
+    return f"{nombre} ({'Wayland' if sesion == 'wayland' else 'X11'})" if sesion else nombre
+
+
+def procesador():
+    m = re.search(r"^model name\s*:\s*(.+)$", leer("/proc/cpuinfo"), re.M)
+    nombre = re.sub(r"\s+", " ", m.group(1)) if m else platform.processor() or "—"
+    nombre = re.sub(r"\((R|TM|tm)\)|\s*(CPU\s*)?@.*$|\s+Processor$|\s+Processor(?= )", "", nombre).strip()
+    return f"{nombre} · {os.cpu_count()} hilos"
+
+
+def graficas():
+    salida = ejecutar("lspci", "-mm")
+    tarjetas = []
+    for linea in salida.splitlines():
+        partes = re.findall(r'"([^"]*)"', linea)
+        if len(partes) >= 3 and re.search(r"VGA|3D|Display", partes[0]):
+            marca = re.sub(r"\s*\[.*?\]|Corporation|, Inc\.|Inc\.", "", partes[1]).strip()
+            modelo = re.search(r"\[([^\]]+)\]", partes[2])
+            tarjetas.append(f"{marca} {modelo.group(1) if modelo else partes[2]}".strip())
+    return "\n".join(tarjetas) or "—"
+
+
+def memoria():
+    m = re.search(r"^MemTotal:\s+(\d+)", leer("/proc/meminfo"), re.M)
+    return f"{int(m.group(1)) / 1024 / 1024:.1f} GB".replace(".", ",") if m else "—"
+
+
+def disco():
+    try:
+        uso = shutil.disk_usage("/")
+    except OSError:
+        return "—"
+    gb = lambda b: f"{b / 1e9:.0f} GB"
+    return f"{gb(uso.used)} usados de {gb(uso.total)} ({gb(uso.free)} libres)"
+
+
+def modelo_pc():
+    marca = leer("/sys/class/dmi/id/sys_vendor")
+    producto = leer("/sys/class/dmi/id/product_name")
+    genericos = ("To Be Filled", "System Product Name", "Default string", "O.E.M.")
+    if not producto or any(g.lower() in producto.lower() for g in genericos):
+        producto = leer("/sys/class/dmi/id/board_name")
+        marca = leer("/sys/class/dmi/id/board_vendor") or marca
+    return " ".join(x for x in (marca, producto) if x) or "—"
+
+
+def tiempo_encendido():
+    try:
+        segundos = int(float(leer("/proc/uptime").split()[0]))
+    except (IndexError, ValueError):
+        return "—"
+    h, m = divmod(segundos // 60, 60)
+    return f"{h} h {m} min" if h else f"{m} min"
+
+
+def datos():
+    return [
+        ("NOMBRE DEL EQUIPO", socket.gethostname()),
+        ("SISTEMA", version_moonos() + " · basado en Arch Linux"),
+        ("KERNEL", platform.release()),
+        ("ESCRITORIO", escritorio()),
+        ("PROCESADOR", procesador()),
+        ("TARJETA GRÁFICA", graficas()),
+        ("MEMORIA", memoria()),
+        ("DISCO", disco()),
+        ("MODELO", modelo_pc()),
+        ("ENCENDIDO HACE", tiempo_encendido()),
+    ]
+
+
+# ---------------------------------------------------------------- ventana
+class Ventana(QWidget):
+    SOMBRA = 18
+    RADIO = 22
+
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Acerca de MoonOS")
+        self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Window)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.info = datos()
+
+        raiz = QVBoxLayout(self)
+        s = self.SOMBRA
+        raiz.setContentsMargins(s + 26, s + 18, s + 26, s + 24)
+        raiz.setSpacing(0)
+
+        barra = QHBoxLayout(); barra.addStretch(1)
+        cerrar = QPushButton("✕"); cerrar.setObjectName("cerrar"); cerrar.setFixedSize(28, 28)
+        cerrar.setCursor(Qt.CursorShape.PointingHandCursor); cerrar.clicked.connect(self.close)
+        barra.addWidget(cerrar); raiz.addLayout(barra)
+
+        logo = QLabel(); logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        px = QPixmap(LOGO)
+        if not px.isNull():
+            px.setDevicePixelRatio(2)
+            logo.setPixmap(px.scaled(192, 192, Qt.AspectRatioMode.KeepAspectRatio,
+                                     Qt.TransformationMode.SmoothTransformation))
+        raiz.addWidget(logo)
+        titulo = QLabel("MoonOS"); titulo.setObjectName("titulo"); titulo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        sub = QLabel(self.info[1][1]); sub.setObjectName("sub"); sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        raiz.addSpacing(6); raiz.addWidget(titulo); raiz.addWidget(sub); raiz.addSpacing(20)
+
+        tarjeta = QFrame(); tarjeta.setObjectName("tarjeta")
+        g = QGridLayout(tarjeta); g.setContentsMargins(20, 10, 20, 10); g.setHorizontalSpacing(18); g.setVerticalSpacing(0)
+        filas = [x for x in self.info if x[0] != "SISTEMA"]
+        for i, (etiqueta, valor) in enumerate(filas):
+            e = QLabel(etiqueta); e.setObjectName("etiqueta")
+            v = QLabel(valor); v.setObjectName("valor"); v.setWordWrap(True)
+            v.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            g.addWidget(e, i * 2, 0, Qt.AlignmentFlag.AlignVCenter)
+            g.addWidget(v, i * 2, 1)
+            e.setContentsMargins(0, 10, 0, 10); v.setContentsMargins(0, 10, 0, 10)
+            if i < len(filas) - 1:
+                ln = QFrame(); ln.setObjectName("linea"); ln.setFixedHeight(1); g.addWidget(ln, i * 2 + 1, 0, 1, 2)
+        g.setColumnStretch(1, 1)
+        raiz.addWidget(tarjeta); raiz.addSpacing(18)
+
+        botones = QHBoxLayout(); botones.setSpacing(10)
+        self.copiar = QPushButton("Copiar información"); self.copiar.setObjectName("principal")
+        self.copiar.clicked.connect(self.copiar_info)
+        ajustes = QPushButton("Más detalles"); ajustes.setObjectName("secundario")
+        ajustes.clicked.connect(lambda: subprocess.Popen(["kinfocenter"]) if shutil.which("kinfocenter") else None)
+        ajustes.setVisible(bool(shutil.which("kinfocenter")))
+        for b in (self.copiar, ajustes):
+            b.setCursor(Qt.CursorShape.PointingHandCursor); botones.addWidget(b)
+        raiz.addLayout(botones)
+        self.resize(560 + 2 * s, self.sizeHint().height())
+
+    def copiar_info(self):
+        texto = "\n".join(f"{e.capitalize()}: {v}" for e, v in self.info)
+        QGuiApplication.clipboard().setText(texto)
+        self.copiar.setText("Copiado ✓")
+        QTimer.singleShot(1800, lambda: self.copiar.setText("Copiar información"))
+
+    def paintEvent(self, _):
+        p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        s, r = self.SOMBRA, self.RADIO
+        caja = QRectF(self.rect()).adjusted(s, s, -s, -s)
+        for i in range(s, 0, -2):          # sombra suave
+            sombra = QPainterPath(); sombra.addRoundedRect(caja.adjusted(-i, -i + 4, i, i + 4), r + i, r + i)
+            p.fillPath(sombra, QColor(0, 0, 0, int(26 * (1 - i / s) ** 2)))
+        forma = QPainterPath(); forma.addRoundedRect(caja, r, r)
+        fondo = QLinearGradient(caja.topLeft(), caja.bottomRight())
+        fondo.setColorAt(0, QColor("#1d1850")); fondo.setColorAt(0.55, QColor("#120f2e")); fondo.setColorAt(1, QColor("#0d0b22"))
+        p.fillPath(forma, fondo)
+        brillo = QRadialGradient(QPointF(caja.center().x(), caja.top() + 120), caja.width() * 0.55)
+        brillo.setColorAt(0, QColor(169, 150, 255, 70)); brillo.setColorAt(1, QColor(169, 150, 255, 0))
+        p.fillPath(forma, brillo)
+        p.setPen(QColor(169, 150, 255, 60)); p.drawPath(forma)
+
+    def mousePressEvent(self, e):
+        if e.button() == Qt.MouseButton.LeftButton and self.windowHandle():
+            self.windowHandle().startSystemMove()
+
+    def keyPressEvent(self, e):
+        if e.key() == Qt.Key.Key_Escape:
+            self.close()
+
+
+def main():
+    app = QApplication(sys.argv[:1])
+    app.setApplicationName("Acerca de MoonOS")
+    app.setDesktopFileName("moonos-acerca")
+    app.setStyleSheet(STYLE)
+    w = Ventana(); w.show()
+    if os.environ.get("MOONOS_SHOT"):
+        QTimer.singleShot(800, lambda: (w.grab().save(os.environ["MOONOS_SHOT"]), app.quit()))
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

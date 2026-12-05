@@ -1,0 +1,472 @@
+#!/usr/bin/env python3
+"""Clima de MoonOS: el tiempo de tu ciudad, con el estilo de vidrio de MoonOS.
+
+Usa Open-Meteo (gratis, sin cuenta ni llave). No detecta tu ubicación: tú escribes la ciudad
+y se guarda solo en este PC (~/.config/moonos/clima.json). A Open-Meteo solo se le envían las
+coordenadas de esa ciudad.
+
+Pruebas: MOONOS_CLIMA_DEMO=1 usa datos de ejemplo (sin internet); MOONOS_SHOT=foto.png
+guarda una captura y sale.
+"""
+import datetime
+import json
+import math
+import os
+import random
+import sys
+from pathlib import Path
+from urllib.parse import urlencode
+
+from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer, QUrl
+from PyQt6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient
+from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkRequest
+from PyQt6.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+                             QListWidgetItem, QPushButton, QScrollArea, QVBoxLayout, QWidget)
+
+DEMO = os.environ.get("MOONOS_CLIMA_DEMO") == "1"
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "moonos" / "clima.json"
+PRONOSTICO = "https://api.open-meteo.com/v1/forecast"
+BUSCAR = "https://geocoding-api.open-meteo.com/v1/search"
+DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
+
+# Códigos del tiempo de la OMM que usa Open-Meteo → (texto, tipo de dibujo)
+CODIGOS = {
+    0: ("Despejado", "sol"), 1: ("Casi despejado", "sol"), 2: ("Parcialmente nublado", "nubes_sol"),
+    3: ("Nublado", "nubes"), 45: ("Niebla", "niebla"), 48: ("Niebla con escarcha", "niebla"),
+    51: ("Llovizna débil", "lluvia"), 53: ("Llovizna", "lluvia"), 55: ("Llovizna intensa", "lluvia"),
+    56: ("Llovizna helada", "lluvia"), 57: ("Llovizna helada", "lluvia"),
+    61: ("Lluvia débil", "lluvia"), 63: ("Lluvia", "lluvia"), 65: ("Lluvia intensa", "lluvia"),
+    66: ("Lluvia helada", "lluvia"), 67: ("Lluvia helada", "lluvia"),
+    71: ("Nevada débil", "nieve"), 73: ("Nevada", "nieve"), 75: ("Nevada intensa", "nieve"), 77: ("Granizo fino", "nieve"),
+    80: ("Chubascos", "lluvia"), 81: ("Chubascos", "lluvia"), 82: ("Chubascos fuertes", "lluvia"),
+    85: ("Chubascos de nieve", "nieve"), 86: ("Chubascos de nieve", "nieve"),
+    95: ("Tormenta", "tormenta"), 96: ("Tormenta con granizo", "tormenta"), 99: ("Tormenta con granizo", "tormenta"),
+}
+
+STYLE = """
+* { font-family: 'Noto Sans', sans-serif; color: #f4f2ff; }
+QLabel#ciudad { font-size: 30px; font-weight: 600; }
+QLabel#temp { font-size: 112px; font-weight: 200; }
+QLabel#estado { font-size: 19px; font-weight: 500; color: rgba(255,255,255,0.9); }
+QLabel#rango { font-size: 15px; color: rgba(255,255,255,0.75); }
+QLabel#seccion { font-size: 11.5px; font-weight: 700; letter-spacing: 1px; color: rgba(255,255,255,0.62); }
+QLabel#chico { font-size: 13px; color: rgba(255,255,255,0.82); }
+QLabel#mediano { font-size: 16px; font-weight: 600; }
+QLabel#grande { font-size: 26px; font-weight: 300; }
+QLabel#aviso { font-size: 15px; color: rgba(255,255,255,0.85); }
+QFrame#vidrio { background: rgba(255,255,255,0.13); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px; }
+QLineEdit { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.22); border-radius: 14px;
+            padding: 8px 14px; font-size: 14px; selection-background-color: rgba(255,255,255,0.35); }
+QLineEdit:focus { border-color: rgba(255,255,255,0.5); }
+QListWidget { background: rgba(20,18,50,0.92); border: 1px solid rgba(255,255,255,0.2); border-radius: 14px;
+              padding: 6px; font-size: 14px; outline: 0; }
+QListWidget::item { padding: 8px 10px; border-radius: 9px; }
+QListWidget::item:selected, QListWidget::item:hover { background: rgba(169,150,255,0.35); }
+QPushButton { background: rgba(255,255,255,0.16); border: 0; border-radius: 14px; padding: 8px 14px; font-weight: 600; }
+QPushButton:hover { background: rgba(255,255,255,0.26); }
+QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; border: 0; }
+QScrollBar:horizontal { height: 0; }
+QScrollBar:vertical { background: transparent; width: 8px; margin: 4px; }
+QScrollBar::handle:vertical { background: rgba(255,255,255,0.28); border-radius: 4px; min-height: 30px; }
+QScrollBar::add-line, QScrollBar::sub-line { height: 0; width: 0; }
+"""
+
+
+def describir(codigo):
+    return CODIGOS.get(codigo, ("—", "nubes"))
+
+
+def grados(v):
+    return f"{round(v)}°" if v is not None else "—"
+
+
+# ---------------------------------------------------------------- datos de ejemplo (modo demo)
+def datos_demo():
+    ahora = datetime.datetime.now().replace(minute=0, second=0, microsecond=0)
+    horas = [ahora + datetime.timedelta(hours=i) for i in range(48)]
+    temps = [4 + 3 * math.sin((h.hour - 9) / 24 * 2 * math.pi) for h in horas]
+    codigos = [73 if i < 8 else (71 if i < 14 else 3) for i in range(48)]
+    dias = [ahora.date() + datetime.timedelta(days=i) for i in range(7)]
+    return {
+        "current": {"time": ahora.isoformat(timespec="minutes"), "temperature_2m": 4.2, "apparent_temperature": 0.6,
+                    "relative_humidity_2m": 87, "weather_code": 73, "wind_speed_10m": 14.0, "is_day": 1,
+                    "precipitation": 0.8},
+        "hourly": {"time": [h.isoformat(timespec="minutes") for h in horas], "temperature_2m": temps,
+                   "weather_code": codigos, "is_day": [1 if 7 <= h.hour < 20 else 0 for h in horas]},
+        "daily": {"time": [d.isoformat() for d in dias], "weather_code": [73, 71, 3, 2, 0, 61, 2],
+                  "temperature_2m_max": [6, 5, 8, 11, 13, 9, 10], "temperature_2m_min": [-1, -2, 1, 3, 4, 5, 2],
+                  "uv_index_max": [1.2, 1.5, 2.8, 4.1, 5.3, 2.0, 3.3],
+                  "precipitation_probability_max": [90, 70, 20, 10, 0, 80, 30],
+                  "sunrise": [f"{d}T08:12" for d in dias], "sunset": [f"{d}T17:41" for d in dias]},
+    }
+
+
+# ---------------------------------------------------------------- dibujos del tiempo
+def dibujar_icono(p, rect, tipo, de_dia=True):
+    """Iconos simples de línea gruesa, blancos con acentos de color."""
+    p.save(); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    c = rect.center(); t = min(rect.width(), rect.height())
+    sol_color, nube = QColor("#ffd66b"), QColor("#ffffff")
+
+    def sol(cx, cy, r):
+        if de_dia:
+            p.setPen(QPen(sol_color, t * 0.06, cap=Qt.PenCapStyle.RoundCap))
+            for i in range(8):
+                a = i * math.pi / 4
+                p.drawLine(QPointF(cx + math.cos(a) * r * 1.45, cy + math.sin(a) * r * 1.45),
+                           QPointF(cx + math.cos(a) * r * 1.85, cy + math.sin(a) * r * 1.85))
+            p.setPen(Qt.PenStyle.NoPen); p.setBrush(sol_color); p.drawEllipse(QPointF(cx, cy), r, r)
+        else:   # luna creciente
+            luna = QPainterPath(); luna.addEllipse(QPointF(cx, cy), r * 1.2, r * 1.2)
+            corte = QPainterPath(); corte.addEllipse(QPointF(cx + r * 0.7, cy - r * 0.45), r * 1.05, r * 1.05)
+            p.setPen(Qt.PenStyle.NoPen); p.setBrush(QColor("#e4dcff")); p.drawPath(luna.subtracted(corte))
+
+    def nube_en(cx, cy, s, color=nube):
+        p.setPen(Qt.PenStyle.NoPen); p.setBrush(color)   # piezas opacas: sin costuras entre ellas
+        p.drawEllipse(QPointF(cx - s * 0.42, cy + s * 0.12), s * 0.32, s * 0.28)
+        p.drawEllipse(QPointF(cx + 0.02 * s, cy - s * 0.06), s * 0.4, s * 0.4)
+        p.drawEllipse(QPointF(cx + s * 0.46, cy + s * 0.12), s * 0.3, s * 0.27)
+        p.drawRoundedRect(QRectF(cx - s * 0.74, cy + s * 0.06, s * 1.5, s * 0.34), s * 0.17, s * 0.17)
+
+    if tipo == "sol":
+        sol(c.x(), c.y(), t * 0.2)
+    elif tipo == "nubes_sol":
+        sol(c.x() - t * 0.14, c.y() - t * 0.12, t * 0.15); nube_en(c.x() + t * 0.06, c.y() + t * 0.08, t * 0.44)
+    elif tipo == "niebla":
+        p.setPen(QPen(nube, t * 0.07, cap=Qt.PenCapStyle.RoundCap))
+        for i, ancho in enumerate((0.6, 0.45, 0.55)):
+            y = c.y() - t * 0.16 + i * t * 0.16
+            p.drawLine(QPointF(c.x() - t * ancho / 2, y), QPointF(c.x() + t * ancho / 2, y))
+    else:
+        nube_en(c.x(), c.y() - t * 0.1, t * 0.5)
+        if tipo in ("lluvia", "tormenta"):
+            p.setPen(QPen(QColor("#8fd3ff"), t * 0.055, cap=Qt.PenCapStyle.RoundCap))
+            for i in (-1, 0, 1):
+                x = c.x() + i * t * 0.18
+                p.drawLine(QPointF(x, c.y() + t * 0.2), QPointF(x - t * 0.06, c.y() + t * 0.36))
+        if tipo == "tormenta":
+            rayo = QPainterPath(); rayo.moveTo(c.x() + t * 0.02, c.y() + t * 0.12)
+            for dx, dy in ((-0.1, 0.16), (0.02, 0.16), (-0.06, 0.32), (0.14, 0.1), (0.02, 0.1), (0.08, 0.12)):
+                rayo.lineTo(c.x() + t * dx, c.y() + t * dy)
+            p.setBrush(QColor("#ffd66b")); p.setPen(Qt.PenStyle.NoPen); p.drawPath(rayo)
+        if tipo == "nieve":
+            p.setPen(Qt.PenStyle.NoPen); p.setBrush(QColor(255, 255, 255, 240))
+            for i, dy in ((-1, 0.26), (0, 0.34), (1, 0.26)):
+                p.drawEllipse(QPointF(c.x() + i * t * 0.18, c.y() + t * dy), t * 0.045, t * 0.045)
+    p.restore()
+
+
+class Icono(QWidget):
+    def __init__(self, tipo, de_dia=True, lado=34):
+        super().__init__()
+        self.tipo, self.de_dia = tipo, de_dia
+        self.setFixedSize(lado, lado)
+
+    def paintEvent(self, _):
+        dibujar_icono(QPainter(self), QRectF(self.rect()), self.tipo, self.de_dia)
+
+
+class BarraRango(QWidget):
+    """Barra de mínima y máxima del día, en la escala de toda la semana."""
+
+    def __init__(self, minimo, maximo, total_min, total_max):
+        super().__init__()
+        self.valores = (minimo, maximo, total_min, total_max)
+        self.setFixedHeight(6); self.setMinimumWidth(80)
+
+    def paintEvent(self, _):
+        p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        mn, mx, tmn, tmx = self.valores
+        r = QRectF(self.rect()); p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(255, 255, 255, 45)); p.drawRoundedRect(r, 3, 3)
+        span = max(tmx - tmn, 1)
+        x0 = r.left() + (mn - tmn) / span * r.width(); x1 = r.left() + (mx - tmn) / span * r.width()
+        g = QLinearGradient(r.left(), 0, r.right(), 0)
+        g.setColorAt(0, QColor("#8fd3ff")); g.setColorAt(0.5, QColor("#b9a8ff")); g.setColorAt(1, QColor("#ffb86b"))
+        p.setBrush(g); p.drawRoundedRect(QRectF(x0, 0, max(x1 - x0, 6), r.height()), 3, 3)
+
+
+# ---------------------------------------------------------------- fondo animado
+class Fondo(QWidget):
+    """Degradado según el tiempo y la hora, con nieve o lluvia cayendo."""
+
+    PALETAS = {
+        ("sol", 1): ("#2f78cf", "#5a9be3", "#86b9ef"), ("sol", 0): ("#0c1240", "#1f1d5c", "#3a2f7a"),
+        ("nubes", 1): ("#4c6488", "#6c82a3", "#8ea0bc"), ("nubes", 0): ("#151a38", "#262a4f", "#3a3d66"),
+        ("lluvia", 1): ("#3b4f6e", "#56708f", "#7d93ad"), ("lluvia", 0): ("#10162e", "#1e2744", "#2f3a5c"),
+        ("nieve", 1): ("#46628c", "#6d89b0", "#93aacb"), ("nieve", 0): ("#1a2546", "#2c3b66", "#465a88"),
+        ("tormenta", 1): ("#2b2d4a", "#3e3f63", "#5a5a80"), ("tormenta", 0): ("#0d0d1f", "#1b1a36", "#2b2850"),
+        ("niebla", 1): ("#5d6778", "#7d8696", "#9aa2b0"), ("niebla", 0): ("#1f2230", "#30344a", "#474c63"),
+    }
+
+    def __init__(self, padre):
+        super().__init__(padre)
+        self.tipo, self.de_dia = "nubes", 1
+        self.particulas = []
+        self.reloj = QTimer(self); self.reloj.timeout.connect(self.avanzar); self.reloj.start(33)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+    def poner(self, tipo, de_dia):
+        tipo = {"nubes_sol": "sol"}.get(tipo, tipo)
+        self.tipo, self.de_dia = tipo, int(bool(de_dia))
+        cantidad = {"nieve": 90, "lluvia": 120, "tormenta": 120}.get(tipo, 0)
+        self.particulas = [self.nueva(True) for _ in range(cantidad)]
+        self.update()
+
+    def nueva(self, al_azar_y=False):
+        w, h = max(self.width(), 1), max(self.height(), 1)
+        z = random.uniform(0.4, 1.0)   # profundidad: lo cercano cae más rápido y es más grande
+        return [random.uniform(0, w), random.uniform(0, h) if al_azar_y else -10, z, random.uniform(0, 6.28)]
+
+    def avanzar(self):
+        if not self.particulas or not self.isVisible():
+            return
+        h = self.height()
+        for q in self.particulas:
+            if self.tipo == "nieve":
+                q[3] += 0.03; q[0] += math.sin(q[3]) * 0.6 * q[2]; q[1] += 1.4 * q[2]
+            else:
+                q[0] -= 1.5 * q[2]; q[1] += 14 * q[2]
+            if q[1] > h + 10:
+                q[:] = self.nueva()
+        self.update()
+
+    def paintEvent(self, _):
+        p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        a, b, c = self.PALETAS.get((self.tipo, self.de_dia), self.PALETAS[("nubes", 1)])
+        g = QLinearGradient(0, 0, self.width() * 0.3, self.height())
+        g.setColorAt(0, QColor(a)); g.setColorAt(0.6, QColor(b)); g.setColorAt(1, QColor(c))
+        p.fillRect(self.rect(), g)
+        brillo = QRadialGradient(QPointF(self.width() * 0.8, self.height() * 0.05), self.width() * 0.7)
+        brillo.setColorAt(0, QColor(255, 255, 255, 50 if self.de_dia else 26)); brillo.setColorAt(1, QColor(255, 255, 255, 0))
+        p.fillRect(self.rect(), brillo)
+        if self.tipo == "nieve":
+            p.setPen(Qt.PenStyle.NoPen)
+            for x, y, z, _ in self.particulas:
+                p.setBrush(QColor(255, 255, 255, int(70 + 110 * z))); p.drawEllipse(QPointF(x, y), 1.2 + 2.3 * z, 1.2 + 2.3 * z)
+        elif self.particulas:
+            for x, y, z, _ in self.particulas:
+                p.setPen(QPen(QColor(200, 225, 255, int(60 + 90 * z)), 1 + z))
+                p.drawLine(QPointF(x, y), QPointF(x + 1.5 * z * 1.6, y - 14 * z * 1.6))
+
+
+# ---------------------------------------------------------------- ventana
+def vidrio():
+    f = QFrame(); f.setObjectName("vidrio"); return f
+
+
+class Ventana(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Clima")
+        self.resize(1000, 860); self.setMinimumSize(760, 600)
+        self.red = QNetworkAccessManager(self)
+        self.lugar = self.cargar_lugar()
+        self.fondo = Fondo(self)
+
+        raiz = QVBoxLayout(self); raiz.setContentsMargins(28, 22, 28, 22); raiz.setSpacing(14)
+        arriba = QHBoxLayout()
+        self.busqueda = QLineEdit(); self.busqueda.setPlaceholderText("Buscar ciudad…")
+        self.busqueda.setFixedWidth(300); self.busqueda.returnPressed.connect(self.buscar)
+        self.actualizar_bt = QPushButton("Actualizar"); self.actualizar_bt.clicked.connect(self.pedir_pronostico)
+        arriba.addWidget(self.busqueda); arriba.addStretch(1); arriba.addWidget(self.actualizar_bt)
+        raiz.addLayout(arriba)
+
+        self.resultados = QListWidget(self); self.resultados.hide()
+        self.resultados.itemActivated.connect(self.elegir); self.resultados.itemClicked.connect(self.elegir)
+
+        scroll = QScrollArea(); scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.contenido = QWidget(); scroll.setWidget(self.contenido)
+        self.cuerpo = QVBoxLayout(self.contenido); self.cuerpo.setContentsMargins(0, 0, 4, 0); self.cuerpo.setSpacing(16)
+        raiz.addWidget(scroll, 1)
+
+        self.refresco = QTimer(self); self.refresco.timeout.connect(self.pedir_pronostico); self.refresco.start(30 * 60 * 1000)
+        if DEMO:
+            self.lugar = {"nombre": "Punta Arenas", "pais": "Chile", "lat": -53.16, "lon": -70.91}
+            self.mostrar(datos_demo())
+        elif self.lugar:
+            self.mensaje("Cargando el tiempo…"); self.pedir_pronostico()
+        else:
+            self.mensaje("Escribe tu ciudad arriba para ver el tiempo.\n"
+                         "Se guarda solo en este PC; no se detecta tu ubicación.")
+            QTimer.singleShot(0, self.busqueda.setFocus)
+
+    # -------- lugar guardado
+    def cargar_lugar(self):
+        try:
+            d = json.loads(CONFIG.read_text())
+            return d if {"nombre", "lat", "lon"} <= d.keys() else None
+        except (OSError, ValueError, AttributeError):
+            return None
+
+    def guardar_lugar(self):
+        try:
+            CONFIG.parent.mkdir(parents=True, exist_ok=True); CONFIG.write_text(json.dumps(self.lugar, ensure_ascii=False))
+        except OSError:
+            pass
+
+    # -------- red
+    def pedir(self, url, params, al_llegar):
+        q = QUrl(url + "?" + urlencode(params))
+        pedido = QNetworkRequest(q); pedido.setTransferTimeout(15000)
+        r = self.red.get(pedido)
+
+        def listo():
+            r.deleteLater()
+            if r.error() != r.NetworkError.NoError:
+                return al_llegar(None)
+            try:
+                al_llegar(json.loads(bytes(r.readAll()).decode()))
+            except ValueError:
+                al_llegar(None)
+        r.finished.connect(listo)
+
+    def buscar(self):
+        texto = self.busqueda.text().strip()
+        if len(texto) < 2 or DEMO:
+            return
+        self.pedir(BUSCAR, {"name": texto, "count": 6, "language": "es", "format": "json"}, self.ver_resultados)
+
+    def ver_resultados(self, datos):
+        self.resultados.clear()
+        lugares = (datos or {}).get("results") or []
+        if not lugares:
+            item = QListWidgetItem("No encontré esa ciudad" if datos is not None else "Sin conexión a internet")
+            item.setFlags(Qt.ItemFlag.NoItemFlags); self.resultados.addItem(item)
+        for l in lugares:
+            detalle = ", ".join(x for x in (l.get("admin1"), l.get("country")) if x)
+            item = QListWidgetItem(f"{l['name']}  ·  {detalle}" if detalle else l["name"])
+            item.setData(Qt.ItemDataRole.UserRole, {"nombre": l["name"], "pais": l.get("country", ""),
+                                                     "lat": l["latitude"], "lon": l["longitude"]})
+            self.resultados.addItem(item)
+        pos = self.busqueda.mapTo(self, self.busqueda.rect().bottomLeft())
+        self.resultados.setGeometry(pos.x(), pos.y() + 6, 380, min(46 * self.resultados.count() + 14, 300))
+        self.resultados.show(); self.resultados.raise_()
+
+    def elegir(self, item):
+        lugar = item.data(Qt.ItemDataRole.UserRole)
+        if not lugar:
+            return
+        self.lugar = lugar; self.guardar_lugar()
+        self.resultados.hide(); self.busqueda.clear()
+        self.mensaje("Cargando el tiempo…"); self.pedir_pronostico()
+
+    def pedir_pronostico(self):
+        if DEMO:
+            return self.mostrar(datos_demo())
+        if not self.lugar:
+            return
+        self.pedir(PRONOSTICO, {
+            "latitude": self.lugar["lat"], "longitude": self.lugar["lon"], "timezone": "auto", "forecast_days": 7,
+            "current": "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day,precipitation",
+            "hourly": "temperature_2m,weather_code,is_day",
+            "daily": "weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max,sunrise,sunset",
+        }, lambda d: self.mostrar(d) if d and "current" in d else self.mensaje(
+            "No se pudo cargar el tiempo. Revisa tu conexión a internet y vuelve a intentarlo."))
+
+    # -------- pantalla
+    def limpiar(self):
+        while self.cuerpo.count():
+            it = self.cuerpo.takeAt(0)
+            if it.widget():
+                it.widget().deleteLater()
+            elif it.layout():
+                QWidget().setLayout(it.layout())
+
+    def mensaje(self, texto):
+        self.limpiar()
+        l = QLabel(texto); l.setObjectName("aviso"); l.setAlignment(Qt.AlignmentFlag.AlignCenter); l.setWordWrap(True)
+        self.cuerpo.addStretch(1); self.cuerpo.addWidget(l); self.cuerpo.addStretch(2)
+
+    def mostrar(self, d):
+        self.limpiar()
+        ahora, dia, hora = d["current"], d["daily"], d["hourly"]
+        texto, tipo = describir(ahora["weather_code"])
+        self.fondo.poner(tipo, ahora.get("is_day", 1))
+
+        # cabecera: ciudad, temperatura grande, estado y rango del día
+        cab = QVBoxLayout(); cab.setSpacing(0)
+        for txt, nombre in ((self.lugar.get("nombre", ""), "ciudad"), (grados(ahora["temperature_2m"]), "temp"),
+                            (texto, "estado"),
+                            (f"Máx. {grados(dia['temperature_2m_max'][0])}   Mín. {grados(dia['temperature_2m_min'][0])}", "rango")):
+            l = QLabel(txt); l.setObjectName(nombre); l.setAlignment(Qt.AlignmentFlag.AlignCenter); cab.addWidget(l)
+        self.cuerpo.addSpacing(6); self.cuerpo.addLayout(cab); self.cuerpo.addSpacing(8)
+
+        # próximas horas
+        caja = vidrio(); v = QVBoxLayout(caja); v.setContentsMargins(18, 14, 18, 14)
+        t = QLabel("PRÓXIMAS HORAS"); t.setObjectName("seccion"); v.addWidget(t)
+        fila = QHBoxLayout(); fila.setSpacing(4)
+        inicio = next((i for i, x in enumerate(hora["time"]) if x >= ahora["time"][:13]), 0)
+        for n, i in enumerate(range(inicio, min(inicio + 24, len(hora["time"])), 2)):
+            col = QVBoxLayout(); col.setSpacing(6)
+            h = QLabel("Ahora" if n == 0 else hora["time"][i][11:16]); h.setObjectName("chico")
+            ic = Icono(describir(hora["weather_code"][i])[1], hora["is_day"][i], 40)
+            tp = QLabel(grados(hora["temperature_2m"][i])); tp.setObjectName("mediano")
+            for w in (h, ic, tp):
+                col.addWidget(w, 0, Qt.AlignmentFlag.AlignHCenter)
+            fila.addLayout(col, 1)
+        v.addLayout(fila); self.cuerpo.addWidget(caja)
+
+        # semana y detalles, lado a lado
+        abajo = QHBoxLayout(); abajo.setSpacing(16)
+        semana = vidrio(); g = QGridLayout(semana); g.setContentsMargins(18, 14, 18, 14); g.setVerticalSpacing(10)
+        t = QLabel("PRÓXIMOS 7 DÍAS"); t.setObjectName("seccion"); g.addWidget(t, 0, 0, 1, 5)
+        tmin, tmax = min(dia["temperature_2m_min"]), max(dia["temperature_2m_max"])
+        for i, fecha in enumerate(dia["time"]):
+            nombre = "Hoy" if i == 0 else DIAS[datetime.date.fromisoformat(fecha).weekday()]
+            n = QLabel(nombre); n.setObjectName("mediano"); n.setMinimumWidth(48)
+            mn = QLabel(grados(dia["temperature_2m_min"][i])); mn.setObjectName("chico")
+            mx = QLabel(grados(dia["temperature_2m_max"][i])); mx.setObjectName("mediano")
+            g.addWidget(n, i + 1, 0); g.addWidget(Icono(describir(dia["weather_code"][i])[1], True, 32), i + 1, 1)
+            g.addWidget(mn, i + 1, 2, Qt.AlignmentFlag.AlignRight)
+            g.addWidget(BarraRango(dia["temperature_2m_min"][i], dia["temperature_2m_max"][i], tmin, tmax), i + 1, 3)
+            g.addWidget(mx, i + 1, 4)
+        g.setColumnStretch(3, 1)
+        abajo.addWidget(semana, 3)
+
+        detalles = QGridLayout(); detalles.setSpacing(16)
+        lluvia = dia.get("precipitation_probability_max", [None])[0]
+        uv = dia.get("uv_index_max", [None])[0]
+        tarjetas = [
+            ("SENSACIÓN", grados(ahora.get("apparent_temperature")), "Por el viento y la humedad"),
+            ("HUMEDAD", f"{ahora.get('relative_humidity_2m', '—')} %", "En el aire ahora"),
+            ("VIENTO", f"{round(ahora.get('wind_speed_10m', 0))} km/h", "A 10 m del suelo"),
+            ("LLUVIA", f"{lluvia} %" if lluvia is not None else "—", "Probabilidad hoy"),
+            ("ÍNDICE UV", f"{uv:.0f}" if uv is not None else "—", "Máximo de hoy"),
+            ("SOL", f"{dia['sunrise'][0][11:16]} · {dia['sunset'][0][11:16]}", "Sale · se pone"),
+        ]
+        for i, (titulo, valor, nota) in enumerate(tarjetas):
+            c = vidrio(); cv = QVBoxLayout(c); cv.setContentsMargins(16, 12, 16, 12); cv.setSpacing(4)
+            a = QLabel(titulo); a.setObjectName("seccion"); b = QLabel(valor); b.setObjectName("grande")
+            n = QLabel(nota); n.setObjectName("chico"); n.setWordWrap(True)
+            for w in (a, b, n):
+                cv.addWidget(w)
+            detalles.addWidget(c, i // 2, i % 2)
+        cont = QWidget(); cont.setLayout(detalles); abajo.addWidget(cont, 2)
+        self.cuerpo.addLayout(abajo)
+        pie = QLabel("Datos de Open-Meteo.com"); pie.setObjectName("chico"); pie.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self.cuerpo.addWidget(pie); self.cuerpo.addStretch(1)
+
+    def resizeEvent(self, e):
+        self.fondo.setGeometry(self.rect()); self.fondo.lower()
+        self.fondo.poner(self.fondo.tipo, self.fondo.de_dia)   # repartir la nieve en el tamaño nuevo
+        super().resizeEvent(e)
+
+    def mousePressEvent(self, e):
+        self.resultados.hide(); super().mousePressEvent(e)
+
+
+def main():
+    app = QApplication(sys.argv[:1])
+    app.setApplicationName("Clima")
+    app.setDesktopFileName("moonos-clima")
+    app.setStyleSheet(STYLE)
+    w = Ventana(); w.show()
+    if os.environ.get("MOONOS_SHOT"):
+        QTimer.singleShot(1500, lambda: (w.grab().save(os.environ["MOONOS_SHOT"]), app.quit()))
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

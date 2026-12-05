@@ -1,0 +1,633 @@
+#!/usr/bin/env python3
+"""Música de MoonOS: reproductor para tu carpeta de música, con portadas y letras sincronizadas.
+
+- Lee las canciones de tu carpeta Música (mp3, flac, ogg, opus, m4a, wav).
+- Muestra la portada que viene dentro de la canción o la imagen de la carpeta (cover.jpg…).
+- Letras: primero busca un archivo .lrc con el mismo nombre que la canción. Si no hay, y está
+  activado «Buscar letras en internet», las pide a LRCLIB.net (gratis, sin cuenta): solo se
+  envían el título, el artista, el álbum y la duración de la canción. Se guardan en
+  ~/.cache/moonos/letras para no pedirlas de nuevo.
+
+Pruebas: MOONOS_MUSICA_CARPETA=carpeta usa otra carpeta; MOONOS_MUSICA_VISTA=letras abre en la
+vista de letras; MOONOS_MUSICA_INICIO=n empieza en la canción n; MOONOS_SHOT=foto.png guarda una captura y sale.
+"""
+import hashlib
+import json
+import os
+import random
+import re
+import sys
+from pathlib import Path
+from urllib.parse import urlencode
+
+from PyQt6.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt, QTimer, QUrl, QVariantAnimation
+from PyQt6.QtGui import (QColor, QFont, QFontMetricsF, QIcon, QImage, QLinearGradient, QPainter, QPainterPath, QPen,
+                         QPixmap, QRadialGradient)
+from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
+from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkRequest
+from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton,
+                             QSlider, QStackedWidget, QVBoxLayout, QWidget)
+
+try:
+    import mutagen
+except ImportError:      # sin mutagen igual funciona: usa el nombre del archivo
+    mutagen = None
+
+EXTENSIONES = {".mp3", ".flac", ".ogg", ".oga", ".opus", ".m4a", ".mp4", ".aac", ".wav"}
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "moonos" / "musica.json"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "moonos" / "letras"
+LRCLIB = "https://lrclib.net/api/get"
+AGENTE = b"MoonOS Musica (https://moonoslinux.com)"
+
+STYLE = """
+* { font-family: 'Noto Sans', sans-serif; color: #f3f0ff; }
+QWidget#lateral { background: rgba(10, 8, 28, 0.55); border-right: 1px solid rgba(255,255,255,0.08); }
+QLabel#marca { font-size: 12px; font-weight: 800; letter-spacing: 3px; color: #b9a8ff; }
+QLineEdit { background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px;
+            padding: 8px 12px; font-size: 13px; }
+QLineEdit:focus { border-color: rgba(185,168,255,0.6); }
+QListWidget { background: transparent; border: 0; outline: 0; font-size: 13px; }
+QListWidget::item { padding: 9px 10px; border-radius: 10px; margin: 1px 0; }
+QListWidget::item:hover { background: rgba(255,255,255,0.07); }
+QListWidget::item:selected { background: rgba(185,168,255,0.26); }
+QLabel#titulo { font-size: 26px; font-weight: 700; }
+QLabel#artista { font-size: 16px; color: rgba(255,255,255,0.72); }
+QLabel#tiempo { font-size: 12px; color: rgba(255,255,255,0.6); }
+QLabel#vacio { font-size: 15px; color: rgba(255,255,255,0.75); }
+QPushButton { background: transparent; border: 0; border-radius: 22px; }
+QPushButton:hover { background: rgba(255,255,255,0.1); }
+QPushButton:checked { background: rgba(185,168,255,0.28); }
+QPushButton#reproducir { background: #f3f0ff; border-radius: 32px; }
+QPushButton#reproducir:hover { background: white; }
+QPushButton#pastilla { border-radius: 14px; padding: 6px 14px; font-weight: 600; font-size: 12.5px;
+                       background: rgba(255,255,255,0.1); }
+QPushButton#pastilla:checked { background: #b9a8ff; color: #140f33; }
+QSlider::groove:horizontal { height: 5px; background: rgba(255,255,255,0.18); border-radius: 2px; }
+QSlider::sub-page:horizontal { background: #f3f0ff; border-radius: 2px; }
+QSlider::handle:horizontal { background: white; width: 13px; height: 13px; margin: -4px 0; border-radius: 6px; }
+QScrollBar:vertical { background: transparent; width: 8px; margin: 4px; }
+QScrollBar::handle:vertical { background: rgba(255,255,255,0.2); border-radius: 4px; min-height: 30px; }
+QScrollBar::add-line, QScrollBar::sub-line { height: 0; }
+"""
+
+ICONOS = {   # dibujos 24×24
+    "play": "M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z",
+    "pausa": "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z",
+    "siguiente": "M5 6.2v11.6a.8.8 0 0 0 1.2.7l8.8-5.8a.8.8 0 0 0 0-1.4L6.2 5.5a.8.8 0 0 0-1.2.7zM16.5 5h2.5v14h-2.5z",
+    "anterior": "M19 6.2v11.6a.8.8 0 0 1-1.2.7L9 12.7a.8.8 0 0 1 0-1.4l8.8-5.8a.8.8 0 0 1 1.2.7zM5 5h2.5v14H5z",
+}
+
+
+# ---------------------------------------------------------------- utilidades
+def carpeta_musica():
+    if os.environ.get("MOONOS_MUSICA_CARPETA"):
+        return Path(os.environ["MOONOS_MUSICA_CARPETA"])
+    dirs = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "user-dirs.dirs"
+    try:
+        m = re.search(r'^XDG_MUSIC_DIR="([^"]+)"', dirs.read_text(), re.M)
+        if m:
+            return Path(m.group(1).replace("$HOME", str(Path.home())))
+    except OSError:
+        pass
+    for nombre in ("Música", "Musica", "Music"):
+        if (Path.home() / nombre).is_dir():
+            return Path.home() / nombre
+    return Path.home() / "Música"
+
+
+def icono(nombre, color, lado=24):
+    img = QImage(lado * 2, lado * 2, QImage.Format.Format_ARGB32_Premultiplied); img.fill(0)
+    p = QPainter(img); p.setRenderHint(QPainter.RenderHint.Antialiasing); p.scale(lado * 2 / 24, lado * 2 / 24)
+    if nombre in ICONOS:
+        from PyQt6.QtSvg import QSvgRenderer   # noqa: importar aquí evita cargar SVG si no hace falta
+        svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="{color}" d="{ICONOS[nombre]}"/></svg>'
+        QSvgRenderer(svg.encode()).render(p, QRectF(0, 0, 24, 24))
+    else:
+        p.setPen(QPen(QColor(color), 1.9, cap=Qt.PenCapStyle.RoundCap, join=Qt.PenJoinStyle.RoundJoin))
+        if nombre == "aleatorio":
+            p.drawLine(QPointF(4, 7), QPointF(8, 7)); p.drawLine(QPointF(8, 7), QPointF(15, 17)); p.drawLine(QPointF(15, 17), QPointF(20, 17))
+            p.drawLine(QPointF(4, 17), QPointF(8, 17)); p.drawLine(QPointF(8, 17), QPointF(15, 7)); p.drawLine(QPointF(15, 7), QPointF(20, 7))
+            for y in (7, 17):
+                p.drawLine(QPointF(17.5, y - 2.5), QPointF(20, y)); p.drawLine(QPointF(17.5, y + 2.5), QPointF(20, y))
+        elif nombre == "repetir":
+            p.drawRoundedRect(QRectF(4, 7, 16, 10), 3, 3)
+            p.drawLine(QPointF(14, 4.5), QPointF(16.5, 7)); p.drawLine(QPointF(14, 9.5), QPointF(16.5, 7))
+        elif nombre == "volumen":
+            path = QPainterPath(); path.moveTo(4, 9.5); path.lineTo(7.5, 9.5); path.lineTo(12, 5.5); path.lineTo(12, 18.5)
+            path.lineTo(7.5, 14.5); path.lineTo(4, 14.5); path.closeSubpath(); p.drawPath(path)
+            p.drawArc(QRectF(11, 8, 6, 8), -50 * 16, 100 * 16); p.drawArc(QRectF(11, 5, 10, 14), -50 * 16, 100 * 16)
+    p.end()
+    px = QPixmap.fromImage(img); px.setDevicePixelRatio(2)
+    return QIcon(px)
+
+
+def formato(ms):
+    s = max(0, int(ms // 1000))
+    return f"{s // 60}:{s % 60:02d}"
+
+
+def leer_etiquetas(ruta):
+    """Título, artista, álbum, duración (s) y portada (bytes) de una canción."""
+    datos = {"titulo": ruta.stem, "artista": "", "album": "", "duracion": 0, "portada": None}
+    if " - " in ruta.stem:
+        datos["artista"], datos["titulo"] = [x.strip() for x in ruta.stem.split(" - ", 1)]
+    if mutagen is None:
+        return datos
+    try:
+        f = mutagen.File(ruta)
+    except Exception:          # archivo dañado o formato raro: quedan los datos del nombre
+        return datos
+    if f is None:
+        return datos
+    if getattr(f, "info", None) and getattr(f.info, "length", None):
+        datos["duracion"] = round(f.info.length)
+    tags = f.tags or {}
+
+    def primero(*claves):
+        for c in claves:
+            try:
+                v = tags.get(c)
+            except (KeyError, ValueError):
+                v = None
+            if v:
+                v = v.text if hasattr(v, "text") else v
+                return str(v[0] if isinstance(v, list) else v)
+        return ""
+
+    datos["titulo"] = primero("TIT2", "title", "TITLE", "\xa9nam") or datos["titulo"]
+    datos["artista"] = primero("TPE1", "artist", "ARTIST", "\xa9ART") or datos["artista"]
+    datos["album"] = primero("TALB", "album", "ALBUM", "\xa9alb")
+    try:
+        if hasattr(f, "pictures") and f.pictures:                       # FLAC
+            datos["portada"] = f.pictures[0].data
+        elif hasattr(tags, "getall") and tags.getall("APIC"):            # MP3
+            datos["portada"] = tags.getall("APIC")[0].data
+        elif "covr" in tags:                                             # M4A
+            datos["portada"] = bytes(tags["covr"][0])
+        elif "metadata_block_picture" in tags:                           # OGG / Opus
+            import base64
+            from mutagen.flac import Picture
+            datos["portada"] = Picture(base64.b64decode(tags["metadata_block_picture"][0])).data
+    except Exception:
+        pass
+    return datos
+
+
+def portada_de_carpeta(ruta):
+    for nombre in ("cover", "folder", "front", "album", "Cover", "Folder"):
+        for ext in (".jpg", ".jpeg", ".png", ".webp"):
+            p = ruta.parent / (nombre + ext)
+            if p.exists():
+                return QImage(str(p))
+    return QImage()
+
+
+def parsear_lrc(texto):
+    """Devuelve [(ms, línea), …] ordenado. Si no tiene tiempos, devuelve [(None, línea), …]."""
+    lineas, sin_tiempo = [], []
+    for fila in texto.splitlines():
+        marcas = re.findall(r"\[(\d+):(\d+(?:[.:]\d+)?)\]", fila)
+        resto = re.sub(r"\[[^\]]*\]", "", fila).strip()
+        if marcas:
+            for m, s in marcas:
+                lineas.append((int(m) * 60000 + int(float(s.replace(":", ".")) * 1000), resto))
+        elif fila.strip() and not re.match(r"^\[[a-z]+:", fila.strip()):
+            sin_tiempo.append((None, fila.strip()))
+    return sorted(lineas) if lineas else sin_tiempo
+
+
+def color_principal(img):
+    if img.isNull():
+        return QColor("#5b46c9")
+    c = img.scaled(1, 1, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation).pixelColor(0, 0)
+    h, s, v, _ = c.getHsv()
+    return QColor.fromHsv(max(h, 0), min(255, max(s, 90)), min(max(v, 70), 150))
+
+
+# ---------------------------------------------------------------- piezas
+class Fondo(QWidget):
+    """Degradado con el color de la portada (como luz que sale del disco)."""
+
+    def __init__(self, padre):
+        super().__init__(padre)
+        self.color = QColor("#5b46c9")
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        base = QLinearGradient(0, 0, self.width(), self.height())
+        base.setColorAt(0, self.color.darker(260)); base.setColorAt(1, QColor("#08061a"))
+        p.fillRect(self.rect(), base)
+        for cx, cy, r, a in ((0.62, 0.3, 0.75, 150), (0.95, 0.95, 0.6, 90)):
+            g = QRadialGradient(QPointF(self.width() * cx, self.height() * cy), self.width() * r)
+            c = QColor(self.color); c.setAlpha(a); g.setColorAt(0, c); c.setAlpha(0); g.setColorAt(1, c)
+            p.fillRect(self.rect(), g)
+
+
+class Portada(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.img = QImage(); self.setMinimumSize(220, 220)
+
+    def poner(self, img):
+        self.img = img; self.update()
+
+    def sizeHint(self):
+        return QSize(340, 340)
+
+    def paintEvent(self, _):
+        p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing); p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        lado = min(self.width(), self.height()) - 24
+        r = QRectF((self.width() - lado) / 2, (self.height() - lado) / 2 - 6, lado, lado)
+        for i in range(14, 0, -2):
+            s = QPainterPath(); s.addRoundedRect(r.adjusted(-i, -i + 10, i, i + 10), 18 + i, 18 + i)
+            p.fillPath(s, QColor(0, 0, 0, int(22 * (1 - i / 14) ** 2)))
+        forma = QPainterPath(); forma.addRoundedRect(r, 18, 18); p.setClipPath(forma)
+        if self.img.isNull():
+            g = QLinearGradient(r.topLeft(), r.bottomRight()); g.setColorAt(0, QColor("#6d55e6")); g.setColorAt(1, QColor("#221a5c"))
+            p.fillRect(r, g)
+            p.setPen(QPen(QColor(255, 255, 255, 200), lado * 0.035, cap=Qt.PenCapStyle.RoundCap))
+            c = r.center(); u = lado / 10
+            p.drawLine(QPointF(c.x() + u * 0.8, c.y() + u * 1.2), QPointF(c.x() + u * 0.8, c.y() - u * 2))
+            p.drawLine(QPointF(c.x() + u * 0.8, c.y() - u * 2), QPointF(c.x() + u * 2, c.y() - u * 1.4))
+            p.setBrush(QColor(255, 255, 255, 200)); p.setPen(Qt.PenStyle.NoPen)
+            p.drawEllipse(QPointF(c.x() - u * 0.05, c.y() + u * 1.3), u * 0.95, u * 0.75)
+        else:
+            img = self.img.scaled(int(r.width() * 2), int(r.height() * 2), Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                                  Qt.TransformationMode.SmoothTransformation)
+            p.drawImage(r, img, QRectF((img.width() - r.width() * 2) / 2, (img.height() - r.height() * 2) / 2,
+                                       r.width() * 2, r.height() * 2))
+
+
+class Letras(QWidget):
+    """Letra grande que avanza con la canción. La línea actual brilla; un clic salta a esa línea."""
+
+    def __init__(self):
+        super().__init__()
+        self.lineas, self.actual, self.desplazamiento = [], -1, 0.0
+        self.aviso = "Sin letra para esta canción"
+        self.anim = QVariantAnimation(self); self.anim.setDuration(450); self.anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self.anim.valueChanged.connect(self._mover)
+        self.saltar = None    # función para ir a un tiempo (la pone la ventana)
+        self.fuente = QFont("Noto Sans"); self.fuente.setPixelSize(34); self.fuente.setWeight(QFont.Weight.Bold)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def poner(self, lineas, aviso=""):
+        self.lineas, self.actual, self.desplazamiento = lineas, -1, 0.0
+        self.aviso = aviso or "Sin letra para esta canción"
+        self.alturas = None; self.update()
+
+    def _mover(self, v):
+        self.desplazamiento = v; self.update()
+
+    def _medir(self):
+        ancho = max(self.width() - 120, 200)
+        fm = QFontMetricsF(self.fuente)
+        self.alturas = [fm.boundingRect(QRectF(0, 0, ancho, 10000), Qt.TextFlag.TextWordWrap, t or "♪").height() + 26
+                        for _, t in self.lineas]
+
+    def tiempo(self, ms):
+        if not self.lineas or self.lineas[0][0] is None:
+            return
+        i = max((n for n, (t, _) in enumerate(self.lineas) if t <= ms + 200), default=-1)
+        if i != self.actual:
+            self.actual = i
+            if self.alturas is None:
+                self._medir()
+            destino = sum(self.alturas[:max(i, 0)]) + (self.alturas[i] / 2 if i >= 0 else 0)
+            self.anim.stop(); self.anim.setStartValue(self.desplazamiento); self.anim.setEndValue(float(destino)); self.anim.start()
+
+    def resizeEvent(self, e):
+        self.alturas = None; super().resizeEvent(e)
+
+    def wheelEvent(self, e):
+        if self.lineas and self.lineas[0][0] is None:   # letra sin tiempos: se mueve con la rueda
+            self.desplazamiento = max(0.0, self.desplazamiento - e.angleDelta().y() * 0.6); self.update()
+
+    def paintEvent(self, _):
+        # se dibuja en una imagen transparente para poder desvanecer los bordes sin manchar el fondo
+        dpr = self.devicePixelRatioF()
+        lienzo = QImage(int(self.width() * dpr), int(self.height() * dpr), QImage.Format.Format_ARGB32_Premultiplied)
+        lienzo.setDevicePixelRatio(dpr); lienzo.fill(0)
+        p = QPainter(lienzo); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        self._dibujar(p); p.end()
+        QPainter(self).drawImage(0, 0, lienzo)
+
+    def _dibujar(self, p):
+        if not self.lineas:
+            f = QFont(self.fuente); f.setPixelSize(20); f.setWeight(QFont.Weight.Medium); p.setFont(f)
+            p.setPen(QColor(255, 255, 255, 170)); p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.aviso)
+            return
+        if self.alturas is None:
+            self._medir()
+        sincronizada = self.lineas[0][0] is not None
+        p.setFont(self.fuente)
+        y = (self.height() * 0.42 if sincronizada else 40) - self.desplazamiento
+        ancho = self.width() - 120
+        for n, ((_, texto), alto) in enumerate(zip(self.lineas, self.alturas)):
+            if y + alto > -40 and y < self.height() + 40:
+                distancia = abs(n - self.actual) if sincronizada and self.actual >= 0 else 2
+                alfa = 255 if distancia == 0 else max(70, 150 - distancia * 22)
+                if not sincronizada:
+                    alfa = 225
+                p.setPen(QColor(255, 255, 255, alfa))
+                p.drawText(QRectF(60, y, ancho, alto), Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap, texto or "♪")
+            y += alto
+        # se desvanece arriba y abajo
+        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
+        g = QLinearGradient(0, 0, 0, self.height())
+        g.setColorAt(0, QColor(0, 0, 0, 0)); g.setColorAt(0.14, QColor(0, 0, 0, 255))
+        g.setColorAt(0.86, QColor(0, 0, 0, 255)); g.setColorAt(1, QColor(0, 0, 0, 0))
+        p.fillRect(self.rect(), g)
+
+    def mousePressEvent(self, e):
+        if not self.lineas or self.lineas[0][0] is None or not self.saltar:
+            return
+        y = (self.height() * 0.42) - self.desplazamiento
+        for t, alto in zip((t for t, _ in self.lineas), self.alturas or []):
+            if y <= e.position().y() < y + alto:
+                return self.saltar(t)
+            y += alto
+
+
+# ---------------------------------------------------------------- ventana
+class Ventana(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Música"); self.resize(1180, 760); self.setMinimumSize(860, 560)
+        self.ajustes = self.cargar_ajustes()
+        self.red = QNetworkAccessManager(self)
+        self.canciones, self.indice, self.datos = [], -1, {}
+        self.fondo = Fondo(self)
+
+        self.audio = QAudioOutput(self); self.audio.setVolume(self.ajustes.get("volumen", 0.8))
+        self.reproductor = QMediaPlayer(self); self.reproductor.setAudioOutput(self.audio)
+        self.reproductor.positionChanged.connect(self.avanzar)
+        self.reproductor.durationChanged.connect(lambda d: self.barra.setRange(0, max(d, 0)))
+        self.reproductor.playbackStateChanged.connect(self.pintar_boton)
+        self.reproductor.mediaStatusChanged.connect(self.estado_medio)
+
+        raiz = QHBoxLayout(self); raiz.setContentsMargins(0, 0, 0, 0); raiz.setSpacing(0)
+
+        # ---- lista de canciones
+        lateral = QWidget(); lateral.setObjectName("lateral"); lateral.setFixedWidth(300)
+        lateral.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        lv = QVBoxLayout(lateral); lv.setContentsMargins(18, 22, 12, 18); lv.setSpacing(12)
+        marca = QLabel("MÚSICA"); marca.setObjectName("marca"); lv.addWidget(marca)
+        self.filtro = QLineEdit(); self.filtro.setPlaceholderText("Buscar canción o artista"); self.filtro.textChanged.connect(self.filtrar)
+        lv.addWidget(self.filtro)
+        self.lista = QListWidget(); self.lista.itemActivated.connect(lambda it: self.tocar(it.data(Qt.ItemDataRole.UserRole)))
+        self.lista.itemDoubleClicked.connect(lambda it: self.tocar(it.data(Qt.ItemDataRole.UserRole)))
+        lv.addWidget(self.lista, 1)
+        raiz.addWidget(lateral)
+
+        # ---- reproductor
+        derecha = QVBoxLayout(); derecha.setContentsMargins(36, 22, 36, 26); derecha.setSpacing(10)
+        arriba = QHBoxLayout(); arriba.addStretch(1)
+        self.bt_letras = QPushButton("Letra"); self.bt_letras.setObjectName("pastilla"); self.bt_letras.setCheckable(True)
+        self.bt_internet = QPushButton("Buscar letras en internet"); self.bt_internet.setObjectName("pastilla")
+        self.bt_internet.setCheckable(True); self.bt_internet.setChecked(self.ajustes.get("letras_internet", True))
+        self.bt_internet.toggled.connect(self.cambiar_internet)
+        for b in (self.bt_internet, self.bt_letras):
+            b.setCursor(Qt.CursorShape.PointingHandCursor); arriba.addWidget(b)
+        derecha.addLayout(arriba)
+
+        self.vistas = QStackedWidget()
+        self.portada = Portada()
+        self.letras = Letras(); self.letras.saltar = self.reproductor.setPosition
+        self.vacio = QLabel(); self.vacio.setObjectName("vacio"); self.vacio.setAlignment(Qt.AlignmentFlag.AlignCenter); self.vacio.setWordWrap(True)
+        for w in (self.portada, self.letras, self.vacio):
+            self.vistas.addWidget(w)
+        self.bt_letras.toggled.connect(self.cambiar_vista)
+        derecha.addWidget(self.vistas, 1)
+
+        self.titulo = QLabel(" "); self.titulo.setObjectName("titulo"); self.titulo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.artista = QLabel(" "); self.artista.setObjectName("artista"); self.artista.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        derecha.addWidget(self.titulo); derecha.addWidget(self.artista); derecha.addSpacing(8)
+
+        tiempo = QHBoxLayout()
+        self.t_actual = QLabel("0:00"); self.t_actual.setObjectName("tiempo")
+        self.t_total = QLabel("0:00"); self.t_total.setObjectName("tiempo")
+        self.barra = QSlider(Qt.Orientation.Horizontal); self.barra.sliderMoved.connect(self.reproductor.setPosition)
+        tiempo.addWidget(self.t_actual); tiempo.addWidget(self.barra, 1); tiempo.addWidget(self.t_total)
+        derecha.addLayout(tiempo)
+
+        controles = QHBoxLayout(); controles.setSpacing(14)
+        self.bt_aleatorio = self.boton("aleatorio", 44, True); self.bt_aleatorio.setChecked(self.ajustes.get("aleatorio", False))
+        self.bt_anterior = self.boton("anterior", 50); self.bt_anterior.clicked.connect(self.anterior)
+        self.bt_play = self.boton("play", 64); self.bt_play.setObjectName("reproducir"); self.bt_play.clicked.connect(self.alternar)
+        self.bt_siguiente = self.boton("siguiente", 50); self.bt_siguiente.clicked.connect(lambda: self.siguiente(True))
+        self.bt_repetir = self.boton("repetir", 44, True); self.bt_repetir.setChecked(self.ajustes.get("repetir", False))
+        controles.addStretch(1)
+        for b in (self.bt_aleatorio, self.bt_anterior, self.bt_play, self.bt_siguiente, self.bt_repetir):
+            controles.addWidget(b)
+        controles.addStretch(1)
+        vol_ic = QLabel(); vol_ic.setPixmap(icono("volumen", "#cfc8f5", 18).pixmap(18, 18))
+        self.volumen = QSlider(Qt.Orientation.Horizontal); self.volumen.setFixedWidth(110); self.volumen.setRange(0, 100)
+        self.volumen.setValue(int(self.audio.volume() * 100)); self.volumen.valueChanged.connect(lambda v: self.audio.setVolume(v / 100))
+        controles.addWidget(vol_ic); controles.addWidget(self.volumen)
+        derecha.addLayout(controles)
+        for b in (self.bt_aleatorio, self.bt_repetir):
+            b.toggled.connect(self.guardar_ajustes)
+        raiz.addLayout(derecha, 1)
+
+        self.cargar_biblioteca()
+        if os.environ.get("MOONOS_MUSICA_VISTA") == "letras":
+            self.bt_letras.setChecked(True)
+
+    def boton(self, nombre, lado, alternable=False):
+        b = QPushButton(); b.setFixedSize(lado, lado); b.setCheckable(alternable)
+        b.setIcon(icono(nombre, "#140f33" if nombre == "play" else "#f3f0ff", int(lado * 0.5)))
+        b.setIconSize(QSize(int(lado * 0.5), int(lado * 0.5))); b.setCursor(Qt.CursorShape.PointingHandCursor)
+        return b
+
+    # -------- ajustes
+    def cargar_ajustes(self):
+        try:
+            return json.loads(CONFIG.read_text())
+        except (OSError, ValueError):
+            return {}
+
+    def guardar_ajustes(self, *_):
+        self.ajustes.update({"volumen": self.audio.volume(), "aleatorio": self.bt_aleatorio.isChecked(),
+                             "repetir": self.bt_repetir.isChecked(), "letras_internet": self.bt_internet.isChecked()})
+        try:
+            CONFIG.parent.mkdir(parents=True, exist_ok=True); CONFIG.write_text(json.dumps(self.ajustes))
+        except OSError:
+            pass
+
+    def cambiar_internet(self, activo):
+        self.guardar_ajustes()
+        if activo and self.indice >= 0 and not self.letras.lineas:
+            self.buscar_letra()
+
+    # -------- biblioteca
+    def cargar_biblioteca(self):
+        carpeta = carpeta_musica()
+        archivos = sorted((p for p in carpeta.rglob("*") if p.suffix.lower() in EXTENSIONES and p.is_file()),
+                          key=lambda p: str(p).lower()) if carpeta.is_dir() else []
+        self.canciones = [(p, leer_etiquetas(p)) for p in archivos[:5000]]
+        self.lista.clear()
+        for i, (ruta, d) in enumerate(self.canciones):
+            item = QListWidgetItem(d["titulo"] + (f"\n{d['artista']}" if d["artista"] else ""))
+            item.setData(Qt.ItemDataRole.UserRole, i); self.lista.addItem(item)
+        if not self.canciones:
+            self.vacio.setText(f"No hay canciones en tu carpeta de música:\n{carpeta}\n\n"
+                               "Copia ahí tus archivos (mp3, flac, ogg, m4a…) y vuelve a abrir Música.")
+            self.vistas.setCurrentWidget(self.vacio); self.bt_letras.setEnabled(False)
+        else:
+            self.preparar(min(int(os.environ.get("MOONOS_MUSICA_INICIO", "0")), len(self.canciones) - 1), reproducir=False)
+
+    def filtrar(self, texto):
+        t = texto.lower()
+        for i in range(self.lista.count()):
+            it = self.lista.item(i); it.setHidden(t not in it.text().lower())
+
+    # -------- reproducción
+    def preparar(self, i, reproducir=True):
+        self.indice = i
+        ruta, d = self.canciones[i]
+        self.datos = d
+        self.reproductor.setSource(QUrl.fromLocalFile(str(ruta)))
+        img = QImage.fromData(d["portada"]) if d["portada"] else QImage()
+        if img.isNull():
+            img = portada_de_carpeta(ruta)
+        self.portada.poner(img)
+        self.fondo.color = color_principal(img); self.fondo.update()
+        self.titulo.setText(d["titulo"]); self.artista.setText(" · ".join(x for x in (d["artista"], d["album"]) if x) or " ")
+        self.lista.setCurrentRow(i)
+        self.cargar_letra(ruta)
+        if reproducir:
+            self.reproductor.play()
+
+    def tocar(self, i):
+        self.preparar(i)
+
+    def alternar(self):
+        if self.indice < 0:
+            return
+        if self.reproductor.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
+            self.reproductor.pause()
+        else:
+            self.reproductor.play()
+
+    def siguiente(self, manual=False):
+        if not self.canciones:
+            return
+        if self.bt_repetir.isChecked() and not manual:
+            return self.preparar(self.indice)
+        if self.bt_aleatorio.isChecked() and len(self.canciones) > 1:
+            i = random.choice([n for n in range(len(self.canciones)) if n != self.indice])
+        else:
+            i = (self.indice + 1) % len(self.canciones)
+        self.preparar(i)
+
+    def anterior(self):
+        if self.reproductor.position() > 3000 or not self.canciones:
+            return self.reproductor.setPosition(0)
+        self.preparar((self.indice - 1) % len(self.canciones))
+
+    def estado_medio(self, estado):
+        if estado == QMediaPlayer.MediaStatus.EndOfMedia:
+            self.siguiente()
+
+    def avanzar(self, ms):
+        if not self.barra.isSliderDown():
+            self.barra.setValue(ms)
+        self.t_actual.setText(formato(ms)); self.t_total.setText(formato(self.reproductor.duration()))
+        self.letras.tiempo(ms)
+
+    def pintar_boton(self, estado):
+        jugando = estado == QMediaPlayer.PlaybackState.PlayingState
+        self.bt_play.setIcon(icono("pausa" if jugando else "play", "#140f33", 32))
+
+    def cambiar_vista(self, letras):
+        self.vistas.setCurrentWidget(self.letras if letras else self.portada)
+
+    # -------- letras
+    def cargar_letra(self, ruta):
+        self.letras.poner([], "Buscando la letra…")
+        lrc = ruta.with_suffix(".lrc")
+        cache = CACHE / (hashlib.sha1(str(ruta).encode()).hexdigest() + ".lrc")
+        for archivo in (lrc, cache):
+            try:
+                lineas = parsear_lrc(archivo.read_text(errors="replace"))
+            except OSError:
+                continue
+            if lineas:
+                return self.letras.poner(lineas)
+        if self.bt_internet.isChecked():
+            self.buscar_letra()
+        else:
+            self.letras.poner([], "Sin letra para esta canción.\nActiva «Buscar letras en internet» o pon un archivo .lrc junto a la canción.")
+
+    def buscar_letra(self):
+        d, ruta = self.datos, self.canciones[self.indice][0]
+        if not d.get("artista"):
+            return self.letras.poner([], "Sin letra: la canción no dice quién es el artista.")
+        params = {"artist_name": d["artista"], "track_name": d["titulo"]}
+        if d.get("album"):
+            params["album_name"] = d["album"]
+        if d.get("duracion"):
+            params["duration"] = d["duracion"]
+        pedido = QNetworkRequest(QUrl(LRCLIB + "?" + urlencode(params)))
+        pedido.setRawHeader(b"User-Agent", AGENTE); pedido.setTransferTimeout(12000)
+        r = self.red.get(pedido); indice = self.indice
+
+        def listo():
+            r.deleteLater()
+            if indice != self.indice:      # ya cambiaste de canción
+                return
+            try:
+                datos = json.loads(bytes(r.readAll()).decode()) if r.error() == r.NetworkError.NoError else {}
+            except ValueError:
+                datos = {}
+            texto = datos.get("syncedLyrics") or datos.get("plainLyrics") or ""
+            if datos.get("instrumental"):
+                return self.letras.poner([], "Canción instrumental")
+            if not texto:
+                aviso = "Sin letra para esta canción" if r.error() in (r.NetworkError.NoError, r.NetworkError.ContentNotFoundError) \
+                    else "No se pudo buscar la letra (¿sin internet?)"
+                return self.letras.poner([], aviso)
+            try:
+                CACHE.mkdir(parents=True, exist_ok=True)
+                (CACHE / (hashlib.sha1(str(ruta).encode()).hexdigest() + ".lrc")).write_text(texto)
+            except OSError:
+                pass
+            self.letras.poner(parsear_lrc(texto))
+        r.finished.connect(listo)
+
+    # -------- ventana
+    def resizeEvent(self, e):
+        self.fondo.setGeometry(self.rect()); self.fondo.lower(); super().resizeEvent(e)
+
+    def keyPressEvent(self, e):
+        if e.key() == Qt.Key.Key_Space and not self.filtro.hasFocus():
+            self.alternar()
+        elif e.key() == Qt.Key.Key_L and not self.filtro.hasFocus():
+            self.bt_letras.toggle()
+        else:
+            super().keyPressEvent(e)
+
+    def closeEvent(self, e):
+        self.guardar_ajustes(); super().closeEvent(e)
+
+
+def main():
+    app = QApplication(sys.argv[:1])
+    app.setApplicationName("Música")
+    app.setDesktopFileName("moonos-musica")
+    app.setStyleSheet(STYLE)
+    w = Ventana(); w.show()
+    if os.environ.get("MOONOS_SHOT"):
+        def foto():
+            w.grab().save(os.environ["MOONOS_SHOT"]); app.quit()
+        if os.environ.get("MOONOS_MUSICA_VISTA") == "letras":
+            w.reproductor.play(); QTimer.singleShot(int(os.environ.get("MOONOS_MUSICA_ESPERA", "4000")), foto)
+        else:
+            QTimer.singleShot(1500, foto)
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
