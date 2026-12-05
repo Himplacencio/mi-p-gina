@@ -2,20 +2,28 @@
 del video de la barra de juego: fondo claro, letras grandes, la grabación en marcos redondeados
 con sombra suave y fundidos cruzados.
 
-Uso: python3 montar.py rediseno.mp4 carpeta-sddm salida.mp4 [musica.wav]
-  rediseno.mp4   grabación real de la VM (workflow «Grabar el arranque», modo «rediseno»)
+Uso: python3 montar.py rediseno-4k.mp4 carpeta-sddm salida.mp4 [musica.wav]
+  rediseno-4k.mp4 grabación real de la VM en 4K (workflow «Grabar el arranque», modo «rediseno»);
+                 al lado tiene que estar tiempos-rediseno-4k.json (de ahí salen los segundos de cada toma)
   carpeta-sddm   cuadros s_0000.png… del inicio de sesión (sddm-clip.py: el tema real de SDDM
                  con datos de ejemplo, escribiendo la contraseña)
 Las duraciones de ESCENAS van calzadas con la voz (voz-rediseno.wav, medida con ffmpeg silencedetect):
   0,0 cambió de cara · 2,7 pantalla de inicio · 10,5 barra y dock · 17,2 isla · 22,3 panel
   28,5 botones e íconos · 34,9 Hazlo tuyo · 39,5 gratis y hecho para jugar (fin ~46 s).
 Cada escena dura lo que hay hasta la frase siguiente + 0,4 s (el fundido cruzado se come 0,4 s por corte)."""
-import glob, subprocess, sys
+import glob, json, os, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 RAW, SDDM, SALIDA = sys.argv[1], sys.argv[2], sys.argv[3]
 MUSICA = sys.argv[4] if len(sys.argv) > 4 else None
+_ac = json.load(open(os.path.join(os.path.dirname(RAW), "tiempos-" + os.path.basename(RAW)[:-4] + ".json")))["acciones"]
+def cuando(accion, n=0):
+    """segundo de la grabación en que se hizo la acción (n = cuál, si se repite)."""
+    return [a["t"] for a in _ac if a["accion"] == accion][n]
+_ancho = int(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=width",
+                                      "-of", "csv=p=0", RAW]).decode().strip())
+S = _ancho / 1920                     # las coordenadas van en 1920x1080; la grabación puede ser 4K
 W, H, FPS = 1080, 1920, 30
 F = "/usr/share/fonts/opentype/inter/"
 def fuente(n, t): return ImageFont.truetype(F + n, t)
@@ -46,13 +54,14 @@ def leer(ini, dur):
     """cuadros de la grabación de la VM entre ini y ini+dur (a 30 fps)."""
     p = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-ss", str(ini), "-i", RAW, "-t", str(dur), "-r", str(FPS),
                           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    while len(b := p.stdout.read(1920 * 1080 * 3)) == 1920 * 1080 * 3:
-        yield Image.frombytes("RGB", (1920, 1080), b)
+    w, h = int(1920 * S), int(1080 * S)
+    while len(b := p.stdout.read(w * h * 3)) == w * h * 3:
+        yield Image.frombytes("RGB", (w, h), b)
 
 def leer_sddm(ini, dur):
     archivos = sorted(glob.glob(SDDM + "/s_*.png"))[int(ini * FPS):]
     for a in archivos[:int(dur * FPS) + 15]:
-        yield Image.open(a).convert("RGB")
+        yield Image.open(a).convert("RGB").resize((int(1920 * S), int(1080 * S)), Image.LANCZOS)
 
 def marco(tam, radio=40):
     m = Image.new("L", tam, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, tam[0] - 1, tam[1] - 1), radio, fill=255)
@@ -85,7 +94,8 @@ def con_video(titulo, sub, fuente_cuadros, dur, recorte, zoom=(1.0, 1.06), caja=
         except StopIteration: pass
         z = zoom[0] + (zoom[1] - zoom[0]) * (t / dur)
         cw, ch = rw / z, rh / z; cx, cy = x0 + rw / 2, y0 + rh / 2
-        v = ultimo[0].crop((int(cx - cw / 2), int(cy - ch / 2), int(cx + cw / 2), int(cy + ch / 2))).resize(tam, Image.LANCZOS)
+        v = ultimo[0].crop((int((cx - cw / 2) * S), int((cy - ch / 2) * S), int((cx + cw / 2) * S),
+                            int((cy + ch / 2) * S))).resize(tam, Image.LANCZOS)
         k = min(1, max(0, (t - 0.1) / 0.6)); k = 1 - (1 - k) ** 3; dy = int((1 - k) * 60)
         s = sombra.copy(); s.putalpha(s.getchannel("A").point(lambda a: int(a * k)))
         img.paste(s, (pos[0] - 100, pos[1] - 100 + dy), s)
@@ -99,16 +109,16 @@ ESCENAS = [
                                             ("cambió de cara", fuente("InterDisplay-SemiBold.otf", 112), 0)], BLANCO, 930), 0.15)])),
     (8.2, lambda d: con_video("Inicio de sesión", "Tu foto, tu contraseña y listo.", leer_sddm(0.3, d), d,
                               (360, 120, 1560, 1020), (1.0, 1.08))),
-    (7.1, lambda d: con_video("Barra arriba, dock abajo", "Los íconos crecen al pasar el mouse.", leer(7.4, d + 0.5), d,
-                              (0, 0, 1920, 1080), (1.0, 1.05), (1040, 800))),
-    (5.5, lambda d: con_video("Isla dinámica", "Tu música y el volumen, a la vista.", leer(37.3, d + 0.5), d,
-                              (600, 0, 1320, 300), (1.0, 1.04))),
-    (6.5, lambda d: con_video("Tócala y se abre", "Música, volumen, Wi-Fi y accesos rápidos.", leer(15.2, d + 0.5), d,
-                              (720, 0, 1200, 470), (1.0, 1.04))),
-    (6.8, lambda d: con_video("Botones a la izquierda", "e íconos nuevos en todo el sistema.", leer(28.6, d + 0.5), d,
-                              (0, 0, 1920, 1080), (1.0, 1.06), (1040, 800))),
-    (5.1, lambda d: con_video("¿No te convence?", "Lo quitas con un clic en «Hazlo tuyo».", leer(0.8, d + 0.5), d,
-                              (0, 0, 1920, 1080), (1.0, 1.05), (1040, 800))),
+    (7.1, lambda d: con_video("Barra arriba, dock abajo", "Los íconos crecen al pasar el mouse.",
+                              leer(cuando("@800,1044") - 2.2, d + 0.5), d, (0, 0, 1920, 1080), (1.0, 1.05), (1040, 800))),
+    (5.5, lambda d: con_video("Isla dinámica", "Tu música y el volumen, a la vista.",
+                              leer(cuando("audionext") - 0.6, d + 0.5), d, (790, 0, 1130, 120), (1.0, 1.03))),
+    (6.5, lambda d: con_video("Tócala y se abre", "Música, volumen, Wi-Fi y accesos rápidos.",
+                              leer(cuando("c@960,18") - 0.6, d + 0.5), d, (690, 0, 1230, 460), (1.0, 1.04))),
+    (6.8, lambda d: con_video("Botones a la izquierda", "e íconos nuevos en todo el sistema.",
+                              leer(cuando("meta_l-e") + 0.9, d + 0.5), d, (520, 170, 1400, 870), (1.0, 1.05))),
+    (5.1, lambda d: con_video("¿No te convence?", "Lo quitas con un clic en «Hazlo tuyo».",
+                              leer(cuando("c@300,248") + 0.3, d + 0.5), d, (200, 70, 1220, 740), (1.0, 1.04))),
     (7.4, lambda d: portada(NEGRO, [(texto([("MoonOS", fuente("InterDisplay-SemiBold.otf", 110), 30),
                                             ("Llega pronto como actualización.", fuente("Inter-Regular.otf", 38), 16),
                                             ("Gratis y hecho para jugar.", fuente("Inter-Regular.otf", 38), 40),
