@@ -74,7 +74,7 @@ pkgdesc="Lo propio de MoonOS: Bienvenida, Luna, Tienda, Actualizaciones, diseño
 arch=(any)
 url="https://moonoslinux.com/"
 license=(GPL-3.0-or-later)
-depends=(python python-pyqt6 python-pyqt6-webengine qt6-multimedia qt6-multimedia-ffmpeg python-mutagen flatpak pacman-contrib libnotify krename
+depends=(python python-pyqt6 python-pyqt6-webengine qt6-multimedia qt6-multimedia-ffmpeg python-mutagen flatpak pacman-contrib fakeroot libnotify krename
          cups cups-filters print-manager system-config-printer hplip avahi nss-mdns plasma-systemmonitor)
 install=moonos-base.install
 options=(!strip !debug)

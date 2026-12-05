@@ -45,6 +45,28 @@ def guardar_conf(**cambios):
         pass
 
 
+def moonos_base_nuevo():
+    """(nombre, instalada, nueva) si el repositorio de MoonOS tiene un moonos-base más nuevo; si no, None."""
+    import io, tarfile, urllib.request
+    try:
+        inst = subprocess.run(["pacman", "-Q", "moonos-base"], capture_output=True, text=True, timeout=20).stdout.split()
+        if len(inst) < 2:
+            return None
+        url = "https://github.com/Himplacencio/mi-p-gina/releases/download/repo/moonos.db"
+        datos = urllib.request.urlopen(url, timeout=30).read()
+        with tarfile.open(fileobj=io.BytesIO(datos)) as t:
+            for nombre in t.getnames():
+                m = re.match(r"^moonos-base-([^/]+-\d+)/?$", nombre)
+                if m:
+                    nueva = m.group(1)
+                    cmp = subprocess.run(["vercmp", nueva, inst[1]], capture_output=True, text=True, timeout=10).stdout.strip()
+                    if cmp.lstrip("-").isdigit() and int(cmp) > 0:
+                        return ("moonos-base", inst[1], nueva)
+    except Exception:
+        pass
+    return None
+
+
 def buscar():
     """Devuelve (sistema, apps): listas de (nombre, versión vieja, versión nueva)."""
     if DRY:
@@ -53,15 +75,31 @@ def buscar():
                  ("steam", "1.0.0.84-1", "1.0.0.85-1"), ("vulkan-radeon", "25.3.1-1", "25.3.2-1")],
                 [("com.spotify.Client", "", ""), ("com.discordapp.Discord", "", "")])
     sistema, apps = [], []
+    ok = False
     if shutil.which("checkupdates"):  # no necesita contraseña ni toca el sistema
         try:
-            out = subprocess.run(["checkupdates"], capture_output=True, text=True, timeout=180).stdout
+            r = subprocess.run(["checkupdates", "--nocolor"], capture_output=True, text=True, timeout=180)
+            # 0 = hay actualizaciones, 2 = no hay; otro código = falló (por ejemplo, falta fakeroot)
+            ok = r.returncode in (0, 2) and "ERROR" not in r.stderr
+            for linea in r.stdout.splitlines():
+                m = re.match(r"^(\S+)\s+(\S+)\s+->\s+(\S+)", linea)
+                if m:
+                    sistema.append(m.groups())
+        except Exception:
+            pass
+    if not ok:
+        # Plan B: lo que ya sabe pacman (sin refrescar) y, aparte, el paquete de MoonOS mirando su repositorio
+        try:
+            out = subprocess.run(["pacman", "-Qu"], capture_output=True, text=True, timeout=60).stdout
             for linea in out.splitlines():
                 m = re.match(r"^(\S+)\s+(\S+)\s+->\s+(\S+)", linea)
                 if m:
                     sistema.append(m.groups())
         except Exception:
             pass
+        nuevo = moonos_base_nuevo()
+        if nuevo and not any(n == "moonos-base" for n, _, _ in sistema):
+            sistema.append(nuevo)
     if shutil.which("flatpak"):
         try:
             out = subprocess.run(["flatpak", "remote-ls", "--user", "--updates", "--app", "--columns=application"],
