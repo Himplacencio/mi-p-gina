@@ -354,14 +354,17 @@ elif mode == "cerca":
     actions.append((t, "meta_l-l")); t += 7.0                    # bloqueo: el reloj grande
     actions.append((t, "ret")); t += 1.5                         # el 1.º Enter muestra la contraseña,
     actions.append((t, "ret")); t += 3.5                         # el 2.º desbloquea (la sesión en vivo no tiene)
-    a, t = app("moonos-clima", t); actions += a; t += 9.0         # Clima (abre y carga el pronóstico)
+    a, t = app("moonos-clima", t); actions += a; t += 5.0         # Clima
+    actions.append((t, "meta_l-pgup")); t += 6.0                 # Clima a pantalla completa
     actions.append((t, "alt-f4")); t += 1.5
     a, t = app("moonos-musica", t); actions += a; t += 6.0        # Música (espera a que la ventana abra)
-    actions.append((t, "spc")); t += 5.0                         # play: portada
-    actions.append((t, "l")); t += 6.0                           # letra sincronizada
-    actions.append((t, "meta_l-pgup")); t += 6.0                 # letra en grande (maximizada)
-    actions.append((t, "alt-f4")); t += 1.5
-    actions.append((t, "meta_l-e")); t += 6.0                    # explorador
+    actions.append((t, "spc")); t += 4.0                         # play: portada y lista de canciones
+    actions.append((t, "meta_l-left")); t += 1.5                 # Música a la mitad izquierda
+    actions.append((t, "meta_l-e")); t += 4.0                    # el explorador al lado
+    actions.append((t, "meta_l-right")); t += 5.0                # explorador a la mitad derecha: las dos ventanas
+    actions.append((t, "alt-f4")); t += 1.5                      # cierra el explorador; Música queda activa
+    actions.append((t, "l")); t += 1.5                           # letra sincronizada
+    actions.append((t, "meta_l-pgup")); t += 7.0                 # letra a pantalla completa
     actions.append((t, "alt-f4")); t += 1.5
     y = ALTO - 36                                                # el mouse pasa por el dock
     for x in range(800, 1124, 4):
