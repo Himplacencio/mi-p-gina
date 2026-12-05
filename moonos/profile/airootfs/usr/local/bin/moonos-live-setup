@@ -11,6 +11,10 @@ passwd -d liveuser >/dev/null
 # Pantalla de carga de MoonOS también para el usuario Live (por si su carpeta ya existía)
 install -dm755 -o liveuser -g liveuser /home/liveuser/.config
 install -m644 -o liveuser -g liveuser /etc/xdg/ksplashrc /home/liveuser/.config/ksplashrc
+# En vivo la pantalla no se bloquea sola: si alguien deja instalando MoonOS, no debe encontrarse
+# con la pantalla de bloqueo a mitad de la instalación
+printf '[Daemon]\nAutolock=false\nLockOnResume=false\n' > /home/liveuser/.config/kscreenlockerrc
+chown liveuser:liveuser /home/liveuser/.config/kscreenlockerrc
 
 install -dm750 /etc/sudoers.d
 echo 'liveuser ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/90-liveuser

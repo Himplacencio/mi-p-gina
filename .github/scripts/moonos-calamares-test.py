@@ -147,7 +147,15 @@ def buscar_barra(png):
     print("  franjas de color encontradas:", [(g["x0"], g["x1"], g["y0"], g["y1"]) for g in validos][:8])
     if not validos:
         return None
-    g = max(validos, key=lambda g: (g["x1"] - g["x0"], -g["y0"]))
+    # Calamares dibuja dos barras iguales, una encima de la otra («Actual» y «Después»): se elige
+    # la de arriba de ese par. Así no se confunde con otras franjas de color de la pantalla.
+    pares = [g for g in validos if g["y1"] - g["y0"] >= 20 and any(
+        o is not g and abs(o["x0"] - g["x0"]) <= 4 and abs(o["x1"] - g["x1"]) <= 4 and o["y0"] > g["y1"]
+        and abs((o["y1"] - o["y0"]) - (g["y1"] - g["y0"])) <= 4 for o in validos)]
+    if pares:
+        g = min(pares, key=lambda g: g["y0"])
+    else:
+        g = max(validos, key=lambda g: (g["x1"] - g["x0"], -g["y0"]))
     return (g["x0"] + g["x1"]) // 2, (g["y0"] + g["y1"]) // 2
 
 
