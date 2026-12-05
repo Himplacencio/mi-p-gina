@@ -59,7 +59,7 @@ Rectangle {
         Column {
             anchors { left: bola.right; leftMargin: 10; verticalCenter: parent.verticalCenter }
             Text { text: sw.etiqueta; color: sw.encendido === true ? "#1b1240" : "white"; font.pixelSize: 14; font.weight: Font.DemiBold }
-            Text { text: sw.encendido === undefined ? "…" : sw.encendido ? "Encendido" : "Apagado"
+            Text { text: sw.encendido === undefined ? "…" : sw.encendido === null ? "No disponible" : sw.encendido ? "Encendido" : "Apagado"
                    color: sw.encendido === true ? "#3b2a99" : "#b3ffffff"; font.pixelSize: 12 }
         }
         MouseArea { id: ma2; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: panel.accion(sw.icono) }

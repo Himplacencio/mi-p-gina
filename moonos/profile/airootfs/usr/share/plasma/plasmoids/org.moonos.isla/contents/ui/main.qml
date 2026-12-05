@@ -40,7 +40,7 @@ PlasmoidItem {
     }
     Timer { id: finAviso; interval: 2200; onTriggered: root.avisoTipo = "" }
     Loader {
-        id: volumen
+        id: cargaVolumen
         source: "Volumen.qml"
         onLoaded: item.cambio.connect(function (nivel, mudo) {
             root.avisar(mudo ? "mudo" : "volumen", nivel, mudo ? i18n("Silencio") : Math.round(nivel * 100) + " %")
@@ -61,8 +61,11 @@ PlasmoidItem {
     property var wifi: undefined
     property var bluetooth: undefined
     function leerEstado() {
-        correr("nmcli radio wifi", function (salida) { root.wifi = salida.indexOf("enabled") >= 0 ? true : salida.indexOf("disabled") >= 0 ? false : undefined })
-        correr("bluetoothctl show", function (salida) { root.bluetooth = /Powered: yes/.test(salida) ? true : /Powered: no/.test(salida) ? false : undefined })
+        // null = el equipo no tiene Wi-Fi o Bluetooth (el panel dice «No disponible»)
+        correr("nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi && nmcli radio wifi || echo ninguno", function (salida) {
+            root.wifi = salida.indexOf("enabled") >= 0 ? true : salida.indexOf("disabled") >= 0 ? false : null })
+        correr("timeout 3 bluetoothctl show 2>&1 || true", function (salida) {
+            root.bluetooth = /Powered: yes/.test(salida) ? true : /Powered: no/.test(salida) ? false : null })
     }
     onExpandedChanged: if (expanded) leerEstado()
     function hacer(nombre) {
@@ -72,11 +75,13 @@ PlasmoidItem {
         if (nombre === "anterior") call("Previous")
         else if (nombre === "siguiente") call("Next")
         else if (nombre === "pausa") call("PlayPause")
-        else if (nombre === "mudo") { if (volumen.item) volumen.item.alternarMudo() }
+        else if (nombre === "mudo") { if (cargaVolumen.item) cargaVolumen.item.alternarMudo() }
         else if (nombre === "wifi") {
+            if (root.wifi === null) return
             const on = root.wifi !== true; root.wifi = on
             correr("nmcli radio wifi " + (on ? "on" : "off"), function () { leerEstado() })
         } else if (nombre === "bluetooth") {
+            if (root.bluetooth === null) return
             const on = root.bluetooth !== true; root.bluetooth = on
             correr((on ? "rfkill unblock bluetooth; " : "") + "bluetoothctl power " + (on ? "on" : "off"), function () { leerEstado() })
         } else if (abrir[nombre]) {
@@ -125,11 +130,11 @@ PlasmoidItem {
             progreso: root.lengthUs > 0 ? root.positionUs / root.lengthUs : 0
             tiempo: root.lengthUs > 0 ? root.fmt(root.positionUs) : ""
             falta: root.lengthUs > 0 ? "-" + root.fmt(root.lengthUs - root.positionUs) : ""
-            volumen: volumen.item ? volumen.item.nivel : -1
-            mudo: volumen.item ? volumen.item.mudo : false
+            volumen: cargaVolumen.item ? cargaVolumen.item.nivel : -1
+            mudo: cargaVolumen.item ? cargaVolumen.item.mudo : false
             wifi: root.wifi; bluetooth: root.bluetooth
             onAccion: (nombre) => root.hacer(nombre)
-            onVolumenPedido: (nivel) => { if (volumen.item) volumen.item.poner(nivel) }
+            onVolumenPedido: (nivel) => { if (cargaVolumen.item) cargaVolumen.item.poner(nivel) }
         }
     }
 }

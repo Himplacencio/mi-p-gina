@@ -5,6 +5,9 @@ import QtQuick
 import org.kde.plasma.private.volume
 
 Item {
+    // Con un modelo de parlantes abierto, Plasma conecta con el sonido al iniciar y PreferredDevice
+    // ya tiene el parlante cuando se abre el panel (sin esto quedaba vacío hasta tocar el volumen)
+    SinkModel { id: parlantes }
     signal cambio(real nivel, bool mudo)
     readonly property var sink: PreferredDevice.sink
     readonly property real nivel: sink ? sink.volume / PulseAudio.NormalVolume : -1

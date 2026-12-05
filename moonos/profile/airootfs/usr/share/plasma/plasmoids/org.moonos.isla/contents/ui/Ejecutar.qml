@@ -4,6 +4,7 @@ import QtQuick
 import org.kde.plasma.plasma5support as P5Support
 
 Item {
+    id: raiz
     property var esperando: ({})
     function correr(orden, alTerminar) {
         if (alTerminar) esperando[orden] = alTerminar
@@ -14,7 +15,7 @@ Item {
         engine: "executable"
         connectedSources: []
         onNewData: (orden, datos) => {
-            const f = parent.esperando[orden]; delete parent.esperando[orden]
+            const f = raiz.esperando[orden]; delete raiz.esperando[orden]
             disconnectSource(orden)
             if (f) f(datos["stdout"] || "", datos["exit code"])
         }
