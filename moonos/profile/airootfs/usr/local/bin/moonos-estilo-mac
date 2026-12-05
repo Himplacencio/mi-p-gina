@@ -1,6 +1,7 @@
 #!/bin/bash
-# Estilo macOS de MoonOS: íconos WhiteSur, cursor WhiteSur y ventanas con los tres botones
-# redondos de colores a la izquierda (cerrar, minimizar, maximizar).
+# Estilo macOS de MoonOS: íconos «MoonOS-Sur» (WhiteSur sin el logo ni los íconos de Apple),
+# cursor WhiteSur y ventanas con los tres botones redondos de colores a la izquierda
+# (cerrar, minimizar, maximizar).
 # Uso:  moonos-estilo-mac          → lo pone
 #       moonos-estilo-mac quitar   → vuelve a Breeze (íconos, cursor y ventanas de KDE)
 # Solo cambia lo que esté instalado; si falta un tema, ese punto se deja como estaba.
@@ -26,7 +27,8 @@ if [[ "${1:-}" == quitar ]]; then
     exit 0
 fi
 
-[[ -d /usr/share/icons/WhiteSur-dark ]] && iconos WhiteSur-dark
+if [[ -d /usr/share/icons/MoonOS-Sur && -d /usr/share/icons/WhiteSur-dark ]]; then iconos MoonOS-Sur
+elif [[ -d /usr/share/icons/WhiteSur-dark ]]; then iconos WhiteSur-dark; fi
 [[ -d /usr/share/icons/WhiteSur-cursors ]] && { plasma-apply-cursortheme WhiteSur-cursors >/dev/null 2>&1 || true; }
 if [[ -d /usr/share/aurorae/themes/WhiteSur-dark ]]; then
     kw --file kwinrc --group org.kde.kdecoration2 --key library org.kde.kwin.aurorae

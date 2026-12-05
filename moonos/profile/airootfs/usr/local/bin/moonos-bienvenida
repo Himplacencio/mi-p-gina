@@ -370,7 +370,7 @@ class Bienvenida(QMainWindow):
                                       capture_output=True, text=True, timeout=5).stdout.strip()
             except Exception:
                 tema = ""
-            mac.setChecked(tema.startswith("WhiteSur"))
+            mac.setChecked(tema.startswith("WhiteSur") or tema == "MoonOS-Sur")
             mac.toggled.connect(lambda on: (run("/usr/local/bin/moonos-estilo-mac", *([] if on else ["quitar"])),
                                             self.notify("Estilo macOS " + ("activado" if on else "quitado: vuelve el de KDE"))))
             c.lay.addWidget(mac)

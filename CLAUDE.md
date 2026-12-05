@@ -83,7 +83,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - falta montarlo.
 - **Dock nuevo:** activar el cambio automático para los PCs ya instalados (`moonos-dock-nuevo`,
   apagado con `MOONOS_DOCK_NUEVO`) después de que el dueño lo pruebe en su PC.
-- **Estilo macOS (diciembre de 2026):** íconos, cursor y botones de ventana WhiteSur (AUR, GPL-3.0,
+- **Estilo macOS (diciembre de 2026):** íconos «MoonOS-Sur» (WhiteSur **sin el logo ni los íconos de Apple**:
+  `moonos/iconos/hacer-moonos-sur.py` los cambia por el logo de MoonOS o por Breeze), cursor y botones de ventana WhiteSur (AUR, GPL-3.0,
   compilados con `moonos-paquetes-aur.yml`), script `moonos-estilo-mac` (con `quitar` vuelve a Breeze; casilla en Bienvenida → «Hazlo tuyo») e
   inicio de sesión de SDDM al estilo macOS. Ya va en la ISO para instalaciones nuevas. Para los PCs ya
   instalados está **apagado** (`MOONOS_ESTILO_MAC` en `moonos-user-setup`) y falta agregar los tres
