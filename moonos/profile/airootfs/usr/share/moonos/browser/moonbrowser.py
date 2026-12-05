@@ -1809,8 +1809,23 @@ class Browser(QMainWindow):
                 "Para ver o escuchar aquí, usa Firefox.", 15000)
 
     def request_permission(self, page, origin, feature):
-        # Deny by default until a dedicated per-origin permission UI is audited.
-        page.setFeaturePermission(origin, feature, QWebEnginePage.PermissionPolicy.PermissionDeniedByUser)
+        Policy = QWebEnginePage.PermissionPolicy
+        host = origin.host()
+        if feature == QWebEnginePage.Feature.Notifications and origin.scheme() == "https" and host and not self.private:
+            # Solo las notificaciones se pueden permitir; se pregunta una vez y se recuerda por sitio.
+            key = "permisos/notificaciones/" + host.replace("/", "_")
+            saved = self.settings.value(key, "", type=str)
+            if not saved:
+                answer = QMessageBox.question(
+                    self, "Notificaciones",
+                    f"{host} quiere mostrarte notificaciones.\n¿Lo permites?",
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+                saved = "si" if answer == QMessageBox.StandardButton.Yes else "no"
+                self.settings.setValue(key, saved)
+            page.setFeaturePermission(origin, feature, Policy.PermissionGrantedByUser if saved == "si" else Policy.PermissionDeniedByUser)
+            return
+        # El resto (cámara, micrófono, ubicación…) sigue bloqueado hasta tener una ventana de permisos revisada.
+        page.setFeaturePermission(origin, feature, Policy.PermissionDeniedByUser)
         self.statusBar().showMessage("Permiso web bloqueado (protección experimental)", 5000)
 
     def update_icon(self, view, icon):
