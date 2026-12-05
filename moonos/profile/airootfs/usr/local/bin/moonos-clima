@@ -203,15 +203,23 @@ class Fondo(QWidget):
         super().__init__(padre)
         self.tipo, self.de_dia = "nubes", 1
         self.particulas = []
-        self.reloj = QTimer(self); self.reloj.timeout.connect(self.avanzar); self.reloj.start(33)
+        self.reloj = QTimer(self); self.reloj.timeout.connect(self.avanzar); self.reloj.setInterval(66)   # 15 cuadros por segundo: suave y gasta poco
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
     def poner(self, tipo, de_dia):
         tipo = {"nubes_sol": "sol"}.get(tipo, tipo)
         self.tipo, self.de_dia = tipo, int(bool(de_dia))
-        cantidad = {"nieve": 90, "lluvia": 120, "tormenta": 120}.get(tipo, 0)
+        cantidad = {"nieve": 70, "lluvia": 90, "tormenta": 90}.get(tipo, 0)
         self.particulas = [self.nueva(True) for _ in range(cantidad)]
+        self.animar(self.window().isActiveWindow())
         self.update()
+
+    def animar(self, si):
+        """La nieve y la lluvia solo se mueven con la ventana al frente: minimizada o atrás no gasta nada."""
+        if si and self.particulas and not self.window().isMinimized():
+            self.reloj.start()
+        else:
+            self.reloj.stop()
 
     def nueva(self, al_azar_y=False):
         w, h = max(self.width(), 1), max(self.height(), 1)
@@ -224,9 +232,9 @@ class Fondo(QWidget):
         h = self.height()
         for q in self.particulas:
             if self.tipo == "nieve":
-                q[3] += 0.03; q[0] += math.sin(q[3]) * 0.6 * q[2]; q[1] += 1.4 * q[2]
+                q[3] += 0.04; q[0] += math.sin(q[3]) * 0.8 * q[2]; q[1] += 1.9 * q[2]
             else:
-                q[0] -= 1.5 * q[2]; q[1] += 14 * q[2]
+                q[0] -= 2 * q[2]; q[1] += 19 * q[2]
             if q[1] > h + 10:
                 q[:] = self.nueva()
         self.update()
@@ -455,6 +463,11 @@ class Ventana(QWidget):
 
     def mousePressEvent(self, e):
         self.resultados.hide(); super().mousePressEvent(e)
+
+    def changeEvent(self, e):
+        if e.type() in (e.Type.ActivationChange, e.Type.WindowStateChange):
+            self.fondo.animar(self.isActiveWindow())
+        super().changeEvent(e)
 
 
 def main():
