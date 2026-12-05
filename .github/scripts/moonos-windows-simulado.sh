@@ -30,6 +30,7 @@ if [[ "$ACCION" == preparar ]]; then
         mkfs.fat -F32 -n SYSTEM /dev/nbd1p1 >/dev/null
         mkntfs -Q -L Windows /dev/nbd1p3 >/dev/null
         mkntfs -Q -L Recuperacion /dev/nbd1p4 >/dev/null
+        ntfslabel --new-serial /dev/nbd1p4 >/dev/null   # mkntfs en el mismo segundo repite el número de serie
         WIN=/dev/nbd1p3; ESP=/dev/nbd1p1
         # «gestor de arranque de Windows»: un GRUB mínimo que solo avisa por la consola serie
         cat > /tmp/win.cfg <<'CFG'
@@ -52,6 +53,8 @@ CFG
         # Con la geometría que pone Windows (sin ella, el código de arranque de NTFS no sabe dónde está)
         mkntfs -Q -H 255 -S 63 -p "$(cat /sys/class/block/nbd1p1/start)" -L "Reservado para el sistema" /dev/nbd1p1 >/dev/null
         mkntfs -Q -H 255 -S 63 -p "$(cat /sys/class/block/nbd1p2/start)" -L Windows /dev/nbd1p2 >/dev/null
+        # mkntfs en el mismo segundo repite el número de serie, y GRUB busca la partición por ese número
+        ntfslabel --new-serial /dev/nbd1p2 >/dev/null
         WIN=/dev/nbd1p2; ESP=/dev/nbd1p1
         mount "$ESP" /mnt/w
         mkdir -p /mnt/w/Boot
