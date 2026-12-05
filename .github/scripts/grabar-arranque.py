@@ -270,13 +270,13 @@ elif mode == "notebook":
     t += 3.0; actions.append((t, "esc")); t += 2.0
     actions.append((t, "meta_l-j")); a, t = type_text("cuentame un chiste\n", t + 1.8); actions += a
     t += 7.5; actions.append((t, "esc")); t += 2.0
-    actions += [(t - 1.0, "@860,800"), (t, "c@857,1062")]   # el explorador desde el dock
+    actions += [(t - 1.0, "@860,800"), (t, "c@863,1045")]   # el explorador desde el dock
     t += 4.5
     for carpeta in ("doc", "desc", "ima", "mus"):
         a, t = type_text(carpeta + "\n", t); actions += a
         t += 1.8; actions.append((t, "alt-up")); t += 1.2
     actions.append((t, "alt-f4")); t += 2.0
-    actions += [(t - 1.0, "@900,800"), (t, "c@974,1062")]   # la Tienda desde el dock
+    actions += [(t - 1.0, "@900,800"), (t, "c@977,1045")]   # la Tienda desde el dock
     t += 5.5; actions.append((t, "@760,520")); t += 1.0; actions.append((t, "@802,470")); t += 3.0
     actions.append((t, "alt-f4")); t += 2.0
     actions += [(t, "ctrl-alt-t"), (t + 2.5, "meta_l-pgup")]   # terminal con fastfetch
