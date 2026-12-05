@@ -58,6 +58,20 @@ PlasmoidItem {
         }
     }
     Timer { id: reponer; interval: 1500; onTriggered: root.cargarLanzadores() }   // vuelve a lo guardado
+    // Revisión: si hay apps guardadas pero el dock no muestra ninguna (pasa a veces cuando se cambia
+    // el tema de íconos al iniciar sesión y Plasma recarga la lista de apps), se cargan de nuevo
+    Timer {
+        interval: 3000; repeat: true; running: true
+        onTriggered: {
+            const guardados = Plasmoid.configuration.launchers || []
+            if (guardados.length > 0 && tareas.count === 0) {
+                root.copiando = true
+                tareas.launcherList = []
+                tareas.launcherList = guardados
+                root.copiando = false
+            }
+        }
+    }
     property bool copiando: false
     property bool porUsuario: false
     function fijarOQuitar(url, fijada) {
