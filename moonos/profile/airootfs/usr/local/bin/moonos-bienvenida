@@ -363,6 +363,17 @@ class Bienvenida(QMainWindow):
         wid = QCheckBox("Widgets de vidrio en el escritorio (reloj, fase lunar, calendario y música)")
         wid.toggled.connect(lambda on: (self.estilo("widgets" if on else "sin-widgets", "Widgets " + ("activados ✨" if on else "quitados"))))
         c.lay.addWidget(wid)
+        if Path("/usr/local/bin/moonos-estilo-mac").exists():
+            mac = QCheckBox("Estilo macOS: íconos, cursor y botones de ventana redondos a la izquierda (WhiteSur)")
+            try:
+                tema = subprocess.run(["kreadconfig6", "--file", "kdeglobals", "--group", "Icons", "--key", "Theme"],
+                                      capture_output=True, text=True, timeout=5).stdout.strip()
+            except Exception:
+                tema = ""
+            mac.setChecked(tema.startswith("WhiteSur"))
+            mac.toggled.connect(lambda on: (run("/usr/local/bin/moonos-estilo-mac", *([] if on else ["quitar"])),
+                                            self.notify("Estilo macOS " + ("activado" if on else "quitado: vuelve el de KDE"))))
+            c.lay.addWidget(mac)
         v.addWidget(c)
 
         # Panel
