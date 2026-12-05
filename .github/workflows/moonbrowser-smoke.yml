@@ -1,0 +1,212 @@
+name: MoonBrowser smoke test
+on:
+  push:
+    branches: [dev/moonbrowser, 'review/moonos-*', main, ccr-432aac13-vlydmk]
+    paths:
+      - 'moonos/browser/**'
+      - 'moonos/profile/airootfs/usr/share/moonos/browser/**'
+      - '.github/workflows/moonbrowser-smoke.yml'
+  pull_request:
+    paths:
+      - 'moonos/browser/**'
+      - 'moonos/profile/airootfs/usr/share/moonos/browser/**'
+      - '.github/workflows/moonbrowser-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt and virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine xvfb xauth libxcb-cursor0
+      - name: Compile Python
+        run: /usr/bin/python3 -m compileall -q moonos/browser
+      - name: Run GUI smoke test
+        env:
+          QT_QPA_PLATFORM: xcb
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/smoke_test.py
+      - name: Upload real browser screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moonbrowser-smoke
+          path: moonbrowser-smoke.png
+          if-no-files-found: warn
+  multimedia:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install multimedia test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine xvfb xauth libxcb-cursor0 ffmpeg pulseaudio xdotool
+      - name: Prepare virtual audio output
+        run: |
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=moonbrowser_test
+          pactl set-default-sink moonbrowser_test
+      - name: Test HTML5 media playback
+        env:
+          QT_SCALE_FACTOR: '1'
+          QT_QPA_PLATFORM: xcb
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/media_test.py
+      - name: Upload media report and screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moonbrowser-media
+          path: |
+            moonbrowser-media.json
+            moonbrowser-media.png
+          if-no-files-found: warn
+  performance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install benchmark dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine python3-psutil xvfb xauth libxcb-cursor0
+      - name: Measure browser process tree
+        env:
+          QT_QPA_PLATFORM: xcb
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/performance_test.py
+      - name: Upload benchmark report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moonbrowser-performance
+          path: moonbrowser-performance.json
+          if-no-files-found: warn
+  historical-comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install benchmark dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine python3-psutil xvfb xauth libxcb-cursor0
+      - name: Compare unmodified historical source and current source
+        env:
+          QT_QPA_PLATFORM: xcb
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: |
+          git show 2d9092a7508cd4715b3cbc2e7ba828767b016268^:moonos/browser/moonbrowser.py > "$RUNNER_TEMP/moonbrowser-baseline.py"
+          git rev-parse 2d9092a7508cd4715b3cbc2e7ba828767b016268^ > moonbrowser-baseline-revision.txt
+          git rev-parse HEAD > moonbrowser-current-revision.txt
+          xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/comparison_test.py "$RUNNER_TEMP/moonbrowser-baseline.py" moonbrowser-baseline.json
+          xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/comparison_test.py moonos/browser/moonbrowser.py moonbrowser-current.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: moonbrowser-historical-comparison
+          path: |
+            moonbrowser-baseline.json
+            moonbrowser-current.json
+            moonbrowser-baseline-revision.txt
+            moonbrowser-current-revision.txt
+          if-no-files-found: error
+  moonshield:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt and virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine xvfb xauth libxcb-cursor0
+      - name: Verify actual network blocking
+        env:
+          QT_QPA_PLATFORM: xcb
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/shield_test.py
+  stability:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt and virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine xvfb xauth libxcb-cursor0
+      - name: Verify browser stability
+        env:
+          QT_QPA_PLATFORM: xcb
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/stability_test.py
+      - name: Verify fullscreen, DRM notice and custom wallpaper
+        env:
+          QT_QPA_PLATFORM: xcb
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/fullscreen_test.py
+  interface:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine xvfb xauth libxcb-cursor0
+      - name: Validate and capture real interface (default Chromium graphics)
+        env:
+          QT_QPA_PLATFORM: xcb
+        run: |
+          set -o pipefail
+          mkdir -p graphics-default
+          cd graphics-default
+          xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 ../moonos/browser/ui_test.py 2>&1 | tee navigation.log
+      - name: Compare software-only graphics on the same runner
+        env:
+          QT_QPA_PLATFORM: xcb
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: |
+          set -o pipefail
+          mkdir -p graphics-software
+          cd graphics-software
+          xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 ../moonos/browser/ui_test.py 2>&1 | tee navigation.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: moonbrowser-interface
+          path: |
+            graphics-default/
+            graphics-software/
+          if-no-files-found: warn
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install recording dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtwebengine python3-psutil xvfb xauth libxcb-cursor0 ffmpeg
+      - name: Record actual browser
+        env:
+          QT_QPA_PLATFORM: xcb
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: xvfb-run -a -s "-screen 0 1280x900x24" /usr/bin/python3 moonos/browser/record_demo.py
+      - name: Compose vertical video from recorded footage
+        run: |
+          ffmpeg -y -i moonbrowser-real.mp4 -vf "scale=1080:-2,pad=1080:1920:0:(oh-ih)/2:color=0x10101c,setsar=1" -c:v libx264 -preset fast -crf 19 -movflags +faststart moonbrowser-tiktok.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moonbrowser-real-video
+          path: |
+            moonbrowser-real.mp4
+            moonbrowser-tiktok.mp4
+          if-no-files-found: error

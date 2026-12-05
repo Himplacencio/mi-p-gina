@@ -24,6 +24,7 @@ incluir=(
   usr/local/bin/moonos-gamemode-config usr/local/bin/moonos-luna usr/local/bin/moonos-novedades usr/local/bin/moonos-postinstall
   usr/local/bin/moonos-steam-gamemode usr/local/bin/moonos-tienda usr/local/bin/moonos-acerca usr/local/bin/moonos-clima usr/local/bin/moonos-musica
   usr/share/applications/moonos-acerca.desktop usr/share/applications/moonos-clima.desktop usr/share/applications/moonos-musica.desktop
+  usr/local/bin/moonbrowser usr/share/applications/moonbrowser.desktop usr/share/moonos/browser
   usr/local/bin/moonos-turbo usr/local/bin/moonos-user-setup
   usr/share/applications/moonos-actualizar.desktop usr/share/applications/moonos-bienvenida.desktop
   usr/share/applications/moonos-luna.desktop usr/share/applications/moonos-tienda.desktop
@@ -73,7 +74,7 @@ pkgdesc="Lo propio de MoonOS: Bienvenida, Luna, Tienda, Actualizaciones, diseño
 arch=(any)
 url="https://moonoslinux.com/"
 license=(GPL-3.0-or-later)
-depends=(python python-pyqt6 qt6-multimedia qt6-multimedia-ffmpeg python-mutagen flatpak pacman-contrib libnotify krename
+depends=(python python-pyqt6 python-pyqt6-webengine qt6-multimedia qt6-multimedia-ffmpeg python-mutagen flatpak pacman-contrib libnotify krename
          cups cups-filters print-manager system-config-printer hplip avahi nss-mdns plasma-systemmonitor)
 install=moonos-base.install
 options=(!strip !debug)
