@@ -10,14 +10,18 @@ on:
         description: 'Cuántos segundos grabar desde que se enciende'
         default: '42'
       modo:
-        description: 'arranque (encendido completo), terminal (fastfetch y free -h) musica (barra y widget de música) recorrido (Bienvenida, Tienda, dock y menú) luna (el asistente de voz) diseno (escritorio de vidrio, menú y Luna) o novedades (Luna conversa, Turbo y color) o instalador (el instalador paso a paso) o dock (el mouse pasa por el dock) o actualizar (Luna abre Actualizaciones) o presentacion (recorrido por el MoonOS por defecto: Bienvenida, explorador, menú, Luna, Tienda, terminal y bloqueo) o notebook (toma por toma para el video de la notebook)'
+        description: 'arranque (encendido completo), terminal (fastfetch y free -h) musica (barra y widget de música) recorrido (Bienvenida, Tienda, dock y menú) luna (el asistente de voz) diseno (escritorio de vidrio, menú y Luna) o novedades (Luna conversa, Turbo y color) o instalador (el instalador paso a paso) o dock (el mouse pasa por el dock) o actualizar (Luna abre Actualizaciones) o presentacion (recorrido por el MoonOS por defecto: Bienvenida, explorador, menú, Luna, Tienda, terminal y bloqueo) o notebook (toma por toma para el video de la notebook) o rediseno (estilo macOS: isla, su panel, dock y ventanas)'
         default: 'arranque'
       resolucion:
         description: 'Resolución de la VM: 1920x1080 (normal) o 3840x2160 (4K con escala 200 %, para acercamientos nítidos; el archivo sale como <modo>-4k.mp4)'
         default: '1920x1080'
+      iso_de_ejecucion:
+        description: 'Número de una ejecución de «Construir ISO de MoonOS» para grabar esa ISO de prueba (vacío = la última publicada)'
+        default: ''
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   grabar:
@@ -26,7 +30,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Descargar la ISO de prueba de otra ejecución
+        if: inputs.iso_de_ejecucion != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: moonos-iso
+          path: /tmp/iso
+          run-id: ${{ inputs.iso_de_ejecucion }}
+          github-token: ${{ github.token }}
+
       - name: Descargar la última ISO publicada
+        if: inputs.iso_de_ejecucion == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -38,6 +52,12 @@ jobs:
             cat "$ISO".part* > "$ISO" && rm -f "$ISO".part*
           fi
           sha256sum -c *.sha256
+
+      - name: Revisar la ISO de prueba
+        if: inputs.iso_de_ejecucion != ''
+        run: |
+          ls -lh /tmp/iso
+          cd /tmp/iso && { ls *.sha256 >/dev/null 2>&1 && sha256sum -c *.sha256 || true; }
 
       - name: Encender MoonOS en QEMU y grabar la pantalla
         run: |

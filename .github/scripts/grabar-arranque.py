@@ -286,6 +286,40 @@ elif mode == "notebook":
     t += 1.5; actions.append((t, "@1500,300")); t += 8.0   # escritorio limpio (para la notebook)
     total = max(total, t)
     actions.sort(key=lambda a: a[0])
+elif mode == "rediseno":
+    # El rediseño estilo macOS (íconos MoonOS-Sur, isla dinámica con su panel, dock y botones de
+    # ventana a la izquierda). Antes de grabar se enciende el reproductor de demostración desde una
+    # terminal, para que la isla tenga música. Coordenadas en 1920x1080. «c@x,y» = mover y hacer clic.
+    rec_from = 90.0
+    actions = [(80.0, "ctrl-alt-t")]
+    a, t = type_text("setsid -f moonos-demo-musica --forzar\n", 83.5); actions += a
+    a, t = type_text("exit\n", t + 1.5); actions += a
+    t = 91.0
+    actions += [(t - 0.8, "@420,310"), (t, "c@300,248")]        # Bienvenida: «Hazlo tuyo» (casilla Estilo macOS)
+    t += 5.0; actions.append((t, "alt-f4")); t += 1.0
+    actions.append((t, "@960,640")); t += 3.0                    # el escritorio limpio con la isla
+    y = ALTO - 36                                                # el mouse pasa por el dock
+    for x in range(800, 1124, 4):
+        actions.append((t, f"@{x},{y}")); t += 0.04
+    actions.append((t, "@960,500")); t += 1.2
+    actions += [(t, "@960,60"), (t + 0.6, "@960,18"), (t + 1.2, "c@960,18")]   # abrir el panel de la isla
+    t += 3.5
+    actions += [(t, "@1100,104"), (t + 0.8, "c@1110,104")]      # siguiente canción
+    t += 2.8
+    actions += [(t, "@900,206"), (t + 0.7, "c@1040,206")]       # volumen
+    t += 2.5
+    for x in (820, 880, 940, 1000, 1060, 1120):                  # los accesos rápidos
+        actions.append((t, f"@{x},380")); t += 0.45
+    t += 1.0; actions.append((t, "esc")); t += 1.5
+    actions.append((t, "meta_l-e")); t += 4.5                    # el explorador: botones redondos a la izquierda
+    actions.append((t, "@700,400")); t += 3.0
+    actions.append((t, "alt-f4")); t += 1.5
+    actions += [(t, "@1500,600"), (t + 0.5, "audionext")]        # la isla cambia de canción
+    t += 3.0
+    actions += [(t, "volumeup"), (t + 0.6, "volumeup"), (t + 1.2, "volumeup")]   # la isla muestra el volumen
+    t += 4.5
+    total = max(total, t)
+    actions.sort(key=lambda a: a[0])
 elif mode == "recorrido":
     rec_from = 45.0  # desde la pantalla de carga de MoonOS
     total = max(total, 140.0)
