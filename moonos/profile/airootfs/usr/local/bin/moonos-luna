@@ -15,6 +15,7 @@ Uso:
   moonos-luna --decir-archivo A "texto"   guarda en A.wav lo que diría Luna
   moonos-luna --escuchar-archivo A        reconoce lo que se dice en el .wav A
 """
+import array
 import ctypes
 import datetime
 import json
@@ -1123,6 +1124,7 @@ class Oreja(QObject):
         if filtro is None:
             filtro = leer_conf().get("filtro_ruido", 2)
         self.umbral = max(0, min(10, int(filtro))) * 0.004
+        self.pico_max = 0.0     # lo más fuerte que se oyó (0 a 1): sirve para avisar si el micrófono graba muy bajito
 
     def correr(self):
         try:
@@ -1134,7 +1136,7 @@ class Oreja(QObject):
                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         except OSError:
             self.error.emit("No encontré el micrófono."); return
-        leidos, habla, silencio, ultimo = 0, False, 0, ""
+        leidos, habla, silencio, ultimo, pico = 0, False, 0, "", 0.0
         try:
             while not self.parar and leidos < 16000 * 2 * self.segundos:
                 d = proc.stdout.read(3200)
@@ -1143,9 +1145,19 @@ class Oreja(QObject):
                 leidos += len(d)
                 muestras = memoryview(d).cast("h")
                 rms = math.sqrt(sum(x * x for x in muestras[::8]) / max(1, len(muestras[::8]))) / 32768
-                self.nivel.emit(min(1.0, rms * 6))
-                if rms < self.umbral:
+                self.pico_max = max(self.pico_max, rms)
+                # Ganancia automática: hay micrófonos integrados que graban muy bajito. Se sube el volumen
+                # hasta un nivel normal (como mucho x12) y el filtro de ruido se ajusta al micrófono,
+                # para que una voz bajita no se confunda con silencio.
+                pico = max(pico * 0.9995, rms)
+                ganancia = min(12.0, max(1.0, 0.08 / pico)) if pico > 0.004 else 1.0
+                # el filtro de ruido se acomoda al micrófono: con uno bajito el umbral baja en la misma proporción
+                umbral = self.umbral * max(0.25, min(1.0, pico / 0.05))
+                self.nivel.emit(min(1.0, rms * ganancia * 6))
+                if rms < umbral:
                     d = bytes(len(d))
+                elif ganancia > 1.05:
+                    d = array.array("h", (max(-32768, min(32767, int(x * ganancia))) for x in muestras)).tobytes()
                 fin, texto = o.oir(d)
                 if texto and texto != ultimo:
                     ultimo = texto; habla = True; silencio = 0; self.parcial.emit(texto)
@@ -1275,7 +1287,11 @@ class Burbuja(QWidget):
             return
         if not texto.strip():
             self.orbe.estado = "quieta"; self.estado.setText("LUNA")
-            self.resp.setText("No te escuché bien. Toca 🎙 para intentarlo otra vez, o escríbeme.")
+            if self.oreja is not None and self.oreja.pico_max < 0.004:
+                self.resp.setText("Casi no te escucho: el micrófono graba muy bajito. Sube su volumen en la configuración "
+                                  "de sonido, o escríbeme abajo.")
+            else:
+                self.resp.setText("No te escuché bien. Toca 🎙 para intentarlo otra vez, o escríbeme.")
             QTimer.singleShot(0, self._ajustar)
             self.entrada.setFocus(); return
         self.procesar(texto)
@@ -1454,7 +1470,8 @@ class Ajustes(QWidget):
         self.hilo.started.connect(self.oreja.correr)
         self.oreja.nivel.connect(lambda n: self.barra.setValue(int(n * 100)))
         self.oreja.parcial.connect(lambda t: self.oido.setText(f"«{t}»"))
-        self.oreja.listo.connect(lambda t: self.oido.setText(f"Luna entendió: «{t}»" if t else "No te escuché. ¿El micrófono está conectado?"))
+        self.oreja.listo.connect(lambda t: self.oido.setText(f"Luna entendió: «{t}»" if t else ("Casi no se oye: el micrófono graba muy bajito. Sube su volumen en la configuración de sonido."
+                                                                    if self.oreja.pico_max < 0.004 else "No te escuché. ¿El micrófono está conectado?")))
         self.oreja.error.connect(self.oido.setText)
         self.oreja.listo.connect(self.hilo.quit); self.oreja.error.connect(self.hilo.quit)
         self.hilo.start()
