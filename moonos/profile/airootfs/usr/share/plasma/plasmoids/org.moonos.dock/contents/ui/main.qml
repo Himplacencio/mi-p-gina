@@ -13,10 +13,12 @@ PlasmoidItem {
     id: root
     preferredRepresentation: fullRepresentation
 
-    // el ícono en reposo deja espacio arriba para levantarse sin salirse del dock
-    readonly property int icono: Math.max(16, Math.round(Math.min(height, Kirigami.Units.gridUnit * 4) * 0.55))
-    readonly property int celda: Math.round(icono * 1.32)
-    readonly property real zoom: Plasmoid.configuration.zoom
+    // el ícono en reposo ocupa casi todo el alto de la barra; al crecer llega justo hasta el borde
+    // de arriba (la barra recorta lo que se sale, así que el zoom se limita a lo que cabe)
+    readonly property int icono: Math.max(16, Math.round(Math.min(height, Kirigami.Units.gridUnit * 5) * 0.68))
+    readonly property int celda: Math.round(icono * 1.18)
+    readonly property real zoom: Math.max(1, Math.min(Plasmoid.configuration.zoom, (height * 0.98 - margen) / icono))
+    readonly property int margen: Math.round(icono * 0.2)     // lugar para el puntito de abajo
     property real mouseX: -1000          // posición del mouse sobre el dock (-1000 = fuera)
 
     Layout.minimumWidth: fila.implicitWidth
@@ -127,13 +129,15 @@ PlasmoidItem {
                 Kirigami.Icon {
                     id: imagen
                     source: tarea.model.decoration
-                    width: root.icono
-                    height: root.icono
+                    // se dibuja al tamaño grande y se achica en reposo: así no se pixela al crecer
+                    width: Math.round(root.icono * root.zoom)
+                    height: width
                     anchors.horizontalCenter: parent.horizontalCenter
                     // abajo, dejando lugar para el puntito; sube al crecer
-                    y: parent.height - height - Math.round(root.icono * 0.24) - rebote
+                    y: parent.height - height - root.margen - rebote
                     transformOrigin: Item.Bottom
-                    scale: tarea.escala
+                    scale: tarea.escala / root.zoom
+                    smooth: true
                     active: encima.hovered && tarea.cercania > 0.6
                     property real rebote: 0
 
@@ -158,7 +162,7 @@ PlasmoidItem {
                     opacity: tarea.activa ? 1 : 0.7
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: Math.round(root.icono * 0.07)
+                    anchors.bottomMargin: Math.round(root.icono * 0.05)
                     Behavior on width { NumberAnimation { duration: 150 } }
                 }
 
