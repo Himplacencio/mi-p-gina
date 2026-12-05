@@ -70,11 +70,13 @@ def escena(dur):
     return r
 
 
+# Las duraciones de las escenas van calzadas con la voz (voz-como-se-hizo.wav, medida con silencedetect):
+#   0,0 apertura · 5,9 diseño · 11,3 código · 16,3 juntos · 20,4 resultado · 25,0 cierre (fin a los 28,5 s)
 # 1 · título
 T1 = texto([("Cómo hicimos", (fuente("Inter-Regular.otf", 52), (190, 185, 210)), 14),
             ("la barra de juego", fuente("InterDisplay-SemiBold.otf", 108), 34),
             ("MoonOS  ×  Quantum OS", (fuente("Inter-Regular.otf", 40), LILA), 0)], (245, 245, 247), 920)
-@escena(3.0)
+@escena(5.97)
 def _(t):
     im = NOCHE.convert("RGBA"); aparecer(im, T1, t - 0.2, 0.9, 40); return im
 
@@ -86,10 +88,10 @@ esc = VW / ficha.width
 ficha = ficha.resize((VW, int(ficha.height * esc)), Image.LANCZOS)
 BAJA = min(ficha.height - VH, int(2600 * esc))   # hasta colores y tipografía
 T2 = titulo("1 · EL DISEÑO", "Quantum OS", "dibujó cada detalle: colores, letras y medidas.")
-@escena(6.0)
+@escena(5.67)
 def _(t):
     im = CLARO.convert("RGBA")
-    y = int(BAJA * suave((t - 0.6) / 5.0))
+    y = int(BAJA * suave((t - 0.6) / 4.6))
     card = tarjeta(ficha.crop((0, y, VW, y + VH)))
     k = sale(t / 0.7)
     card.putalpha(card.getchannel("A").point(lambda v: int(v * k)))
@@ -114,10 +116,10 @@ for i, c in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
 barra_v.text((VW // 2, 31), "barra.py", font=fuente("Inter-Medium.otf", 24), fill=(170, 170, 190), anchor="mm")
 BAJA_C = max(0, fondo_cod.height - VH)
 T3 = titulo("2 · EL CÓDIGO", "MoonOS", f"lo pasó a Python y Qt: {len(cod):,} líneas.".replace(",", "."))
-@escena(6.0)
+@escena(5.17)
 def _(t):
     im = CLARO.convert("RGBA")
-    y = int(min(BAJA_C, 1100) * suave((t - 0.6) / 5.2))
+    y = int(min(BAJA_C, 1100) * suave((t - 0.6) / 4.2))
     card = tarjeta(fondo_cod.crop((0, y, VW, y + VH)) if y else fondo_cod.crop((0, 0, VW, VH)))
     k = sale(t / 0.7)
     card.putalpha(card.getchannel("A").point(lambda v: int(v * k)))
@@ -146,7 +148,7 @@ def fila(quien, que, color):
     s = s.filter(ImageFilter.GaussianBlur(12)); s.alpha_composite(capa)
     return s
 FILAS = [fila(*p) for p in PASOS]
-@escena(5.5)
+@escena(4.47)
 def _(t):
     im = CLARO.convert("RGBA")
     aparecer(im, T4, t - 0.1)
@@ -171,11 +173,11 @@ def leer(ini, dur):
 GRAB = leer(2.6, 5.6)             # la barra se abre a los 2,0 s (antes la pantalla virtual está negra)
 T5 = titulo("4 · EL RESULTADO", "Super + G", "y aparece encima de tu juego.")
 NOTA = texto([("Demostración con datos de ejemplo", fuente("Inter-Regular.otf", 26), 0)], (134, 134, 139), 1830)
-@escena(5.0)
+@escena(4.87)
 def _(t):
     im = CLARO.convert("RGBA")
     fr = GRAB[min(len(GRAB) - 1, int(t * FPS))]
-    z = 1.0 + 0.06 * suave(t / 5.0)
+    z = 1.0 + 0.06 * suave(t / 4.8)
     cw, ch = int(1180 / z), int(1180 / z * 900 / 1000)       # recorte del panel izquierdo (rendimiento y capturas)
     cx, cy = 690, 545
     rec = fr.crop((cx - cw // 2, cy - ch // 2, cx + cw // 2, cy + ch // 2)).resize((1000, 900), Image.LANCZOS)
@@ -193,7 +195,7 @@ T6 = texto([("Diseñada por", (fuente("Inter-Regular.otf", 44), (190, 185, 210))
            (245, 245, 247), 820)
 T6b = texto([("Mira el video de Quantum OS", (fuente("Inter-SemiBold.otf", 44), (245, 245, 247)), 14),
              ("para verla en acción", (fuente("Inter-Regular.otf", 40), LILA), 0)], (245, 245, 247), 1220)
-@escena(4.5)
+@escena(4.7)
 def _(t):
     im = NOCHE.convert("RGBA"); aparecer(im, T6, t - 0.2, 0.9, 40); aparecer(im, T6b, t - 1.2, 0.8, 30); return im
 
