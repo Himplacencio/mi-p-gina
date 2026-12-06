@@ -317,7 +317,9 @@ tecla("tab", 0.6)
 escribir("moonos123", LATAM)
 time.sleep(2.0)
 captura("2-calamares-usuarios-listo")
-tecla("alt-s", 7.0)                        # usuarios → resumen
+tecla("alt-s", 7.0)                        # usuarios → «Tu estilo»
+captura("2-calamares-estilo")
+tecla("alt-s", 7.0)                        # «Tu estilo» (sin elegir: queda el de siempre) → resumen
 captura("2-calamares-resumen")
 tecla("alt-i", 4.0)                        # «Instalar»
 tecla("alt-i", 3.0)                        # confirmar «Instalar ahora»
