@@ -1204,6 +1204,30 @@ if len(sys.argv) > 2 and sys.argv[1] == "--decir":  # dice el texto en voz alta 
     if _c.get("activa", True) and _c.get("voz") != "ninguna":
         hablar(" ".join(sys.argv[2:]), _c, esperar=True)
     sys.exit(0)
+if len(sys.argv) > 1 and sys.argv[1] == "--saludar":  # al iniciar el PC: «Buenos días, Ana» (una vez por encendido)
+    _c = leer_conf()
+    try:
+        _arranque = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    except OSError:
+        _arranque = ""
+    _marca = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "moonos" / "saludo-arranque"
+    try:
+        _ya = _marca.read_text().strip() == _arranque
+    except OSError:
+        _ya = False
+    if (_ya or es_live() or not _c.get("configurada") or not _c.get("activa", True)
+            or _c.get("saludo_inicio") is False):
+        sys.exit(0)
+    _marca.parent.mkdir(parents=True, exist_ok=True); _marca.write_text(_arranque)
+    if "--ya" not in sys.argv:
+        __import__("time").sleep(8)  # que el escritorio y el sonido terminen de cargar
+    _n = (_c.get("nombre") or "").strip()
+    _txt = f"{saludo_hora()}, {_n}." if _n else f"¡{saludo_hora()}!"
+    subprocess.run(["notify-send", "-a", nombre_asistente(_c), "-i", icono_asistente(_c), nombre_asistente(_c), _txt],
+                   check=False, stderr=subprocess.DEVNULL)
+    if _c.get("voz") != "ninguna":
+        hablar(_txt, _c, esperar=True)
+    sys.exit(0)
 if len(sys.argv) > 3 and sys.argv[1] == "--decir-archivo":
     _c = leer_conf()
     if _c.get("voz") == "ninguna":
@@ -2012,6 +2036,9 @@ class Ajustes(QWidget):
         f, c = tarjeta("Activar a Luna", f"Ábrela con {ATAJO} o con su ícono en el dock, y háblale o escríbele.")
         act = QCheckBox("Luna activada"); act.setChecked(self.conf.get("activa", True))
         act.toggled.connect(lambda on: self._cambia("activa", on)); c.addWidget(act)
+        sal = QCheckBox("Saludarme por mi nombre al encender el PC («Buenos días, …»)")
+        sal.setChecked(self.conf.get("saludo_inicio", True))
+        sal.toggled.connect(lambda on: self._cambia("saludo_inicio", on)); c.addWidget(sal)
         abrir = QPushButton("🌙  Hablar con Luna ahora"); abrir.setObjectName("principal")
         abrir.clicked.connect(lambda: subprocess.Popen([sys.argv[0]], start_new_session=True))
         fila = QHBoxLayout(); fila.addWidget(abrir); fila.addStretch(1); c.addLayout(fila)

@@ -42,7 +42,7 @@ incluir=(
   usr/share/sddm/themes/moonos usr/share/wallpapers/MoonOS usr/share/wallpapers/MoonOS-Seda usr/share/wallpapers/MoonOS-Marea
   etc/systemd/user/moonos-actualizar.service etc/systemd/user/moonos-actualizar.timer
   etc/systemd/system/moonos-drivers.service etc/systemd/system/moonos-firewall.service
-  etc/xdg/autostart/moonos-bienvenida.desktop etc/xdg/autostart/moonos-luna-presentacion.desktop
+  etc/xdg/autostart/moonos-bienvenida.desktop etc/xdg/autostart/moonos-luna-presentacion.desktop etc/xdg/autostart/moonos-luna-saludo.desktop
   etc/xdg/autostart/moonos-user-setup.desktop etc/xdg/autostart/moonos-novedades.desktop
   etc/xdg/fastfetch/config.jsonc etc/xdg/plasma-workspace/env/moonos-vm.sh
   etc/pacman.d/hooks/90-moonos-branding.hook etc/pacman.d/hooks/91-moonos-steam-gamemode.hook
