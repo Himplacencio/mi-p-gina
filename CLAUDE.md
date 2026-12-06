@@ -57,6 +57,24 @@ de CachyOS: su política no permite redistribuirlos).
 - Si una prueba falla, la ISO no se publica: revisar siempre el resultado antes de decir que algo
   «ya está».
 
+## Luna con IA (MoonAI) y barra de juego (diciembre de 2026)
+
+- **MoonAI** es opcional:
+  - `moonos-ia` descarga Qwen3 (1.7B «Rápida» o 4B «Más lista», según la RAM) con su sha256 a
+    `~/.local/share/moonos/ia`;
+  - enciende `llama-server` (paquetes `llama-cpp` + `ggml-vulkan` de Arch) solo al usarla y lo apaga
+    tras 10 minutos sin uso.
+- **Cómo la usa Luna:**
+  - Luna (`ia` en `luna.json`) le pasa a la IA lo que no entiende, las preguntas y las consultas
+    («explícame…», «no me funciona…»);
+  - las órdenes que pide la IA pasan por `entender()`, con filtros contra órdenes inventadas;
+  - se elige en: el aviso al actualizar (`--elegir-ia`, una vez, desde `moonos-user-setup`), la
+    presentación y los Ajustes de Luna.
+  - Prueba: `.github/workflows/moonai-luna.yml`.
+- **Barra de juego:** copia de `barra-de-juego` en `/usr/share/moonos/barra-de-juego/` (ver ORIGEN.md):
+  - `moonos-barra-juego`, Super + G, en segundo plano al iniciar sesión;
+  - `gpu-screen-recorder` para los clips.
+
 ## Otros repositorios
 
 - `Himplacencio/barra-de-juego`: barra de juego (Super + G) hecha con Quantum Linux, GPL-3.0,
