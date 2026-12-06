@@ -28,12 +28,4 @@ if grep -q 'moonos.demo=instalador' /proc/cmdline; then
     sudo sed -i -E 's/^initialPartitioningChoice:.*/initialPartitioningChoice: erase/' /etc/calamares/modules/partition.conf
 fi
 sudo timedatectl set-ntp true 2>/dev/null || true
-# Calamares corre como root. Con Plasma 6.8 + Qt 6.12, a veces su ventana nunca aparece por Wayland
-# (el programa queda abierto sin ventana). Por eso se abre por XWayland, que no tiene ese problema.
-PLATAFORMA=wayland
-if [[ -n "$DISPLAY" ]]; then
-    PLATAFORMA=xcb
-    command -v xhost >/dev/null && xhost +si:localuser:root >/dev/null 2>&1 || true
-fi
-exec sudo -E env QT_QPA_PLATFORM="$PLATAFORMA" QT_LOGGING_RULES="qt.qpa.*.debug=false;qt.qpa.*.warning=true" \
-    calamares -D6 >/tmp/moonos-install.log 2>&1
+exec sudo -E calamares -D6 >/tmp/moonos-install.log 2>&1

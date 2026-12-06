@@ -343,6 +343,11 @@ if not empezo:
         "for P in $(pgrep -x calamares); do echo PID=$P; sudo cat /proc/$P/wchan; echo; sudo cat /proc/$P/stack 2>&1 | head -12; "
         "sudo ls -l /proc/$P/task | wc -l; sudo cat /proc/$P/environ | tr '\\0' '\\n' | grep -E 'WAYLAND|DISPLAY|XDG_RUNTIME|DBUS|QT_' ; done; "
         "sudo tail -40 /root/.cache/calamares/session.log ~/.cache/calamares/session.log 2>&1; pacman -Q calamares kpmcore qt6-base kcoreaddons 2>&1; ls -la /tmp/moonos-install.log; "
+        "echo '--- espacio:'; df -h / /run/archiso/cowspace /tmp /run/user/1000 2>&1; sudo du -xsh /var/log /var/lib /var/cache /root /home /tmp 2>/dev/null; "
+        "echo '--- ventanas (KWin):'; printf '%s\\n' 'for (const w of workspace.windowList()) print(\"VENTANA\", w.caption, \"|\", w.resourceClass, \"| min\", w.minimized, \"| oculta\", w.hidden, \"| geo\", w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height, \"| op\", w.opacity);' > /tmp/v.js; "
+        "Q=$(command -v qdbus6 || command -v qdbus); echo qdbus=$Q; $Q org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/v.js ventanas; $Q org.kde.KWin /Scripting org.kde.kwin.Scripting.start; sleep 2; "
+        "journalctl --user -b --no-pager -o cat | grep -a VENTANA | tail -20; sudo journalctl -b --no-pager -o cat | grep -a VENTANA | tail -20; "
+        "echo '--- cuándo:'; sudo journalctl -b --no-pager -o short-precise | grep -aiE 'segfault|no space|calamares -D6|plasmashell.*(abort|crash)' | tail -12; "
         "grep -aiE 'qpa|qt\\.|xcb|wayland|display' /tmp/moonos-install.log | head -20; "
         "sudo journalctl -b --no-pager -o cat | grep -iE 'calamares|coredump|segfault|kwin_wayland.*(error|warn)' | tail -20", 90) or "").strip())
     print("RESULTADO: Calamares no empezó a instalar"); sys.exit(1)
