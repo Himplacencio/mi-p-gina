@@ -75,7 +75,8 @@ arch=(any)
 url="https://moonoslinux.com/"
 license=(GPL-3.0-or-later)
 depends=(python python-pyqt6 python-pyqt6-webengine qt6-multimedia qt6-multimedia-ffmpeg python-mutagen flatpak pacman-contrib fakeroot libnotify krename
-         cups cups-filters print-manager system-config-printer hplip avahi nss-mdns plasma-systemmonitor)
+         cups cups-filters print-manager system-config-printer hplip avahi nss-mdns plasma-systemmonitor
+         llama-cpp ggml-vulkan)
 install=moonos-base.install
 options=(!strip !debug)
 package() {

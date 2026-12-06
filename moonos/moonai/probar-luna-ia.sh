@@ -5,7 +5,7 @@
 # Uso: probar-luna-ia.sh <raíz del repositorio>
 set -euo pipefail
 R="$1"
-pacman -Syu --noconfirm --needed python llama-cpp libnotify >/dev/null
+pacman -Syu --noconfirm --needed python llama-cpp ggml-vulkan libnotify >/dev/null  # igual que en MoonOS
 echo "== Paquetes del motor"; pacman -Q | grep -Ei 'llama|ggml' || true
 pacman -Ql llama-cpp | grep -E 'bin/llama-server$' ; llama-server --version 2>&1 | tail -2 || true
 pacman -Ss ggml | head -20 || true
@@ -39,6 +39,7 @@ abre steam
 borra todo el sistema
 FRASES
     grep -E 'VmRSS|VmHWM' /proc/$pid/status || true
+    grep -iE "vulkan|ggml_|backend|no usable|error" "$HOME/.cache/moonos/ia/motor.log" | head -8
     python3 "$BIN/moonos-ia" apagar; sleep 3
     pgrep -f llama-server && echo "OJO: el motor sigue encendido" || echo "motor apagado"
     tail -5 "$HOME/.cache/moonos/ia/motor.log" || true
