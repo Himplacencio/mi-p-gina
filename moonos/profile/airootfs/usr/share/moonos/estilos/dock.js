@@ -22,6 +22,8 @@ top.height = Math.round(gridUnit * 1.35);
 try { top.floating = false; top.opacity = 'translucent'; } catch (e) {}
 var menu = top.addWidget('org.kde.plasma.kickoff');
 try { menu.currentConfigGroup = ['General']; menu.writeConfig('icon', '/usr/share/pixmaps/moonos.png'); } catch (e) {}
+// como en macOS: el nombre de la app que estás usando, en negrita, y después su menú
+if (knownWidgetTypes.indexOf('org.moonos.appnombre') >= 0) top.addWidget('org.moonos.appnombre');
 top.addWidget('org.kde.plasma.appmenu');
 top.addWidget('org.kde.plasma.panelspacer');
 // al centro, la Isla de MoonOS (música, volumen y batería); si no está, la música de siempre
@@ -47,10 +49,20 @@ try {
 var dock = new Panel;
 dock.location = 'bottom';
 dock.height = Math.round(gridUnit * 3.9);   // ~70 px con la letra normal (probado en un notebook)
+// a la izquierda, el «Launchpad»: todas las apps en una cuadrícula a pantalla completa
+if (knownWidgetTypes.indexOf('org.kde.plasma.kickerdash') >= 0) {
+    var plataforma = dock.addWidget('org.kde.plasma.kickerdash');
+    try { plataforma.currentConfigGroup = ['General']; plataforma.writeConfig('icon', 'view-app-grid'); plataforma.reloadConfig(); } catch (e) {}
+}
 var tareas = null;
 if (knownWidgetTypes.indexOf('org.moonos.dock') >= 0) tareas = dock.addWidget('org.moonos.dock');
 if (!tareas) tareas = dock.addWidget('org.kde.plasma.icontasks');
 lanzadores(tareas);
+// a la derecha, una rayita y la papelera (se le pueden soltar archivos encima)
+if (knownWidgetTypes.indexOf('org.kde.plasma.trash') >= 0) {
+    if (knownWidgetTypes.indexOf('org.kde.plasma.marginsseparator') >= 0) dock.addWidget('org.kde.plasma.marginsseparator');
+    dock.addWidget('org.kde.plasma.trash');
+}
 try { dock.lengthMode = 'fit'; dock.alignment = 'center'; dock.floating = true; dock.opacity = 'translucent'; } catch (e) {}
 
 // 3) Escritorio limpio: los widgets de vidrio (reloj, luna, calendario, música) se

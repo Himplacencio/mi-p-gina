@@ -104,7 +104,10 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
 - **Estilo macOS (diciembre de 2026):** íconos «MoonOS-Sur» (WhiteSur **sin el logo ni los íconos de Apple**:
   `moonos/iconos/hacer-moonos-sur.py` los cambia por el logo de MoonOS o por Breeze), cursor y botones de ventana WhiteSur (AUR, GPL-3.0,
   compilados con `moonos-paquetes-aur.yml`), script `moonos-estilo-mac` (con `quitar` vuelve a Breeze; casilla en Bienvenida → «Hazlo tuyo») e
-  inicio de sesión de SDDM al estilo macOS. Ya va en la ISO para instalaciones nuevas. Para los PCs ya
+  inicio de sesión de SDDM al estilo macOS. Desde el 6 de diciembre `moonos-estilo-mac` también pone la letra
+  Inter, minimizar «como genio» (efecto magiclamp de KWin) y KRunner al centro con Meta + Espacio (como
+  Spotlight); `dock.js` agrega el nombre de la app activa en negrita (`org.moonos.appnombre`), el
+  «Launchpad» (`org.kde.plasma.kickerdash`) y la papelera en el dock. Ya va en la ISO para instalaciones nuevas. Para los PCs ya
   instalados está **apagado** (`MOONOS_ESTILO_MAC` en `moonos-user-setup`) y falta agregar los tres
   paquetes WhiteSur al `depends=` de `hacer-paquete.sh`: el dueño pidió hacer **primero un video** que
   lo muestre. La pantalla de bloqueo de Plasma 6.8 no se puede rediseñar sin romper el escritorio: solo

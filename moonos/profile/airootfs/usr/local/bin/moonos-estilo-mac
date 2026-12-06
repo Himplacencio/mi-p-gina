@@ -2,6 +2,9 @@
 # Estilo macOS de MoonOS: íconos «MoonOS-Sur» (WhiteSur sin el logo ni los íconos de Apple),
 # cursor WhiteSur y ventanas con los tres botones redondos de colores a la izquierda
 # (cerrar, minimizar, maximizar).
+# Además: letra Inter (parecida a la de macOS), ventanas que se minimizan «como genio»
+# (lámpara mágica) y el buscador de KDE (KRunner) al centro de la pantalla, como Spotlight,
+# también con Meta + Espacio.
 # Uso:  moonos-estilo-mac          → lo pone
 #       moonos-estilo-mac quitar   → vuelve a Breeze (íconos, cursor y ventanas de KDE)
 # Solo cambia lo que esté instalado; si falta un tema, ese punto se deja como estaba.
@@ -16,7 +19,29 @@ iconos() {
     kw --file kdeglobals --group Icons --key Theme "$1"
 }
 
+# letra para toda la interfaz (la de KDE es «Noto Sans»)
+letra() {
+    local f="$1"
+    kw --file kdeglobals --group General --key font "$f,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    kw --file kdeglobals --group General --key menuFont "$f,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    kw --file kdeglobals --group General --key toolBarFont "$f,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    kw --file kdeglobals --group General --key smallestReadableFont "$f,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    kw --file kdeglobals --group WM --key activeFont "$f,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1"
+}
+# el buscador: al centro y con Meta + Espacio (además de Alt + Espacio, como siempre)
+BUSCAR="Alt+Space	Alt+F2	Search"
+buscador() {
+    kw --file krunnerrc --group General --key FreeFloating "$1"
+    kw --file kglobalshortcutsrc --group services --group org.kde.krunner.desktop --key _launch "$2"
+    # KRunner lee su posición al abrirse de nuevo
+    pkill -x krunner >/dev/null 2>&1 || true
+}
+
 if [[ "${1:-}" == quitar ]]; then
+    letra "Noto Sans"
+    kw --file kwinrc --group Plugins --key magiclampEnabled false
+    kw --file kwinrc --group Plugins --key squashEnabled true
+    buscador false "$BUSCAR"
     iconos breeze-dark
     plasma-apply-cursortheme breeze_cursors >/dev/null 2>&1 || true
     kw --file kwinrc --group org.kde.kdecoration2 --key library org.kde.breeze
@@ -38,4 +63,10 @@ if [[ -d /usr/share/aurorae/themes/WhiteSur-dark ]]; then
     kw --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight ""
     recargar_ventanas
 fi
+fc-list 2>/dev/null | grep -q "Inter" && letra "Inter"
+# minimizar «como genio»: la ventana se escurre hacia el dock (efecto Lámpara mágica de KWin)
+kw --file kwinrc --group Plugins --key squashEnabled false
+kw --file kwinrc --group Plugins --key magiclampEnabled true
+buscador true "$BUSCAR	Meta+Space"
+recargar_ventanas
 exit 0

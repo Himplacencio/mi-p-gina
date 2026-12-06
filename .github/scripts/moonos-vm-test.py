@@ -185,6 +185,26 @@ if mon_path:
     shot("6-barra-de-juego")
     monitor("sendkey esc")
     time.sleep(2)
+    # por qué la barra no oscurece el fondo en KDE: sus mensajes de error
+    run("journalctl --user -b --no-pager -o cat | grep -iE 'barra|layer.?shell|qt.qpa' | tail -20", 5)
+    # Estilo macOS: el buscador al centro con Meta + Espacio (como Spotlight), abrir Dolphin con él
+    # (se ve el nombre de la app y su menú en la barra de arriba) y Mission Control (Meta + W)
+    monitor("sendkey meta_l-spc")
+    time.sleep(4)
+    for k in "dolphin":
+        monitor(f"sendkey {k}")
+    time.sleep(3)
+    shot("7-buscador")
+    monitor("sendkey ret")
+    time.sleep(8)
+    shot("8-app-abierta")
+    monitor("sendkey meta_l-w")
+    time.sleep(4)
+    shot("9-mission-control")
+    monitor("sendkey esc")
+    time.sleep(2)
+    monitor("sendkey ctrl-q")
+    time.sleep(2)
     # Luna: el atajo Super + J de verdad, y una respuesta escrita
     run("busctl --user tree org.kde.kglobalaccel 2>&1 | grep -i luna", 4)
     monitor("sendkey meta_l-j")

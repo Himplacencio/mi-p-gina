@@ -380,7 +380,7 @@ class Bienvenida(QMainWindow):
         wid.toggled.connect(lambda on: (self.estilo("widgets" if on else "sin-widgets", "Widgets " + ("activados ✨" if on else "quitados"))))
         c.lay.addWidget(wid)
         if Path("/usr/local/bin/moonos-estilo-mac").exists():
-            mac = QCheckBox("Estilo macOS: íconos, cursor y botones de ventana redondos a la izquierda (WhiteSur)")
+            mac = QCheckBox("Estilo macOS: íconos, cursor, botones redondos a la izquierda, letra Inter, minimizar «como genio» y buscador al centro (Meta + Espacio)")
             self.casilla_mac = mac
             self.revisar_estilo_mac()
             mac.toggled.connect(lambda on: (run("/usr/local/bin/moonos-estilo-mac", *([] if on else ["quitar"])),
