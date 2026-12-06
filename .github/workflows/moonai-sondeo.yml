@@ -1,0 +1,30 @@
+# Datos para Luna con IA: si llama.cpp está en Arch o en el AUR, y el tamaño y la huella (sha256)
+# de los modelos de Qwen3 elegidos, para comprobar la descarga. No compila ni publica nada.
+name: MoonAI · sondeo
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ccr-*']
+    paths: ['.github/workflows/moonai-sondeo.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  sondear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: llama.cpp en Arch y en el AUR
+        run: |
+          sudo docker run --rm archlinux:latest bash -c 'pacman -Sy >/dev/null; for p in llama.cpp llama.cpp-vulkan llama-cpp; do pacman -Si $p 2>&1 | head -12; done' || true
+          for p in llama.cpp llama.cpp-vulkan llama.cpp-bin llama.cpp-vulkan-bin; do
+            curl -s "https://aur.archlinux.org/rpc/v5/info?arg[]=$p" | python3 -c 'import json,sys; [print(r["Name"], r["Version"], "votos", r["NumVotes"], "desactualizado", r.get("OutOfDate"), "mant.", r.get("Maintainer"), "deps", r.get("Depends"), r.get("MakeDepends")) for r in json.load(sys.stdin)["results"]]'
+          done
+          curl -s https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD?h=llama.cpp-vulkan | head -80
+      - name: Modelos de Qwen3 (tamaño y sha256)
+        run: |
+          for repo in Qwen/Qwen3-1.7B-GGUF Qwen/Qwen3-4B-GGUF; do
+            curl -s "https://huggingface.co/api/models/$repo/tree/main" | python3 -c 'import json,sys; [print(f["path"], f["size"], (f.get("lfs") or {}).get("oid")) for f in json.load(sys.stdin) if f["path"].endswith(".gguf")]'
+          done
