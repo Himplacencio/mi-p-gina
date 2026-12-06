@@ -298,7 +298,30 @@ for intento in range(5):                   # la Bienvenida puede tardar en apare
     print(f"  intento {intento + 1}: el instalador todavía no se abrió")
 print("Instalador abierto:", calamares_abierto())
 time.sleep(20)
-qmp_click(960, 201)                        # barra de título de Calamares: foco del teclado
+
+
+def enfocar_calamares():
+    """Activa la ventana de Calamares con KWin y hace clic en su barra de título (según dónde esté de verdad):
+    un clic en una posición fija podía caer en otra ventana (la Bienvenida) y dejarla encima del instalador."""
+    salida = comando(
+        "printf '%s\\n' 'for (const w of workspace.windowList()) if (String(w.resourceClass).indexOf(\"calamares\") >= 0) "
+        "{ workspace.activeWindow = w; print(\"CALAGEO\", Math.round(w.frameGeometry.x), Math.round(w.frameGeometry.y), "
+        "Math.round(w.frameGeometry.width)); }' > /tmp/cal.js; Q=$(command -v qdbus6 || command -v qdbus); "
+        "$Q org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript calamares >/dev/null 2>&1; "
+        "$Q org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/cal.js calamares >/dev/null; "
+        "$Q org.kde.KWin /Scripting org.kde.kwin.Scripting.start >/dev/null; sleep 2; "
+        "journalctl --user -b --no-pager -o cat | grep -a CALAGEO | tail -1", 60) or ""
+    m = re.search(r"CALAGEO (-?\d+) (-?\d+) (\d+)", salida)
+    if m:
+        x, y, w = (int(v) for v in m.groups())
+        print(f"Calamares en x={x} y={y} ancho={w}")
+        qmp_click(x + w // 2, y + 12)
+    else:
+        print("No encontré la ventana de Calamares en KWin; clic en el centro de la pantalla")
+        qmp_click(960, 540)
+
+
+enfocar_calamares()                        # foco del teclado en Calamares
 time.sleep(2)
 captura("2-calamares-bienvenida")
 for nombre in ("ubicacion", "teclado", "particiones"):
