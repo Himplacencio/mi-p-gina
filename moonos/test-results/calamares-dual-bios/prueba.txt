@@ -2,26 +2,26 @@ Menú de arranque (bios), intento 1
   menú visto por la serie: b'MoonOS Live'
 La ISO arrancó por su menú
 --- Sesión en vivo:
-[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN8267536_$((40+2))__
+systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN1328964_$((40+2))__
+[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN1328964_$((40+2))__
 active
-PLASMA-SI
+PLASMA-NO
 VIVO-OK: la sesión en vivo llegó al escritorio
 --- Arranque en vivo:
-[liveuser@moonos ~]$ cat /proc/cmdline; una<dline; uname -r; ls /sys/firmware/efi >/dev/null 2><| echo FIRMWARE=BIOS; echo __FIN8294304_$((40+2))__
-BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-zen archisobasedir=arch archisosearchuuid=2026-12-06-14-04-12-00  initrd=/arch/boot/x86_64/initramfs-linux-zen.img console=tty0 console=ttyS0,115200
+[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN1355715_$((40+2))__
+BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-zen archisobasedir=arch archisosearchuuid=2026-12-06-15-04-38-00  initrd=/arch/boot/x86_64/initramfs-linux-zen.img console=tty0 console=ttyS0,115200
 7.3.7-zen1-1-zen
 FIRMWARE=BIOS
 --- Antes de instalar (lo que ve Calamares):
-sudo lsblk -o NAME,SIZE,FSTYPE,LABEL /dev/vda; sudo os-prober; echo __FIN8294568_$((40+2))__
-[liveuser@moonos ~]$ </vda; sudo os-prober; echo __FIN8294568_$((40+2))__
+sudo lsblk -o NAME,SIZE,FSTYPE,LABEL /dev/vda; sudo os-prober; echo __FIN1355984_$((40+2))__
+[liveuser@moonos ~]$ </vda; sudo os-prober; echo __FIN1355984_$((40+2))__
 NAME    SIZE FSTYPE LABEL
 vda      80G        
 ├─vda1  500M ntfs   Reservado para el sistema
 └─vda2 79.5G ntfs   Windows
 /dev/vda1:Windows 10:Windows:chain
 --- Herramientas para achicar particiones:
-pacman -Q kpmcore ntfs-3g calamares 2>&1; for c in ntfsresize fatresize sfdisk; do printf '%s: ' $c; command -v $c || echo FALTA; done; sudo ntfsresize --info --force /dev/vda3 2>&1 | head -8; sudo ntfsresize --info --force /dev/vda2 2>&1 | head -8; echo __FIN8298871_$((40+2))__
-[liveuser@moonos ~]$ </vda2 2>&1 | head -8; echo __FIN8298871_$((40+2))__
+[liveuser@moonos ~]$ </vda2 2>&1 | head -8; echo __FIN1361700_$((40+2))__
 advertencia: database file for 'moonos' does not exist (use '-Sy' to download)
 advertencia: database file for 'core' does not exist (use '-Sy' to download)
 advertencia: database file for 'extra' does not exist (use '-Sy' to download)
@@ -47,17 +47,17 @@ Checking filesystem consistency ...
   intento 1: el instalador todavía no se abrió
 Instalador abierto: True
 --- Calamares: opciones de instalación y particiones que se pueden achicar:
-[liveuser@moonos ~]$ <stall.log | tail -80; echo __FIN8384792_$((40+2))__
+[liveuser@moonos ~]$ <stall.log | tail -80; echo __FIN1447850_$((40+2))__
     Checking device "/dev/vda1" for fstab (fs= "ntfs" ) 
      Available storage B: 520744960 "(0GiB)" for "/dev/vda1" length: 1024000 sectorsUsed: 6920 fsType: "ntfs" 
-14:45:31 [6]: OsproberEntryList PartUtils::runOsprober(DeviceModel*)
+15:36:33 [6]: OsproberEntryList PartUtils::runOsprober(DeviceModel*)
     os-prober lines after cleanup: 
-14:45:31 [2]: void ChoicePage::updateActionDescriptionsTr()
+15:36:33 [2]: void ChoicePage::updateActionDescriptionsTr()
     WARNING: Invalid osprober count, labels and buttons not updated. 
-14:45:31 [6]: bool ChoicePage::calculateNextEnabled() const
+15:36:33 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-14:45:31 [6]: void ChoicePage::updateDeviceStatePreview()
-14:45:31 [6]: void ChoicePage::setupActions()
+15:36:33 [6]: void ChoicePage::updateDeviceStatePreview()
+15:36:33 [6]: void ChoicePage::setupActions()
      Available storage B: 520744960 "(0GiB)" for "/dev/vda1" length: 1024000 sectorsUsed: 6920 fsType: "ntfs" 
     ..  Checking if "/dev/vda1" can be replaced. 
     ..  Partition "/dev/vda2" authorized for resize + autopartition install. 
@@ -65,42 +65,42 @@ Instalador abierto: True
     ..  Checking if "/dev/vda2" can be replaced. 
     ..  Partition "/dev/vda2" authorized for replace install. 
     .. contains replaceable "/dev/vda2" 
-14:45:31 [6]: void ChoicePage::updateActionDescriptionsTr()
+15:36:33 [6]: void ChoicePage::updateActionDescriptionsTr()
     Setting texts for 1 non-empty osprober entry 
-14:45:31 [6]: void ChoicePage::continueApplyDeviceChoice()
-14:45:31 [6]: void ChoicePage::applyActionChoice(InstallChoice)
+15:36:33 [6]: void ChoicePage::continueApplyDeviceChoice()
+15:36:33 [6]: void ChoicePage::applyActionChoice(InstallChoice)
     InstallChoice Config::Alongside "alongside" 
-14:45:31 [6]: bool ChoicePage::calculateNextEnabled() const
+15:36:33 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-14:45:31 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
-14:45:31 [6]: bool ChoicePage::calculateNextEnabled() const
+15:36:33 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
+15:36:33 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-14:45:31 [6]: bool ChoicePage::calculateNextEnabled() const
+15:36:33 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace
   franjas de color encontradas: [(717, 1413, 550, 562), (1486, 1920, 602, 652), (717, 1413, 622, 638), (0, 440, 634, 708), (717, 1413, 664, 684), (717, 1413, 704, 716), (0, 444, 716, 748), (717, 1413, 732, 746)]
   clic en la partición de Windows: (1065, 556)
 Esperando que Calamares monte el disco de destino…
-[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN8753567_$((40+2))__
-    .. contains replaceable "/dev/vda2" 
-14:45:31 [6]: void ChoicePage::updateActionDescriptionsTr()
-    Setting texts for 1 non-empty osprober entry 
-14:45:31 [6]: void ChoicePage::continueApplyDeviceChoice()
+[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN1816593_$((40+2))__
+15:36:33 [6]: void ChoicePage::continueApplyDeviceChoice()
     Previous device -1 new device 0 
-14:45:31 [6]: void ChoicePage::applyActionChoice(InstallChoice)
+15:36:33 [6]: void ChoicePage::applyActionChoice(InstallChoice)
     InstallChoice Config::Alongside "alongside" 
-14:45:31 [6]: bool ChoicePage::calculateNextEnabled() const
+15:36:33 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-14:45:31 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
+15:36:33 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
     Updating partitioning preview widgets. 
-14:45:31 [6]: void PartitionSplitterWidget::setupItems(QVector<PartitionSplitterItem>&)
+15:36:33 [6]: void PartitionSplitterWidget::setupItems(QVector<PartitionSplitterItem>&)
     PSI added item "/dev/vda1" size 524288000 
-14:45:31 [6]: void PartitionSplitterWidget::setupItems(QVector<PartitionSplitterItem>&)
+15:36:33 [6]: void PartitionSplitterWidget::setupItems(QVector<PartitionSplitterItem>&)
     PSI added item "/dev/vda2" size 85374009344 
-14:45:31 [6]: bool ChoicePage::calculateNextEnabled() const
+15:36:33 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-14:45:31 [6]: bool ChoicePage::calculateNextEnabled() const
+15:36:33 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-14:45:31 [6]: Calamares::RequirementsList GeneralRequirements::checkRequirements()
+15:36:33 [6]: void Calamares::RequirementsChecker::reportProgress()
+    Remaining modules: 1 
+     "welcome" 
+15:36:34 [6]: Calamares::RequirementsList GeneralRequirements::checkRequirements()
     GeneralRequirements output: 
      storage :   21474836480 
      enoughStorage :   unchecked 
@@ -109,11 +109,11 @@ Esperando que Calamares monte el disco de destino…
      hasPower :   true 
      hasInternet :   true 
      isRoot :   true 
-14:45:31 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+15:36:34 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
     Got 5 requirement results from "welcome" 
-14:45:31 [6]: void Calamares::RequirementsChecker::finished()
+15:36:34 [6]: void Calamares::RequirementsChecker::finished()
     All requirements have been checked. 
-14:45:31 [6]: void Calamares::RequirementsModel::describe() const
+15:36:34 [6]: void Calamares::RequirementsModel::describe() const
     Requirements model has 6 items 
     .. requirement 0 "partitions" satisfied? true mandatory? true 
     .. requirement 1 "ram" satisfied? true mandatory? true 
@@ -121,4 +121,35 @@ Esperando que Calamares monte el disco de destino…
     .. requirement 3 "internet" satisfied? true mandatory? false 
     .. requirement 4 "root" satisfied? true mandatory? true 
     .. requirement 5 "screen" satisfied? true mandatory? false
+--- Diagnóstico de Calamares:
+[liveuser@moonos ~]$ <segfault' | tail -20; echo __FIN1816656_$((40+2))__
+    723       1 Ssl  -                                  08:21 /usr/lib/polkit-1/polkitd --no-debug --log-level=notice
+   1288    1144 Ssl  -                                  07:55 /usr/lib/polkit-kde-authentication-agent-1
+   2049    1144 S    -                                  07:06 sudo -E calamares -D6
+   2059    2049 Sl   -                                  07:06 calamares -D6
+PID=2059
+poll_schedule_timeout.constprop.0
+[<0>] poll_schedule_timeout.constprop.0+0x37/0x90
+[<0>] do_sys_poll+0x437/0x630
+[<0>] __x64_sys_ppoll+0xdf/0x180
+[<0>] do_syscall_64+0xce/0x580
+[<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+21
+WAYLAND_DISPLAY=wayland-1
+QT_WAYLAND_RECONNECT=1
+DISPLAY=:1
+XDG_RUNTIME_DIR=/run/user/1000
+DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+tail: no se puede abrir '/root/.cache/calamares/session.log' para lectura: No existe el fichero o el directorio
+-rw-r--r-- 1 liveuser liveuser 13517 dic  6 15:36 /tmp/moonos-install.log
+Created symlink '/etc/systemd/system/sysinit.target.wants/systemd-coredumpd.service' → '/usr/lib/systemd/system/systemd-coredumpd.service'.
+SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=systemd-coredumpd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=systemd-coredump-register comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+liveuser : TTY=ttyS0 ; PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/mkdir -p /etc/calamares
+liveuser : TTY=ttyS0 ; PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/cp -a /usr/share/moonos/calamares/. /etc/calamares/
+liveuser : TTY=ttyS0 ; PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/sed -i -E 's/^initialPartitioningChoice:.*/initialPartitioningChoice: alongside/' /etc/calamares/modules/partition.conf
+liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/sed -i -E 's#source: "[^"]*airootfs\\.sfs"#source: "/run/archiso/bootmnt/arch/x86_64/airootfs.sfs"#; s#source: "[^"]*vmlinuz[^"]*"#source: "/run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux-zen"#' /etc/calamares/modules/unpackfs.conf
+liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/calamares -D6
+tmp-calamares\x2dgItuZX.mount: Deactivated successfully.
+liveuser : TTY=ttyS0 ; PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/tail -40 /root/.cache/calamares/session.log
 RESULTADO: Calamares no empezó a instalar
