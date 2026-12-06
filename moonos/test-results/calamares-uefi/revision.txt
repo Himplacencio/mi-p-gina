@@ -8,26 +8,26 @@ Disklabel type: gpt
 /dev/nbd0p2 2101248 83886007 81784760  39G Linux filesystem
 ✅ partición EFI (FAT32)
 --- GRUB (/boot/grub/grub.cfg)
-menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-715d92ad-65f3-4807-b7cf-642664594d11' {
-	linux	/@/boot/vmlinuz-linux-zen root=UUID=715d92ad-65f3-4807-b7cf-642664594d11 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-faa68bb6-febd-4952-b55a-b2a5709c59a8' {
+	linux	/@/boot/vmlinuz-linux-zen root=UUID=faa68bb6-febd-4952-b55a-b2a5709c59a8 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 	initrd	/@/boot/initramfs-linux-zen.img
-		linux	/@/boot/vmlinuz-linux-zen root=UUID=715d92ad-65f3-4807-b7cf-642664594d11 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+		linux	/@/boot/vmlinuz-linux-zen root=UUID=faa68bb6-febd-4952-b55a-b2a5709c59a8 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 		initrd	/@/boot/initramfs-linux-zen.img
-		linux	/@/boot/vmlinuz-linux-zen root=UUID=715d92ad-65f3-4807-b7cf-642664594d11 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+		linux	/@/boot/vmlinuz-linux-zen root=UUID=faa68bb6-febd-4952-b55a-b2a5709c59a8 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 		initrd	/@/boot/initramfs-linux-zen-fallback.img
 ✅ GRUB carga /boot/vmlinuz-linux-zen con root=UUID
 ✅ GRUB carga initramfs-linux-zen.img
 --- /boot
-total 250720
-drwxr-xr-x 1 root root       158 Dec  6 00:14 .
-dr-xr-xr-x 1 root root       136 Dec  5 23:26 ..
-drwxr-xr-x 1 root root         0 Dec  6 00:07 efi
-drwxr-xr-x 1 root root        84 Dec  6 00:14 grub
--rw------- 1 root root 225130381 Dec  6 00:14 initramfs-linux-zen-fallback.img
--rw------- 1 root root  12861907 Dec  6 00:14 initramfs-linux-zen.img
--r--r--r-- 1 root root  18735616 Dec  5 23:33 vmlinuz-linux-zen
+total 253840
+drwxr-xr-x 1 root root       158 Dec  6 05:00 .
+dr-xr-xr-x 1 root root       136 Dec  6 04:17 ..
+drwxr-xr-x 1 root root         0 Dec  6 04:55 efi
+drwxr-xr-x 1 root root        84 Dec  6 05:00 grub
+-rw------- 1 root root 225129272 Dec  6 05:00 initramfs-linux-zen-fallback.img
+-rw------- 1 root root  16057610 Dec  6 05:00 initramfs-linux-zen.img
+-r--r--r-- 1 root root  18735616 Dec  6 04:22 vmlinuz-linux-zen
 ✅ el kernel de /boot es idéntico al del paquete (7.3.6-zen1-2-zen)
-✅ initramfs-linux-zen.img existe (13M)
+✅ initramfs-linux-zen.img existe (16M)
 ✅ initramfs-linux-zen-fallback.img existe (215M)
 --- Huecos en /boot (GRUB en btrfs no lee bien los archivos con huecos)
 ✅ vmlinuz-linux-zen no tiene huecos
@@ -40,14 +40,15 @@ drwxr-xr-x 1 root root        84 Dec  6 00:14 grub
 ✅ initramfs-linux-zen-fallback.img está guardado sin comprimir
 --- Registro del primer arranque
 IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
-  0 f44939e4e4c24fad8b1031ff72e66966 Sun 2026-12-06 00:15:37 UTC Sun 2026-12-06 00:19:19 UTC
+  0 6ed53abdf28b4540b15c49e18c6aa997 Sun 2026-12-06 05:01:35 UTC Sun 2026-12-06 05:05:17 UTC
 Linux version 7.3.6-zen1-2-zen (linux-zen@archlinux) (gcc (GCC) 16.2.1 20260810, GNU ld (GNU Binutils) 2.47) #1 ZEN SMP PREEMPT_DYNAMIC Sat, 28 Nov 2026 21:16:24 +0000
-Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=715d92ad-65f3-4807-b7cf-642664594d11 rw rootflags=subvol=@ quiet nowatchdog loglevel=3
+Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=faa68bb6-febd-4952-b55a-b2a5709c59a8 rw rootflags=subvol=@ quiet nowatchdog loglevel=3
 ✅ arrancó el kernel linux-zen
 ✅ llegó al modo gráfico (graphical.target)
 ✅ arrancó la pantalla de inicio (SDDM)
 --- Errores del primer arranque
-[    1.945241] moonos-x8664 kernel: virt/tdx: TDX not supported by the host platform
-[  224.108308] moonos-x8664 dbus-broker-launch[424]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
+[    1.969419] moonos-x8664 kernel: virt/tdx: TDX not supported by the host platform
+[  223.660485] moonos-x8664 (sd-pam)[593]: pam_systemd(systemd-user:session): Varlink call io.systemd.Login.ReleaseSession failed: io.systemd.Login.NoSuchSession
+[  223.724966] moonos-x8664 dbus-broker-launch[420]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
 
 REVISION-OK
