@@ -9,27 +9,27 @@ Disklabel type: dos
 /dev/nbd0p2       1026048  84399104 83373057 39.8G  7 HPFS/NTFS/exFAT
 /dev/nbd0p3 *    84399106 167772159 83373054 39.8G 83 Linux
 --- GRUB (/boot/grub/grub.cfg)
-menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-b5d3be3e-7c86-4a71-89f6-9906a8a3e9b5' {
-	linux	/@/boot/vmlinuz-linux-zen root=UUID=b5d3be3e-7c86-4a71-89f6-9906a8a3e9b5 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-e1a3686a-345b-484b-96ac-e1d75b6b239a' {
+	linux	/@/boot/vmlinuz-linux-zen root=UUID=e1a3686a-345b-484b-96ac-e1d75b6b239a rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 	initrd	/@/boot/initramfs-linux-zen.img
-		linux	/@/boot/vmlinuz-linux-zen root=UUID=b5d3be3e-7c86-4a71-89f6-9906a8a3e9b5 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+		linux	/@/boot/vmlinuz-linux-zen root=UUID=e1a3686a-345b-484b-96ac-e1d75b6b239a rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 		initrd	/@/boot/initramfs-linux-zen.img
-		linux	/@/boot/vmlinuz-linux-zen root=UUID=b5d3be3e-7c86-4a71-89f6-9906a8a3e9b5 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+		linux	/@/boot/vmlinuz-linux-zen root=UUID=e1a3686a-345b-484b-96ac-e1d75b6b239a rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 		initrd	/@/boot/initramfs-linux-zen-fallback.img
-menuentry 'Windows 10 (on /dev/vda1)' $menuentry_id_option 'osprober-chain-1C0B933466AF6723' {
+menuentry 'Windows 10 (on /dev/vda1)' $menuentry_id_option 'osprober-chain-131561CF56C3DB75' {
 ✅ GRUB carga /boot/vmlinuz-linux-zen con root=UUID
 ✅ GRUB carga initramfs-linux-zen.img
 --- /boot
-total 250780
-drwxr-xr-x 1 root root       152 Dec  6 04:57 .
-dr-xr-xr-x 1 root root       136 Dec  6 04:17 ..
-drwxr-xr-x 1 root root        78 Dec  6 04:57 grub
--rw------- 1 root root 225129272 Dec  6 04:57 initramfs-linux-zen-fallback.img
--rw------- 1 root root  12926156 Dec  6 04:56 initramfs-linux-zen.img
--r--r--r-- 1 root root  18735616 Dec  6 04:22 vmlinuz-linux-zen
-✅ el kernel de /boot es idéntico al del paquete (7.3.6-zen1-2-zen)
+total 251888
+drwxr-xr-x 1 root root       152 Dec  6 12:25 .
+dr-xr-xr-x 1 root root       136 Dec  6 11:36 ..
+drwxr-xr-x 1 root root        78 Dec  6 12:25 grub
+-rw------- 1 root root 226247268 Dec  6 12:25 initramfs-linux-zen-fallback.img
+-rw------- 1 root root  12926156 Dec  6 12:24 initramfs-linux-zen.img
+-rw-r--r-- 1 root root  18752000 Dec  6 12:23 vmlinuz-linux-zen
+✅ el kernel de /boot es idéntico al del paquete (7.3.7-zen1-1-zen)
 ✅ initramfs-linux-zen.img existe (13M)
-✅ initramfs-linux-zen-fallback.img existe (215M)
+✅ initramfs-linux-zen-fallback.img existe (216M)
 --- Huecos en /boot (GRUB en btrfs no lee bien los archivos con huecos)
 ✅ vmlinuz-linux-zen no tiene huecos
 ✅ initramfs-linux-zen.img no tiene huecos
@@ -41,14 +41,14 @@ drwxr-xr-x 1 root root        78 Dec  6 04:57 grub
 ✅ initramfs-linux-zen-fallback.img está guardado sin comprimir
 --- Registro del primer arranque
 IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
-  0 177127152599451d9da954073988a7c9 Sun 2026-12-06 04:57:54 UTC Sun 2026-12-06 05:01:37 UTC
-Linux version 7.3.6-zen1-2-zen (linux-zen@archlinux) (gcc (GCC) 16.2.1 20260810, GNU ld (GNU Binutils) 2.47) #1 ZEN SMP PREEMPT_DYNAMIC Sat, 28 Nov 2026 21:16:24 +0000
-Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=b5d3be3e-7c86-4a71-89f6-9906a8a3e9b5 rw rootflags=subvol=@ quiet nowatchdog loglevel=3
+  0 057dfd9870a4431da2f5bc46c87a64b3 Sun 2026-12-06 12:26:09 UTC Sun 2026-12-06 12:29:51 UTC
+Linux version 7.3.7-zen1-1-zen (linux-zen@archlinux) (gcc (GCC) 16.2.1 20260810, GNU ld (GNU Binutils) 2.47) #1 ZEN SMP PREEMPT_DYNAMIC Fri, 04 Dec 2026 16:41:01 +0000
+Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=e1a3686a-345b-484b-96ac-e1d75b6b239a rw rootflags=subvol=@ quiet nowatchdog loglevel=3
 ✅ arrancó el kernel linux-zen
 ✅ llegó al modo gráfico (graphical.target)
 ✅ arrancó la pantalla de inicio (SDDM)
 --- Errores del primer arranque
-[    1.297098] moonos-x8664 kernel: virt/tdx: TDX not supported by the host platform
-[  223.855423] moonos-x8664 dbus-broker-launch[401]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
+[    1.640755] moonos-x8664 kernel: virt/tdx: TDX not supported by the host platform
+[  223.356725] moonos-x8664 dbus-broker-launch[401]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
 
 REVISION-OK
