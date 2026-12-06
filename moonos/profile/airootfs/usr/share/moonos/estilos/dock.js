@@ -53,6 +53,7 @@ dock.height = Math.round(gridUnit * 3.9);   // ~70 px con la letra normal (proba
 if (knownWidgetTypes.indexOf('org.kde.plasma.kickerdash') >= 0) {
     var plataforma = dock.addWidget('org.kde.plasma.kickerdash');
     try { plataforma.currentConfigGroup = ['General']; plataforma.writeConfig('icon', 'view-app-grid'); plataforma.reloadConfig(); } catch (e) {}
+    try { plataforma.globalShortcut = 'Meta+A'; } catch (e) {}   // también con Meta + A
 }
 var tareas = null;
 if (knownWidgetTypes.indexOf('org.moonos.dock') >= 0) tareas = dock.addWidget('org.moonos.dock');

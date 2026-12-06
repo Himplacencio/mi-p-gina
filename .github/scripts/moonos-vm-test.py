@@ -205,6 +205,13 @@ if mon_path:
     time.sleep(2)
     monitor("sendkey ctrl-q")
     time.sleep(2)
+    # el Launchpad del dock (Meta + A) y la letra del estilo macOS
+    monitor("sendkey meta_l-a")
+    time.sleep(5)
+    shot("10-launchpad")
+    monitor("sendkey esc")
+    time.sleep(2)
+    run("kreadconfig6 --file kdeglobals --group General --key font; fc-list | grep -c Inter; kreadconfig6 --file kwinrc --group Plugins --key magiclampEnabled", 4)
     # Luna: el atajo Super + J de verdad, y una respuesta escrita
     run("busctl --user tree org.kde.kglobalaccel 2>&1 | grep -i luna", 4)
     monitor("sendkey meta_l-j")
