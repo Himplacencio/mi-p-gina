@@ -1,6 +1,7 @@
 """Saca los cuadros de cada toma de las grabaciones en 4K (moonos/marketing/arranque-real/*.mp4) para
 los videos que se dibujan en HTML: cada toma queda como carpeta <salida>/<id>/0001.jpg … recortada y a
-la resolución pedida, más <salida>/tomas.json con la cantidad de cuadros.
+la resolución pedida, más <salida>/tomas.json (y tomas.js, para cargarlo desde la página) con la cantidad
+de cuadros. Si la carpeta ya tiene tomas, agrega o reemplaza solo las del archivo de entrada.
 
 tomas.json de entrada: [{"id": "launchpad", "video": "general-4k.mp4", "desde": 24.0, "dur": 2.5,
                          "caja": [x, y, ancho, alto] (en 1920x1080), "ancho": 1600,
@@ -19,6 +20,9 @@ entrada, salida = sys.argv[1], sys.argv[2]
 FPS = int(sys.argv[3]) if len(sys.argv) > 3 else 30
 os.makedirs(salida, exist_ok=True)
 hechas = {}
+indice = os.path.join(salida, 'tomas.json')
+if os.path.exists(indice):
+    hechas = json.load(open(indice))
 for t in json.load(open(entrada)):
     video = os.path.join(REAL, t['video'])
     w4 = int(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width',
@@ -42,4 +46,6 @@ for t in json.load(open(entrada)):
     n = len([f for f in os.listdir(d) if f.endswith('.jpg')])
     hechas[t['id']] = {'n': n, 'ancho': ancho, 'alto': alto}
     print(t['id'], n, 'cuadros', f'{ancho}x{alto}')
-json.dump(hechas, open(os.path.join(salida, 'tomas.json'), 'w'), indent=1)
+json.dump(hechas, open(indice, 'w'), indent=1)
+with open(os.path.join(salida, 'tomas.js'), 'w') as js:
+    js.write('window.TOMAS_ = ' + json.dumps(hechas) + ';\n')
