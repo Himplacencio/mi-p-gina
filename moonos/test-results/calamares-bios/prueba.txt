@@ -2,17 +2,51 @@ Menú de arranque (bios), intento 1
   menú visto por la serie: b'MoonOS Live'
 La ISO arrancó por su menú
 --- Sesión en vivo:
-systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN8342883_$((40+2))__
-[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN8342883_$((40+2))__
+systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN1261073_$((40+2))__
+[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN1261073_$((40+2))__
 active
-PLASMA-SI
+PLASMA-NO
 VIVO-OK: la sesión en vivo llegó al escritorio
 --- Arranque en vivo:
-[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN8369831_$((40+2))__
-BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-zen archisobasedir=arch archisosearchuuid=2026-12-06-14-04-12-00  initrd=/arch/boot/x86_64/initramfs-linux-zen.img moonos.demo=instalador console=tty0 console=ttyS0,115200
+[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN1287854_$((40+2))__
+BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-zen archisobasedir=arch archisosearchuuid=2026-12-06-15-04-38-00  initrd=/arch/boot/x86_64/initramfs-linux-zen.img moonos.demo=instalador console=tty0 console=ttyS0,115200
 7.3.7-zen1-1-zen
 FIRMWARE=BIOS
+  intento 1: el instalador todavía no se abrió
 Instalador abierto: True
 Esperando que Calamares monte el disco de destino…
-[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN8786104_$((40+2))__
+[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN1732842_$((40+2))__
+--- Diagnóstico de Calamares:
+ps -eo pid,ppid,stat,wchan:28,etime,cmd | grep -iE 'calam|sudo|polkit|moonos-install' | grep -v grep; for P in $(pgrep -x calamares); do echo PID=$P; sudo cat /proc/$P/wchan; echo; sudo cat /proc/$P/stack 2>&1 | head -12; sudo ls -l /proc/$P/task | wc -l; sudo cat /proc/$P/environ | tr '\0' '\n' | grep -E 'WAYLAND|DISPLAY|XDG_RUNTIME|DBUS|QT_' ; done; sudo tail -40 /root/.cache/calamares/session.log 2>&1; ls -la /tmp/moonos-install.log; sudo journalctl -b --no-pager -o cat | grep -iE 'calamares|coredump|segfault' | tail -20; echo __FIN1732878_$((40+2))__
+[liveuser@moonos ~]$ <segfault' | tail -20; echo __FIN1732878_$((40+2))__
+    725       1 Ssl  -                                  08:05 /usr/lib/polkit-1/polkitd --no-debug --log-level=notice
+   1289    1146 Ssl  -                                  07:38 /usr/lib/polkit-kde-authentication-agent-1
+   1804    1146 S    -                                  06:57 sudo -E calamares -D6
+   1818    1804 Sl   -                                  06:56 calamares -D6
+PID=1818
+poll_schedule_timeout.constprop.0
+[<0>] poll_schedule_timeout.constprop.0+0x37/0x90
+[<0>] do_sys_poll+0x437/0x630
+[<0>] __x64_sys_ppoll+0xdf/0x180
+[<0>] do_syscall_64+0xce/0x580
+[<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+21
+WAYLAND_DISPLAY=wayland-1
+QT_WAYLAND_RECONNECT=1
+DISPLAY=:1
+XDG_RUNTIME_DIR=/run/user/1000
+DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+tail: no se puede abrir '/root/.cache/calamares/session.log' para lectura: No existe el fichero o el directorio
+-rw-r--r-- 1 liveuser liveuser 0 dic  6 15:36 /tmp/moonos-install.log
+Created symlink '/etc/systemd/system/sysinit.target.wants/systemd-coredumpd.service' → '/usr/lib/systemd/system/systemd-coredumpd.service'.
+SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=systemd-coredumpd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=systemd-coredump-register comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/sed -i -E 's#source: "[^"]*airootfs\\.sfs"#source: "/run/archiso/bootmnt/arch/x86_64/airootfs.sfs"#; s#source: "[^"]*vmlinuz[^"]*"#source: "/run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux-zen"#' /etc/calamares/modules/unpackfs.conf
+liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/sed -i -E 's/^initialPartitioningChoice:.*/initialPartitioningChoice: erase/' /etc/calamares/modules/partition.conf
+liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/calamares -D6
+liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/sed -i -E 's#source: "[^"]*airootfs\\.sfs"#source: "/run/archiso/bootmnt/arch/x86_64/airootfs.sfs"#; s#source: "[^"]*vmlinuz[^"]*"#source: "/run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux-zen"#' /etc/calamares/modules/unpackfs.conf
+liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/sed -i -E 's/^initialPartitioningChoice:.*/initialPartitioningChoice: erase/' /etc/calamares/modules/partition.conf
+liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/calamares -D6
+Calamares is already running.
+liveuser : TTY=ttyS0 ; PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/tail -40 /root/.cache/calamares/session.log
 RESULTADO: Calamares no empezó a instalar
