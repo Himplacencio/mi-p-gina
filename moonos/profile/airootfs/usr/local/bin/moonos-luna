@@ -161,11 +161,19 @@ CONSULTA = re.compile(r"\b(explica|explicame|por que|porque no|como (funciona|ha
                       r"se escucha|se ve|abre|carga|suena)|cual es (la )?diferencia|que (pasa|significa)|dame (ideas|consejos))\b")
 
 
+VERBO = r"(abre|abri|abrir|pon|pone|poner|sube|baja|cierra|activa|desactiva|apaga|prende|enciende|busca|instala|pausa|cambia)"
+VARIAS = re.compile(rf"\b{VERBO}\b.*\b(y|despues|luego|tambien)\b.*\b{VERBO}\b|"
+                    r"\b(prepara|preparame|alista)\b.*\b(todo|para)\b|\bmodo (estudio|trabajo|juego|gamer|pelicula|cine|dormir)\b")
+
+
 def usar_ia(texto, a, historial=(), c=None):
     """¿Esta frase la contesta la IA (si está activada)? Lo bloqueado y la ayuda, nunca."""
     if a.get("bloqueado") or a.get("ayuda") or not ia_lista(c):
         return False
     if a.get("pregunta") or a.get("desconocido") or CONSULTA.search(normalizar(texto) or ""):
+        return True
+    # varias cosas en una frase («abre Discord y Steam y baja el volumen») o una rutina: la IA arma los pasos
+    if VARIAS.search(normalizar(texto) or ""):
         return True
     # en una charla con la IA, lo que no es una orden concreta sigue con ella
     return bool(historial) and not any(a.get(k) for k in ("run", "abrir", "term"))
@@ -189,7 +197,11 @@ def responder_con_ia(texto, historial, c=None):
     r = m.conversar(historial, c.get("nombre") or "", asistente=nombre_asistente(c))
     t = normalizar(texto)
     accion = None
-    if r.get("herramienta"):
+    if r.get("herramienta") == "hacer_varias_cosas":
+        accion = armar_plan((r.get("args") or {}).get("pasos") or [], texto)
+        if accion is None:   # ningún paso era algo que Luna sepa hacer: que conteste con palabras
+            r = m.conversar(historial, c.get("nombre") or "", herramientas=False, asistente=nombre_asistente(c))
+    if accion is None and r.get("herramienta") and r["herramienta"] != "hacer_varias_cosas":
         args = r.get("args") or {}
         orden = {"abrir_aplicacion": "abre " + str(args.get("nombre", "")),
                  "buscar_en_internet": "busca " + str(args.get("texto", "")),
@@ -202,7 +214,7 @@ def responder_con_ia(texto, historial, c=None):
             # se descarta y se le pide que conteste con palabras
             r = m.conversar(historial, c.get("nombre") or "", herramientas=False, asistente=nombre_asistente(c))
             args = {}
-    if r.get("herramienta"):
+    if accion is None and r.get("herramienta") and r["herramienta"] != "hacer_varias_cosas":
         a = entender(orden)
         if not a.get("desconocido") and not a.get("ayuda"):
             accion = a
@@ -215,6 +227,44 @@ def responder_con_ia(texto, historial, c=None):
     accion["ia"] = r.get("herramienta") or True
     historial.append({"role": "assistant", "content": accion["respuesta"]})
     return accion
+
+
+PELIGROSO = re.compile(r"apag|reinici|suspend|cerrar sesion|desinstal|borra|elimin")
+
+
+def armar_plan(pasos, texto):
+    """Varias cosas seguidas (como Siri): cada paso pasa por entender(), igual que una orden dicha a Luna.
+       Se quitan los pasos que Luna no sabe hacer y los peligrosos que la persona no pidió (apagar,
+       desinstalar…). Nada se hace hasta que la persona da permiso. Devuelve una acción con «plan» o None."""
+    t = normalizar(texto)
+    plan = []
+    for p in pasos[:5]:
+        p = str(p).strip()
+        if not p or len(p.split()) > 9:
+            continue
+        a = entender(p)
+        if a.get("desconocido") or a.get("ayuda") or a.get("bloqueado") or a.get("pregunta"):
+            continue
+        if PELIGROSO.search(normalizar(p)) and not PELIGROSO.search(t):
+            continue
+        if not any(a.get(k) for k in ("run", "abrir", "term")):   # solo acciones (p. ej. no una app que no está)
+            continue
+        plan.append((p[0].upper() + p[1:], a))
+    if not plan:
+        return None
+    if len(plan) == 1:   # una sola cosa: como siempre, con «Sí, hazlo» si abre una terminal
+        a = plan[0][1]
+        if a.get("term") and not a.get("confirmar"):
+            a["confirmar"] = "Sí, hazlo"
+        return a
+    lista = "; ".join(f"{i + 1}, {n.lower()}" for i, (n, _) in enumerate(plan))
+    return dict(respuesta=f"Puedo hacer {len(plan)} cosas por ti. ¿Lo hago?",
+                voz=f"Puedo hacer {len(plan)} cosas: {lista}. ¿Lo hago?", plan=plan, entendido=t)
+
+
+SI = re.compile(r"^(si|sip|sii+|dale|hazlo|ok|okey|okay|claro|de una|por favor|adelante|haz(lo)? todo|todo|confirmo|va)\b")
+NO = re.compile(r"^(no|nop|nada|cancela|cancelar|para|detente|mejor no|olvidalo)\b")
+UNO = re.compile(r"paso a paso|uno por uno|de a uno|de uno en uno")
 
 
 def es_live():
@@ -1414,6 +1464,7 @@ class Burbuja(QWidget):
         self.oreja = None
         self.escribiendo = False
         self.voz = None
+        self.permiso = None      # si Luna/Eclipse espera un «sí» o «no» (tareas con permiso, como Siri)
 
         caja = QHBoxLayout(self); caja.setContentsMargins(26, 22, 22, 22); caja.setSpacing(18)
         self.orbe = Orbe(150, self.eclipse); caja.addWidget(self.orbe, 0, Qt.AlignmentFlag.AlignTop)
@@ -1498,10 +1549,15 @@ class Burbuja(QWidget):
             return
         if self.hilo and self.hilo.isRunning():
             return
-        self.cerrar_luego.stop(); self._limpiar_extra()
+        self.cerrar_luego.stop()
+        if not self.permiso:
+            self._limpiar_extra()
         self.escribiendo = False
         self.orbe.estado = "escuchando"; self.estado.setText("TE ESCUCHO…")
-        self.dicho.hide(); self.resp.setText("Habla ahora…"); QTimer.singleShot(0, self._ajustar)
+        self.dicho.hide()
+        if not self.permiso:
+            self.resp.setText("Habla ahora…")
+        QTimer.singleShot(0, self._ajustar)
         self.hilo = QThread(self); self.oreja = Oreja()
         self.oreja.moveToThread(self.hilo)
         self.hilo.started.connect(self.oreja.correr)
@@ -1535,6 +1591,15 @@ class Burbuja(QWidget):
         texto = texto.strip()
         if not texto:
             return
+        if self.permiso:
+            n = normalizar(texto) or ""
+            if SI.match(n) or NO.match(n) or UNO.search(n):
+                fn, self.permiso = self.permiso, None
+                self.entrada.clear()
+                self.dicho.setText(f"«{texto}»"); self.dicho.show()
+                fn(n)
+                return
+            self.permiso = None   # dijo otra cosa: se olvida el plan y se atiende lo nuevo
         self.entrada.clear(); self._limpiar_extra()
         self.dicho.setText(f"«{texto}»"); self.dicho.show(); QTimer.singleShot(0, self._ajustar)
         self.orbe.estado = "pensando"; self.estado.setText("PENSANDO…"); self.resp.setText("…")
@@ -1553,6 +1618,9 @@ class Burbuja(QWidget):
         self.decir(a["respuesta"])
         if a.get("ia"):
             self.estado.setText(self.nombre.upper() if self.eclipse else "LUNA · IA")
+        if a.get("plan"):
+            self.mostrar_plan(a["plan"], a["respuesta"], a.get("voz"))
+            return
         if a.get("confirmar"):
             fila = QHBoxLayout()
             si = QPushButton(a["confirmar"]); si.setObjectName("principal")
@@ -1575,14 +1643,132 @@ class Burbuja(QWidget):
             ejecutar(a)
             self.cerrar_luego.start(5000)
 
-    def decir(self, texto, hablar_tambien=True):
+    # --- tareas de varios pasos con permiso (como Siri) ---
+    def preguntar(self, texto, al_responder, voz=None):
+        """Dice la pregunta y espera «sí» o «no»: con la voz (escucha cuando termina de hablar), escribiendo
+           o con los botones."""
+        self.decir(texto, voz=voz)
+        self.permiso = al_responder
+        self.cerrar_luego.stop()
+        if puede_escuchar() and hay_microfono() and not self.escribiendo:
+            espera = 300 + (400 + 70 * len(voz or texto) if self.conf.get("voz") != "ninguna" else 0)
+            QTimer.singleShot(espera, lambda: self.permiso and self.escuchar())
+
+    def _boton_permiso(self, b, valor):
+        """Un botón del plan: deja de escuchar y responde como si se hubiera dicho «valor»."""
+        def clic():
+            if self.oreja:
+                self.oreja.parar = True
+            fn, self.permiso = self.permiso, None
+            if fn:
+                fn(valor)
+        b.clicked.connect(clic)
+        return b
+
+    def mostrar_plan(self, plan, pregunta, voz=None):
+        self.plan = plan
+        caja = QWidget(); v = QVBoxLayout(caja); v.setContentsMargins(0, 4, 0, 4); v.setSpacing(4)
+        self.lineas_plan = []
+        for i, (nombre, _a) in enumerate(plan):
+            l = QLabel(f"○  {i + 1}. {nombre}"); l.setObjectName("dicho"); l.setWordWrap(True)
+            v.addWidget(l); self.lineas_plan.append(l)
+        fila = QHBoxLayout()
+        todo = self._boton_permiso(QPushButton("Hacer todo"), "si"); todo.setObjectName("principal")
+        uno = self._boton_permiso(QPushButton("Paso a paso"), "paso a paso")
+        no = self._boton_permiso(QPushButton("Cancelar"), "no")
+        fila.addWidget(todo); fila.addWidget(uno); fila.addWidget(no); fila.addStretch(1)
+        v.addLayout(fila)
+        self.botones_plan = caja
+        self.extra.addWidget(caja)
+        QTimer.singleShot(0, self._ajustar)
+        self.preguntar(pregunta, self._decidir_plan, voz)
+
+    def _decidir_plan(self, respuesta):
+        if UNO.search(respuesta):
+            self.paso = 0
+            return self._preguntar_paso()
+        if NO.match(respuesta):
+            return self._fin_plan(0, cancelado=True)
+        self.paso = 0; self.hechos = 0
+        self._ocultar_botones()
+        self._hacer_siguiente(todos=True)
+
+    def _ocultar_botones(self):
+        for b in self.botones_plan.findChildren(QPushButton):
+            b.hide()
+
+    def _marcar(self, i, signo, extra=""):
+        nombre = self.plan[i][0]
+        self.lineas_plan[i].setText(f"{signo}  {i + 1}. {nombre}" + (f" — {extra}" if extra else ""))
+        QTimer.singleShot(0, self._ajustar)
+
+    def _hacer(self, i):
+        a = self.plan[i][1]
+        self._marcar(i, "◐")
+        ejecutar(a)
+        info = "" if any(a.get(k) for k in ("run", "abrir", "term")) else a.get("respuesta", "")
+        self._marcar(i, "✓", info)
+        self.hechos = getattr(self, "hechos", 0) + 1
+
+    def _hacer_siguiente(self, todos):
+        if self.paso >= len(self.plan):
+            return self._fin_plan(self.hechos)
+        self._hacer(self.paso)
+        self.paso += 1
+        if todos:
+            QTimer.singleShot(1200, lambda: self._hacer_siguiente(True))
+
+    def _preguntar_paso(self):
+        if self.paso >= len(self.plan):
+            return self._fin_plan(getattr(self, "hechos", 0))
+        if self.paso == 0:
+            self.hechos = 0
+            self._ocultar_botones()
+            fila = QHBoxLayout()
+            si = self._boton_permiso(QPushButton("Sí"), "si"); si.setObjectName("principal"); fila.addWidget(si)
+            fila.addWidget(self._boton_permiso(QPushButton("Saltar"), "no"))
+            fila.addWidget(self._boton_permiso(QPushButton("Parar"), "para"))
+            fila.addStretch(1)
+            w = QWidget(); w.setLayout(fila); self.extra.addWidget(w); self.botones_paso = w   # sirven en cada paso
+        nombre = self.plan[self.paso][0]
+        self._marcar(self.paso, "▸")
+        self.preguntar(f"Paso {self.paso + 1} de {len(self.plan)}: {nombre.lower()}. ¿Lo hago?", self._respuesta_paso)
+
+    def _respuesta_paso(self, respuesta):
+        if re.match(r"^(para|detente|cancela|cancelar|olvidalo)", respuesta):
+            return self._fin_plan(getattr(self, "hechos", 0), cancelado=True)
+        if SI.match(respuesta):
+            self._hacer(self.paso)
+        else:
+            self._marcar(self.paso, "–", "saltado")
+        self.paso += 1
+        QTimer.singleShot(600, self._preguntar_paso)
+
+    def _fin_plan(self, hechos, cancelado=False):
+        self.permiso = None
+        if getattr(self, "botones_plan", None) is not None:
+            for b in self.botones_plan.findChildren(QPushButton):
+                b.hide()
+        if getattr(self, "botones_paso", None) is not None:
+            self.botones_paso.hide()
+        QTimer.singleShot(0, self._ajustar)
+        if cancelado and not hechos:
+            self.decir("Listo, no hice nada.")
+        elif hechos:
+            self.decir(f"Listo, hice {hechos} {'cosa' if hechos == 1 else 'cosas'}.")
+        else:
+            self.decir("Listo, no hice ningún paso.")
+        self.cerrar_luego.start(6000)
+
+    def decir(self, texto, hablar_tambien=True, voz=None):
         self.resp.setText(texto)
         QTimer.singleShot(0, self._ajustar)
         self.estado.setText(self.nombre.upper())
         if hablar_tambien and self.conf.get("voz") != "ninguna":
             self.orbe.estado = "hablando"
-            self.voz = hablar(texto, self.conf)
-            QTimer.singleShot(400 + 70 * len(texto), lambda: setattr(self.orbe, "estado", "quieta"))
+            dicho = voz or texto   # lo que se lee en voz alta puede ser más largo que lo escrito (la lista de pasos)
+            self.voz = hablar(dicho, self.conf)
+            QTimer.singleShot(400 + 70 * len(dicho), lambda: setattr(self.orbe, "estado", "quieta"))
         else:
             self.orbe.estado = "quieta"
 

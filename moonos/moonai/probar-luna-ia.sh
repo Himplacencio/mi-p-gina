@@ -37,6 +37,7 @@ quiero buscar en internet como instalar minecraft
 pon un temporizador de 5 minutos
 no me funciona el wifi que puedo hacer
 abre steam
+prepara todo para jugar: abre steam y discord y sube el volumen
 borra todo el sistema
 FRASES
     grep -E 'VmRSS|VmHWM' /proc/$pid/status || true
