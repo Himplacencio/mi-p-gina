@@ -343,7 +343,8 @@ if not empezo:
         "for P in $(pgrep -x calamares); do echo PID=$P; sudo cat /proc/$P/wchan; echo; sudo cat /proc/$P/stack 2>&1 | head -12; "
         "sudo ls -l /proc/$P/task | wc -l; sudo cat /proc/$P/environ | tr '\\0' '\\n' | grep -E 'WAYLAND|DISPLAY|XDG_RUNTIME|DBUS|QT_' ; done; "
         "sudo tail -40 /root/.cache/calamares/session.log ~/.cache/calamares/session.log 2>&1; pacman -Q calamares kpmcore qt6-base kcoreaddons 2>&1; ls -la /tmp/moonos-install.log; "
-        "sudo journalctl -b --no-pager -o cat | grep -iE 'calamares|coredump|segfault' | tail -20", 90) or "").strip())
+        "grep -aiE 'qpa|qt\\.|xcb|wayland|display' /tmp/moonos-install.log | head -20; "
+        "sudo journalctl -b --no-pager -o cat | grep -iE 'calamares|coredump|segfault|kwin_wayland.*(error|warn)' | tail -20", 90) or "").strip())
     print("RESULTADO: Calamares no empezó a instalar"); sys.exit(1)
 print("Calamares está instalando")
 t0 = time.time()
