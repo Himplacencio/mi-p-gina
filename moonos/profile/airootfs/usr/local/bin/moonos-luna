@@ -1293,6 +1293,9 @@ class Burbuja(QWidget):
         self.conf = leer_conf()
         self.historial = []   # lo conversado con la IA en esta burbuja (para que recuerde el contexto)
         self.pensador = None
+        if ia_lista(self.conf):  # la IA se va preparando mientras la persona habla (contesta antes)
+            import threading
+            threading.Thread(target=modulo_ia().precalentar, daemon=True).start()
         self.setWindowTitle("Luna")
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)

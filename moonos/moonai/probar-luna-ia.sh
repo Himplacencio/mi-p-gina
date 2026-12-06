@@ -19,6 +19,7 @@ for modelo in rapido listo; do
     echo "descarga+comprobación: $(( $(date +%s) - t0 )) s"
     python3 "$BIN/moonos-ia" estado
     t0=$(date +%s); python3 "$BIN/moonos-ia" servidor && echo "motor encendido en $(( $(date +%s) - t0 )) s"
+    t0=$(date +%s); python3 "$BIN/moonos-ia" precalentar; echo "precalentado en $(( $(date +%s) - t0 )) s (Luna lo hace al abrirse)"
     pid=$(pgrep -f llama-server | head -1); grep -E 'VmRSS|VmHWM' /proc/$pid/status || true
     while IFS= read -r frase; do
         echo "--- «$frase»"

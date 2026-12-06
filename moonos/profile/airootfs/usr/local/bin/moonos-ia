@@ -11,6 +11,7 @@ Uso:
   moonos-ia descargar [modelo]  descarga el modelo («rapido» o «listo»; muestra PROGRESO n)
   moonos-ia borrar              borra los modelos descargados (libera el disco)
   moonos-ia servidor            enciende el motor si está apagado y espera a que esté listo
+  moonos-ia precalentar         enciende el motor y le hace leer las instrucciones (lo usa Luna al abrirse)
   moonos-ia preguntar "texto"   pregunta algo (para pruebas)
 El motor se apaga solo tras 10 minutos sin uso, para devolver la RAM.
 """
@@ -243,7 +244,7 @@ HERRAMIENTAS = [
     {"type": "function", "function": {
         "name": "orden_del_sistema",
         "description": ("Controla el PC con las funciones de Luna: volumen, música (pausa, siguiente), brillo, "
-                        "captura de pantalla, wifi, bluetooth, modo oscuro, temporizador, notas, uso de RAM o "
+                        "captura de pantalla (una foto), wifi, bluetooth, modo oscuro, temporizador, notas, uso de RAM o "
                         "procesador, batería, actualizar el sistema, instalar o desinstalar programas, apagar o reiniciar. "
                         "Úsala solo si la persona pide hacer algo en el PC."),
         "parameters": {"type": "object", "properties": {"orden": {
@@ -260,18 +261,28 @@ DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "doming
 
 
 def sistema(nombre_persona=""):
+    # Lo que no cambia va primero: así el motor reutiliza lo ya leído y contesta más rápido.
     hoy = datetime.datetime.now()
     return (
         "Eres Luna, la asistente de MoonOS. MoonOS es una distribución Linux gratis para jugar, basada en Arch Linux, "
-        "con escritorio KDE Plasma 6, Steam, Lutris, MangoHud, Gamescope y GameMode. Tienes una Tienda de apps (Flathub), "
-        "la Bienvenida (con «Hazlo tuyo» para cambiar el diseño) y MoonOS Turbo. "
-        "Funcionas dentro del PC, sin internet: lo que te dicen no sale del equipo. "
-        f"Hoy es {DIAS[hoy.weekday()]} {hoy.day}/{hoy.month}/{hoy.year}, son las {hoy.hour}:{hoy.minute:02d}. "
+        "con escritorio KDE Plasma 6. Funcionas dentro del PC, sin internet: lo que te dicen no sale del equipo.\n"
+        "Cómo respondes: en español latino, cálida y directa. Da la respuesta o los pasos de una vez, sin preguntar "
+        "si la persona quiere ayuda. Máximo 3 frases cortas, porque tu respuesta se lee en voz alta. Sin listas, "
+        "asteriscos, markdown ni emojis. Si no sabes algo o necesitarías internet, dilo con honestidad y no inventes. "
+        "Nunca ayudes a borrar archivos del sistema, dañar el PC ni hacer algo ilegal.\n"
+        "Herramientas: úsalas solo si la persona pide hacer algo en el PC. Para abrir un programa usa "
+        "abrir_aplicacion (grabar la pantalla o hacer streams es OBS; una captura de pantalla es solo una foto). "
+        "Si solo pregunta algo, responde con texto.\n"
+        "Datos de MoonOS: los juegos se instalan con Steam, Lutris (otras tiendas) o la Tienda MoonOS (apps de "
+        "Flathub). Para juegos de Windows en Steam: clic derecho en el juego, Propiedades, Compatibilidad, forzar "
+        "Proton. MangoHud muestra los FPS; GameMode y MoonOS Turbo dan más rendimiento. El sonido y el micrófono "
+        "se configuran en Configuración del sistema, Sonido (elige el dispositivo de entrada y sube su volumen). "
+        "El Wi-Fi está en el ícono de red de la barra de arriba y en Configuración, Wi-Fi y redes; si falla, "
+        "revisar el modo avión, apagar y prender el Wi-Fi o reiniciar el router. Las actualizaciones se hacen con "
+        "la app Actualizar. La Bienvenida tiene «Hazlo tuyo» para cambiar el diseño. Ayuda de la comunidad: el "
+        "Discord de MoonOS y moonoslinux.com.\n"
         + (f"La persona se llama {nombre_persona}. " if nombre_persona else "")
-        + "Responde siempre en español latino, con calidez y en pocas palabras: máximo 3 frases cortas, porque tu "
-        "respuesta se lee en voz alta. No uses listas, asteriscos, markdown ni emojis. "
-        "Si te piden hacer algo en el PC, usa una herramienta. Si no sabes algo o necesitarías internet, dilo con "
-        "honestidad y no inventes datos. Nunca ayudes a borrar archivos del sistema, dañar el PC ni hacer algo ilegal."
+        + f"Hoy es {DIAS[hoy.weekday()]} {hoy.day}/{hoy.month}/{hoy.year}, son las {hoy.hour}:{hoy.minute:02d}."
     )
 
 
@@ -310,6 +321,18 @@ def conversar(historial, nombre_persona="", espera=120):
     return salida
 
 
+def precalentar():
+    """Enciende el motor y le hace leer las instrucciones antes de la primera pregunta (más rápido)."""
+    if servidor():
+        try:
+            _http("/v1/chat/completions", {"messages": [{"role": "system", "content": sistema()},
+                                                        {"role": "user", "content": "hola /no_think"}],
+                                           "tools": HERRAMIENTAS, "max_tokens": 1,
+                                           "chat_template_kwargs": {"enable_thinking": False}}, 180)
+        except (OSError, ValueError):
+            pass
+
+
 def main():
     a = sys.argv[1:] or ["estado"]
     if a[0] == "estado":
@@ -325,6 +348,8 @@ def main():
         return 0 if servidor() else 1
     elif a[0] == "vigilar":
         vigilar()
+    elif a[0] == "precalentar":
+        precalentar()
     elif a[0] == "apagar":
         apagar()
     elif a[0] == "preguntar" and len(a) > 1:
