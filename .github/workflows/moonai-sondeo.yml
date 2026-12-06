@@ -18,12 +18,15 @@ jobs:
     steps:
       - name: llama.cpp en Arch y en el AUR
         run: |
-          sudo docker run --rm archlinux:latest bash -c 'pacman -Sy >/dev/null; for p in gpu-screen-recorder kdotool layer-shell-qt qt6-svg python-pyqt6; do pacman -Si $p 2>&1 | grep -E "^(Repository|Name|Version|Depends On|error)" ; done' || true
-          for p in gpu-screen-recorder kdotool kdotool-git; do
+          sudo docker run --rm archlinux:latest bash -c 'pacman -Sy >/dev/null; for p in appmenu-gtk-module inter-font kwin plasma-workspace kdeplasma-addons libdbusmenu-glib; do pacman -Si $p 2>&1 | grep -E "^(Repository|Name|Version|Depends On|error)" ; done' || true
+          for p in plasma6-applets-window-title kwin-effect-rounded-corners-git plasma6-applets-panel-colorizer; do
             curl -s "https://aur.archlinux.org/rpc/v5/info?arg[]=$p" | python3 -c 'import json,sys; [print(r["Name"], r["Version"], "votos", r["NumVotes"], "desactualizado", r.get("OutOfDate"), "mant.", r.get("Maintainer"), "deps", r.get("Depends"), r.get("MakeDepends")) for r in json.load(sys.stdin)["results"]]'
           done
       - name: Modelos de Qwen3 (tamaño y sha256)
         run: |
-          for repo in Qwen/Qwen3-1.7B-GGUF Qwen/Qwen3-4B-GGUF; do
+          for repo in; do
             curl -s "https://huggingface.co/api/models/$repo/tree/main" | python3 -c 'import json,sys; [print(f["path"], f["size"], (f.get("lfs") or {}).get("oid")) for f in json.load(sys.stdin) if f["path"].endswith(".gguf")]'
           done
+      - name: Archivos de Plasma (applets y efectos que trae)
+        run: |
+          sudo docker run --rm archlinux:latest bash -c 'pacman -Sy >/dev/null; pacman -S --noconfirm kdeplasma-addons kwin plasma-workspace >/dev/null 2>&1; ls /usr/share/plasma/plasmoids | tr "\n" " "; echo; ls /usr/share/kwin/effects 2>/dev/null | tr "\n" " "; echo; ls /usr/lib/qt6/plugins/kwin/effects/plugins 2>/dev/null | tr "\n" " "; echo; grep -rl "magiclamp" /usr/share/kwin 2>/dev/null | head -3; pacman -Ql kwin | grep -i "magic\|lamp" | head'

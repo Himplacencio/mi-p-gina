@@ -111,6 +111,7 @@ echo '--- plasmashell en el journal'; journalctl --user -b --no-pager -o cat 2>/
 echo '--- Luna'; du -sh /usr/lib/moonos-luna /usr/share/moonos/luna 2>&1; ls /usr/share/moonos/luna/voces /usr/lib/moonos-luna 2>&1 | head; ls -la ~/.config/kglobalshortcutsrc ~/.config/konsolerc /etc/skel/.config; grep -B1 -A2 luna ~/.config/kglobalshortcutsrc; ls -la /usr/lib/moonos-luna/piper | head -8
 moonos-luna --probar 'oye luna abre steam'; moonos-luna --probar 'pon el volumen al cincuenta'; moonos-luna --probar 'instala vlc'
 echo '--- Barra de juego y MoonAI'; command -v llama-server gpu-screen-recorder moonos-ia moonos-barra-juego; pgrep -af barra.py || echo 'barra NO está en segundo plano'; moonos-ia estado | head -6; grep -A2 barra ~/.config/kglobalshortcutsrc
+echo '--- Estilo macOS'; pacman -Q inter-font kdeplasma-addons; fc-list | grep -ci 'inter'; kreadconfig6 --file kdeglobals --group General --key font; kreadconfig6 --file kwinrc --group Plugins --key magiclampEnabled; kreadconfig6 --file krunnerrc --group General --key FreeFloating
 moonos-luna --decir-archivo /tmp/luna.wav 'abre la tienda de apps' && moonos-luna --escuchar-archivo /tmp/luna.wav
 echo '--- Instalador (kernel para copytoram)'; ls -l /usr/lib/modules/*/vmlinuz
 echo '--- Actualizaciones'; systemctl --user is-enabled moonos-actualizar.timer; systemctl --user list-timers --no-pager | grep -i moonos; command -v checkupdates notify-send
@@ -185,6 +186,33 @@ if mon_path:
     shot("6-barra-de-juego")
     monitor("sendkey esc")
     time.sleep(2)
+    # por qué la barra no oscurece el fondo en KDE: sus mensajes de error
+    run("journalctl --user -b --no-pager -o cat | grep -iE 'barra|layer.?shell|qt.qpa' | tail -20", 5)
+    # Estilo macOS: el buscador al centro con Meta + Espacio (como Spotlight), abrir Dolphin con él
+    # (se ve el nombre de la app y su menú en la barra de arriba) y Mission Control (Meta + W)
+    monitor("sendkey meta_l-spc")
+    time.sleep(4)
+    for k in "dolphin":
+        monitor(f"sendkey {k}")
+    time.sleep(3)
+    shot("7-buscador")
+    monitor("sendkey ret")
+    time.sleep(8)
+    shot("8-app-abierta")
+    monitor("sendkey meta_l-w")
+    time.sleep(4)
+    shot("9-mission-control")
+    monitor("sendkey esc")
+    time.sleep(2)
+    monitor("sendkey ctrl-q")
+    time.sleep(2)
+    # el Launchpad del dock (Meta + A) y la letra del estilo macOS
+    monitor("sendkey meta_l-a")
+    time.sleep(5)
+    shot("10-launchpad")
+    monitor("sendkey esc")
+    time.sleep(2)
+    run("kreadconfig6 --file kdeglobals --group General --key font; fc-list | grep -c Inter; kreadconfig6 --file kwinrc --group Plugins --key magiclampEnabled", 4)
     # Luna: el atajo Super + J de verdad, y una respuesta escrita
     run("busctl --user tree org.kde.kglobalaccel 2>&1 | grep -i luna", 4)
     monitor("sendkey meta_l-j")
