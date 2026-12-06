@@ -288,7 +288,7 @@ def calamares_abierto():
 
 for intento in range(5):                   # la Bienvenida puede tardar en aparecer: se reintenta
     qmp_click(824, 395)                    # botón «Instalar MoonOS»
-    for _ in range(6):
+    for _ in range(15):                    # hasta 60 s: Calamares puede tardar en arrancar
         time.sleep(4)
         if calamares_abierto():
             break
