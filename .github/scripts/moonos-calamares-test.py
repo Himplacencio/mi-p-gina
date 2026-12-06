@@ -335,6 +335,13 @@ for _ in range(40):                        # hasta ~5 min para empezar
 if not empezo:
     captura("3-no-empezo")
     print((comando("tail -40 /tmp/moonos-install.log", 30) or "").strip())
+    # por qué: en qué está el proceso de Calamares y su propio registro
+    print("--- Diagnóstico de Calamares:\n" + (comando(
+        "ps -eo pid,ppid,stat,wchan:28,etime,cmd | grep -iE 'calam|sudo|polkit|moonos-install' | grep -v grep; "
+        "for P in $(pgrep -x calamares); do echo PID=$P; sudo cat /proc/$P/wchan; echo; sudo cat /proc/$P/stack 2>&1 | head -12; "
+        "sudo ls -l /proc/$P/task | wc -l; sudo cat /proc/$P/environ | tr '\\0' '\\n' | grep -E 'WAYLAND|DISPLAY|XDG_RUNTIME|DBUS|QT_' ; done; "
+        "sudo tail -40 /root/.cache/calamares/session.log 2>&1; ls -la /tmp/moonos-install.log; "
+        "sudo journalctl -b --no-pager -o cat | grep -iE 'calamares|coredump|segfault' | tail -20", 90) or "").strip())
     print("RESULTADO: Calamares no empezó a instalar"); sys.exit(1)
 print("Calamares está instalando")
 t0 = time.time()
