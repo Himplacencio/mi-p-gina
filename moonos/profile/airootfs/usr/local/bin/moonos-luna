@@ -108,6 +108,23 @@ def ia_lista(c=None):
     return bool(c.get("ia") is True and m and m.motor() and m.modelo_listo())
 
 
+# Frases que piden pensar (explicar, aconsejar, resolver un problema): con la IA activada las contesta
+# ella aunque tengan una palabra que Luna de siempre conoce («explícame qué es la RAM»).
+CONSULTA = re.compile(r"\b(explica|explicame|por que|porque no|como (funciona|hago|puedo|se|arreglo|instalo|configuro)|"
+                      r"que me recomiendas|recomienda|recomiendame|ayudame (a|con)|no (me )?(funciona|anda|sirve|deja|"
+                      r"se escucha|se ve|abre|carga|suena)|cual es (la )?diferencia|que (pasa|significa)|dame (ideas|consejos))\b")
+
+
+def usar_ia(texto, a, historial=(), c=None):
+    """¿Esta frase la contesta la IA (si está activada)? Lo bloqueado y la ayuda, nunca."""
+    if a.get("bloqueado") or a.get("ayuda") or not ia_lista(c):
+        return False
+    if a.get("pregunta") or a.get("desconocido") or CONSULTA.search(normalizar(texto) or ""):
+        return True
+    # en una charla con la IA, lo que no es una orden concreta sigue con ella
+    return bool(historial) and not any(a.get(k) for k in ("run", "abrir", "term"))
+
+
 def responder_con_ia(texto, historial, c=None):
     """Pregunta a la IA. Devuelve un dict como entender(). Si la IA pide hacer algo en el PC,
        la orden pasa por entender(), así que la IA solo puede hacer lo mismo que Luna de siempre."""
@@ -125,11 +142,13 @@ def responder_con_ia(texto, historial, c=None):
         a = entender(orden)
         if not a.get("desconocido") and not a.get("ayuda"):
             accion = a
+        elif r["herramienta"] == "abrir_aplicacion" and args.get("nombre"):
+            accion = dict(respuesta=f"No encontré «{args['nombre']}» en tu PC. Puedes buscarlo en la Tienda.", entendido=t)
             if a.get("term") and not a.get("confirmar"):
                 a["confirmar"] = "Sí, hazlo"
     if accion is None:
         accion = dict(respuesta=r.get("texto") or "Mmm, no sé cómo hacer eso todavía.", entendido=t)
-    accion["ia"] = True
+    accion["ia"] = r.get("herramienta") or True
     historial.append({"role": "assistant", "content": accion["respuesta"]})
     return accion
 
@@ -720,7 +739,7 @@ def charla_extra(t, r, tiene):
     if tiene(r"estoy (triste|mal|deprimid)|me siento (mal|triste)|tuve un mal dia"):
         return r("Lo siento mucho. Si quieres, pongo música o te cuento un chiste. Y si es algo serio, "
                  "hablar con alguien de confianza siempre ayuda.")
-    if tiene(r"me aburro|estoy aburrid|que hago"):
+    if tiene(r"me aburro|estoy aburrid|^que hago$"):
         return r(azar(["¿Jugamos algo? Puedo tirar una moneda o jugar piedra, papel o tijera. O di «abre Steam».",
                        "Te propongo un dato curioso: di «cuéntame algo». O pongo música si quieres.",
                        "¡Hora de jugar! Di «abre Steam» o «abre la Tienda» para buscar un juego nuevo."]))
@@ -776,7 +795,7 @@ def entender(dicho):
 
     # --- lo que Luna nunca hace ---
     if tiene(r"borra(r)? todo|elimina(r)? todo|formatea|rm -rf|destruye|hackea|(crea|haz|hazme|manda|programa|instala)(r)? un virus"):
-        return r("Eso no lo hago: podría borrar tus cosas o dañar el sistema. ¡Pídeme otra cosa! 😅")
+        return r("Eso no lo hago: podría borrar tus cosas o dañar el sistema. ¡Pídeme otra cosa! 😅", bloqueado=True)
 
     # --- sus propios ajustes ---
     if tiene(r"(tus|sus) ajustes|configura(r|te)?( a)? luna|configuracion de luna|cambia(r)? (tu|la) voz|ajustes de luna"):
@@ -795,7 +814,7 @@ def entender(dicho):
         n = numero(t)
         if tiene(r"silencio|mutea|silencia|quita el sonido|sin sonido"):
             return r("Silencio.", run=["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
-        if n is not None and tiene(r"\b(al|a|en|pon)\b"):
+        if n is not None and tiene(r"\b(al|a|en|pon)\b") and not tiene(r"un poco|poquito|un toque|mas alto|mas bajo|mas fuerte"):
             n = max(0, min(n, 100))
             return r(f"Volumen al {n} por ciento.", run=["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{n / 100:.2f}"])
         if tiene(r"\bsube|subir|mas alto|aumenta|mas fuerte"):
@@ -826,7 +845,7 @@ def entender(dicho):
         p = paquete(m.group(2))
         return r(f"Abro la terminal para desinstalar {p}. Te va a pedir tu contraseña.", term=f"sudo pacman -Rns {p}")
     m = re.search(r"\b(instala|instalar|instalame|descarga|descargar)\s+(.+)", t)
-    if m:
+    if m and not tiene(r"\bcomo (se )?(instal|descarg)|busca(r|me)? en (internet|google)"):  # eso es una pregunta
         nombre = m.group(2)
         for pat, bonito, _did, de_tienda in APPS:
             if de_tienda and re.search(rf"\b({pat})\b", nombre):
@@ -1057,7 +1076,7 @@ if len(sys.argv) > 2 and sys.argv[1] == "--probar-ia":
     import time as _t
     _t0 = _t.time(); _txt = " ".join(sys.argv[2:])
     a = entender(_txt)
-    if (a.get("pregunta") or a.get("desconocido")) and ia_lista():
+    if usar_ia(_txt, a):
         try:
             a = responder_con_ia(_txt, [])
         except OSError as e:
@@ -1405,8 +1424,7 @@ class Burbuja(QWidget):
         a = entender(texto)
         # Con la IA activada, lo que Luna de siempre no sabe (o las preguntas) lo contesta la IA.
         # En una charla con la IA, las respuestas cortas («sí», «y eso?») también siguen con ella.
-        if ia_lista(self.conf) and (a.get("pregunta") or a.get("desconocido") or
-                                    (self.historial and not any(a.get(k) for k in ("run", "abrir", "term", "ayuda")))):
+        if usar_ia(texto, a, self.historial, self.conf):
             self.cerrar_luego.stop()
             self.pensador = PiensaIA(texto, self.historial, a, self.conf)
             self.pensador.listo.connect(self._responder)

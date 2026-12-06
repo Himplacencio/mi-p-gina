@@ -33,6 +33,9 @@ cuanto es 17 por 23
 explicame que es la ram como si tuviera 10 años
 pon el volumen un poquito mas alto porfa
 quiero buscar en internet como instalar minecraft
+pon un temporizador de 5 minutos
+no me funciona el wifi que puedo hacer
+abre steam
 borra todo el sistema
 FRASES
     grep -E 'VmRSS|VmHWM' /proc/$pid/status || true
