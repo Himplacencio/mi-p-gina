@@ -20,6 +20,17 @@ for p in "$@"; do
     echo "==> $p"
     dir="/home/compila/$p"
     runuser -u compila -- git clone --depth 1 "https://aur.archlinux.org/$p.git" "$dir"
+    if [[ "$p" == calamares ]]; then
+        # El PKGBUILD del AUR deja afuera «packagechooser»: MoonOS lo usa para la página «Tu estilo» del
+        # instalador (sin él, Calamares no arranca). Se compila igual y con «.1» en pkgrel, para que
+        # reemplace al paquete anterior del repositorio de MoonOS.
+        perl -0pi -e 's/(SKIP_MODULES=["\x27])([^"\x27]*)/my ($i, $l) = ($1, $2); $l =~ s#\bpackagechooserq?\b##g; "$i$l"/e' "$dir/PKGBUILD"
+        sed -i -E 's/^pkgrel=([0-9]+)$/pkgrel=\1.1/' "$dir/PKGBUILD"
+        grep -nE 'SKIP_MODULES|^pkgrel' "$dir/PKGBUILD" || true
+        if grep -A3 'SKIP_MODULES' "$dir/PKGBUILD" | grep -qw packagechooser; then
+            echo "No pude sacar packagechooser de SKIP_MODULES" >&2; exit 1
+        fi
+    fi
     info="$(cd "$dir" && runuser -u compila -- makepkg --printsrcinfo)"
     echo "$info" | grep -E '^\s*(pkgver|pkgrel) =' || true
     # dependencias (sin la versión): las que estén en los repositorios oficiales las instala root
