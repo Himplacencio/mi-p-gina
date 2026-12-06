@@ -390,7 +390,8 @@ elif mode == "general":
         return acc + a, t
 
     t = 93.0 + 3.0
-    a, t = app("moonos-luna --saludar --ya", t); actions += a; t += 6.0   # «¡Buenas tardes!»
+    if os.environ.get("MOONOS_SALUDO") == "1":                   # solo con una ISO que ya tenga el saludo
+        a, t = app("moonos-luna --saludar --ya", t); actions += a; t += 6.0
     y = ALTO - 36                                                # el mouse pasa por el dock
     for x in range(780, 1144, 4):
         actions.append((t, f"@{x},{y}")); t += 0.04
