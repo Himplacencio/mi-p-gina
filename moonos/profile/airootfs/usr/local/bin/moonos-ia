@@ -272,7 +272,7 @@ def sistema(nombre_persona=""):
         "Nunca ayudes a borrar archivos del sistema, dañar el PC ni hacer algo ilegal.\n"
         "Herramientas: úsalas solo si la persona pide hacer algo en el PC. Para abrir un programa usa "
         "abrir_aplicacion (grabar la pantalla o hacer streams es OBS; una captura de pantalla es solo una foto). "
-        "Si solo pregunta algo, responde con texto.\n"
+        "Si solo pregunta algo, responde con texto. Si te piden una recomendación, nombra dos o tres opciones concretas.\n"
         "Datos de MoonOS: los juegos se instalan con Steam, Lutris (otras tiendas) o la Tienda MoonOS (apps de "
         "Flathub). Para juegos de Windows en Steam: clic derecho en el juego, Propiedades, Compatibilidad, forzar "
         "Proton. MangoHud muestra los FPS; GameMode y MoonOS Turbo dan más rendimiento. El sonido y el micrófono "
@@ -308,7 +308,14 @@ def conversar(historial, nombre_persona="", espera=120):
                                         "chat_template_kwargs": {"enable_thinking": False}}, espera)
     tocar()
     msg = r["choices"][0]["message"]
-    salida = {"texto": limpiar(msg.get("content") or "")}
+    crudo = msg.get("content") or ""
+    salida = {"texto": limpiar(crudo)}
+    # a veces el modelo escribe la herramienta como texto en vez de usarla: se reconoce igual
+    m = re.search(r"(abrir_aplicacion|orden_del_sistema|buscar_en_internet)\W*([^\"«»{}]+?)[\"»}]*\s*$", crudo.split("</think>")[-1].strip())
+    if m and not msg.get("tool_calls"):
+        campo = {"abrir_aplicacion": "nombre", "orden_del_sistema": "orden", "buscar_en_internet": "texto"}[m.group(1)]
+        valor = re.sub(r"^(nombre|orden|texto)\W*", "", m.group(2).strip())
+        salida = {"texto": "", "herramienta": m.group(1), "args": {campo: valor}}
     for tc in msg.get("tool_calls") or []:
         f = tc.get("function") or {}
         try:
