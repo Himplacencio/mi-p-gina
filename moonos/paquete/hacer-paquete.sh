@@ -26,6 +26,9 @@ incluir=(
   usr/share/applications/moonos-acerca.desktop usr/share/applications/moonos-clima.desktop usr/share/applications/moonos-musica.desktop
   usr/local/bin/moonbrowser usr/share/applications/moonbrowser.desktop usr/share/moonos/browser
   usr/local/bin/moonos-turbo usr/local/bin/moonos-user-setup
+  usr/local/bin/moonos-ia
+  usr/local/bin/moonos-barra-juego usr/share/moonos/barra-de-juego usr/share/applications/moonos-barra-juego.desktop
+  usr/share/kglobalaccel/moonos-barra-juego.desktop usr/lib/systemd/user/barra-clips.service etc/xdg/autostart/moonos-barra-juego.desktop
   usr/share/applications/moonos-actualizar.desktop usr/share/applications/moonos-bienvenida.desktop
   usr/share/applications/moonos-luna.desktop usr/share/applications/moonos-tienda.desktop
   usr/share/applications/moonos-novedades.desktop usr/share/applications/moonos-turbo.desktop usr/share/moonos/novedades.json
@@ -75,7 +78,8 @@ arch=(any)
 url="https://moonoslinux.com/"
 license=(GPL-3.0-or-later)
 depends=(python python-pyqt6 python-pyqt6-webengine qt6-multimedia qt6-multimedia-ffmpeg python-mutagen flatpak pacman-contrib fakeroot libnotify krename
-         cups cups-filters print-manager system-config-printer hplip avahi nss-mdns plasma-systemmonitor)
+         cups cups-filters print-manager system-config-printer hplip avahi nss-mdns plasma-systemmonitor
+         llama-cpp ggml-vulkan gpu-screen-recorder layer-shell-qt)
 install=moonos-base.install
 options=(!strip !debug)
 package() {

@@ -1,0 +1,39 @@
+# Prueba real de los modelos candidatos para MoonAI: RAM, velocidad y respuestas en español.
+# Corre solo con el procesador (el peor caso: un PC sin tarjeta de video). No publica nada.
+name: Prueba de modelos de MoonAI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ccr-*', 'dev/moonai']
+    paths: ['moonos/moonai/evaluar.py', '.github/workflows/moonai-prueba.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar llama.cpp (solo procesador)
+        run: |
+          # la última versión publicada a veces no trae los binarios: se compila desde el código (unos minutos)
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp /tmp/llama.cpp
+          cd /tmp/llama.cpp && git log -1 --format='llama.cpp %h %cd'
+          cmake -B build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release >/dev/null
+          cmake --build build --target llama-server -j "$(nproc)" >/dev/null
+          echo "LLAMA_BIN=/tmp/llama.cpp/build/bin" >> "$GITHUB_ENV"
+          /tmp/llama.cpp/build/bin/llama-server --version || true
+      - name: Probar los modelos
+        run: |
+          export LD_LIBRARY_PATH="$LLAMA_BIN:$LD_LIBRARY_PATH"
+          python3 moonos/moonai/evaluar.py "$LLAMA_BIN" /tmp/moonai
+          cat /tmp/moonai/resultados.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moonai-resultados
+          path: |
+            /tmp/moonai/resultados.md
+            /tmp/moonai/resultados.json
