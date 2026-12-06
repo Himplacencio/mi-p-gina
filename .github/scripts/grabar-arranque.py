@@ -374,6 +374,58 @@ elif mode == "cerca":
     actions.append((t, "alt-f4")); t += 4.0                      # escritorio al final
     total = max(total, t)
     actions.sort(key=lambda a: a[0])
+elif mode == "general":
+    # Para el video general (estilo anuncio): todo lo nuevo en movimiento. Saludo al encender, dock,
+    # Launchpad (Super + A), buscador (Super + Espacio), todas las ventanas (Super + W), minimizar
+    # como genio, barra de juego (Super + G), Eclipse (Super + J), Música con letra, «Hazlo tuyo» y
+    # bloqueo. Usa el disco de demostración (canciones y general.sh). Coordenadas en 1920x1080.
+    rec_from = 92.0
+    actions = [(80.0, "ctrl-alt-t")]
+    a, t = type_text("sudo mount -o ro /dev/vdb1 /mnt; bash /mnt/preparar.sh; bash /mnt/general.sh; exit\n", 83.5); actions += a
+    actions += [(t + 2.0, "alt-f4"), (t + 3.0, "@1915,700")]      # cierra Bienvenida; el mouse a un costado
+
+    def app(nombre, t):
+        acc = [(t, "ctrl-alt-t")]
+        a, t = type_text(f"setsid -f {nombre}; exit\n", t + 2.5)
+        return acc + a, t
+
+    t = 93.0 + 3.0
+    a, t = app("moonos-luna --saludar --ya", t); actions += a; t += 6.0   # «¡Buenas tardes!»
+    y = ALTO - 36                                                # el mouse pasa por el dock
+    for x in range(780, 1144, 4):
+        actions.append((t, f"@{x},{y}")); t += 0.04
+    actions.append((t, "@1915,700")); t += 1.5
+    actions.append((t, "meta_l-a")); t += 2.5                    # Launchpad
+    for x in range(400, 1300, 25):
+        actions.append((t, f"@{x},420")); t += 0.05
+    t += 1.0; actions.append((t, "esc")); actions.append((t + 0.3, "@1915,700")); t += 2.0
+    actions.append((t, "meta_l-spc")); t += 1.8                  # buscador al centro
+    a, t = type_text("steam", t, 0.22); actions += a; t += 2.5
+    actions.append((t, "esc")); t += 1.5
+    actions.append((t, "meta_l-e")); t += 4.5                    # explorador
+    actions.append((t, "meta_l-w")); t += 3.5                    # todas las ventanas
+    actions.append((t, "esc")); t += 2.0
+    actions.append((t, "meta_l-pgdn")); t += 3.0                 # minimizar como genio
+    actions.append((t, "meta_l-g")); t += 4.5                    # barra de juego
+    actions.append((t, "esc")); t += 2.0
+    actions.append((t, "meta_l-j")); t += 3.0                    # Eclipse
+    a, t = type_text("hola\n", t, 0.18); actions += a; t += 4.0
+    actions.append((t, "esc")); t += 2.0
+    a, t = app("moonos-musica", t); actions += a; t += 6.0        # Música
+    actions.append((t, "spc")); t += 3.0
+    actions.append((t, "l")); t += 1.5                           # letra
+    actions.append((t, "meta_l-pgup")); t += 6.0                 # letra a pantalla completa
+    actions.append((t, "alt-f4")); t += 1.5
+    a, t = app("moonos-bienvenida", t); actions += a; t += 6.0    # Bienvenida: «Hazlo tuyo»
+    actions += [(t - 0.8, "@420,310"), (t, "c@300,248")]
+    actions.append((t + 2.0, "w@820,520,6")); t += 4.5
+    actions.append((t, "w@820,520,8")); t += 4.0
+    actions.append((t, "alt-f4")); actions.append((t + 0.3, "@1915,700")); t += 2.0
+    actions.append((t, "meta_l-l")); t += 6.0                    # bloqueo: el reloj grande
+    actions.append((t, "ret")); t += 1.5
+    actions.append((t, "ret")); t += 4.0                         # escritorio al final
+    total = max(total, t)
+    actions.sort(key=lambda a: a[0])
 elif mode == "recorrido":
     rec_from = 45.0  # desde la pantalla de carga de MoonOS
     total = max(total, 140.0)

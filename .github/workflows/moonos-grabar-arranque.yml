@@ -10,7 +10,7 @@ on:
         description: 'Cuántos segundos grabar desde que se enciende'
         default: '42'
       modo:
-        description: 'arranque (encendido completo), terminal (fastfetch y free -h) musica (barra y widget de música) recorrido (Bienvenida, Tienda, dock y menú) luna (el asistente de voz) diseno (escritorio de vidrio, menú y Luna) o novedades (Luna conversa, Turbo y color) o instalador (el instalador paso a paso) o dock (el mouse pasa por el dock) o actualizar (Luna abre Actualizaciones) o presentacion (recorrido por el MoonOS por defecto: Bienvenida, explorador, menú, Luna, Tienda, terminal y bloqueo) o notebook (toma por toma para el video de la notebook) o rediseno (estilo macOS: isla, su panel, dock y ventanas) o cerca (bloqueo, Clima, Música con letra, explorador, dock y Acerca de, para tomas cercanas)'
+        description: 'arranque (encendido completo), terminal (fastfetch y free -h) musica (barra y widget de música) recorrido (Bienvenida, Tienda, dock y menú) luna (el asistente de voz) diseno (escritorio de vidrio, menú y Luna) o novedades (Luna conversa, Turbo y color) o instalador (el instalador paso a paso) o dock (el mouse pasa por el dock) o actualizar (Luna abre Actualizaciones) o presentacion (recorrido por el MoonOS por defecto: Bienvenida, explorador, menú, Luna, Tienda, terminal y bloqueo) o notebook (toma por toma para el video de la notebook) o rediseno (estilo macOS: isla, su panel, dock y ventanas) o cerca (bloqueo, Clima, Música con letra, explorador, dock y Acerca de, para tomas cercanas) o general (saludo, dock, Launchpad, buscador, ventanas, genio, barra de juego, Eclipse, Música, Hazlo tuyo y bloqueo)'
         default: 'arranque'
       resolucion:
         description: 'Resolución de la VM: 1920x1080 (normal) o 3840x2160 (4K con escala 200 %, para acercamientos nítidos; el archivo sale como <modo>-4k.mp4)'
@@ -72,7 +72,7 @@ jobs:
           xorriso -osirrox on -indev "$ISO" \
             -extract /arch/boot/x86_64/vmlinuz-linux-zen /tmp/rec/vmlinuz \
             -extract /arch/boot/x86_64/initramfs-linux-zen.img /tmp/rec/initrd.img
-          if [ "${{ inputs.modo }}" = cerca ]; then          # canciones de demostración y ciudad de Clima
+          if [ "${{ inputs.modo }}" = cerca ] || [ "${{ inputs.modo }}" = general ]; then   # canciones de demostración y ciudad de Clima
             python3 -c "import PIL" 2>/dev/null || pip install -q pillow
             python3 .github/scripts/demo-musica.py /tmp/demo
             EXTRA_DISCO="-drive file=fat:/tmp/demo,format=raw,if=virtio,readonly=on"
