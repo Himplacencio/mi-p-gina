@@ -11,7 +11,7 @@ Uso:
   moonos-luna --ajustes           ventana para configurar a Luna
   moonos-luna --primera-vez       presentación y configuración (tras instalar MoonOS)
   moonos-luna --probar "texto"    muestra qué entendería Luna (no hace nada; para pruebas)
-  moonos-luna --probar-ia "texto" igual, pero con la IA (MoonAI) si está activada
+  moonos-luna --probar-ia "texto" igual, pero con la IA (Eclipse) si está activada
   moonos-luna --elegir-ia         ventana para elegir entre Luna con IA y la Luna de siempre
   moonos-luna --decir "texto"             dice el texto en voz alta (lo usan los temporizadores)
   moonos-luna --decir-archivo A "texto"   guarda en A.wav lo que diría Luna
@@ -76,7 +76,7 @@ def guardar_conf(c):
 
 
 # ======================================================================
-#  MoonAI (opcional): una IA local que contesta lo que Luna no sabe
+#  Eclipse (opcional): una IA local que contesta lo que Luna no sabe
 # ======================================================================
 _IA = []
 
@@ -1552,7 +1552,7 @@ class PanelVoz(QWidget):
 
 
 class PanelIA(QWidget):
-    """Elegir entre Luna de siempre y Luna con IA (MoonAI), elegir el modelo y descargarlo.
+    """Elegir entre Luna de siempre y Luna con IA (Eclipse), elegir el modelo y descargarlo.
        Se usa en Ajustes, en la presentación y en el aviso de novedad."""
     def __init__(self, conf, al_cambiar, al_listo=None):
         super().__init__()
@@ -1562,7 +1562,7 @@ class PanelIA(QWidget):
         v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(8)
         g = QButtonGroup(self)
         self.rb_clasica = QRadioButton("Luna de siempre: rápida y liviana, entiende órdenes como «abre Steam»")
-        self.rb_ia = QRadioButton("Luna con IA (MoonAI): además conversa, explica y responde preguntas")
+        self.rb_ia = QRadioButton("Luna con IA (Eclipse): además conversa, explica y responde preguntas")
         for rb in (self.rb_clasica, self.rb_ia):
             g.addButton(rb); v.addWidget(rb)
         self.caja = QWidget(); cv = QVBoxLayout(self.caja); cv.setContentsMargins(26, 4, 0, 0); cv.setSpacing(6)
@@ -1593,7 +1593,7 @@ class PanelIA(QWidget):
         fila.addWidget(self.bajar); fila.addWidget(self.borrar); fila.addStretch(1); cv.addLayout(fila)
         nota = QLabel("Funciona dentro de tu PC, sin internet (solo la descarga usa internet, una vez). "
                       "Ocupa RAM solo mientras la usas y se apaga sola tras 10 minutos sin uso. "
-                      "Puede equivocarse: revisa lo importante.")
+                      "Puede equivocarse: revisa lo importante. Eclipse está basada en Qwen3 (Alibaba, licencia Apache-2.0).")
         nota.setObjectName("muted"); nota.setWordWrap(True); cv.addWidget(nota)
         (self.rb_ia if conf.get("ia") is True and self.rb_ia.isEnabled() else self.rb_clasica).setChecked(True)
         self.rb_ia.toggled.connect(self._elige)
@@ -1684,9 +1684,9 @@ class ElegirIA(QWidget):
             self.setWindowIcon(QIcon(ICONO))
         v = QVBoxLayout(self); v.setContentsMargins(34, 28, 34, 26); v.setSpacing(14)
         v.addWidget(Orbe(120), 0, Qt.AlignmentFlag.AlignHCenter)
-        t = QLabel("Novedad: Luna ahora puede usar IA"); t.setObjectName("h1"); t.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        t = QLabel("Novedad: Luna ahora tiene Eclipse"); t.setObjectName("h1"); t.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         v.addWidget(t)
-        d = QLabel("Con esta actualización se agregó MoonAI, una inteligencia artificial que funciona dentro de tu PC. "
+        d = QLabel("Con esta actualización se agregó Eclipse, una inteligencia artificial que funciona dentro de tu PC. "
                    "Con ella, Luna puede conversar contigo, explicarte cosas («¿qué es Proton?»), ayudarte a "
                    "arreglar problemas y entender lo que pides aunque lo digas a tu manera.\n\n"
                    "Es opcional. Elige cómo quieres a Luna:")
@@ -1738,7 +1738,7 @@ class Ajustes(QWidget):
         f, c = tarjeta("Voz", "Elige cómo te habla Luna y a qué velocidad.")
         c.addWidget(PanelVoz(self.conf, lambda: guardar_conf(self.conf))); v.addWidget(f)
 
-        f, c = tarjeta("Inteligencia artificial (MoonAI)", "Opcional: Luna puede usar una IA que funciona en tu PC "
+        f, c = tarjeta("Inteligencia artificial (Eclipse)", "Opcional: Luna puede usar una IA que funciona en tu PC "
                                                            "para conversar y responder preguntas.")
         c.addWidget(PanelIA(self.conf, lambda: guardar_conf(self.conf))); v.addWidget(f)
 
