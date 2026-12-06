@@ -1,4 +1,4 @@
-[    0.171750][    T1] virt/tdx: TDX not supported by the host platform
+[    0.133599][    T1] virt/tdx: TDX not supported by the host platform
 :: running early hook [udev]
 Starting systemd-udevd version 262.2-1-arch
 :: running early hook [archiso_pxe_nbd]
@@ -21,7 +21,7 @@ Starting systemd-udevd version 262.2-1-arch
 P+q6E616D65\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J
 [0;1;39mWelcome to [0m[38;2;170;150;255mMoonOS[0m[0;1;39m![0m
 
-]3008;start=684688ce843445a39f65086e8cabeb32;user=root;hostname=moonos;machineid=d3054e9716a64723ab322adbfc519724;bootid=75a42d94f3dd45419e63519876a93da3;pid=1;pidfdid=1;comm=systemd;type=boot\[    7.352989][    T1] systemd[1]: Failed to preset all unit: Unit /etc/systemd/system/systemd-networkd-wait-online.service is masked
+]3008;start=a7b13f592a804168a5e084b1016ba620;user=root;hostname=moonos;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;bootid=c3a51342ccf141fe885510b7fac35ec8;pid=1;pidfdid=1;comm=systemd;type=boot\[    5.635258][    T1] systemd[1]: Failed to preset all unit: Unit /etc/systemd/system/systemd-networkd-wait-online.service is masked
 [[0;32m  OK  [0m] Created slice [0;1;39mSlice /system/dirmngr[0m.
 [[0;32m  OK  [0m] Created slice [0;1;39mSlice /system/getty[0m.
 [[0;32m  OK  [0m] Created slice [0;1;39mSlice /system/gpg-agent[0m.
@@ -95,13 +95,13 @@ Starting systemd-udevd version 262.2-1-arch
 [[0;32m  OK  [0m] Reached target [0;1;39mLocal Encrypted Volumes[0m.
          Starting [0;1;39mLoad udev Rules from Credentials[0m...
          Starting [0;1;39mColdplug All udev Devices[0m...
+[[0;32m  OK  [0m] Finished [0;1;39mRemount Root and Kernel File Systems[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mCreate List of Static Device Nodes[0m.
+         Starting [0;1;39mLoad/Save OS Random Seed[0m...
          Starting [0;1;39mCreate Static Device Nodes in /dev gracefully[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mGenerate Network Units from Kernel Command Line[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mPreparation for Network[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mNetwork Management Resolve Hook Socket[0m.
-[[0;32m  OK  [0m] Finished [0;1;39mRemount Root and Kernel File Systems[0m.
-         Starting [0;1;39mLoad/Save OS Random Seed[0m...
 [[0;32m  OK  [0m] Mounted [0;1;39mHuge Pages File System[0m.
 [[0;32m  OK  [0m] Mounted [0;1;39mPOSIX Message Queue File System[0m.
 [[0;32m  OK  [0m] Mounted [0;1;39mKernel Debug File System[0m.
@@ -113,23 +113,21 @@ Starting systemd-udevd version 262.2-1-arch
          Starting [0;1;39mFlush Journal to Persistent Storage[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mLoad/Save OS Random Seed[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mFirst Boot Complete[0m.
+[[0;32m  OK  [0m] Finished [0;1;39mColdplug All udev Devices[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mLoad Kernel Modules[0m.
          Starting [0;1;39mApply Kernel Variables[0m...
-[[0;32m  OK  [0m] Finished [0;1;39mColdplug All udev Devices[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mFlush Journal to Persistent Storage[0m.
+         Starting [0;1;39mUser Database Manager[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mApply Kernel Variables[0m.
          Starting [0;1;39mCLI Netfilter Manager[0m...
-         Starting [0;1;39mUser Database Manager[0m...
-[[0;32m  OK  [0m] Finished [0;1;39mMonitoring of LVM2 mirror…using dmeventd or progress polling[0m.
-[[0;32m  OK  [0m] Finished [0;1;39mCLI Netfilter Manager[0m.
 [[0;32m  OK  [0m] Started [0;1;39mUser Database Manager[0m.
+[[0;32m  OK  [0m] Finished [0;1;39mMonitoring of LVM2 mirror…using dmeventd or progress polling[0m.
          Starting [0;1;39mLoad Kernel Module tun[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mLoad Kernel Module tun[0m.
          Starting [0;1;39mNamespace Resource Manager[0m...
-[[0m[0;31m*     [0m] (1 of 4) A start job is running for…in /dev gracefully (3s / no limit)
-M[K[[0;1;31m*[0m[0;31m*    [0m] (1 of 4) A start job is running for…in /dev gracefully (4s / no limit)
-M[K[[0;31m*[0;1;31m*[0m[0;31m*   [0m] (1 of 4) A start job is running for…in /dev gracefully (4s / no limit)
-M[K[ [0;31m*[0;1;31m*[0m[0;31m*  [0m] (2 of 4) A start job is running for /dev/ttyS0 (5s / 1min 30s)
+[[0;32m  OK  [0m] Finished [0;1;39mCLI Netfilter Manager[0m.
+[[0m[0;31m*     [0m] (1 of 4) A start job is running for /dev/zram0 (3s / 1min 30s)
+M[K[[0;1;31m*[0m[0;31m*    [0m] (1 of 4) A start job is running for /dev/zram0 (3s / 1min 30s)
 M[K[[0;32m  OK  [0m] Started [0;1;39mNamespace Resource Manager[0m.
 [K[[0;32m  OK  [0m] Finished [0;1;39mCreate Static Device Nodes in /dev gracefully[0m.
          Starting [0;1;39mCreate System Users[0m...
@@ -153,39 +151,39 @@ Starting systemd-udevd version 262.2-1-arch
 [[0;32m  OK  [0m] Found device [0;1;39m/dev/zram0[0m.
          Starting [0;1;39mCreate swap on /dev/zram0[0m...
 [[0;32m  OK  [0m] Found device [0;1;39m/dev/ttyS0[0m.
-[[0;32m  OK  [0m] Listening on [0;1;39mLoad/Save RF Kill Switch Status /dev/rfkill Watch[0m.
-         Starting [0;1;39mVirtual Console Setup[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mCreate swap on /dev/zram0[0m.
+[[0;32m  OK  [0m] Listening on [0;1;39mLoad/Save RF Kill Switch Status /dev/rfkill Watch[0m.
          Activating swap [0;1;39mCompressed Swap on /dev/zram0[0m...
-[[0;32m  OK  [0m] Reached target [0;1;39mVirtual Machines and Containers[0m.
-[[0;32m  OK  [0m] Listening on [0;1;39mDisk Image Download Service Socket[0m.
+         Starting [0;1;39mVirtual Console Setup[0m...
 [[0;32m  OK  [0m] Activated swap [0;1;39mCompressed Swap on /dev/zram0[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mSwaps[0m.
          Mounting [0;1;39mDirectorio temporal /etc/pacman.d/gnupg (solo modo Live)[0m...
          Mounting [0;1;39mTemporary Directory /tmp[0m...
+[[0;32m  OK  [0m] Reached target [0;1;39mVirtual Machines and Containers[0m.
+[[0;32m  OK  [0m] Listening on [0;1;39mDisk Image Download Service Socket[0m.
+[[0;32m  OK  [0m] Started [0;1;39mNetwork Management[0m.
+         Starting [0;1;39mEnable Persistent Storage in systemd-networkd[0m...
 [[0;32m  OK  [0m] Mounted [0;1;39mDirectorio temporal /etc/pacman.d/gnupg (solo modo Live)[0m.
 [[0;32m  OK  [0m] Mounted [0;1;39mTemporary Directory /tmp[0m.
-[[0;32m  OK  [0m] Started [0;1;39mNetwork Management[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mLocal File Systems[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mBoot Loader Control Service Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mSystem Extension Image Management[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mSystem Extension and …Refresh on Completed System Update[0m.
          Starting [0;1;39mSave Transient machine-id to Disk[0m...
-         Starting [0;1;39mEnable Persistent Storage in systemd-networkd[0m...
          Starting [0;1;39mCreate System Files and Directories[0m...
          Starting [0;1;39mLoad JSON user/group Records from Credentials[0m...
          Starting [0;1;39mListen Kernel Core Dump Socket[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mVirtual Console Setup[0m.
+[[0;32m  OK  [0m] Finished [0;1;39mEnable Persistent Storage in systemd-networkd[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mSave Transient machine-id to Disk[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mLoad JSON user/group Records from Credentials[0m.
-[[0;32m  OK  [0m] Finished [0;1;39mEnable Persistent Storage in systemd-networkd[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mCreate System Files and Directories[0m.
          Starting [0;1;39mRebuild Journal Catalog[0m...
          Starting [0;1;39mRecord System Boot/Shutdown in UTMP[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mRecord System Boot/Shutdown in UTMP[0m.
 [[0;32m  OK  [0m] Started [0;1;39mListen Kernel Core Dump Socket[0m.
-         Starting [0;1;39mKernel Core Pattern Register[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mRebuild Journal Catalog[0m.
+         Starting [0;1;39mKernel Core Pattern Register[0m...
          Starting [0;1;39mUpdate is Completed[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mKernel Core Pattern Register[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mUpdate is Completed[0m.
@@ -219,14 +217,14 @@ Starting systemd-udevd version 262.2-1-arch
 [[0;32m  OK  [0m] Started [0;1;39mUser Login Management[0m.
 [[0;32m  OK  [0m] Started [0;1;39mHome Area Manager[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mHome Area Activation[0m.
-[[0;32m  OK  [0m] Started [0;1;39mGnuPG cryptographic agent …rase cache for /etc/pacman.d/gnupg[0m.
          Starting [0;1;39mHostname Service[0m...
 [[0;32m  OK  [0m] Started [0;1;39mHostname Service[0m.
-[[0;32m  OK  [0m] Finished [0;1;39mMoonOS: prepara la sesión Live[0m.
+[[0;32m  OK  [0m] Started [0;1;39mGnuPG cryptographic agent …rase cache for /etc/pacman.d/gnupg[0m.
          Starting [0;1;39mNetwork Manager Script Dispatcher Service[0m...
 [[0;32m  OK  [0m] Started [0;1;39mNetwork Manager[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mNetwork[0m.
          Starting [0;1;39mNetwork Manager Wait Online[0m...
+[[0;32m  OK  [0m] Finished [0;1;39mMoonOS: prepara la sesión Live[0m.
          Starting [0;1;39mPermit User Sessions[0m...
 [[0;32m  OK  [0m] Started [0;1;39mNetwork Manager Script Dispatcher Service[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mPermit User Sessions[0m.
@@ -241,38 +239,39 @@ Starting systemd-udevd version 262.2-1-arch
 [[0;32m  OK  [0m] Started [0;1;39mAuthorization Manager[0m.
 [[0;32m  OK  [0m] Started [0;1;39mPower Profiles daemon[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mGraphical Interface[0m.
-[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;start=7c33d588beee460bb01800eef33544a2;user=root;hostname=moonos;machineid=d3054e9716a64723ab322adbfc519724;bootid=75a42d94f3dd45419e63519876a93da3;pid=695;pidfdid=8415;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=96697a6920fe4ab3bc2c8367a729c7a0;type=service\P+q6E616D65\
+[[0;32m  OK  [0m] Finished [0;1;39mInicializa el llavero de pacman (solo modo Live)[0m.
+[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;start=1858ede28f4748e982dd9281b39c71a5;user=root;hostname=moonos;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;bootid=c3a51342ccf141fe885510b7fac35ec8;pid=707;pidfdid=12532;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=2416a014e67746348443dad5de8ea505;type=service\P+q6E616D65\
 MoonOS 7.3.7-zen1-1-zen (ttyS0)
 
 moonos login: liveuser
-]3008;start=a66acc897f0b44ebb4a3400013c31f8d;user=root;hostname=moonos;machineid=d3054e9716a64723ab322adbfc519724;bootid=75a42d94f3dd45419e63519876a93da3;pid=695;pidfdid=8415;comm=login;targetuser=liveuser;sessionid=3;type=session\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[?2004h[liveuser@moonos ~]$ export TERM=dumb PAGER=cat SYSTEMD_PAGER=cat; echo __L$((0))_LISTA
-[?2004l]3008;start=de31378a-ef3e-4e7a-a3df-693f7a6274bf;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\__L0_LISTA
-echo ===MOONOS-TEST-START===; echo __L$((1))_LISTA
-]3008;end=de31378a-ef3e-4e7a-a3df-693f7a6274bf;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ echo ===MOONOS-TEST-START===; echo __L$((1))_LISTA
-]3008;start=87f62d8c-9344-4390-970f-88647c723033;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\===MOONOS-TEST-START===
+]3008;start=7f7bed76df574cc7a6daee7dc07739b3;user=root;hostname=moonos;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;bootid=c3a51342ccf141fe885510b7fac35ec8;pid=707;pidfdid=12532;comm=login;targetuser=liveuser;sessionid=3;type=session\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[?2004h[liveuser@moonos ~]$ export TERM=dumb PAGER=cat SYSTEMD_PAGER=cat; echo __L$((0))_LISTA
+[?2004l]3008;start=530d888b-6d31-4c2c-a5d6-e3c71189af29;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\__L0_LISTA
+]3008;end=530d888b-6d31-4c2c-a5d6-e3c71189af29;exit=success\echo ===MOONOS-TEST-START===; echo __L$((1))_LISTA
+]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ echo ===MOONOS-TEST-START===; echo __L$((1))_LISTA
+]3008;start=e8242473-2518-49d1-88b6-8ca489f35861;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\===MOONOS-TEST-START===
 __L1_LISTA
-]3008;end=87f62d8c-9344-4390-970f-88647c723033;exit=success\echo '--- Sistema'; grep -E '^(NAME|PRETTY_NAME)=' /etc/os-release; uname -r; echo __L$((2))_LISTA
-]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <)=' /etc/os-release; uname -r; echo __L$((2))_LISTA
-]3008;start=2db7096c-3754-4a58-99e3-675efa2e3e2e;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Sistema
+]3008;end=e8242473-2518-49d1-88b6-8ca489f35861;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\echo '--- Sistema'; grep -E '^(NAME|PRETTY_NAME)=' /etc/os-release; uname -r; echo __L$((2))_LISTA
+[liveuser@moonos ~]$ <)=' /etc/os-release; uname -r; echo __L$((2))_LISTA
+]3008;start=98d2cb03-5555-4aa6-8758-7de8c54ce60e;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Sistema
 NAME="MoonOS"
 PRETTY_NAME="MoonOS"
 7.3.7-zen1-1-zen
 __L2_LISTA
-echo '--- Estado de systemd'; systemctl is-system-running; echo __L$((3))_LISTA
-]3008;end=2db7096c-3754-4a58-99e3-675efa2e3e2e;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <; systemctl is-system-running; echo __L$((3))_LISTA
-]3008;start=bed8b3d8-c258-427c-bb7e-b2a47b84e467;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Estado de systemd
+]3008;end=98d2cb03-5555-4aa6-8758-7de8c54ce60e;exit=success\echo '--- Estado de systemd'; systemctl is-system-running; echo __L$((3))_LISTA
+]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <; systemctl is-system-running; echo __L$((3))_LISTA
+]3008;start=c870819a-5f25-410e-8bca-9cdafe40ce84;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Estado de systemd
 running
 __L3_LISTA
-echo '--- Servicios con error'; systemctl --failed --no-legend --plain || true; echo __L$((4))_LISTA
-]3008;end=bed8b3d8-c258-427c-bb7e-b2a47b84e467;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <d --no-legend --plain || true; echo __L$((4))_LISTA
-]3008;start=23d0ec77-386d-4fa9-b3a1-9b1ea5c124cf;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Servicios con error
+]3008;end=c870819a-5f25-410e-8bca-9cdafe40ce84;exit=success\echo '--- Servicios con error'; systemctl --failed --no-legend --plain || true; echo __L$((4))_LISTA
+]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <d --no-legend --plain || true; echo __L$((4))_LISTA
+]3008;start=b07c16f5-7aa2-4637-be6e-48eec7c1c789;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Servicios con error
 __L4_LISTA
-echo '--- Sesiones gráficas'; loginctl list-sessions --no-legend; for id in $(loginctl list-sessions --n]3008;end=23d0ec77-386d-4fa9-b3a1-9b1ea5c124cf;exit=success\o-legend | awk '{print $1}'); do loginctl show-session "$id" -p Name -p Type -p State; done; echo __L$((5))_LISTA
-]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <p Name -p Type -p State; done; echo __L$((5))_LISTA
-]3008;start=631704cd-3a2d-48e1-bd81-3624b84d6273;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Sesiones gráficas
-1 1000 liveuser seat0 1133 user    tty1  no -
-2 1000 liveuser -     1139 manager -     no -
-3 1000 liveuser -     695  user    ttyS0 no -
+]3008;end=b07c16f5-7aa2-4637-be6e-48eec7c1c789;exit=success\echo '--- Sesiones gráficas'; loginctl list-sessions --no-legend; for id in $(loginctl list-sessions --no-legend | awk '{print $1}'); do loginctl show-session "$id" -p Name -p Type -p State; done; echo __L$((5))_LISTA
+]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <p Name -p Type -p State; done; echo __L$((5))_LISTA
+]3008;start=af0a830e-a8fc-48bb-bd4a-72c1b51c30bc;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Sesiones gráficas
+1 1000 liveuser seat0 1129 user    tty1  no -
+2 1000 liveuser -     1134 manager -     no -
+3 1000 liveuser -     707  user    ttyS0 no -
 Name=liveuser
 Type=wayland
 State=active
@@ -283,46 +282,46 @@ Name=liveuser
 Type=tty
 State=active
 __L5_LISTA
-echo '--- Procesos del escritorio'; pgrep -a sddm | head -3; pgrep -a kwin_wayland | head -2; pgrep -a plasmashell || echo 'plasmashell NO está corriendo'; echo __L$((6))_LISTA
-]3008;end=631704cd-3a2d-48e1-bd81-3624b84d6273;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <asmashell NO está corriendo'; echo __L$((6))_LISTA
-]3008;start=3aa739ee-10c6-4e2d-95b4-3664756fcbdf;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Procesos del escritorio
-694 /usr/bin/sddm
-1133 /usr/lib/sddm/sddm-helper --socket /tmp/sddm-auth-518140f5-4824-478d-8cb6-63a34283c098 --id 1 --start /usr/lib/plasma-dbus-run-session-if-needed /usr/bin/startplasma-wayland --user liveuser --autologin
-1206 /usr/bin/kwin_wayland_wrapper --xwayland
-1210 /usr/bin/kwin_wayland --wayland-fd 7 --socket wayland-1 --xwayland-fd 8 --xwayland-fd 9 --xwayland-display :1 --xwayland-initfd 11 --xwayland-init-display :2 --xwayland-xauthority /run/user/1000/xauth_rxYrpS --xwayland
-1220 /usr/bin/plasmashell --no-respawn
+]3008;end=af0a830e-a8fc-48bb-bd4a-72c1b51c30bc;exit=success\echo '--- Procesos del escritorio'; pgrep -a sddm | head -3; pgrep -a kwin_wayland | head -2; pgrep -a plasmashell || echo 'plasmashell NO está corriendo'; echo __L$((6))_LISTA
+]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <asmashell NO está corriendo'; echo __L$((6))_LISTA
+]3008;start=a8c6828a-bb4f-4a38-9c65-def57843b6d1;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Procesos del escritorio
+706 /usr/bin/sddm
+1129 /usr/lib/sddm/sddm-helper --socket /tmp/sddm-auth-3012eff7-63f6-49b2-860f-59fb85339273 --id 1 --start /usr/lib/plasma-dbus-run-session-if-needed /usr/bin/startplasma-wayland --user liveuser --autologin
+1183 /usr/bin/kwin_wayland_wrapper --xwayland
+1187 /usr/bin/kwin_wayland --wayland-fd 7 --socket wayland-1 --xwayland-fd 8 --xwayland-fd 9 --xwayland-display :1 --xwayland-initfd 11 --xwayland-init-display :2 --xwayland-xauthority /run/user/1000/xauth_WzRZWi --xwayland
+1197 /usr/bin/plasmashell --no-respawn
 __L6_LISTA
-echo '--- Tiempo de arranque'; systemd-analyze; systemd-analyze blame --no-pager | head -8; systemd-analyze critical-chain graphical.target --no-pager | head -14; echo __L$((7))_LISTA
-]3008;end=3aa739ee-10c6-4e2d-95b4-3664756fcbdf;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <.target --no-pager | head -14; echo __L$((7))_LISTA
-]3008;start=3078f07f-c08a-40bd-915f-023a7a180759;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Tiempo de arranque
-Startup finished in 3.010s (kernel) + 23.673s (userspace) = 26.683s 
-graphical.target reached after 16.489s in userspace.
-11.787s moonos-firewall.service
-10.746s pacman-init.service
- 6.342s dev-sr0.device
- 5.908s dev-loop0.device
- 4.955s systemd-tmpfiles-setup-dev-early.service
- 4.099s systemd-nsresourced.service
- 2.768s NetworkManager.service
- 2.555s moonos-live-setup.service
+]3008;end=a8c6828a-bb4f-4a38-9c65-def57843b6d1;exit=success\echo '--- Tiempo de arranque'; systemd-analyze; systemd-analyze blame --no-pager | head -8; systemd-analyze critical-chain graphical.target --no-pager | head -14; echo __L$((7))_LISTA
+]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <.target --no-pager | head -14; echo __L$((7))_LISTA
+]3008;start=c94f1de3-d85c-4d2a-a5c3-264356f53efa;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Tiempo de arranque
+Startup finished in 2.303s (kernel) + 17.485s (userspace) = 19.789s 
+graphical.target reached after 12.398s in userspace.
+8.340s moonos-firewall.service
+5.393s pacman-init.service
+5.065s dev-sr0.device
+4.624s dev-loop0.device
+3.853s systemd-tmpfiles-setup-dev-early.service
+3.389s systemd-nsresourced.service
+2.212s moonos-live-setup.service
+2.113s NetworkManager.service
 The time when unit became active or started is printed after the "@" character.
 The time the unit took to start is printed after the "+" character.
 
-graphical.target @16.489s
-└─power-profiles-daemon.service @15.789s +696ms
-  └─multi-user.target @15.784s
-    └─getty.target @15.726s
-      └─serial-getty@ttyS0.service @15.722s
-        └─systemd-user-sessions.service @15.613s +98ms
-          └─network.target @15.602s
-            └─NetworkManager.service @12.831s +2.768s
-              └─basic.target @12.828s
-                └─dbus-broker.service @11.882s +942ms
-                  └─dbus.socket @11.843s +179us
+graphical.target @12.398s
+└─power-profiles-daemon.service @11.813s +583ms
+  └─multi-user.target @11.808s
+    └─getty.target @11.763s
+      └─serial-getty@ttyS0.service @11.761s
+        └─systemd-user-sessions.service @11.699s +53ms
+          └─moonos-live-setup.service @9.478s +2.212s
+            └─basic.target @9.471s
+              └─dbus-broker.service @9.142s +327ms
+                └─dbus.socket @9.116s +84us
+                  └─sysinit.target @9.103s
 __L7_LISTA
-]3008;end=3078f07f-c08a-40bd-915f-023a7a180759;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\echo '--- Tema de vidrio'; ls /usr/share/plasma/desktoptheme; kreadconfig6 --file plasmarc --group Theme --key name 2>/dev/null; find /home/liveuser/.local/share/plasma/desktoptheme -maxdepth 3 -name 'panel-background*'; ls /usr/share/plasma/desktoptheme/breeze-dark /usr/share/plasma/desktoptheme/default | head -30; echo __L$((8))_LISTA
-[liveuser@moonos ~]$ <sktoptheme/default | head -30; echo __L$((8))_LISTA
-]3008;start=cdf5f0da-9d75-461b-8954-719ba2cea783;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Tema de vidrio
+echo '--- Tema de vidrio'; ls /usr/share/plasma/desktoptheme; kreadconfig6 --file plasmarc --group Theme --key name 2>/dev/null; find /home/liveuser/.local/share/plasma/desktoptheme -maxdepth 3 -name 'panel-background*'; ls /usr/share/plasma/desktoptheme/breeze-dark /usr/share/plasma/desktoptheme/default | head -30; echo __L$((8))_LISTA
+]3008;end=c94f1de3-d85c-4d2a-a5c3-264356f53efa;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <sktoptheme/default | head -30; echo __L$((8))_LISTA
+]3008;start=e741cee8-1eff-4840-ad3c-cd39217713b4;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Tema de vidrio
 [0m[01;34mbreeze-dark[0m  [01;34mbreeze-light[0m  [01;34mdefault[0m  [01;34mWhiteSur[0m  [01;34mWhiteSur-alt[0m  [01;34mWhiteSur-dark[0m
 moonos-vidrio
 /home/liveuser/.local/share/plasma/desktoptheme/moonos-vidrio/widgets/panel-background.svg
@@ -342,107 +341,107 @@ translucent
 weather
 widgets
 __L8_LISTA
-echo '--- Diagnóstico pantalla negra'; sudo journalctl -b --no-pager -o short-monotonic | grep -iE 'sddm|kwin|plasma|portal|timed out|timeout|failed|kwallet|polkit' | head -60; systemctl --user --no-pager --f]3008;end=cdf5f0da-9d75-461b-8954-719ba2cea783;exit=success\ailed; systemd-analyze --user blame --no-pager | head -12; echo __L$((9))_LISTA
-]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <r blame --no-pager | head -12; echo __L$((9))_LISTA
-]3008;start=a0c8f40a-2ad3-4bc3-8a77-dc949c0fc60d;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Diagnóstico pantalla negra
-[    8.250085] moonos systemd[1]: Failed to preset all unit: Unit /etc/systemd/system/systemd-networkd-wait-online.service is masked
-[   13.165391] moonos kernel: clocksource: Watchdog remote CPU 1 read timed out
-[   14.218097] moonos kernel: faux_driver regulatory: Direct firmware load for regulatory.db failed with error -2
-[   14.218741] moonos kernel: cfg80211: failed to load regulatory.db
-[   18.619256] moonos NetworkManager[632]: <info>  [1796567818.8063] dhcp4 (ens2): activation: beginning transaction (timeout in 45 seconds)
-[   18.729899] moonos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=sddm comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
-[   18.732056] moonos kernel: audit: type=1130 audit(1796567818.917:121): pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=sddm comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
-[   19.270754] moonos polkitd[707]: Started polkitd version 128
-[   19.491954] moonos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=polkit comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
-[   20.440176] moonos sddm[694]: Initializing...
-[   20.445322] moonos sddm[694]: Starting...
-[   20.445513] moonos sddm[694]: Logind interface found
-[   20.457842] moonos sddm[694]: Adding new display...
-[   20.458100] moonos sddm[694]: Loaded empty theme configuration
-[   20.458221] moonos sddm[694]: Xauthority path: "/run/sddm/xauth_UQTVaJ"
-[   20.458272] moonos sddm[694]: Using VT 2
-[   20.458288] moonos sddm[694]: Display server starting...
-[   20.458293] moonos sddm[694]: Writing cookie to "/run/sddm/xauth_UQTVaJ"
-[   20.458343] moonos sddm[694]: Running: /usr/bin/X -nolisten tcp -background none -seat seat0 vt2 -auth /run/sddm/xauth_UQTVaJ -noreset -displayfd 16
-[   30.090935] moonos sddm[694]: Setting default cursor
-[   30.093405] moonos sddm[694]: Could not setup default cursor
-[   30.093442] moonos sddm[694]: Running display setup script  "/usr/share/sddm/scripts/Xsetup"
-[   30.131970] moonos sddm[694]: Display server started.
-[   30.135328] moonos sddm[694]: Reading from "/usr/local/share/wayland-sessions/plasma.desktop"
-[   30.135362] moonos sddm[694]: Reading from "/usr/share/wayland-sessions/plasma.desktop"
-[   30.179701] moonos sddm[694]: Session "/usr/share/wayland-sessions/plasma.desktop" selected, command: "/usr/lib/plasma-dbus-run-session-if-needed /usr/bin/startplasma-wayland" for VT 1
-[   30.458595] moonos sddm-helper[1133]: [PAM] Starting...
-[   30.458648] moonos sddm-helper[1133]: [PAM] Authenticating...
-[   30.471928] moonos sddm-helper[1133]: pam_kwallet5(sddm-autologin:auth): pam_kwallet5: pam_sm_authenticate
-[   30.472080] moonos sddm-helper[1133]: pam_kwallet5(sddm-autologin:auth): pam_kwallet5: Couldn't get password (it is empty)
-[   30.472107] moonos sddm-helper[1133]: [PAM] Preparing to converse...
-[   30.472121] moonos sddm-helper[1133]: [PAM] Conversation with 1 messages
-[   30.473244] moonos sddm-helper[1133]: pam_kwallet5(sddm-autologin:auth): pam_kwallet5: Empty or missing password, doing nothing
-[   30.471954] moonos audit[1133]: USER_AUTH pid=1133 uid=0 auid=4294967295 ses=4294967295 msg='op=PAM:authentication grantors=pam_faillock,pam_shells,pam_permit acct="liveuser" exe="/usr/lib/sddm/sddm-helper" hostname=? addr=? terminal=? res=success'
-[   30.473435] moonos sddm-helper[1133]: [PAM] returning.
-[   30.474078] moonos kernel: audit: type=1100 audit(1796567831.367:208): pid=1133 uid=0 auid=4294967295 ses=4294967295 msg='op=PAM:authentication grantors=pam_faillock,pam_shells,pam_permit acct="liveuser" exe="/usr/lib/sddm/sddm-helper" hostname=? addr=? terminal=? res=success'
-[   30.514954] moonos audit[1133]: USER_ACCT pid=1133 uid=0 auid=4294967295 ses=4294967295 msg='op=PAM:accounting grantors=pam_access,pam_unix,pam_permit,pam_time acct="liveuser" exe="/usr/lib/sddm/sddm-helper" hostname=? addr=? terminal=? res=success'
-[   30.516600] moonos sddm[694]: Authentication for user  "liveuser"  successful
-[   30.517076] moonos kernel: audit: type=1101 audit(1796567831.410:209): pid=1133 uid=0 auid=4294967295 ses=4294967295 msg='op=PAM:accounting grantors=pam_access,pam_unix,pam_permit,pam_time acct="liveuser" exe="/usr/lib/sddm/sddm-helper" hostname=? addr=? terminal=? res=success'
-[   30.518624] moonos sddm-helper[1133]: pam_kwallet5(sddm-autologin:setcred): pam_kwallet5: pam_sm_setcred
-[   30.516954] moonos audit[1133]: CRED_ACQ pid=1133 uid=0 auid=4294967295 ses=4294967295 msg='op=PAM:setcred grantors=pam_faillock,pam_shells,pam_permit acct="liveuser" exe="/usr/lib/sddm/sddm-helper" hostname=? addr=? terminal=? res=success'
-[   30.516953] moonos audit[1133]: SYSCALL arch=c000003e syscall=1 success=yes exit=4 a0=f a1=7ffc1994ed90 a2=4 a3=0 items=0 ppid=694 pid=1133 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=1 comm="sddm-helper" exe="/usr/lib/sddm/sddm-helper" key=(null)
-[   30.519057] moonos kernel: audit: type=1103 audit(1796567831.412:210): pid=1133 uid=0 auid=4294967295 ses=4294967295 msg='op=PAM:setcred grantors=pam_faillock,pam_shells,pam_permit acct="liveuser" exe="/usr/lib/sddm/sddm-helper" hostname=? addr=? terminal=? res=success'
-[   30.519098] moonos kernel: audit: type=1300 audit(1796567831.412:211): arch=c000003e syscall=1 success=yes exit=4 a0=f a1=7ffc1994ed90 a2=4 a3=0 items=0 ppid=694 pid=1133 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=1 comm="sddm-helper" exe="/usr/lib/sddm/sddm-helper" key=(null)
-[   30.522299] moonos sddm-helper[1133]: pam_unix(sddm-autologin:session): session opened for user liveuser(uid=1000) by liveuser(uid=0)
-[   30.655954] moonos audit[1139]: CRED_ACQ pid=1139 uid=0 auid=4294967295 ses=4294967295 msg='op=PAM:setcred grantors=? acct="liveuser" exe="/usr/lib/systemd/systemd-executor" hostname=? addr=? terminal=? res=failed'
-[   30.658126] moonos kernel: audit: type=1103 audit(1796567831.551:214): pid=1139 uid=0 auid=4294967295 ses=4294967295 msg='op=PAM:setcred grantors=? acct="liveuser" exe="/usr/lib/systemd/systemd-executor" hostname=? addr=? terminal=? res=failed'
-[   30.846430] moonos sddm-helper[1133]: pam_kwallet5(sddm-autologin:session): pam_kwallet5: pam_sm_open_session
-[   30.846497] moonos sddm-helper[1133]: pam_kwallet5(sddm-autologin:session): pam_kwallet5: open_session called without kwallet5_key
-[   30.844954] moonos audit[1133]: USER_START pid=1133 uid=0 auid=1000 ses=1 msg='op=PAM:session_open grantors=pam_loginuid,pam_keyinit,pam_systemd_home,pam_limits,pam_unix,pam_permit,pam_lastlog2,pam_mail,pam_umask,pam_systemd,pam_env acct="liveuser" exe="/usr/lib/sddm/sddm-helper" hostname=moonos addr=? terminal=/dev/tty1 res=success'
-[   30.846658] moonos sddm-helper[1133]: Starting Wayland user session: "/usr/share/sddm/scripts/wayland-session" "/usr/lib/plasma-dbus-run-session-if-needed /usr/bin/startplasma-wayland"
-[   30.847884] moonos sddm-helper[1149]: Jumping to VT 1
-[   30.847931] moonos sddm-helper[1149]: VT mode didn't need to be fixed
-[   30.913861] moonos sddm[694]: Session started true
-[   32.849457] moonos dbus-broker-launch[1198]: Service file '/usr/share//dbus-1/services/org.kde.plasma.Notifications.service' is not named after the D-Bus name 'org.freedesktop.Notifications'.
-[   32.863674] moonos systemd[1139]: Reload requested from client PID 1149 ('startplasma-way')...
-[   33.113660] moonos systemd[1139]: Started Unlock kwallet from pam credentials.
-[   34.719609] moonos systemd[1139]: Starting KDE Plasma Workspace...
-[   35.743611] moonos kwin_wayland[1210]: No backend specified, automatically choosing drm
-[   37.670901] moonos kwin_wayland_wrapper[1210]: MESA: info: could not get caps: Función no implementada
+echo '--- Diagnóstico pantalla negra'; sudo journalctl -b --no-pager -o short-monotonic | grep -iE 'sddm|kwin|plasma|portal|timed out|timeout|failed|kwallet|polkit' | head -60; systemctl --user --no-pager --f]3008;end=e741cee8-1eff-4840-ad3c-cd39217713b4;exit=success\ailed; systemd-analyze --user blame --no-pager | head -12; echo __L$((9))_LISTA
+]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <r blame --no-pager | head -12; echo __L$((9))_LISTA
+]3008;start=df88305e-d342-4ad5-91a7-a05663115205;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Diagnóstico pantalla negra
+[    6.189403] moonos systemd[1]: Failed to preset all unit: Unit /etc/systemd/system/systemd-networkd-wait-online.service is masked
+[   10.125151] moonos kernel: clocksource: Watchdog remote CPU 3 read timed out
+[   10.807050] moonos kernel: faux_driver regulatory: Direct firmware load for regulatory.db failed with error -2
+[   10.807285] moonos kernel: cfg80211: failed to load regulatory.db
+[   13.897801] moonos NetworkManager[615]: <info>  [1796570850.1605] dhcp4 (ens2): activation: beginning transaction (timeout in 45 seconds)
+[   14.062288] moonos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=sddm comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   14.413974] moonos polkitd[715]: Started polkitd version 128
+[   14.696929] moonos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=polkit comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   15.260813] moonos sddm[706]: Initializing...
+[   15.264756] moonos sddm[706]: Starting...
+[   15.264940] moonos sddm[706]: Logind interface found
+[   15.275052] moonos sddm[706]: Adding new display...
+[   15.275286] moonos sddm[706]: Loaded empty theme configuration
+[   15.275445] moonos sddm[706]: Xauthority path: "/run/sddm/xauth_yavbMd"
+[   15.275492] moonos sddm[706]: Using VT 2
+[   15.275510] moonos sddm[706]: Display server starting...
+[   15.275516] moonos sddm[706]: Writing cookie to "/run/sddm/xauth_yavbMd"
+[   15.275580] moonos sddm[706]: Running: /usr/bin/X -nolisten tcp -background none -seat seat0 vt2 -auth /run/sddm/xauth_yavbMd -noreset -displayfd 16
+[   22.274137] moonos sddm[706]: Setting default cursor
+[   22.275427] moonos sddm[706]: Could not setup default cursor
+[   22.275445] moonos sddm[706]: Running display setup script  "/usr/share/sddm/scripts/Xsetup"
+[   22.304772] moonos sddm[706]: Display server started.
+[   22.307158] moonos sddm[706]: Reading from "/usr/local/share/wayland-sessions/plasma.desktop"
+[   22.307185] moonos sddm[706]: Reading from "/usr/share/wayland-sessions/plasma.desktop"
+[   22.342202] moonos sddm[706]: Session "/usr/share/wayland-sessions/plasma.desktop" selected, command: "/usr/lib/plasma-dbus-run-session-if-needed /usr/bin/startplasma-wayland" for VT 1
+[   22.546835] moonos sddm-helper[1129]: [PAM] Starting...
+[   22.546866] moonos sddm-helper[1129]: [PAM] Authenticating...
+[   22.556251] moonos sddm-helper[1129]: pam_kwallet5(sddm-autologin:auth): pam_kwallet5: pam_sm_authenticate
+[   22.556298] moonos sddm-helper[1129]: pam_kwallet5(sddm-autologin:auth): pam_kwallet5: Couldn't get password (it is empty)
+[   22.556321] moonos sddm-helper[1129]: [PAM] Preparing to converse...
+[   22.556332] moonos sddm-helper[1129]: [PAM] Conversation with 1 messages
+[   22.557105] moonos sddm-helper[1129]: pam_kwallet5(sddm-autologin:auth): pam_kwallet5: Empty or missing password, doing nothing
+[   22.555929] moonos audit[1129]: USER_AUTH pid=1129 uid=0 auid=4294967295 ses=4294967295 msg='op=PAM:authentication grantors=pam_faillock,pam_shells,pam_permit acct="liveuser" exe="/usr/lib/sddm/sddm-helper" hostname=? addr=? terminal=? res=success'
+[   22.557231] moonos sddm-helper[1129]: [PAM] returning.
+[   22.558093] moonos kernel: audit: type=1100 audit(1796570859.730:208): pid=1129 uid=0 auid=4294967295 ses=4294967295 msg='op=PAM:authentication grantors=pam_faillock,pam_shells,pam_permit acct="liveuser" exe="/usr/lib/sddm/sddm-helper" hostname=? addr=? terminal=? res=success'
+[   22.588929] moonos audit[1129]: USER_ACCT pid=1129 uid=0 auid=4294967295 ses=4294967295 msg='op=PAM:accounting grantors=pam_access,pam_unix,pam_permit,pam_time acct="liveuser" exe="/usr/lib/sddm/sddm-helper" hostname=? addr=? terminal=? res=success'
+[   22.590756] moonos sddm[706]: Authentication for user  "liveuser"  successful
+[   22.591059] moonos kernel: audit: type=1101 audit(1796570859.763:209): pid=1129 uid=0 auid=4294967295 ses=4294967295 msg='op=PAM:accounting grantors=pam_access,pam_unix,pam_permit,pam_time acct="liveuser" exe="/usr/lib/sddm/sddm-helper" hostname=? addr=? terminal=? res=success'
+[   22.592256] moonos sddm-helper[1129]: pam_kwallet5(sddm-autologin:setcred): pam_kwallet5: pam_sm_setcred
+[   22.590929] moonos audit[1129]: CRED_ACQ pid=1129 uid=0 auid=4294967295 ses=4294967295 msg='op=PAM:setcred grantors=pam_faillock,pam_shells,pam_permit acct="liveuser" exe="/usr/lib/sddm/sddm-helper" hostname=? addr=? terminal=? res=success'
+[   22.590929] moonos audit[1129]: SYSCALL arch=c000003e syscall=1 success=yes exit=4 a0=f a1=7ffcdf1bcb00 a2=4 a3=0 items=0 ppid=706 pid=1129 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=1 comm="sddm-helper" exe="/usr/lib/sddm/sddm-helper" key=(null)
+[   22.593053] moonos kernel: audit: type=1103 audit(1796570859.765:210): pid=1129 uid=0 auid=4294967295 ses=4294967295 msg='op=PAM:setcred grantors=pam_faillock,pam_shells,pam_permit acct="liveuser" exe="/usr/lib/sddm/sddm-helper" hostname=? addr=? terminal=? res=success'
+[   22.593098] moonos kernel: audit: type=1300 audit(1796570859.765:211): arch=c000003e syscall=1 success=yes exit=4 a0=f a1=7ffcdf1bcb00 a2=4 a3=0 items=0 ppid=706 pid=1129 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=1 comm="sddm-helper" exe="/usr/lib/sddm/sddm-helper" key=(null)
+[   22.595219] moonos sddm-helper[1129]: pam_unix(sddm-autologin:session): session opened for user liveuser(uid=1000) by liveuser(uid=0)
+[   22.700929] moonos audit[1134]: CRED_ACQ pid=1134 uid=0 auid=4294967295 ses=4294967295 msg='op=PAM:setcred grantors=? acct="liveuser" exe="/usr/lib/systemd/systemd-executor" hostname=? addr=? terminal=? res=failed'
+[   22.703201] moonos kernel: audit: type=1103 audit(1796570859.875:214): pid=1134 uid=0 auid=4294967295 ses=4294967295 msg='op=PAM:setcred grantors=? acct="liveuser" exe="/usr/lib/systemd/systemd-executor" hostname=? addr=? terminal=? res=failed'
+[   22.851046] moonos sddm-helper[1129]: pam_kwallet5(sddm-autologin:session): pam_kwallet5: pam_sm_open_session
+[   22.851087] moonos sddm-helper[1129]: pam_kwallet5(sddm-autologin:session): pam_kwallet5: open_session called without kwallet5_key
+[   22.849929] moonos audit[1129]: USER_START pid=1129 uid=0 auid=1000 ses=1 msg='op=PAM:session_open grantors=pam_loginuid,pam_keyinit,pam_systemd_home,pam_limits,pam_unix,pam_permit,pam_lastlog2,pam_mail,pam_umask,pam_systemd,pam_env acct="liveuser" exe="/usr/lib/sddm/sddm-helper" hostname=moonos addr=? terminal=/dev/tty1 res=success'
+[   22.851206] moonos sddm-helper[1129]: Starting Wayland user session: "/usr/share/sddm/scripts/wayland-session" "/usr/lib/plasma-dbus-run-session-if-needed /usr/bin/startplasma-wayland"
+[   22.852233] moonos sddm-helper[1144]: Jumping to VT 1
+[   22.852284] moonos sddm-helper[1144]: VT mode didn't need to be fixed
+[   22.891879] moonos sddm[706]: Session started true
+[   24.250122] moonos dbus-broker-launch[1175]: Service file '/usr/share//dbus-1/services/org.kde.plasma.Notifications.service' is not named after the D-Bus name 'org.freedesktop.Notifications'.
+[   24.259745] moonos systemd[1134]: Reload requested from client PID 1144 ('startplasma-way')...
+[   24.449112] moonos systemd[1134]: Started Unlock kwallet from pam credentials.
+[   25.631216] moonos systemd[1134]: Starting KDE Plasma Workspace...
+[   26.408195] moonos kwin_wayland[1187]: No backend specified, automatically choosing drm
+[   27.810960] moonos kwin_wayland_wrapper[1187]: MESA: info: could not get caps: Función no implementada
+[   27.810960] moonos kwin_wayland_wrapper[1187]: MESA: error: vdrm_device_connect failed
   UNIT LOAD ACTIVE SUB DESCRIPTION
 
 0 loaded units listed.
-12.859s xdg-desktop-portal.service
-12.595s plasma-kded6.service
-10.623s plasma-plasmashell.service
- 9.972s xdg-desktop-portal-gtk.service
- 4.982s plasma-powerdevil.service
- 1.606s plasma-ksmserver.service
- 1.537s plasma-kactivitymanagerd.service
- 1.026s plasma-polkit-agent.service
-  591ms plasma-startupsound.service
-  423ms at-spi-dbus-bus.service
-  421ms plasma-xdg-desktop-portal-kde.service
-  379ms xdg-document-portal.service
+9.445s plasma-kded6.service
+9.222s xdg-desktop-portal.service
+7.700s plasma-plasmashell.service
+7.211s xdg-desktop-portal-gtk.service
+3.547s plasma-powerdevil.service
+1.301s plasma-kactivitymanagerd.service
+1.183s plasma-ksmserver.service
+ 667ms plasma-polkit-agent.service
+ 434ms plasma-startupsound.service
+ 420ms plasma-xdg-desktop-portal-kde.service
+ 386ms kde-baloo.service
+ 362ms xdg-document-portal.service
 __L9_LISTA
-echo '--- Bienvenida y fondo animado'; pgrep -af moonos-bienvenida || echo 'bienvenida NO está abierta'; ls /usr/share/plasma/wallpapers/ | grep -i moonos; echo __L$((10))_LISTA
-]3008;end=a0c8f40a-2ad3-4bc3-8a77-dc949c0fc60d;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <wallpapers/ | grep -i moonos; echo __L$((10))_LISTA
-]3008;start=4949e9c5-dd30-4c0d-a0e6-67d4c3bab5a3;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Bienvenida y fondo animado
-1394 python3 /usr/local/bin/moonos-bienvenida
+]3008;end=df88305e-d342-4ad5-91a7-a05663115205;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\echo '--- Bienvenida y fondo animado'; pgrep -af moonos-bienvenida || echo 'bienvenida NO está abierta'; ls /usr/share/plasma/wallpapers/ | grep -i moonos; echo __L$((10))_LISTA
+[liveuser@moonos ~]$ <wallpapers/ | grep -i moonos; echo __L$((10))_LISTA
+]3008;start=50bc0416-53f4-4209-8cea-ec0bacd85016;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Bienvenida y fondo animado
+1388 python3 /usr/local/bin/moonos-bienvenida
 org.moonos.lunaanimada
 __L10_LISTA
-echo '--- Paneles de Plasma'; export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus; ls ~/.config/moonos-user-setup-done 2>&1; busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s 'print(JSON.stringify(pane]3008;end=4949e9c5-dd30-4c0d-a0e6-67d4c3bab5a3;exit=success\ls().map(function(p){return {lugar:p.location,alto:p.height,flota:p.floating,widgets:p.widgets().map(function(w){return w.type})}})));print(JSON.stringify(desktops().map(function(d){return d.widgets().map(function(w){return w.type})})))' 2>&1 | head -c 1500; echo; echo __L$((11))_LISTA
-]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <)' 2>&1 | head -c 1500; echo; echo __L$((11))_LISTA
-]3008;start=43771ff4-27da-4854-b652-226b6227e392;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Paneles de Plasma
+]3008;end=50bc0416-53f4-4209-8cea-ec0bacd85016;exit=success\echo '--- Paneles de Plasma'; export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus; ls ~/.config/moonos-user-setup-done 2>&1; busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s 'print(JSON.stringify(panels().map(function(p){return {lugar:p.location,alto:p.height,flota:p.floating,widgets:p.widgets().map(function(w){return w.type})}})));print(JSON.stringify(desktops().map(function(d){return d.widgets().map(function(w){return w.type})})))' 2>&1 | head -c 1500; echo; echo __L$((11))_LISTA
+]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <)' 2>&1 | head -c 1500; echo; echo __L$((11))_LISTA
+]3008;start=e335f4a7-9b19-4a3a-b353-beb1056bc546;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Paneles de Plasma
 /home/liveuser/.config/moonos-user-setup-done
 s "[{\"lugar\":\"top\",\"alto\":28,\"flota\":false,\"widgets\":[\"org.kde.plasma.kickoff\",\"org.moonos.appnombre\",\"org.kde.plasma.appmenu\",\"org.kde.plasma.panelspacer\",\"org.moonos.isla\",\"org.kde.plasma.panelspacer\",\"org.kde.plasma.systemtray\",\"org.kde.plasma.digitalclock\"]},{\"lugar\":\"bottom\",\"alto\":70,\"flota\":true,\"widgets\":[\"org.kde.plasma.kickerdash\",\"org.moonos.dock\",\"org.kde.plasma.marginsseparator\",\"org.kde.plasma.trash\"]}][[]]"
 
 __L11_LISTA
-sudo journalctl -b --no-pager -o cat | grep -iE 'moonos-user-setup|evaluateScript|plasmashell.*(error|warn).*(panel|script|qml)' | tail -15; echo __L$((12))_LISTA
-]3008;end=43771ff4-27da-4854-b652-226b6227e392;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <anel|script|qml)' | tail -15; echo __L$((12))_LISTA
-]3008;start=6eccd956-6a96-4bdb-a4f6-1fc6d993f3c9;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\__L12_LISTA
-pkill -f moonos-bienvenida; sleep 3; echo __L$((13))_LISTA
-]3008;end=6eccd956-6a96-4bdb-a4f6-1fc6d993f3c9;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <f moonos-bienvenida; sleep 3; echo __L$((13))_LISTA
-]3008;start=09483801-7cad-4723-89f0-2f99900387a1;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\__L13_LISTA
-echo '--- Color teñido (Luna)'; kreadconfig6 --file kdeglobals --group Colors:Window --key BackgroundNormal; moonos-luna --color '#ff7ab6' 0.32; sleep 2; kreadconfig6 --file kdeglobals --group General --key ColorScheme; kreadconfig6 --file kdeglobals --group]3008;end=09483801-7cad-4723-89f0-2f99900387a1;exit=success\ Colo]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\rs:Window --key BackgroundNormal; kreadconfig6 --file kdeglobals --group General --key AccentColor; kreadconfig6 --file kdeglobals --group General --key TintFactor; QT_QPA_PLATFORM=offscreen plasma-apply-colorscheme MoonOS >/dev/null 2>&1; QT_QPA_PLATFORM=offscreen plasma-apply-colorscheme --accent-color '#a996ff' >/dev/null 2>&1; echo __L$((14))_LISTA
-[liveuser@moonos ~]$ <or '#a996ff' >/dev/null 2>&1; echo __L$((14))_LISTA
-]3008;start=852e1420-30b4-4c49-8c88-ed5e072505fa;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Color teñido (Luna)
+]3008;end=e335f4a7-9b19-4a3a-b353-beb1056bc546;exit=success\sudo journalctl -b --no-pager -o cat | grep -iE 'moonos-user-setup|evaluateScript|plasmashell.*(error|warn).*(panel|script|qml)' | tail -15; echo __L$((12))_LISTA
+]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <anel|script|qml)' | tail -15; echo __L$((12))_LISTA
+]3008;start=758f08e0-6c54-40bc-b38c-83c1a65ee418;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\__L12_LISTA
+]3008;end=758f08e0-6c54-40bc-b38c-83c1a65ee418;exit=success\pkill -f moonos-bienvenida; sleep 3; echo __L$((13))_LISTA
+]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <f moonos-bienvenida; sleep 3; echo __L$((13))_LISTA
+]3008;start=da6764e4-2b01-46f1-8ea4-e31df721d075;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\__L13_LISTA
+]3008;end=da6764e4-2b01-46f1-8ea4-e31df721d075;exit=success\echo '--- Color teñido (Luna)'; kreadconfig6 --file kdeglobals --group Colors:Window --key BackgroundNormal; moonos-luna --color '#ff7ab6' 0.32; sleep 2; kreadconfig6 --file kdeglobals --group General --key ColorScheme; kreadconfig6 --file kdeglobals --group Colors:Window --key BackgroundNormal; kreadconfig6 --file kdeglobals --group General --key AccentColor; kreadconfig6 --file kdeglobals --group General --key TintFactor; QT_QPA_PLATFORM=offscreen plasma-apply-colorscheme MoonOS >/dev/null 2>&1; QT_QPA_PLATFORM=offscreen plasma-apply-colorscheme --accent-color '#a996ff' >/dev/null 2>&1; echo __L$((14))_LISTA
+]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <or '#a996ff' >/dev/null 2>&1; echo __L$((14))_LISTA
+]3008;start=008868b0-8537-4073-9b2c-97e09a91ded1;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Color teñido (Luna)
 26,22,64
 Se ha aplicado con éxito el esquema de color MoonOSTenidoA a la sesión actual de Plasma
 Color de acento #ff7ab6 aplicado correctamente
@@ -451,19 +450,20 @@ MoonOSTenidoA
 
 
 __L14_LISTA
-]3008;end=852e1420-30b4-4c49-8c88-ed5e072505fa;exit=success\echo '--- Detalle de paneles'; busctl --user call org.]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s 'panels().forEach(function(p){var o={lugar:p.location,alto:p.height,hiding:p.hiding,largo:p.lengthMode,alin:p.alignment,flota:p.floating,opac:p.opacity,min:p.minimumLength,max:p.maximumLength,len:p.length,off:p.offset,pantalla:p.screen};p.widgets().forEach(function(w){if(w.type.indexOf("[liveuser@moonos ~]$ <)' 2>&1 | head -c 2500; echo; echo __L$((15))_LISTA
-]3008;start=eabd8118-e602-40b7-86d3-e02c06f25573;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Detalle de paneles
+]3008;end=008868b0-8537-4073-9b2c-97e09a91ded1;exit=success\echo '--- Detalle de paneles'; busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s 'panels().forEach(function(p){var o={lugar:p.location,alto:p.height,hiding:p.hiding,largo:p.lengthMode,alin:p.alignment,flota:p.floating,opac:p.opacity,min:p.minimumLength,max:p.maximumLength,len:p.length,off:p.offset,pantalla:p.screen};p.widgets().forEach(function(w){if(w.type.indexOf("]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\tasks")>0||w.type=="org.moonos.dock"){w.currentConfigGroup=["General"];o.launchers=String(w.readConfig("launchers","?"));o.geom=JSON.stringify(w.geometry);print("DOCK-ANCHO="+Math.round(p.length)+" ")}});print(JSON.stringify(o))})' 2>&1 | head -c 2500; echo; echo __L$((15))_LISTA
+[liveuser@moonos ~]$ <)' 2>&1 | head -c 2500; echo; echo __L$((15))_LISTA
+]3008;start=6a96dd2c-8d61-4e8f-9db5-88bfd8686392;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Detalle de paneles
 s "{\"lugar\":\"top\",\"alto\":28,\"hiding\":\"none\",\"largo\":\"fill\",\"alin\":\"center\",\"flota\":false,\"opac\":\"translucent\",\"min\":1280,\"max\":1280,\"len\":1280,\"off\":0,\"pantalla\":0}DOCK-ANCHO=447 {\"lugar\":\"bottom\",\"alto\":70,\"hiding\":\"dodgewindows\",\"largo\":\"fit\",\"alin\":\"center\",\"flota\":true,\"opac\":\"translucent\",\"min\":1280,\"max\":1280,\"len\":447,\"off\":0,\"pantalla\":0,\"launchers\":\"preferred://filemanager,preferred://browser,applications:steam.desktop,applications:moonos-tienda.desktop,applications:moonos-luna.desktop,applications:org.kde.konsole.desktop\",\"geom\":\"{\\\"x\\\":80,\\\"y\\\":14,\\\"width\\\":294,\\\"height\\\":58}\"}"
 
 __L15_LISTA
-]3008;end=eabd8118-e602-40b7-86d3-e02c06f25573;exit=success\echo '--- plas]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\mashell en el journal'; journalctl --user -b --no-pager -o cat 2>/dev/null | grep -iE 'plasmashell|panel|tasks|launcher' | grep -viE 'kf.svg|icon' | tail -30; echo __L$((16))_LISTA
-[liveuser@moonos ~]$ <viE 'kf.svg|icon' | tail -30; echo __L$((16))_LISTA
-]3008;start=8b3ae7a4-df31-4226-8fc5-ce7672946e78;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- plasmashell en el journal
+]3008;end=6a96dd2c-8d61-4e8f-9db5-88bfd8686392;exit=success\echo '--- plasmashell en el journal'; journalctl --user -b --no-pager -o cat 2>/dev/null | grep -iE 'plasmashell|panel|tasks|launcher' | grep -viE 'kf.svg|icon' | tail -30; echo __L$((16))_LISTA
+]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <viE 'kf.svg|icon' | tail -30; echo __L$((16))_LISTA
+]3008;start=9da347ae-9d80-46a5-aeb4-f1dd631c630c;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- plasmashell en el journal
 Created slice User Background Tasks Slice.
 __L16_LISTA
-]3008;end=8b3ae7a4-df31-4226-8fc5-ce7672946e78;exit=success\echo '--- Luna'; du -sh /usr/lib/moonos-luna /usr/share/moonos/luna 2>&1; ls /usr/share/moonos/luna/voces /usr/lib/moonos-luna 2>&1 | head; ls -la ~/.config/kglobalshortcutsrc ~/.config/konsolerc /etc/skel/.config; grep -B1 -A2 luna ~/.config/kglobalshortcutsrc; ls -la /usr/lib/moonos-luna/p]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\iper | head -8; echo __L$((17))_LISTA
+]3008;end=9da347ae-9d80-46a5-aeb4-f1dd631c630c;exit=success\echo '--- Luna'; du -sh /usr/lib/moonos-luna /usr/share/moonos/luna 2>&1; ls /usr/share/moonos/luna/voces /usr/lib/moonos-luna 2>&1 | head; ls -la ~/.config/kglobalshortcutsrc ~/.config/konsolerc /etc/skel/.config; grep -B1 -A2 luna ~/.config/kglobalshortcutsrc; ls -la /usr]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\/lib/moonos-luna/piper | head -8; echo __L$((17))_LISTA
 [liveuser@moonos ~]$ </moonos-luna/piper | head -8; echo __L$((17))_LISTA
-]3008;start=c6935ef1-c065-4ef9-bf04-943fafcecfb9;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Luna
+]3008;start=9d0c2b29-ba80-44ee-9c79-6cb49ba99219;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Luna
 76M	/usr/lib/moonos-luna
 287M	/usr/share/moonos/luna
 /usr/lib/moonos-luna:
@@ -476,39 +476,40 @@ es_AR-daniela-high.onnx.json
 es_MX-ald-medium.onnx
 es_MX-ald-medium.onnx.json
 es_MX-claude-high.onnx
--rw-r--r-- 1 liveuser liveuser 17625 dic  6 14:37 /home/liveuser/.config/kglobalshortcutsrc
--rw-r--r-- 1 liveuser liveuser   494 dic  6 14:02 /home/liveuser/.config/konsolerc
+-rw-r--r-- 1 liveuser liveuser 17625 dic  6 15:28 /home/liveuser/.config/kglobalshortcutsrc
+-rw-r--r-- 1 liveuser liveuser   494 dic  6 15:02 /home/liveuser/.config/konsolerc
 
 /etc/skel/.config:
 total 4
-drwxr-xr-x 2 root root  109 dic  6 14:02 [0m[01;34m.[0m
-drwxr-xr-x 3 root root   86 dic  6 14:04 [01;34m..[0m
--rw-r--r-- 1 root root  250 dic  6 14:02 kglobalshortcutsrc
--rw-r--r-- 1 root root 1665 dic  6 14:02 konsolequickcommandsconfig
--rw-r--r-- 1 root root  494 dic  6 14:02 konsolerc
--rw-r--r-- 1 root root   52 dic  6 14:02 ksplashrc
+drwxr-xr-x 2 root root  109 dic  6 15:02 [0m[01;34m.[0m
+drwxr-xr-x 3 root root   86 dic  6 15:04 [01;34m..[0m
+-rw-r--r-- 1 root root  250 dic  6 15:02 kglobalshortcutsrc
+-rw-r--r-- 1 root root 1665 dic  6 15:02 konsolequickcommandsconfig
+-rw-r--r-- 1 root root  494 dic  6 15:02 konsolerc
+-rw-r--r-- 1 root root   52 dic  6 15:02 ksplashrc
 total 33758
 drwxr-xr-x 4 root root      380 nov 14  2023 .
-drwxr-xr-x 3 root root       58 dic  6 14:03 ..
+drwxr-xr-x 3 root root       58 dic  6 15:04 ..
 -rw-r--r-- 1 root root    32776 nov 14  2023 espeak-ng
 drwxr-xr-x 4 root root     1862 nov 14  2023 espeak-ng-data
 lrwxrwxrwx 1 root root       17 nov 14  2023 libespeak-ng.so -> libespeak-ng.so.1
 lrwxrwxrwx 1 root root       24 nov 14  2023 libespeak-ng.so.1 -> libespeak-ng.so.1.52.0.1
 -rw-r--r-- 1 root root   580648 nov 14  2023 libespeak-ng.so.1.52.0.1
 __L17_LISTA
-]3008;end=c6935ef1-c065-4ef9-bf04-943fafcecfb9;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <-luna --probar 'instala vlc'; echo __L$((18))_LISTA
-]3008;start=18e34280-0bf7-4fef-b8fb-ae2c00244746;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\{"respuesta": "Abro Steam.", "entendido": "abre steam", "abrir": "steam.desktop"}
+]3008;end=9d0c2b29-ba80-44ee-9c79-6cb49ba99219;exit=success\moonos-luna --probar 'oye luna abre steam'; moonos-luna --probar 'pon el volumen al cincuenta'; moonos-luna --probar 'instala vlc'; echo __L$((18))_LISTA
+]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <-luna --probar 'instala vlc'; echo __L$((18))_LISTA
+]3008;start=bd05487e-5656-4f7f-b221-ae64a7dc7368;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\{"respuesta": "Abro Steam.", "entendido": "abre steam", "abrir": "steam.desktop"}
 {"respuesta": "Volumen al 50 por ciento.", "entendido": "pon el volumen al cincuenta", "run": ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "0.50"]}
 {"respuesta": "VLC se instala desde la Tienda MoonOS. Te la abro.", "entendido": "instala vlc", "abrir": "moonos-tienda.desktop"}
 __L18_LISTA
-echo '--- Barra de juego y MoonAI'; command -v llama-server gpu-]3008;end=18e34280-0bf7-4fef-b8fb-ae2c00244746;exit=success\screen-recorder moonos-ia moonos-barra-juego; pgrep -af barra.py || echo 'barra NO está en segundo plano'; moonos-ia estado | head -6; grep -A2 barra ~/.config/kglobalshortcutsrc; echo __L$((19))_LISTA
-]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <~/.config/kglobalshortcutsrc; echo __L$((19))_LISTA
-]3008;start=7a9fb681-b3cc-4d40-bb4f-f9996f5b0be1;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Barra de juego y MoonAI
+]3008;end=bd05487e-5656-4f7f-b221-ae64a7dc7368;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\echo '--- Barra de juego y MoonAI'; command -v llama-server gpu-screen-recorder moonos-ia moonos-barra-juego; pgrep -af barra.py || echo 'barra NO está en segundo plano'; moonos-ia estado | head -6; grep -A2 barra ~/.config/kglobalshortcutsrc; echo __L$((19))_LISTA
+[liveuser@moonos ~]$ <~/.config/kglobalshortcutsrc; echo __L$((19))_LISTA
+]3008;start=03b5cc76-f430-4de4-83d9-1f2eb122c56c;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Barra de juego y MoonAI
 /usr/bin/llama-server
 /usr/bin/gpu-screen-recorder
 /usr/local/bin/moonos-ia
 /usr/local/bin/moonos-barra-juego
-1373 /usr/bin/python3 /usr/share/moonos/barra-de-juego/barra.py --fondo
+1368 /usr/bin/python3 /usr/share/moonos/barra-de-juego/barra.py --fondo
 {
  "motor": true,
  "ram_gb": 3.8,
@@ -523,8 +524,8 @@ show-barcode=none,none,Mostrar código de barras…
 show-on-mouse-pos=Meta+V,Meta+V,Mostrar elementos del portapapeles en la posición del ratón
 switch to next activity=none,none,Cambiar a la actividad siguiente
 __L19_LISTA
-]3008;end=7a9fb681-b3cc-4d40-bb4f-f9996f5b0be1;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <p General --key FreeFloating; echo __L$((20))_LISTA
-]3008;start=dbe93c24-c068-4182-9c76-bfbb45229cce;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Estilo macOS
+]3008;end=03b5cc76-f430-4de4-83d9-1f2eb122c56c;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <p General --key FreeFloating; echo __L$((20))_LISTA
+]3008;start=0866f4b6-7cbe-4329-a5fe-227bcc07d35c;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Estilo macOS
 [1;33madvertencia: [0mdatabase file for 'moonos' does not exist (use '-Sy' to download)
 [?25l[1;33madvertencia: [0mdatabase file for 'core' does not exist (use '-Sy' to download)
 [1;33madvertencia: [0mdatabase file for 'extra' does not exist (use '-Sy' to download)
@@ -536,34 +537,33 @@ Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 true
 true
 __L20_LISTA
-moo]3008;end=dbe93c24-c068-4182-9c76-bfbb45229cce;exit=success\nos-luna --decir-archivo /tmp/luna.wav 'abre la tienda de apps' && moonos-luna --escuchar-archivo /tmp/luna.wav; echo __L$((21))_LISTA
-]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <cuchar-archivo /tmp/luna.wav; echo __L$((21))_LISTA
-]3008;start=271ffb99-b01b-4a59-92b5-107b83792213;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\voz: /usr/lib/moonos-luna/piper/piper
+]3008;end=0866f4b6-7cbe-4329-a5fe-227bcc07d35c;exit=success\moonos-luna --decir-archivo /tmp/luna.wav 'abre la tienda de apps' && moonos-luna --escuchar-archivo /tmp/luna.wav; echo __L$((21))_LISTA
+]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <cuchar-archivo /tmp/luna.wav; echo __L$((21))_LISTA
+]3008;start=475e8ce0-7c05-4e68-91f9-9d90a28825c9;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\voz: /usr/lib/moonos-luna/piper/piper
 voz guardada en /tmp/luna.wav
 Luna escuchó: abre la tienda de apps
 __L21_LISTA
-echo '--- Instalador (kernel para copytoram)'; ls -l /usr/lib/modules/*/vmlinuz; echo __L$((22))_LISTA
-]3008;end=271ffb99-b01b-4a59-92b5-107b83792213;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <l /usr/lib/modules/*/vmlinuz; echo __L$((22))_LISTA
-]3008;start=68bd052b-1531-40ba-9146-5a293a4f17b2;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Instalador (kernel para copytoram)
+]3008;end=475e8ce0-7c05-4e68-91f9-9d90a28825c9;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <l /usr/lib/modules/*/vmlinuz; echo __L$((22))_LISTA
+]3008;start=3e58a1ca-6098-4a31-9151-07b90df07218;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Instalador (kernel para copytoram)
 -rw-r--r-- 1 root root 18752000 dic  4 16:41 /usr/lib/modules/7.3.7-zen1-1-zen/vmlinuz
 __L22_LISTA
-]3008;end=68bd052b-1531-40ba-9146-5a293a4f17b2;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ < -v checkupdates notify-send; echo __L$((23))_LISTA
-]3008;start=97c54fc6-0956-43be-a711-5c43a16818cc;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Actualizaciones
+]3008;end=3e58a1ca-6098-4a31-9151-07b90df07218;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ < -v checkupdates notify-send; echo __L$((23))_LISTA
+]3008;start=634225b5-00dd-4aaf-884d-4cd6693ffae5;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Actualizaciones
 enabled
-Sun 2026-12-06 14:56:55 UTC 18min -         - moonos-actualizar.timer moonos-actualizar.service
+Sun 2026-12-06 15:49:55 UTC 20min -         - moonos-actualizar.timer moonos-actualizar.service
 /usr/bin/checkupdates
 /usr/bin/notify-send
 __L23_LISTA
-echo '--- Repositorio de MoonOS'; sudo pacman -Sy --noconfirm </dev/null >/d]3008;end=97c54fc6-0956-43be-a711-5c43a16818cc;exit=success\ev/null 2>&1; pacman -Si moonos-base </dev/null 2>&1 | grep -E 'Repositorio|Repository|Versión|Version' ; ls /usr/share/moonos/paquete; echo __L$((24))_LISTA
-]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <ls /usr/share/moonos/paquete; echo __L$((24))_LISTA
-]3008;start=198449ef-cc74-43c1-9f7d-5daa5d77a992;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Repositorio de MoonOS
+]3008;end=634225b5-00dd-4aaf-884d-4cd6693ffae5;exit=success\echo '--- Repositorio de MoonOS'; sudo pacman -Sy --noconfirm </dev/null >/d]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\ev/null 2>&1; pacman -Si moonos-base </dev/null 2>&1 | grep -E 'Repositorio|Repository|Versión|Version' ; ls /usr/share/moonos/paquete; echo __L$((24))_LISTA
+[liveuser@moonos ~]$ <ls /usr/share/moonos/paquete; echo __L$((24))_LISTA
+]3008;start=da4c9e93-102e-43d9-89bf-60aff7c4ef28;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Repositorio de MoonOS
 Repositorio               : moonos
 Versión                   : 2026.12.06.1133-1
-moonos-base-2026.12.06.1401-1-any.pkg.tar.zst
+moonos-base-2026.12.06.1502-1-any.pkg.tar.zst
 __L24_LISTA
 echo '--- Firewall'; systemctl is-enabled ufw moonos-firewall; sudo ufw status verbose | head -14; echo __L$((25))_LISTA
-]3008;end=198449ef-cc74-43c1-9f7d-5daa5d77a992;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <fw status verbose | head -14; echo __L$((25))_LISTA
-]3008;start=808f2bdb-30e3-44a5-8a8d-480df9a48f6f;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Firewall
+]3008;end=da4c9e93-102e-43d9-89bf-60aff7c4ef28;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <fw status verbose | head -14; echo __L$((25))_LISTA
+]3008;start=377e4b90-6df1-46fb-a7f6-1a13131f643c;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Firewall
 enabled
 enabled
 Status: active
@@ -580,8 +580,8 @@ To                         Action      From
 
 __L25_LISTA
 echo '--- Pantalla de carga'; cat ~/.config/ksplashrc /etc/xdg/ksplashrc 2>&1; ls /usr/share/plasma/look-and-feel/; journalctl --user -b --no-pager -o cat 2>/dev/null | grep -i ksplash | tail -8; echo __L$((26))_LISTA
-]3008;end=808f2bdb-30e3-44a5-8a8d-480df9a48f6f;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ < | grep -i ksplash | tail -8; echo __L$((26))_LISTA
-]3008;start=e744ccf7-d751-4383-9554-3a27650e064a;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Pantalla de carga
+]3008;end=377e4b90-6df1-46fb-a7f6-1a13131f643c;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ < | grep -i ksplash | tail -8; echo __L$((26))_LISTA
+]3008;start=3153a4bb-3aff-47ca-846f-9c34fa5d9fda;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Pantalla de carga
 [KSplash]
 Theme=org.moonos.splash
 [KSplash]
@@ -593,12 +593,10 @@ Theme=org.moonos.splash
 [01;34morg.kde.breezedark.desktop[0m
 Created slice Slice /app/dbus-:1.2-org.kde.KSplash.
 Started dbus-:1.2-org.kde.KSplash@0.service.
-plasma-ksplash.service: Consumed 11.384s CPU time over 38.225s wall clock time, 210.5M memory peak.
-Started dbus-:1.2-org.kde.KSplash@1.service.
+plasma-ksplash.service: Consumed 8.309s CPU time over 28.710s wall clock time, 216.3M memory peak.
 __L26_LISTA
-echo '--- fast]3008;end=e744ccf7-d751-4383-9554-3a27650e064a;exit=success\fetch'; fastfetch --pipe true 2>&1 | head -30; echo __L$((27))_LISTA
-]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ < --pipe true 2>&1 | head -30; echo __L$((27))_LISTA
-]3008;start=e27783bd-bcb1-4953-a102-7c40496efa91;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- fastfetch
+]3008;end=3153a4bb-3aff-47ca-846f-9c34fa5d9fda;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ < --pipe true 2>&1 | head -30; echo __L$((27))_LISTA
+]3008;start=fc5e5a31-bbb3-461c-827a-5f23e630798f;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- fastfetch
          .:=*####*=:.              liveuser@moonos
       .=#%%%%%%%%%#=.              ---------------
     .*%%%%%%%%%%%*:                OS: MoonOS x86_64
@@ -608,35 +606,33 @@ echo '--- fast]3008;end=e744ccf7-d751-4383-9554-3a27650e064a;exit=success\fetc
  #%%%%%%%%%%%%.                    Shell: bash 5.3.20
  #%%%%%%%%%%%%:        *           Display (QEMU Monitor): 1280x800 in 15", 75 Hz
  +%%%%%%%%%%%%#.                   Terminal: dumb
- .#%%%%%%%%%%%%%+:          .      CPU: AMD EPYC 7763 64-Core (4) @ 2.44 GHz
+ .#%%%%%%%%%%%%%+:          .      CPU: AMD EPYC 9V45 96-Core (4) @ 2.60 GHz
   :#%%%%%%%%%%%%%%#+=-::-=+#:      GPU: RedHat Virtio 1.0 GPU (QEMU) [Integrated]
-   .+%%%%%%%%%%%%%%%%%%%%%%+       Memory: 1.26 GiB / 3.81 GiB (33%)
+   .+%%%%%%%%%%%%%%%%%%%%%%+       Memory: 1.24 GiB / 3.81 GiB (33%)
      :+#%%%%%%%%%%%%%%%%#+:        Swap: 0 B / 1.91 GiB (0%)
-        .:=+*######*+=:.           Disk (/): 64.17 MiB / 256.00 MiB (25%) - overlay
+        .:=+*######*+=:.           Disk (/): 64.18 MiB / 256.00 MiB (25%) - overlay
                                    Disk (/run/archiso/bootmnt): 3.44 GiB / 3.44 GiB (100%) - iso9660 [Read-only]
         M  O  O  N  O  S           Locale: es_MX.UTF-8
                                    
                                    [40m   [41m   [42m   [43m   [44m   [45m   [46m   [47m   [m
                                    [5m[100m   [101m   [102m   [103m   [104m   [105m   [106m   [107m   [m
 __L27_LISTA
-echo '--- Memoria (MiB)'; free -m; echo __L$((28))_LISTA
-]3008;end=e27783bd-bcb1-4953-a102-7c40496efa91;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ echo '--- Memoria (MiB)'; free -m; echo __L$((28))_LISTA
-]3008;start=c02cb7fb-613d-4181-ad99-c459399e3005;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Memoria (MiB)
+]3008;end=fc5e5a31-bbb3-461c-827a-5f23e630798f;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ echo '--- Memoria (MiB)'; free -m; echo __L$((28))_LISTA
+]3008;start=d04e328b-28ee-4747-9dde-e6db1a4251dc;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Memoria (MiB)
                total       usado       libre  compartido   búf/caché  disponible
-Mem:            3903        1287         565         107        2378        2615
+Mem:            3903        1269         571         107        2391        2634
 Inter:          1951           0        1951
 __L28_LISTA
-]3008;end=c02cb7fb-613d-4181-ad99-c459399e3005;exit=success\echo '--- Kernel y tarjeta gráfica'; lspci -k | grep -A3 -Ei 'vga|3d' | head -8; echo __L$((29))_LISTA
-]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -A3 -Ei 'vga|3d' | head -8; echo __L$((29))_LISTA
-]3008;start=7c173821-93b9-4591-a95f-1df29bfa62f4;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Kernel y tarjeta gráfica
+]3008;end=d04e328b-28ee-4747-9dde-e6db1a4251dc;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -A3 -Ei 'vga|3d' | head -8; echo __L$((29))_LISTA
+]3008;start=2eda7867-fce6-483d-8e47-3556c99d6277;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Kernel y tarjeta gráfica
 00:03.0 VGA compatible controller: Red Hat, Inc. Virtio 1.0 GPU (rev 01)
 	Subsystem: Red Hat, Inc. QEMU
 	Kernel driver in use: virtio-pci
 	Kernel modules: virtio_pci
 __L29_LISTA
-echo '--- Modo juego'; head -20 /etc/gamemode.ini; ls -l /usr/local/share/applications/steam.desktop && grep '^Exec' /usr/local/share/applications/steam.desktop; echo __L$((30))_LISTA
-]3008;end=7c173821-93b9-4591-a95f-1df29bfa62f4;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <e/applications/steam.desktop; echo __L$((30))_LISTA
-]3008;start=31aa4310-0c4f-4785-ade6-2be4ff006cc1;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Modo juego
+]3008;end=2eda7867-fce6-483d-8e47-3556c99d6277;exit=success\echo '--- Modo juego'; head -20 /etc/gamemode.ini; ls -l /usr/local/share/applications/steam.desktop && grep '^Exec' /usr/local/share/applications/steam.desktop; echo __L$((30))_LISTA
+]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <e/applications/steam.desktop; echo __L$((30))_LISTA
+]3008;start=3b93f291-e29a-4c66-9269-6853b0a8d279;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Modo juego
 ; Configuración de GameMode generada por MoonOS (moonos-gamemode-config)
 ; Se aplica automáticamente mientras un juego está abierto.
 
@@ -657,7 +653,7 @@ disable_splitlock=1
 
 [custom]
 start=/usr/local/bin/moonos-gamemode start
--rw-r--r-- 1 root root 7794 dic  6 14:04 /usr/local/share/applications/steam.desktop
+-rw-r--r-- 1 root root 7794 dic  6 15:04 /usr/local/share/applications/steam.desktop
 Exec=/usr/bin/gamemoderun /usr/bin/steam %U
 Exec=/usr/bin/gamemoderun /usr/bin/steam steam://store
 Exec=/usr/bin/gamemoderun /usr/bin/steam steam://url/CommunityHome/
@@ -669,8 +665,8 @@ Exec=/usr/bin/gamemoderun /usr/bin/steam steam://open/settings
 Exec=/usr/bin/gamemoderun /usr/bin/steam steam://open/bigpicture
 Exec=/usr/bin/gamemoderun /usr/bin/steam steam://open/friends
 __L30_LISTA
-]3008;end=31aa4310-0c4f-4785-ade6-2be4ff006cc1;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <ad -40; command -v calamares; echo __L$((31))_LISTA
-]3008;start=420931a6-7a4d-46bf-8f09-02e22a5a286c;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Instalador
+]3008;end=3b93f291-e29a-4c66-9269-6853b0a8d279;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <ad -40; command -v calamares; echo __L$((31))_LISTA
+]3008;start=7d03f5ff-405a-4c87-ad0f-1e9eb2c1c399;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Instalador
 /etc/calamares:
 branding
 modules
@@ -697,9 +693,9 @@ users.conf
 welcome.conf
 /usr/bin/calamares
 __L31_LISTA
-echo '--- Paquetes clave'; pacman -Q linux-zen nvidia-open-dkms plasma-workspace steam gamemode calamares zram-generator; pacman -Qq | grep -i cachyos || echo 'sin paquetes de CachyOS'; swapon --show; sysctl vm.max_map_count 2>&1; echo __L$((32))_LISTA
-]3008;end=420931a6-7a4d-46bf-8f09-02e22a5a286c;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <sysctl vm.max_map_count 2>&1; echo __L$((32))_LISTA
-]3008;start=f99ffb1d-bb6f-4b7e-8398-c2930f61c8a6;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Paquetes clave
+]3008;end=7d03f5ff-405a-4c87-ad0f-1e9eb2c1c399;exit=success\echo '--- Paquetes clave'; pacman -Q linux-zen nvidia-open-dkms plasma-workspace steam gamemode calamares zram-generator; pacman -Qq | grep -i cachyos || echo 'sin paquetes de CachyOS'; swapon --show; sysctl vm.max_map_count 2>&1; echo __L$((32))_LISTA
+]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <sysctl vm.max_map_count 2>&1; echo __L$((32))_LISTA
+]3008;start=98d88cb6-e5f4-4421-9e75-bad3a4462c98;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Paquetes clave
 [?25l[0;1mlinux-zen [1;32m7.3.7.zen1-1[0m
 [0;1mnvidia-open-dkms [1;32m620.85.02-1[0m
 [0;1mplasma-workspace [1;32m6.8.4-1[0m
@@ -713,27 +709,27 @@ echo '--- Paquetes clave'; pacman -Q linux-zen nvidia-open-dkms plasma-workspace
 vm.max_map_count = 2147483642
 __L32_LISTA
 echo '--- Errores del arranque'; sudo journalctl -b -p err --no-pager | tail -40; echo __L$((33))_LISTA
-]3008;end=f99ffb1d-bb6f-4b7e-8398-c2930f61c8a6;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <-p err --no-pager | tail -40; echo __L$((33))_LISTA
-]3008;start=88791169-854d-4942-814e-9cfb57b815e2;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\--- Errores del arranque
-dic 06 14:36:48 moonos kernel: virt/tdx: TDX not supported by the host platform
-dic 06 14:36:48 moonos systemd[1]: Failed to preset all unit: Unit /etc/systemd/system/systemd-networkd-wait-online.service is masked
+]3008;end=98d88cb6-e5f4-4421-9e75-bad3a4462c98;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <-p err --no-pager | tail -40; echo __L$((33))_LISTA
+]3008;start=87240894-b48d-4ebe-8417-14fe5c28c9b5;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\--- Errores del arranque
+dic 06 15:27:22 moonos kernel: virt/tdx: TDX not supported by the host platform
+dic 06 15:27:22 moonos systemd[1]: Failed to preset all unit: Unit /etc/systemd/system/systemd-networkd-wait-online.service is masked
 __L33_LISTA
-echo ===MOONOS-TEST-$((1+1))-END===; echo __L$((34))_LISTA
-]3008;end=88791169-854d-4942-814e-9cfb57b815e2;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <=MOONOS-TEST-$((1+1))-END===; echo __L$((34))_LISTA
-]3008;start=85306334-2cb6-44b2-8580-63625b75cf05;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\===MOONOS-TEST-2-END===
+]3008;end=87240894-b48d-4ebe-8417-14fe5c28c9b5;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\echo ===MOONOS-TEST-$((1+1))-END===; echo __L$((34))_LISTA
+[liveuser@moonos ~]$ <=MOONOS-TEST-$((1+1))-END===; echo __L$((34))_LISTA
+]3008;start=aaf6f51f-2b1a-4cc4-9c12-2e875cfa5ac4;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\===MOONOS-TEST-2-END===
 __L34_LISTA
-]3008;end=85306334-2cb6-44b2-8580-63625b75cf05;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <lobalaccel 2>&1 | grep -i barra; pgrep -af barra.py
-]3008;start=721b6345-8c53-45a4-95b2-d49c8cc18173;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\│ ├─ /component/moonos_barra_juego_desktop
-1373 /usr/bin/python3 /usr/share/moonos/barra-de-juego/barra.py --fondo
-]3008;end=721b6345-8c53-45a4-95b2-d49c8cc18173;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <t | grep -iE 'barra|layer.?shell|qt.qpa' | tail -20
-]3008;start=82bd615b-e188-4bfe-8a88-de228eb3c43d;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\Starting Barra de juego (en segundo plano)...
+]3008;end=aaf6f51f-2b1a-4cc4-9c12-2e875cfa5ac4;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <lobalaccel 2>&1 | grep -i barra; pgrep -af barra.py
+]3008;start=89b6d0b0-742f-458b-8eaa-938ce587ce21;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\│ ├─ /component/moonos_barra_juego_desktop
+1368 /usr/bin/python3 /usr/share/moonos/barra-de-juego/barra.py --fondo
+]3008;end=89b6d0b0-742f-458b-8eaa-938ce587ce21;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <t | grep -iE 'barra|layer.?shell|qt.qpa' | tail -20
+]3008;start=bb4f9d8e-00e8-40e3-a26b-4cd44c627dd0;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\Starting Barra de juego (en segundo plano)...
 Started Barra de juego (en segundo plano).
 Started Barra de juego - Barra de juego.
-]3008;end=82bd615b-e188-4bfe-8a88-de228eb3c43d;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <-file kwinrc --group Plugins --key magiclampEnabled
-]3008;start=240d8795-ed7e-4c23-9368-5b01099e82f9;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+]3008;end=bb4f9d8e-00e8-40e3-a26b-4cd44c627dd0;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <-file kwinrc --group Plugins --key magiclampEnabled
+]3008;start=072e8f37-5a1a-4c25-888a-eae0462cbe76;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 56
 true
-]3008;end=240d8795-ed7e-4c23-9368-5b01099e82f9;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <-user tree org.kde.kglobalaccel 2>&1 | grep -i luna
-]3008;start=8db1e878-a2c7-4a33-aaff-57fa20198cbf;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\│ ├─ /component/moonos_luna_desktop
-]3008;end=8db1e878-a2c7-4a33-aaff-57fa20198cbf;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ <90-live-autologin.conf; sudo systemctl restart sddm
-]3008;start=c20e8700-21f9-4af1-9b51-4c53cd0a1a78;type=command;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\]3008;end=c20e8700-21f9-4af1-9b51-4c53cd0a1a78;exit=success\]3008;start=8371fa85-1c91-4278-9a6c-75f81545de7a;type=shell;machineid=d3054e9716a64723ab322adbfc519724;user=liveuser;hostname=moonos;bootid=75a42d94-f3dd-4541-9e63-519876a93da3;pid=1174;cwd=/home/liveuser\[liveuser@moonos ~]$ 
+]3008;end=072e8f37-5a1a-4c25-888a-eae0462cbe76;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <-user tree org.kde.kglobalaccel 2>&1 | grep -i luna
+]3008;start=096ef2df-84bc-46b7-ae8a-8c5eed84dbdb;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\│ ├─ /component/moonos_luna_desktop
+]3008;end=096ef2df-84bc-46b7-ae8a-8c5eed84dbdb;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <90-live-autologin.conf; sudo systemctl restart sddm
+]3008;start=4cf163ff-05de-4823-b5eb-38f2544681c7;type=command;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\]3008;end=4cf163ff-05de-4823-b5eb-38f2544681c7;exit=success\]3008;start=6cdaf595-834b-4e08-9a8f-6711cfd99294;type=shell;machineid=3ea7f696c4f746ffa7f5bf4c8daa21db;user=liveuser;hostname=moonos;bootid=c3a51342-ccf1-41fe-8855-10b7fac35ec8;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ 
