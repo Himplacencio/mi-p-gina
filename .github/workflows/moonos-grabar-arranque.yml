@@ -81,7 +81,7 @@ jobs:
           ESCALA=1; [ "$RX" -gt 1920 ] && ESCALA=2
           sudo qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 4096 \
             -kernel /tmp/rec/vmlinuz -initrd /tmp/rec/initrd.img \
-            -append "archisobasedir=arch archisolabel=$LABEL $EXTRA" \
+            -append "archisobasedir=arch archisolabel=$LABEL cow_spacesize=3G $EXTRA" \
             -drive file="$ISO",media=cdrom,readonly=on \
             -drive file=/tmp/disco.qcow2,if=virtio,format=qcow2 ${EXTRA_DISCO:-} \
             -device virtio-vga,xres=$RX,yres=$RY -display none \
