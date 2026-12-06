@@ -2,66 +2,69 @@ Menú de arranque (uefi), intento 1
   menú visto por la serie: b'MoonOS Live'
 La ISO arrancó por su menú
 --- Sesión en vivo:
-[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN7925592_$((40+2))__
+systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN1077450_$((40+2))__
+[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN1077450_$((40+2))__
 active
-PLASMA-SI
+PLASMA-NO
 VIVO-OK: la sesión en vivo llegó al escritorio
 --- Arranque en vivo:
-[liveuser@moonos ~]$ cat /pro<| echo FIRMWARE=BIOS; echo __FIN7952300_$((40+2))__
-initrd=\arch\boot\x86_64\initramfs-linux-zen.img cow_spacesize=50% archisobasedir=arch archisosearchuuid=2026-12-06-19-39-05-00 moonos.demo=instalador console=tty0 console=ttyS0,115200
+[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN1104213_$((40+2))__
+initrd=\arch\boot\x86_64\initramfs-linux-zen.img cow_spacesize=50% archisobasedir=arch archisosearchuuid=2026-12-06-20-29-37-00 moonos.demo=instalador console=tty0 console=ttyS0,115200
 7.3.7-zen1-1-zen
 FIRMWARE=UEFI
+  intento 1: el instalador todavía no se abrió
 Instalador abierto: True
+Calamares en x=444 y=215 ancho=1032
 Esperando que Calamares monte el disco de destino…
-[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN8377469_$((40+2))__
+[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN1596326_$((40+2))__
     WARNING: system is EFI but no EFI system partitions found. 
-20:12:36 [2]: void ChoicePage::updateActionDescriptionsTr()
+21:06:12 [2]: void ChoicePage::updateActionDescriptionsTr()
     WARNING: Invalid osprober count, labels and buttons not updated. 
-20:12:36 [6]: void ChoicePage::updateDeviceStatePreview()
+21:06:12 [6]: void ChoicePage::updateDeviceStatePreview()
     Updating partitioning state widgets. 
-20:12:36 [6]: void ChoicePage::setupActions()
+21:06:12 [6]: void ChoicePage::setupActions()
     Setting up actions for "/dev/vda" with 0 entries. 
-20:12:36 [6]: void ChoicePage::updateActionDescriptionsTr()
+21:06:12 [6]: void ChoicePage::updateActionDescriptionsTr()
     Setting texts for 0 osprober entries 
-20:12:36 [6]: void ChoicePage::setupActions()
+21:06:12 [6]: void ChoicePage::setupActions()
     No partitions available for replace-action. 
-20:12:36 [6]: void ChoicePage::setupActions()
+21:06:12 [6]: void ChoicePage::setupActions()
     No partitions available for resize-action. 
-20:12:36 [2]: void ChoicePage::setupActions()
+21:06:12 [2]: void ChoicePage::setupActions()
     WARNING: System is EFI but there's no EFI system partition, DISABLING alongside and replace features. 
-20:12:36 [6]: void ChoicePage::continueApplyDeviceChoice()
+21:06:12 [6]: void ChoicePage::continueApplyDeviceChoice()
     Previous device -1 new device 0 
-20:12:36 [6]: void ChoicePage::applyActionChoice(InstallChoice)
+21:06:12 [6]: void ChoicePage::applyActionChoice(InstallChoice)
     InstallChoice Config::Erase "erase" 
-20:12:36 [6]: PartitionTable* CreatePartitionTableJob::createTable()
+21:06:12 [6]: PartitionTable* CreatePartitionTableJob::createTable()
     CreatePartitionTableJob::createTable trying to make table for device "/dev/vda" 
-20:12:36 [2]: WARNING (Qt): beginResetModel called on BootLoaderModel(0x55d9ab588310) without calling endResetModel first
-20:12:36 [2]: WARNING (Qt): endResetModel called on BootLoaderModel(0x55d9ab588310) without calling beginResetModel first
-20:12:36 [2]: void PartitionCoreModule::scanForEfiSystemPartitions()
+21:06:12 [2]: WARNING (Qt): beginResetModel called on BootLoaderModel(0x7f99c0008070) without calling endResetModel first
+21:06:12 [2]: WARNING (Qt): endResetModel called on BootLoaderModel(0x7f99c0008070) without calling beginResetModel first
+21:06:12 [2]: void PartitionCoreModule::scanForEfiSystemPartitions()
     WARNING: system is EFI but no EFI system partitions found. 
-20:12:36 [2]: WARNING (Qt): beginResetModel called on BootLoaderModel(0x55d9ab588310) without calling endResetModel first
-20:12:36 [2]: WARNING (Qt): endResetModel called on BootLoaderModel(0x55d9ab588310) without calling beginResetModel first
-20:12:36 [6]: void PartitionCoreModule::scanForEfiSystemPartitions()
+21:06:12 [2]: WARNING (Qt): beginResetModel called on BootLoaderModel(0x7f99c0008070) without calling endResetModel first
+21:06:12 [2]: WARNING (Qt): endResetModel called on BootLoaderModel(0x7f99c0008070) without calling beginResetModel first
+21:06:12 [6]: void PartitionCoreModule::scanForEfiSystemPartitions()
     system is EFI and new EFI system partition has been found. 
-20:12:36 [2]: WARNING (Qt): beginResetModel called on BootLoaderModel(0x55d9ab588310) without calling endResetModel first
-20:12:36 [2]: WARNING (Qt): endResetModel called on BootLoaderModel(0x55d9ab588310) without calling beginResetModel first
-20:12:36 [6]: void PartitionCoreModule::dumpQueue() const
+21:06:12 [2]: WARNING (Qt): beginResetModel called on BootLoaderModel(0x7f99c0008070) without calling endResetModel first
+21:06:12 [2]: WARNING (Qt): endResetModel called on BootLoaderModel(0x7f99c0008070) without calling beginResetModel first
+21:06:12 [6]: void PartitionCoreModule::dumpQueue() const
     # Queue: 
     .. ## Device: "/dev/vda" 
     .. - CreatePartitionTableJob 
     .. - CreatePartitionJob 
     .. - SetPartFlagsJob 
     .. - CreatePartitionJob 
-20:12:36 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
+21:06:12 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
     Updating partitioning preview widgets.
 --- Diagnóstico de Calamares:
-ps -eo pid,ppid,stat,wchan:28,etime,cmd | grep -iE 'calam|sudo|polkit|moonos-install' | grep -v grep; for P in $(pgrep -x calamares); do echo PID=$P; sudo cat /proc/$P/wchan; echo; sudo cat /proc/$P/stack 2>&1 | head -12; sudo ls -l /proc/$P/task | wc -l; sudo cat /proc/$P/environ | tr '\0' '\n' | grep -E 'WAYLAND|DISPLAY|XDG_RUNTIME|DBUS|QT_' ; done; sudo tail -40 /root/.cache/calamares/session.log ~/.cache/calamares/session.log 2>&1; pacman -Q calamares kpmcore qt6-base kcoreaddons 2>&1; ls -la /tmp/moonos-install.log; echo '--- espacio:'; df -h / /run/archiso/cowspace /tmp /run/user/1000 2>&1; sudo du -xsh /var/log /var/lib /var/cache /root /home /tmp 2>/dev/null; echo '--- ventanas (KWin):'; printf '%s\n' 'for (const w of workspace.windowList()) print("VENTANA", w.caption, "|", w.resourceClass, "| min", w.minimized, "| oculta", w.hidden, "| geo", w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height, "| op", w.opacity);' > /tmp/v.js; Q=$(command -v qdbus6 || command -v qdbus); echo qdbus=$Q; $Q org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/v.js ventanas; $Q org.kde.KWin /Scripting org.kde.kwin.Scripting.start; sleep 2; journalctl --user -b --no-pager -o cat | grep -a VENTANA | tail -20; sudo journalctl -b --no-pager -o cat | grep -a VENTANA | tail -20; echo '--- cuándo:'; sudo journalctl -b --no-pager -o short-precise | grep -aiE 'segfault|no space|calamares -D6|plasmashell.*(abort|crash)' | tail -12; grep -aiE 'qpa|qt\.|xcb|wayland|display' /tmp/moonos-install.log | head -20; sudo journalctl -b --no-pager -o cat | grep -iE 'calamares|coredump|segfault|kwin_wayland.*(error|warn)' | tail -20; echo __FIN8377535_$((40+2))__
-[liveuser@moonos ~]$ <or|warn)' | tail -20; echo __FIN8377535_$((40+2))__
-    748       1 Ssl  -                                  07:45 /usr/lib/polkit-1/polkitd --no-debug --log-level=notice
-   1308    1164 Ssl  -                                  07:25 /usr/lib/polkit-kde-authentication-agent-1
-   1736    1164 S    -                                  07:04 sudo -E calamares -D6
-   1752    1736 Sl   -                                  07:04 calamares -D6
-PID=1752
+ps -eo pid,ppid,stat,wchan:28,etime,cmd | grep -iE 'calam|sudo|polkit|moonos-install' | grep -v grep; for P in $(pgrep -x calamares); do echo PID=$P; sudo cat /proc/$P/wchan; echo; sudo cat /proc/$P/stack 2>&1 | head -12; sudo ls -l /proc/$P/task | wc -l; sudo cat /proc/$P/environ | tr '\0' '\n' | grep -E 'WAYLAND|DISPLAY|XDG_RUNTIME|DBUS|QT_' ; done; sudo tail -40 /root/.cache/calamares/session.log ~/.cache/calamares/session.log 2>&1; pacman -Q calamares kpmcore qt6-base kcoreaddons 2>&1; ls -la /tmp/moonos-install.log; echo '--- espacio:'; df -h / /run/archiso/cowspace /tmp /run/user/1000 2>&1; sudo du -xsh /var/log /var/lib /var/cache /root /home /tmp 2>/dev/null; echo '--- ventanas (KWin):'; printf '%s\n' 'for (const w of workspace.windowList()) print("VENTANA", w.caption, "|", w.resourceClass, "| min", w.minimized, "| oculta", w.hidden, "| geo", w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height, "| op", w.opacity);' > /tmp/v.js; Q=$(command -v qdbus6 || command -v qdbus); echo qdbus=$Q; $Q org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/v.js ventanas; $Q org.kde.KWin /Scripting org.kde.kwin.Scripting.start; sleep 2; journalctl --user -b --no-pager -o cat | grep -a VENTANA | tail -20; sudo journalctl -b --no-pager -o cat | grep -a VENTANA | tail -20; echo '--- cuándo:'; sudo journalctl -b --no-pager -o short-precise | grep -aiE 'segfault|no space|calamares -D6|plasmashell.*(abort|crash)' | tail -12; grep -aiE 'qpa|qt\.|xcb|wayland|display' /tmp/moonos-install.log | head -20; sudo journalctl -b --no-pager -o cat | grep -iE 'calamares|coredump|segfault|kwin_wayland.*(error|warn)' | tail -20; echo __FIN1596409_$((40+2))__
+[liveuser@moonos ~]$ <or|warn)' | tail -20; echo __FIN1596409_$((40+2))__
+    744       1 Ssl  -                                  08:52 /usr/lib/polkit-1/polkitd --no-debug --log-level=notice
+   1311    1163 Ssl  -                                  08:26 /usr/lib/polkit-kde-authentication-agent-1
+   1872    1163 S    -                                  07:08 sudo -E calamares -D6
+   1887    1872 Sl   -                                  07:08 calamares -D6
+PID=1887
 poll_schedule_timeout.constprop.0
 [<0>] poll_schedule_timeout.constprop.0+0x37/0x90
 [<0>] do_sys_poll+0x437/0x630
@@ -83,43 +86,41 @@ calamares 3.4.2-2
 kpmcore 26.08.3-1
 qt6-base 6.12.1-1
 kcoreaddons 6.32.0-1
--rw-r--r-- 1 liveuser liveuser 11840 dic  6 20:12 /tmp/moonos-install.log
+-rw-r--r-- 1 liveuser liveuser 11840 dic  6 21:06 /tmp/moonos-install.log
 --- espacio:
 S.ficheros     Tamaño Usados  Disp Uso% Montado en
 airootfs         2.9G    65M  2.9G   3% /
 cowspace         2.9G    65M  2.9G   3% /run/archiso/cowspace
-tmpfs            2.9G    52K  2.9G   1% /tmp
-tmpfs            591M    84K  591M   1% /run/user/1000
+tmpfs            2.9G    56K  2.9G   1% /tmp
+tmpfs            591M    80K  591M   1% /run/user/1000
 17M	/var/log
 46M	/var/lib
 260K	/var/cache
 2.1M	/root
 46M	/home
-52K	/tmp
+56K	/tmp
 --- ventanas (KWin):
 qdbus=/usr/bin/qdbus6
-0
+1
 VENTANA  | plasmashell | min false | oculta false | geo 0 0 1920 1080 | op 1
-VENTANA Bienvenida a MoonOS | moonos-bienvenida | min false | oculta false | geo 460 196 1000 688 | op 1
+VENTANA Bienvenida a MoonOS | moonos-bienvenida | min true | oculta false | geo 460 196 1000 688 | op 1
 VENTANA  | plasmashell | min false | oculta false | geo 0 0 1920 28 | op 1
 VENTANA  | plasmashell | min false | oculta false | geo 679.5 994 561 86 | op 1
-VENTANA MoonOS Instalador | io.calamares.calamares | min false | oculta false | geo 448 220 1024 668 | op 1
+VENTANA MoonOS Instalador | io.calamares.calamares | min false | oculta false | geo 444 215 1032 678 | op 1
 VENTANA  | plasmashell | min false | oculta false | geo 0 0 1920 1080 | op 1
-VENTANA Bienvenida a MoonOS | moonos-bienvenida | min false | oculta false | geo 460 196 1000 688 | op 1
+VENTANA Bienvenida a MoonOS | moonos-bienvenida | min true | oculta false | geo 460 196 1000 688 | op 1
 VENTANA  | plasmashell | min false | oculta false | geo 0 0 1920 28 | op 1
 VENTANA  | plasmashell | min false | oculta false | geo 679.5 994 561 86 | op 1
-VENTANA MoonOS Instalador | io.calamares.calamares | min false | oculta false | geo 448 220 1024 668 | op 1
+VENTANA MoonOS Instalador | io.calamares.calamares | min false | oculta false | geo 444 215 1032 678 | op 1
 --- cuándo:
-dic 06 20:12:33.391259 moonos sudo[1736]: liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/calamares -D6
+dic 06 21:06:08.546240 moonos sudo[1872]: liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/calamares -D6
 WARNING: Running setxkbmap against an Xwayland server
 Created symlink '/etc/systemd/system/sysinit.target.wants/systemd-coredumpd.service' → '/usr/lib/systemd/system/systemd-coredumpd.service'.
 SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=systemd-coredumpd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
-audit: type=1130 audit(1796587909.079:83): pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=systemd-coredumpd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
 SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=systemd-coredump-register comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
-audit: type=1130 audit(1796587909.107:85): pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=systemd-coredump-register comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
 liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/sed -i -E 's#source: "[^"]*airootfs\\.sfs"#source: "/run/archiso/bootmnt/arch/x86_64/airootfs.sfs"#; s#source: "[^"]*vmlinuz[^"]*"#source: "/run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux-zen"#' /etc/calamares/modules/unpackfs.conf
 liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/sed -i -E 's/^initialPartitioningChoice:.*/initialPartitioningChoice: erase/' /etc/calamares/modules/partition.conf
 liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/calamares -D6
 liveuser : TTY=ttyS0 ; PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/tail -40 /root/.cache/calamares/session.log /home/liveuser/.cache/calamares/session.log
-VENTANA MoonOS Instalador | io.calamares.calamares | min false | oculta false | geo 448 220 1024 668 | op 1
+VENTANA MoonOS Instalador | io.calamares.calamares | min false | oculta false | geo 444 215 1032 678 | op 1
 RESULTADO: Calamares no empezó a instalar
