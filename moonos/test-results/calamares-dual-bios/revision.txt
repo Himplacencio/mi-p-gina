@@ -9,24 +9,24 @@ Disklabel type: dos
 /dev/nbd0p2       1026048  84399104 83373057 39.8G  7 HPFS/NTFS/exFAT
 /dev/nbd0p3 *    84399106 167772159 83373054 39.8G 83 Linux
 --- GRUB (/boot/grub/grub.cfg)
-menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-2b111c3d-6759-4e2f-aeee-fdf3c2826763' {
-	linux	/@/boot/vmlinuz-linux-zen root=UUID=2b111c3d-6759-4e2f-aeee-fdf3c2826763 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-0865fb1b-009e-420e-8a11-6fc36ad4caf7' {
+	linux	/@/boot/vmlinuz-linux-zen root=UUID=0865fb1b-009e-420e-8a11-6fc36ad4caf7 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 	initrd	/@/boot/initramfs-linux-zen.img
-		linux	/@/boot/vmlinuz-linux-zen root=UUID=2b111c3d-6759-4e2f-aeee-fdf3c2826763 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+		linux	/@/boot/vmlinuz-linux-zen root=UUID=0865fb1b-009e-420e-8a11-6fc36ad4caf7 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 		initrd	/@/boot/initramfs-linux-zen.img
-		linux	/@/boot/vmlinuz-linux-zen root=UUID=2b111c3d-6759-4e2f-aeee-fdf3c2826763 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+		linux	/@/boot/vmlinuz-linux-zen root=UUID=0865fb1b-009e-420e-8a11-6fc36ad4caf7 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 		initrd	/@/boot/initramfs-linux-zen-fallback.img
-menuentry 'Windows 10 (on /dev/vda1)' $menuentry_id_option 'osprober-chain-5188B86B475418A1' {
+menuentry 'Windows 10 (on /dev/vda1)' $menuentry_id_option 'osprober-chain-51A13A3678E11962' {
 ✅ GRUB carga /boot/vmlinuz-linux-zen con root=UUID
 ✅ GRUB carga initramfs-linux-zen.img
 --- /boot
 total 250780
-drwxr-xr-x 1 root root       152 Dec  6 04:14 .
-dr-xr-xr-x 1 root root       136 Dec  6 03:24 ..
-drwxr-xr-x 1 root root        78 Dec  6 04:15 grub
--rw------- 1 root root 225129272 Dec  6 04:14 initramfs-linux-zen-fallback.img
--rw------- 1 root root  12926156 Dec  6 04:14 initramfs-linux-zen.img
--r--r--r-- 1 root root  18735616 Dec  6 03:31 vmlinuz-linux-zen
+drwxr-xr-x 1 root root       152 Dec  6 05:06 .
+dr-xr-xr-x 1 root root       136 Dec  6 04:29 ..
+drwxr-xr-x 1 root root        78 Dec  6 05:06 grub
+-rw------- 1 root root 225129272 Dec  6 05:06 initramfs-linux-zen-fallback.img
+-rw------- 1 root root  12926156 Dec  6 05:06 initramfs-linux-zen.img
+-r--r--r-- 1 root root  18735616 Dec  6 04:34 vmlinuz-linux-zen
 ✅ el kernel de /boot es idéntico al del paquete (7.3.6-zen1-2-zen)
 ✅ initramfs-linux-zen.img existe (13M)
 ✅ initramfs-linux-zen-fallback.img existe (215M)
@@ -41,15 +41,14 @@ drwxr-xr-x 1 root root        78 Dec  6 04:15 grub
 ✅ initramfs-linux-zen-fallback.img está guardado sin comprimir
 --- Registro del primer arranque
 IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
-  0 e9b4ffd9b5a84bac845994e53e99fcfe Sun 2026-12-06 04:15:53 UTC Sun 2026-12-06 04:19:35 UTC
+  0 86f6f45c81d746e8b1ac03e5d7f08491 Sun 2026-12-06 05:07:31 UTC Sun 2026-12-06 05:11:13 UTC
 Linux version 7.3.6-zen1-2-zen (linux-zen@archlinux) (gcc (GCC) 16.2.1 20260810, GNU ld (GNU Binutils) 2.47) #1 ZEN SMP PREEMPT_DYNAMIC Sat, 28 Nov 2026 21:16:24 +0000
-Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=2b111c3d-6759-4e2f-aeee-fdf3c2826763 rw rootflags=subvol=@ quiet nowatchdog loglevel=3
+Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=0865fb1b-009e-420e-8a11-6fc36ad4caf7 rw rootflags=subvol=@ quiet nowatchdog loglevel=3
 ✅ arrancó el kernel linux-zen
 ✅ llegó al modo gráfico (graphical.target)
 ✅ arrancó la pantalla de inicio (SDDM)
 --- Errores del primer arranque
-[    1.641365] moonos-x8664 kernel: virt/tdx: TDX not supported by the host platform
-[  223.197434] moonos-x8664 (sd-pam)[561]: pam_systemd(systemd-user:session): Varlink call io.systemd.Login.ReleaseSession failed: io.systemd.Login.NoSuchSession
-[  223.276748] moonos-x8664 dbus-broker-launch[401]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
+[    1.362418] moonos-x8664 kernel: virt/tdx: TDX not supported by the host platform
+[  223.670618] moonos-x8664 dbus-broker-launch[402]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
 
 REVISION-OK
