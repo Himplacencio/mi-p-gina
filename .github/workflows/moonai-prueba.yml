@@ -14,23 +14,18 @@ permissions:
 jobs:
   probar:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - name: Descargar llama.cpp (versión publicada, para Linux x64)
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Compilar llama.cpp (solo procesador)
         run: |
-          # el nombre del archivo cambia entre versiones (zip o tar.gz): se elige la versión para Ubuntu x64 solo con procesador
-          gh release view --repo ggml-org/llama.cpp --json assets --jq '.assets[].name' | tee /tmp/assets.txt
-          nombre=$(grep -iE 'ubuntu' /tmp/assets.txt | grep -iE 'x64' | grep -viE 'vulkan|cuda|rocm|sycl|openvino|kleidi|arm' | grep -iE '\.(zip|tar\.gz)$' | head -1)
-          echo "Usando: $nombre"; test -n "$nombre"
-          mkdir -p /tmp/llama && gh release download --repo ggml-org/llama.cpp --pattern "$nombre" --dir /tmp/llama
-          cd /tmp/llama && case "$nombre" in *.zip) unzip -q "$nombre";; *) tar xzf "$nombre";; esac
-          bin=$(dirname "$(find /tmp/llama -name llama-server -type f | head -1)")
-          echo "LLAMA_BIN=$bin" >> "$GITHUB_ENV"
-          ls "$bin" | head -30
-          "$bin/llama-server" --version || true
+          # la última versión publicada a veces no trae los binarios: se compila desde el código (unos minutos)
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp /tmp/llama.cpp
+          cd /tmp/llama.cpp && git log -1 --format='llama.cpp %h %cd'
+          cmake -B build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release >/dev/null
+          cmake --build build --target llama-server -j "$(nproc)" >/dev/null
+          echo "LLAMA_BIN=/tmp/llama.cpp/build/bin" >> "$GITHUB_ENV"
+          /tmp/llama.cpp/build/bin/llama-server --version || true
       - name: Probar los modelos
         run: |
           export LD_LIBRARY_PATH="$LLAMA_BIN:$LD_LIBRARY_PATH"
