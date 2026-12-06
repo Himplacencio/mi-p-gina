@@ -118,7 +118,9 @@ def _boton(b):
     if m:
         nombre = EMOJI[m.group(1)]
         oscuro = b.objectName() in ("primary", "principal", "install")
-        ic = icono(nombre, COLOR_OSCURO if oscuro else COLOR)
+        # una ventana puede pedir otro color (Eclipse, la IA de Luna, usa tonos dorados): propiedad «iconoColor»
+        propio = b.property("iconoColor") or (b.window().property("iconoColor") if b.window() else None)
+        ic = icono(nombre, COLOR_OSCURO if oscuro else (propio or COLOR))
         if b.isCheckable():  # elegido = fondo violeta claro → icono oscuro
             ic.addPixmap(pixmap(nombre, 24, COLOR_OSCURO), QIcon.Mode.Normal, QIcon.State.On)
         b.setIcon(ic)

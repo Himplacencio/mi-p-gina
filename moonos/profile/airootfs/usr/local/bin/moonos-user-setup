@@ -29,6 +29,20 @@ if [[ -e "$flag" ]]; then
         busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \
             "$(cat /usr/share/moonos/estilos/agregar-isla.js)" >/dev/null 2>&1 && touch "$isla"
     fi
+    # Dock que esquiva las ventanas (una vez): antes las ventanas maximizadas dejaban a los lados
+    # del dock una franja con el escritorio
+    esquiva="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-dock-esquiva-hecho"
+    if [[ ! -e "$esquiva" && -f /usr/share/moonos/estilos/dock-esquivar.js ]]; then
+        for _ in $(seq 1 60); do
+            busctl --user list 2>/dev/null | grep -q '^org.kde.plasmashell ' && break
+            sleep 1
+        done
+        sleep 3
+        busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \
+            "$(cat /usr/share/moonos/estilos/dock-esquivar.js)" >/dev/null 2>&1 && touch "$esquiva"
+    fi
+    # Si eligió Eclipse (la IA), su nombre y su logo en el menú y el dock
+    [[ -x /usr/local/bin/moonos-luna ]] && /usr/local/bin/moonos-luna --marca >/dev/null 2>&1
     # Luna con IA (MoonAI): a quien ya tenía MoonOS se le avisa una vez y elige si la usa o sigue
     # con la Luna de siempre (se cambia después en los ajustes de Luna). Si no está el motor, no se pregunta.
     ia="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-ia-preguntada"
@@ -80,8 +94,12 @@ JSON
     plasma-apply-desktoptheme moonos-vidrio >/dev/null 2>&1 || true
 fi
 
-# Estilo de inicio por defecto: MoonOS Dock (en «Hazlo tuyo» se puede volver al clásico)
-if [[ -f /usr/share/moonos/estilos/dock.js ]]; then
+# Estilo de inicio: el que se eligió en el instalador («Tu estilo»: /etc/moonos/estilo). Si no se
+# eligió, MoonOS Dock (tipo Mac). En «Hazlo tuyo» se puede cambiar cuando se quiera.
+estilo="$(cat /etc/moonos/estilo 2>/dev/null)"
+if [[ "$estilo" == clasico && -f /usr/share/moonos/estilos/clasico.js ]]; then
+    plasma_js "$(cat /usr/share/moonos/estilos/clasico.js)"
+elif [[ -f /usr/share/moonos/estilos/dock.js ]]; then
     plasma_js "$(cat /usr/share/moonos/estilos/dock.js)"
 fi
 
@@ -110,7 +128,14 @@ fi
 # Estilo macOS: íconos, cursor y botones de ventana WhiteSur (si están instalados). Va al final,
 # con el dock ya armado: cambiar los íconos mientras el dock nacía lo dejaba vacío.
 sleep 2
-[[ -x /usr/local/bin/moonos-estilo-mac ]] && /usr/local/bin/moonos-estilo-mac
+if [[ "$estilo" == clasico ]]; then
+    # tipo Windows: botones de las ventanas a la derecha (minimizar, maximizar, cerrar)
+    kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft M >/dev/null 2>&1
+    kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX >/dev/null 2>&1
+    qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+else
+    [[ -x /usr/local/bin/moonos-estilo-mac ]] && /usr/local/bin/moonos-estilo-mac
+fi
 touch "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-mac-hecho"
 # y se revisa el dock otra vez: al cambiar los íconos, Plasma recarga las apps
 sleep 4

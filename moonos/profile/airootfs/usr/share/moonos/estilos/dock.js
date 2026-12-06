@@ -69,6 +69,10 @@ if (knownWidgetTypes.indexOf('org.kde.plasma.trash') >= 0) {
     dock.addWidget('org.kde.plasma.trash');
 }
 try { dock.lengthMode = 'fit'; dock.alignment = 'center'; dock.floating = true; dock.opacity = 'translucent'; } catch (e) {}
+// Como en macOS: las ventanas maximizadas usan toda la pantalla y el dock se esconde cuando una
+// ventana lo tapa (vuelve al llevar el mouse abajo). Si no, Plasma reservaba toda la franja de abajo
+// y a los lados del dock se veía el escritorio.
+try { dock.hiding = 'dodgewindows'; } catch (e) {}
 
 // 3) Escritorio limpio: los widgets de vidrio (reloj, luna, calendario, música) se
 //    activan en Bienvenida → Hazlo tuyo (scripts widgets.js y sin-widgets.js)

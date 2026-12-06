@@ -81,4 +81,18 @@ M="$(xdg-user-dir MUSIC 2>/dev/null || echo "$HOME/Música")"; mkdir -p "$M" ~/.
 cp /mnt/*.mp3 /mnt/*.lrc "$M/"
 cp /mnt/clima.json ~/.config/moonos/clima.json
 """)
+with open(os.path.join(OUT, "general.sh"), "w") as p:
+    p.write("""#!/bin/bash
+# Modo «general»: Luna ya presentada, con el aspecto de Eclipse y sin voz (para grabar)
+python3 - <<'PY'
+import json, os
+f = os.path.expanduser("~/.config/moonos/luna.json"); os.makedirs(os.path.dirname(f), exist_ok=True)
+try:
+    c = json.load(open(f))
+except (OSError, ValueError):
+    c = {}
+c.update(configurada=True, ia=True, voz="ninguna")
+json.dump(c, open(f, "w"))
+PY
+""")
 print("demo lista:", sorted(os.listdir(OUT)))

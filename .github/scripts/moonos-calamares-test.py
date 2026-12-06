@@ -288,7 +288,7 @@ def calamares_abierto():
 
 for intento in range(5):                   # la Bienvenida puede tardar en aparecer: se reintenta
     qmp_click(824, 395)                    # botón «Instalar MoonOS»
-    for _ in range(6):
+    for _ in range(15):                    # hasta 60 s: Calamares puede tardar en arrancar
         time.sleep(4)
         if calamares_abierto():
             break
@@ -298,7 +298,30 @@ for intento in range(5):                   # la Bienvenida puede tardar en apare
     print(f"  intento {intento + 1}: el instalador todavía no se abrió")
 print("Instalador abierto:", calamares_abierto())
 time.sleep(20)
-qmp_click(960, 201)                        # barra de título de Calamares: foco del teclado
+
+
+def enfocar_calamares():
+    """Activa la ventana de Calamares con KWin y hace clic en su barra de título (según dónde esté de verdad):
+    un clic en una posición fija podía caer en otra ventana (la Bienvenida) y dejarla encima del instalador."""
+    salida = comando(
+        "printf '%s\\n' 'for (const w of workspace.windowList()) if (String(w.resourceClass).indexOf(\"calamares\") >= 0) "
+        "{ workspace.activeWindow = w; print(\"CALAGEO\", Math.round(w.frameGeometry.x), Math.round(w.frameGeometry.y), "
+        "Math.round(w.frameGeometry.width)); }' > /tmp/cal.js; Q=$(command -v qdbus6 || command -v qdbus); "
+        "$Q org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript calamares >/dev/null 2>&1; "
+        "$Q org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/cal.js calamares >/dev/null; "
+        "$Q org.kde.KWin /Scripting org.kde.kwin.Scripting.start >/dev/null; sleep 2; "
+        "journalctl --user -b --no-pager -o cat | grep -a CALAGEO | tail -1", 60) or ""
+    m = re.search(r"CALAGEO (-?\d+) (-?\d+) (\d+)", salida)
+    if m:
+        x, y, w = (int(v) for v in m.groups())
+        print(f"Calamares en x={x} y={y} ancho={w}")
+        qmp_click(x + w // 2, y + 12)
+    else:
+        print("No encontré la ventana de Calamares en KWin; clic en el centro de la pantalla")
+        qmp_click(960, 540)
+
+
+enfocar_calamares()                        # foco del teclado en Calamares
 time.sleep(2)
 captura("2-calamares-bienvenida")
 for nombre in ("ubicacion", "teclado", "particiones"):
@@ -317,7 +340,9 @@ tecla("tab", 0.6)
 escribir("moonos123", LATAM)
 time.sleep(2.0)
 captura("2-calamares-usuarios-listo")
-tecla("alt-s", 7.0)                        # usuarios → resumen
+tecla("alt-s", 7.0)                        # usuarios → «Tu estilo»
+captura("2-calamares-estilo")
+tecla("alt-s", 7.0)                        # «Tu estilo» (sin elegir: queda el de siempre) → resumen
 captura("2-calamares-resumen")
 tecla("alt-i", 4.0)                        # «Instalar»
 tecla("alt-i", 3.0)                        # confirmar «Instalar ahora»
@@ -335,6 +360,19 @@ for _ in range(40):                        # hasta ~5 min para empezar
 if not empezo:
     captura("3-no-empezo")
     print((comando("tail -40 /tmp/moonos-install.log", 30) or "").strip())
+    # por qué: en qué está el proceso de Calamares y su propio registro
+    print("--- Diagnóstico de Calamares:\n" + (comando(
+        "ps -eo pid,ppid,stat,wchan:28,etime,cmd | grep -iE 'calam|sudo|polkit|moonos-install' | grep -v grep; "
+        "for P in $(pgrep -x calamares); do echo PID=$P; sudo cat /proc/$P/wchan; echo; sudo cat /proc/$P/stack 2>&1 | head -12; "
+        "sudo ls -l /proc/$P/task | wc -l; sudo cat /proc/$P/environ | tr '\\0' '\\n' | grep -E 'WAYLAND|DISPLAY|XDG_RUNTIME|DBUS|QT_' ; done; "
+        "sudo tail -40 /root/.cache/calamares/session.log ~/.cache/calamares/session.log 2>&1; pacman -Q calamares kpmcore qt6-base kcoreaddons 2>&1; ls -la /tmp/moonos-install.log; "
+        "echo '--- espacio:'; df -h / /run/archiso/cowspace /tmp /run/user/1000 2>&1; sudo du -xsh /var/log /var/lib /var/cache /root /home /tmp 2>/dev/null; "
+        "echo '--- ventanas (KWin):'; printf '%s\\n' 'for (const w of workspace.windowList()) print(\"VENTANA\", w.caption, \"|\", w.resourceClass, \"| min\", w.minimized, \"| oculta\", w.hidden, \"| geo\", w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height, \"| op\", w.opacity);' > /tmp/v.js; "
+        "Q=$(command -v qdbus6 || command -v qdbus); echo qdbus=$Q; $Q org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/v.js ventanas; $Q org.kde.KWin /Scripting org.kde.kwin.Scripting.start; sleep 2; "
+        "journalctl --user -b --no-pager -o cat | grep -a VENTANA | tail -20; sudo journalctl -b --no-pager -o cat | grep -a VENTANA | tail -20; "
+        "echo '--- cuándo:'; sudo journalctl -b --no-pager -o short-precise | grep -aiE 'segfault|no space|calamares -D6|plasmashell.*(abort|crash)' | tail -12; "
+        "grep -aiE 'qpa|qt\\.|xcb|wayland|display' /tmp/moonos-install.log | head -20; "
+        "sudo journalctl -b --no-pager -o cat | grep -iE 'calamares|coredump|segfault|kwin_wayland.*(error|warn)' | tail -20", 90) or "").strip())
     print("RESULTADO: Calamares no empezó a instalar"); sys.exit(1)
 print("Calamares está instalando")
 t0 = time.time()

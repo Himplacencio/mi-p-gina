@@ -61,7 +61,7 @@ jobs:
 
           echo "### 1) Instalar desde el modo Live"
           sudo qemu-system-x86_64 "${FIRM[@]}" "${COMUN[@]}" -kernel vmlinuz -initrd initrd.img \
-            -append "archisobasedir=arch archisolabel=$LABEL console=tty0 console=ttyS0,115200" \
+            -append "archisobasedir=arch archisolabel=$LABEL cow_spacesize=50% console=tty0 console=ttyS0,115200" \
             -drive file="$ISO",media=cdrom,readonly=on -daemonize -pidfile qemu.pid
           sudo chmod 666 /tmp/vm/*.sock
           if python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-instalar-test.py" instalar serie.sock instalacion.log "${{ matrix.modo }}"; then

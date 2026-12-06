@@ -224,6 +224,27 @@ class Bienvenida(QMainWindow):
         lay.addWidget(side); lay.addLayout(right, 1)
 
     # ---------- utilidades ----------
+    @staticmethod
+    def hay_letra(nombre):
+        try:
+            return bool(subprocess.run(["fc-list", nombre], capture_output=True, text=True, timeout=10).stdout.strip())
+        except (OSError, subprocess.SubprocessError):
+            return False
+
+    def poner_letra(self, nombre):
+        for clave, tam in (("font", 10), ("menuFont", 10), ("toolBarFont", 10), ("smallestReadableFont", 8)):
+            run("kwriteconfig6", "--file", "kdeglobals", "--group", "General", "--key", clave,
+                f"{nombre},{tam},-1,5,400,0,0,0,0,0,0,0,0,0,0,1", detached=False)
+        run("dbus-send", "--session", "--type=signal", "/KGlobalSettings", "org.kde.KGlobalSettings.notifyChange",
+            "int32:1", "int32:0")
+        self.notify(f"Letra {nombre}: las apps que abras desde ahora la usan")
+
+    def botones_ventana(self, izquierda, derecha):
+        run("kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "ButtonsOnLeft", izquierda, detached=False)
+        run("kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "ButtonsOnRight", derecha, detached=False)
+        kwin_reconfigure()
+        self.notify("Botones de las ventanas " + ("a la izquierda" if izquierda == "XIA" else "a la derecha"))
+
     def revisar_estilo_mac(self):
         mac = getattr(self, "casilla_mac", None)
         if mac is None:
@@ -265,7 +286,9 @@ class Bienvenida(QMainWindow):
                        "Prueba todo lo que quieras y, si te gusta, instálalo en unos minutos.")
             l.setObjectName("lead"); l.setWordWrap(True)
             inst = QPushButton("💿  Instalar MoonOS"); inst.setObjectName("primary")
-            inst.clicked.connect(lambda: (run("/usr/local/bin/moonos-install"), self.notify("Abriendo el instalador…")))
+            # Al abrir el instalador, la Bienvenida se minimiza para no quedar encima de él (son casi del mismo tamaño)
+            inst.clicked.connect(lambda: (run("/usr/local/bin/moonos-install"), self.notify("Abriendo el instalador…"),
+                                          QTimer.singleShot(3000, self.showMinimized)))
             seguir = QPushButton("Seguir probando"); seguir.clicked.connect(self.close)
             v.addWidget(h); v.addWidget(l); v.addSpacing(6); v.addWidget(row(inst, seguir))
             nota = QLabel("⚠️  MoonOS está en Beta. Haz una copia de seguridad de tus archivos antes de instalar.")
@@ -386,6 +409,38 @@ class Bienvenida(QMainWindow):
             mac.toggled.connect(lambda on: (run("/usr/local/bin/moonos-estilo-mac", *([] if on else ["quitar"])),
                                             self.notify("Estilo macOS " + ("activado" if on else "quitado: vuelve el de KDE"))))
             c.lay.addWidget(mac)
+        v.addWidget(c)
+
+        # Detalles: íconos, letra, cursor, botones de ventana y tamaño del dock
+        c = Card("Detalles", "Ajusta cada parte por separado, a tu gusto.")
+        def grupo(titulo, opciones, marcado=0):
+            if not opciones:   # si no hay nada instalado para elegir, no se muestra
+                return
+            t = QLabel(titulo); t.setObjectName("muted"); c.lay.addWidget(t)
+            g = QButtonGroup(self); bs = []
+            for txt, fn in opciones:
+                b = QPushButton(txt); b.setCheckable(True); g.addButton(b); bs.append(b); b.clicked.connect(fn)
+            if bs:
+                bs[min(marcado, len(bs) - 1)].setChecked(True)
+                c.lay.addWidget(row(*bs))
+        # íconos: solo los temas que estén instalados
+        temas = [(n, t) for n, t in (("MoonOS-Sur (tipo Mac)", "MoonOS-Sur"), ("Breeze (KDE)", "breeze-dark"),
+                                     ("Papirus", "Papirus-Dark")) if Path("/usr/share/icons/" + t).is_dir()]
+        grupo("Íconos", [(n, lambda _=False, t=t, n=n: (run("/usr/lib/plasma-changeicons", t), self.notify("Íconos " + n)))
+                         for n, t in temas])
+        letras = [n for n in ("Inter", "Noto Sans", "DejaVu Sans") if self.hay_letra(n)]
+        grupo("Letra", [(n, lambda _=False, n=n: self.poner_letra(n)) for n in letras])
+        cursores = [(n, t) for n, t in (("WhiteSur (tipo Mac)", "WhiteSur-cursors"), ("Breeze (KDE)", "breeze_cursors"))
+                    if Path("/usr/share/icons/" + t).is_dir()]
+        grupo("Cursor", [(n, lambda _=False, t=t, n=n: (run("plasma-apply-cursortheme", t), self.notify("Cursor " + n)))
+                         for n, t in cursores])
+        grupo("Botones de las ventanas", [
+            ("●●● A la izquierda (tipo Mac)", lambda: self.botones_ventana("XIA", "")),
+            ("A la derecha (tipo Windows)  — ▢ ✕", lambda: self.botones_ventana("M", "IAX"))])
+        grupo("Tamaño del dock", [(n, lambda _=False, f=f, n=n: (plasma_script(
+            "panels().forEach(function (p) { if (p.widgets('org.moonos.dock').length || p.widgets('org.kde.plasma.icontasks').length && p.lengthMode == 'fit') "
+            f"p.height = Math.round(gridUnit * {f}); }})"), self.notify("Dock " + n.lower())))
+            for n, f in (("Pequeño", 3.0), ("Mediano", 3.9), ("Grande", 4.9))], marcado=1)
         v.addWidget(c)
 
         # Panel

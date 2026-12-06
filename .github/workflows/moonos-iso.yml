@@ -99,7 +99,7 @@ jobs:
             -extract /arch/boot/x86_64/initramfs-linux-zen.img /tmp/vm/initrd.img
           sudo qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 4096 \
             -kernel /tmp/vm/vmlinuz -initrd /tmp/vm/initrd.img \
-            -append "archisobasedir=arch archisolabel=$LABEL console=tty0 console=ttyS0,115200" \
+            -append "archisobasedir=arch archisolabel=$LABEL cow_spacesize=50% console=tty0 console=ttyS0,115200" \
             -drive file="$ISO",media=cdrom,readonly=on \
             -device virtio-vga -display none \
             -nic user,model=virtio-net-pci \

@@ -252,6 +252,16 @@ HERRAMIENTAS = [
                                               "«pon un temporizador de 5 minutos», «cuánta RAM estoy usando»"}},
             "required": ["orden"]}}},
     {"type": "function", "function": {
+        "name": "hacer_varias_cosas",
+        "description": ("Para pedidos con varias acciones seguidas o rutinas, por ejemplo «prepara todo para jugar», "
+                        "«modo estudio», «abre Discord y Steam y baja el volumen». Cada paso es una orden corta de las "
+                        "que entiende orden_del_sistema o «abre <app>». Antes de hacer nada, se le pide permiso a la persona."),
+        "parameters": {"type": "object", "properties": {"pasos": {
+            "type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 5,
+            "description": "De 2 a 5 órdenes cortas en español, en orden, por ejemplo: "
+                           "[«abre Discord», «abre Steam», «pon el volumen al 60»]"}},
+            "required": ["pasos"]}}},
+    {"type": "function", "function": {
         "name": "buscar_en_internet",
         "description": "Abre el navegador con una búsqueda. Úsala solo si la persona pide buscar algo en internet.",
         "parameters": {"type": "object", "properties": {"texto": {"type": "string"}}, "required": ["texto"]}}},
@@ -260,11 +270,16 @@ HERRAMIENTAS = [
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
 
-def sistema(nombre_persona=""):
+def sistema(nombre_persona="", asistente=None):
+    if asistente is None:   # con la IA elegida en Luna, el asistente se llama Eclipse
+        try:
+            asistente = "Eclipse" if json.loads(CONF.read_text()).get("ia") is True else "Luna"
+        except (OSError, ValueError):
+            asistente = "Luna"
     # Lo que no cambia va primero: así el motor reutiliza lo ya leído y contesta más rápido.
     hoy = datetime.datetime.now()
     return (
-        "Eres Luna, la asistente de MoonOS. MoonOS es una distribución Linux gratis para jugar, basada en Arch Linux, "
+        (f"Eres {asistente}, la inteligencia artificial de MoonOS. " if asistente != "Luna" else "Eres Luna, la asistente de MoonOS. ") + "MoonOS es una distribución Linux gratis para jugar, basada en Arch Linux, "
         "con escritorio KDE Plasma 6. Funcionas dentro del PC, sin internet: lo que te dicen no sale del equipo.\n"
         "Cómo respondes: en español latino, cálida y directa. Da la respuesta o los pasos de una vez, sin preguntar "
         "si la persona quiere ayuda. Máximo 3 frases cortas, porque tu respuesta se lee en voz alta. Sin listas, "
@@ -272,6 +287,7 @@ def sistema(nombre_persona=""):
         "Nunca ayudes a borrar archivos del sistema, dañar el PC ni hacer algo ilegal.\n"
         "Herramientas: úsalas solo si la persona pide hacer algo en el PC. Para abrir un programa usa "
         "abrir_aplicacion (grabar la pantalla o hacer streams es OBS; una captura de pantalla es solo una foto). "
+        "Si pide varias cosas a la vez o una rutina («prepara todo para jugar»), usa hacer_varias_cosas con los pasos. "
         "Si solo pregunta algo, responde con texto. Si te piden recomendar juegos o apps, nombra dos o tres títulos concretos que conozcas.\n"
         "Datos de MoonOS: los juegos se instalan con Steam, Lutris (otras tiendas) o la Tienda MoonOS (apps de "
         "Flathub). Para juegos de Windows en Steam: clic derecho en el juego, Propiedades, Compatibilidad, forzar "
@@ -294,13 +310,13 @@ def limpiar(texto):
     return re.sub(r"\s+\n", "\n", texto).strip()
 
 
-def conversar(historial, nombre_persona="", espera=120, herramientas=True):
+def conversar(historial, nombre_persona="", espera=120, herramientas=True, asistente=None):
     """historial: [{"role": "user"/"assistant", "content": ...}]. Devuelve
        {"texto": ...} o {"herramienta": nombre, "args": {...}, "texto": ...}. Lanza OSError si falla."""
     if not servidor():
         raise OSError("la IA no está lista")
     tocar()
-    msgs = [{"role": "system", "content": sistema(nombre_persona)}] + historial[-8:]
+    msgs = [{"role": "system", "content": sistema(nombre_persona, asistente)}] + historial[-8:]
     if msgs[-1]["role"] == "user" and "/no_think" not in msgs[-1]["content"]:
         msgs[-1] = {"role": "user", "content": msgs[-1]["content"] + " /no_think"}
     r = _http("/v1/chat/completions", {"messages": msgs, "tools": HERRAMIENTAS, "max_tokens": 220,
@@ -312,11 +328,12 @@ def conversar(historial, nombre_persona="", espera=120, herramientas=True):
     crudo = msg.get("content") or ""
     salida = {"texto": limpiar(crudo)}
     # a veces el modelo escribe la herramienta como texto en vez de usarla: se le pide que conteste con palabras
-    if not msg.get("tool_calls") and re.search(r"orden_?del_?sistema|abrir_?aplicacion|buscar_?en_?internet|<tool_call>",
+    if not msg.get("tool_calls") and re.search(r"orden_?del_?sistema|abrir_?aplicacion|buscar_?en_?internet|hacer_?varias_?cosas|<tool_call>",
                                                crudo, re.I):
         if herramientas:
-            return conversar(historial, nombre_persona, espera, herramientas=False)
+            return conversar(historial, nombre_persona, espera, herramientas=False, asistente=asistente)
         salida["texto"] = ""
+    validas = []
     for tc in (msg.get("tool_calls") or []) if herramientas else []:
         f = tc.get("function") or {}
         try:
@@ -324,9 +341,28 @@ def conversar(historial, nombre_persona="", espera=120, herramientas=True):
         except ValueError:
             args = {}
         if f.get("name") in {h["function"]["name"] for h in HERRAMIENTAS} and isinstance(args, dict):
-            salida.update(herramienta=f["name"], args=args)
-            break
+            validas.append((f["name"], args))
+    if len(validas) == 1:
+        salida.update(herramienta=validas[0][0], args=validas[0][1])
+    elif len(validas) > 1:
+        # pidió varias herramientas a la vez: se juntan en una lista de pasos (se pide permiso igual)
+        pasos = []
+        for nombre, args in validas:
+            if nombre == "hacer_varias_cosas":
+                pasos += [str(x) for x in args.get("pasos") or []]
+            else:
+                pasos.append(paso_en_palabras(nombre, args))
+        salida.update(herramienta="hacer_varias_cosas", args={"pasos": [p for p in pasos if p][:5]})
     return salida
+
+
+def paso_en_palabras(nombre, args):
+    """Una herramienta convertida en una orden que Luna entiende («abre Steam», «busca …»)."""
+    if nombre == "abrir_aplicacion":
+        return "abre " + str(args.get("nombre", "")).strip()
+    if nombre == "buscar_en_internet":
+        return "busca " + str(args.get("texto", "")).strip()
+    return str(args.get("orden", "")).strip()
 
 
 def precalentar():

@@ -1,5 +1,13 @@
 #!/bin/bash
 # Abre el instalador gráfico (Calamares) desde la sesión Live
+# Una sola vez: si la persona hace clic dos veces en «Instalar» (o el instalador tarda en aparecer y
+# vuelve a hacer clic), abrir un segundo Calamares mientras el primero arranca lo dejaba trabado
+# sin ventana. Si ya está abierto o abriéndose, no se abre otro.
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/moonos-install.lock"
+if ! flock -n 9 || pgrep -x calamares >/dev/null; then
+    notify-send -i system-software-install "Instalador de MoonOS" "El instalador ya se está abriendo. Espera unos segundos." 2>/dev/null || true
+    exit 0
+fi
 if [[ ! -f /etc/calamares/settings.conf ]]; then
     sudo mkdir -p /etc/calamares
     sudo cp -a /usr/share/moonos/calamares/. /etc/calamares/

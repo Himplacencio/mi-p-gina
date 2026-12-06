@@ -20,6 +20,16 @@ for p in "$@"; do
     echo "==> $p"
     dir="/home/compila/$p"
     runuser -u compila -- git clone --depth 1 "https://aur.archlinux.org/$p.git" "$dir"
+    if [[ "$p" == calamares ]]; then
+        # El PKGBUILD del AUR deja afuera «packagechooser» (en la lista _skip_modules=( … ) o en
+        # SKIP_MODULES="…"): MoonOS lo usa para la página «Tu estilo» del instalador (sin él, Calamares no
+        # arranca). Se compila igual y con «.2» en pkgrel, para que reemplace al paquete anterior del
+        # repositorio de MoonOS (2.1 salió sin el módulo). Después de compilar se comprueba que esté.
+        perl -0pi -e 's/(_skip_modules=\()([^)]*)/my ($i, $l) = ($1, $2); $l =~ s#\bpackagechooserq?\b##g; "$i$l"/ge;
+                      s/(SKIP_MODULES=["\x27])([^"\x27]*)/my ($i, $l) = ($1, $2); $l =~ s#\bpackagechooserq?\b##g; "$i$l"/ge' "$dir/PKGBUILD"
+        sed -i -E 's/^pkgrel=([0-9]+)$/pkgrel=\1.2/' "$dir/PKGBUILD"
+        sed -n '/_skip_modules=(/,/)/p; /SKIP_MODULES/p; /^pkgrel/p' "$dir/PKGBUILD"
+    fi
     info="$(cd "$dir" && runuser -u compila -- makepkg --printsrcinfo)"
     echo "$info" | grep -E '^\s*(pkgver|pkgrel) =' || true
     # dependencias (sin la versión): las que estén en los repositorios oficiales las instala root
@@ -33,6 +43,9 @@ for p in "$@"; do
     (cd "$dir" && runuser -u compila -- env PKGDEST="$SALIDA" makepkg --noconfirm)
     # para que el siguiente paquete pueda usarlo como dependencia
     rm -f "$SALIDA"/*-debug-*.pkg.tar.zst
+    if [[ "$p" == calamares ]] && ! bsdtar -tf "$(ls "$SALIDA"/calamares-[0-9]*.pkg.tar.zst | tail -1)" | grep -q 'usr/lib/calamares/modules/packagechooser/'; then
+        echo "El paquete de Calamares salió sin packagechooser: no se publica" >&2; exit 1
+    fi
     # (la versión empieza con un número, o con «r» en los paquetes -git: r6.2cb7219)
     pacman -U --noconfirm --asdeps $(ls "$SALIDA"/"$p"-[0-9r]*.pkg.tar.zst) >/dev/null
 done
