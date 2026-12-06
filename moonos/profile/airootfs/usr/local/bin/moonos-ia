@@ -311,12 +311,12 @@ def conversar(historial, nombre_persona="", espera=120, herramientas=True):
     msg = r["choices"][0]["message"]
     crudo = msg.get("content") or ""
     salida = {"texto": limpiar(crudo)}
-    # a veces el modelo escribe la herramienta como texto en vez de usarla: se reconoce igual
-    m = re.search(r"(abrir_aplicacion|orden_del_sistema|buscar_en_internet)\W*([^\"«»{}]+?)[\"»}]*\s*$", crudo.split("</think>")[-1].strip())
-    if m and not msg.get("tool_calls") and herramientas:
-        campo = {"abrir_aplicacion": "nombre", "orden_del_sistema": "orden", "buscar_en_internet": "texto"}[m.group(1)]
-        valor = re.sub(r"^(nombre|orden|texto)\W*", "", m.group(2).strip())
-        salida = {"texto": "", "herramienta": m.group(1), "args": {campo: valor}}
+    # a veces el modelo escribe la herramienta como texto en vez de usarla: se le pide que conteste con palabras
+    if not msg.get("tool_calls") and re.search(r"orden_?del_?sistema|abrir_?aplicacion|buscar_?en_?internet|<tool_call>",
+                                               crudo, re.I):
+        if herramientas:
+            return conversar(historial, nombre_persona, espera, herramientas=False)
+        salida["texto"] = ""
     for tc in (msg.get("tool_calls") or []) if herramientas else []:
         f = tc.get("function") or {}
         try:
