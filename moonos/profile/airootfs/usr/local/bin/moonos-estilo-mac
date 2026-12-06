@@ -27,6 +27,8 @@ letra() {
     kw --file kdeglobals --group General --key toolBarFont "$f,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
     kw --file kdeglobals --group General --key smallestReadableFont "$f,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
     kw --file kdeglobals --group WM --key activeFont "$f,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1"
+    # avisa a las apps abiertas que cambió la letra (si no, recién se ve al volver a abrirlas)
+    dbus-send --session --type=signal /KGlobalSettings org.kde.KGlobalSettings.notifyChange int32:1 int32:0 >/dev/null 2>&1 || true
 }
 # el buscador: al centro y con Meta + Espacio (además de Alt + Espacio, como siempre)
 BUSCAR="Alt+Space	Alt+F2	Search"

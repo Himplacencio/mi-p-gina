@@ -52,7 +52,11 @@ dock.height = Math.round(gridUnit * 3.9);   // ~70 px con la letra normal (proba
 // a la izquierda, el «Launchpad»: todas las apps en una cuadrícula a pantalla completa
 if (knownWidgetTypes.indexOf('org.kde.plasma.kickerdash') >= 0) {
     var plataforma = dock.addWidget('org.kde.plasma.kickerdash');
-    try { plataforma.currentConfigGroup = ['General']; plataforma.writeConfig('icon', 'view-app-grid'); plataforma.reloadConfig(); } catch (e) {}
+    try { plataforma.currentConfigGroup = ['General']; plataforma.writeConfig('icon', 'view-app-grid');
+        // como en macOS: se abre directo con todas las apps, en orden alfabético, sin «recientes»
+        plataforma.writeConfig('showRecentApps', false); plataforma.writeConfig('showRecentDocs', false);
+        plataforma.writeConfig('alphaSort', true);
+        plataforma.reloadConfig(); } catch (e) {}
     try { plataforma.globalShortcut = 'Meta+A'; } catch (e) {}   // también con Meta + A
 }
 var tareas = null;
