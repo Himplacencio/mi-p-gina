@@ -76,7 +76,14 @@ find "${bootdirs[@]}" -type f \( -name '*.cfg' -o -name '*.conf' \) | while read
            -e 's#/initramfs-linux\.img#/initramfs-linux-zen.img#g' \
            -e 's#Arch Linux install medium#MoonOS Live#g' \
            -e 's#Arch Linux#MoonOS#g' "$f"
+    # El sistema en vivo guarda lo que escribe en la RAM, con 256 MB por defecto: con Plasma, los cachés y
+    # las apps eso se llena y el escritorio se cae (fondo negro, sin barra ni dock). Hasta la mitad de la RAM.
+    grep -q 'cow_spacesize=' "$f" || sed -i -E 's#(archisobasedir=)#cow_spacesize=50% \1#g' "$f"
 done
+if grep -rl 'archisobasedir=' "${bootdirs[@]}" | xargs -r grep -L 'cow_spacesize=' | grep .; then
+    die "Hay menús de arranque sin cow_spacesize (ver arriba)."
+fi
+grep -rh 'cow_spacesize=' "${bootdirs[@]}" | head -3
 if grep -rnE 'vmlinuz-linux([^-]|$)|initramfs-linux\.img' "${bootdirs[@]}"; then
     die "Quedaron referencias al kernel 'linux' sin cambiar (ver arriba)."
 fi
