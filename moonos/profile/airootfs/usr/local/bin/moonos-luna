@@ -125,6 +125,15 @@ def usar_ia(texto, a, historial=(), c=None):
     return bool(historial) and not any(a.get(k) for k in ("run", "abrir", "term"))
 
 
+_VACIAS = set("pone ponme pueden puedes podrias quiero quisiera necesito porfa favor como para algo esta este esto todo".split())
+
+
+def se_parece(orden, texto):
+    """¿La orden que armó la IA tiene que ver con lo que dijo la persona? (alguna palabra en común)"""
+    raiz = lambda frase: {w[:5] for w in normalizar(frase).split() if len(w) >= 4 and w not in _VACIAS}  # noqa: E731
+    return bool(raiz(orden) & raiz(texto))
+
+
 def responder_con_ia(texto, historial, c=None):
     """Pregunta a la IA. Devuelve un dict como entender(). Si la IA pide hacer algo en el PC,
        la orden pasa por entender(), así que la IA solo puede hacer lo mismo que Luna de siempre."""
@@ -139,13 +148,22 @@ def responder_con_ia(texto, historial, c=None):
         orden = {"abrir_aplicacion": "abre " + str(args.get("nombre", "")),
                  "buscar_en_internet": "busca " + str(args.get("texto", "")),
                  "orden_del_sistema": str(args.get("orden", ""))}[r["herramienta"]]
+        apagar = re.search(r"apag|reinici|suspend|cerrar sesion|desinstal|borra|elimin", normalizar(orden))
+        if r["herramienta"] == "orden_del_sistema" and (
+                not se_parece(orden, texto) or len(orden.split()) > 7 or
+                (apagar and not re.search(r"apag|reinici|suspend|cerrar sesion|desinstal|borra|elimin|quita", t))):
+            # la IA inventó una orden que la persona no pidió (p. ej. «reiniciar» por un problema de wifi):
+            # se descarta y se le pide que conteste con palabras
+            r = m.conversar(historial, c.get("nombre") or "", herramientas=False)
+            args = {}
+    if r.get("herramienta"):
         a = entender(orden)
         if not a.get("desconocido") and not a.get("ayuda"):
             accion = a
-        elif r["herramienta"] == "abrir_aplicacion" and args.get("nombre"):
-            accion = dict(respuesta=f"No encontré «{args['nombre']}» en tu PC. Puedes buscarlo en la Tienda.", entendido=t)
             if a.get("term") and not a.get("confirmar"):
                 a["confirmar"] = "Sí, hazlo"
+        elif r["herramienta"] == "abrir_aplicacion" and args.get("nombre"):
+            accion = dict(respuesta=f"No encontré «{args['nombre']}» en tu PC. Puedes buscarlo en la Tienda.", entendido=t)
     if accion is None:
         accion = dict(respuesta=r.get("texto") or "Mmm, no sé cómo hacer eso todavía.", entendido=t)
     accion["ia"] = r.get("herramienta") or True
