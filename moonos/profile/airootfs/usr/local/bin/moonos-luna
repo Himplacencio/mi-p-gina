@@ -1541,7 +1541,7 @@ class PanelIA(QWidget):
         self.modelos = QButtonGroup(self)
         if est and est["motor"] and est["ram_suficiente"]:
             for k, m in est["modelos"].items():
-                rec = "  ✓ recomendada para tu PC" if k == est["recomendado"] else ""
+                rec = "  ✓ ideal para tu PC" if k == est["recomendado"] else ""
                 rb = QRadioButton(f"{m['nombre']}: {m['detalle']}{rec}")
                 rb.setChecked(k == est["elegido"]); self.modelos.addButton(rb); cv.addWidget(rb)
                 rb.toggled.connect(lambda on, k=k: on and self._modelo(k))
@@ -1577,11 +1577,11 @@ class PanelIA(QWidget):
         listo = self.ia.ruta(k).exists()
         descargando = self.proc is not None
         self.bajar.setVisible(not listo); self.bajar.setEnabled(not descargando)
-        self.bajar.setText(f"⬇  Descargar la IA ({m[4] / 1e9:.1f} GB)")
+        self.bajar.setText(f"⬇  Descargar la IA ({m[4] / 1e9:.1f} GB)".replace(".", ","))
         self.borrar.setVisible(any(self.ia.ruta(x).exists() for x in self.ia.MODELOS) and not descargando)
         if not descargando:
             self.aviso.setText("✓ La IA está lista. Abre a Luna y pregúntale lo que quieras." if listo else
-                               f"Para usarla hay que descargar el modelo «{m[0]}» una sola vez ({m[4] / 1e9:.1f} GB).")
+                               f"Para usarla hay que descargar el modelo «{m[0]}» una sola vez ({m[4] / 1e9:.1f} GB).".replace(".", ",").rstrip(",") + ".")
 
     def _descargar(self):
         k = self.conf.get("ia_modelo") if self.conf.get("ia_modelo") in self.ia.MODELOS else self.ia.recomendado()
