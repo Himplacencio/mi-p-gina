@@ -199,6 +199,10 @@ if mon_path:
     monitor("sendkey ret")
     time.sleep(8)
     shot("8-app-abierta")
+    # ventana maximizada (Meta + Re Pág): debe usar toda la pantalla y el dock esconderse
+    monitor("sendkey meta_l-pgup")
+    time.sleep(4)
+    shot("8b-maximizada")
     monitor("sendkey meta_l-w")
     time.sleep(4)
     shot("9-mission-control")

@@ -29,6 +29,18 @@ if [[ -e "$flag" ]]; then
         busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \
             "$(cat /usr/share/moonos/estilos/agregar-isla.js)" >/dev/null 2>&1 && touch "$isla"
     fi
+    # Dock que esquiva las ventanas (una vez): antes las ventanas maximizadas dejaban a los lados
+    # del dock una franja con el escritorio
+    esquiva="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-dock-esquiva-hecho"
+    if [[ ! -e "$esquiva" && -f /usr/share/moonos/estilos/dock-esquivar.js ]]; then
+        for _ in $(seq 1 60); do
+            busctl --user list 2>/dev/null | grep -q '^org.kde.plasmashell ' && break
+            sleep 1
+        done
+        sleep 3
+        busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \
+            "$(cat /usr/share/moonos/estilos/dock-esquivar.js)" >/dev/null 2>&1 && touch "$esquiva"
+    fi
     # Luna con IA (MoonAI): a quien ya tenía MoonOS se le avisa una vez y elige si la usa o sigue
     # con la Luna de siempre (se cambia después en los ajustes de Luna). Si no está el motor, no se pregunta.
     ia="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-ia-preguntada"
