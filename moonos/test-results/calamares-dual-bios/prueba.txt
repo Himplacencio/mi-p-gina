@@ -2,27 +2,26 @@ Menú de arranque (bios), intento 1
   menú visto por la serie: b'MoonOS Live'
 La ISO arrancó por su menú
 --- Sesión en vivo:
-systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN6550258_$((40+2))__
-[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN6550258_$((40+2))__
+systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN9912558_$((40+2))__
+[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN9912558_$((40+2))__
 active
 PLASMA-SI
 VIVO-OK: la sesión en vivo llegó al escritorio
 --- Arranque en vivo:
-[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN6577036_$((40+2))__
-BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-zen archisobasedir=arch archisosearchuuid=2026-12-06-05-16-25-00  initrd=/arch/boot/x86_64/initramfs-linux-zen.img console=tty0 console=ttyS0,115200
+[liveuser@moonos ~]$ <ls /sys/firmware/efi >/dev/null 2>&1 && echo FIRMWARE=UEFI || echo F<| echo FIRMWARE=BIOS; echo __FIN9939314_$((40+2))__                 
+BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-zen archisobasedir=arch archisosearchuuid=2026-12-06-06-17-13-00  initrd=/arch/boot/x86_64/initramfs-linux-zen.img console=tty0 console=ttyS0,115200
 7.3.6-zen1-2-zen
 FIRMWARE=BIOS
 --- Antes de instalar (lo que ve Calamares):
-sudo lsblk -o NAME,SIZE,FSTYPE,LABEL /dev/vda; sudo os-prober; echo __FIN6577124_$((40+2))__
-[liveuser@moonos ~]$ </vda; sudo os-prober; echo __FIN6577124_$((40+2))__
+[liveuser@moonos ~]$ </vda; sudo os-prober; echo __FIN9939427_$((40+2))__
 NAME    SIZE FSTYPE LABEL
 vda      80G        
 ├─vda1  500M ntfs   Reservado para el sistema
 └─vda2 79.5G ntfs   Windows
 /dev/vda1:Windows 10:Windows:chain
 --- Herramientas para achicar particiones:
-pacman -Q kpmcore ntfs-3g calamares 2>&1; for c in ntfsresize fatresize sfdisk; do printf '%s: ' $c; command -v $c || echo FALTA; done; sudo ntfsresize --info --force /dev/vda3 2>&1 | head -8; sudo ntfsresize --info --force /dev/vda2 2>&1 | head -8; echo __FIN6579140_$((40+2))__
-[liveuser@moonos ~]$ </vda2 2>&1 | head -8; echo __FIN6579140_$((40+2))__
+pacman -Q kpmcore ntfs-3g calamares 2>&1; for c in ntfsresize fatresize sfdisk; do printf '%s: ' $c; command -v $c || echo FALTA; done; sudo ntfsresize --info --force /dev/vda3 2>&1 | head -8; sudo ntfsresize --info --force /dev/vda2 2>&1 | head -8; echo __FIN9941682_$((40+2))__
+[liveuser@moonos ~]$ </vda2 2>&1 | head -8; echo __FIN9941682_$((40+2))__
 advertencia: database file for 'moonos' does not exist (use '-Sy' to download)
 advertencia: database file for 'core' does not exist (use '-Sy' to download)
 advertencia: database file for 'extra' does not exist (use '-Sy' to download)
@@ -49,14 +48,14 @@ Instalador abierto: True
 --- Calamares: opciones de instalación y particiones que se pueden achicar:
 Checking device "/dev/vda1" for fstab (fs= "ntfs" ) 
      Available storage B: 520744960 "(0GiB)" for "/dev/vda1" length: 1024000 sectorsUsed: 6920 fsType: "ntfs" 
-05:56:23 [6]: OsproberEntryList PartUtils::runOsprober(DeviceModel*)
+06:52:26 [6]: OsproberEntryList PartUtils::runOsprober(DeviceModel*)
     os-prober lines after cleanup: 
-05:56:23 [2]: void ChoicePage::updateActionDescriptionsTr()
+06:52:27 [2]: void ChoicePage::updateActionDescriptionsTr()
     WARNING: Invalid osprober count, labels and buttons not updated. 
-05:56:23 [6]: bool ChoicePage::calculateNextEnabled() const
+06:52:27 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-05:56:23 [6]: void ChoicePage::updateDeviceStatePreview()
-05:56:23 [6]: void ChoicePage::setupActions()
+06:52:27 [6]: void ChoicePage::updateDeviceStatePreview()
+06:52:27 [6]: void ChoicePage::setupActions()
      Available storage B: 520744960 "(0GiB)" for "/dev/vda1" length: 1024000 sectorsUsed: 6920 fsType: "ntfs" 
     ..  Checking if "/dev/vda1" can be replaced. 
     ..  Partition "/dev/vda2" authorized for resize + autopartition install. 
@@ -64,102 +63,101 @@ Checking device "/dev/vda1" for fstab (fs= "ntfs" )
     ..  Checking if "/dev/vda2" can be replaced. 
     ..  Partition "/dev/vda2" authorized for replace install. 
     .. contains replaceable "/dev/vda2" 
-05:56:24 [6]: void ChoicePage::updateActionDescriptionsTr()
+06:52:27 [6]: void ChoicePage::updateActionDescriptionsTr()
     Setting texts for 1 non-empty osprober entry 
-05:56:24 [6]: void ChoicePage::continueApplyDeviceChoice()
-05:56:24 [6]: void ChoicePage::applyActionChoice(InstallChoice)
+06:52:27 [6]: void ChoicePage::continueApplyDeviceChoice()
+06:52:27 [6]: void ChoicePage::applyActionChoice(InstallChoice)
     InstallChoice Config::Alongside "alongside" 
-05:56:24 [6]: bool ChoicePage::calculateNextEnabled() const
+06:52:27 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-05:56:24 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
-05:56:24 [6]: bool ChoicePage::calculateNextEnabled() const
+06:52:27 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
+06:52:27 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-05:56:24 [6]: bool ChoicePage::calculateNextEnabled() const
+06:52:27 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-22:57:06 [6]: void ChoicePage::applyActionChoice(InstallChoice)
+22:53:09 [6]: void ChoicePage::applyActionChoice(InstallChoice)
     InstallChoice Config::Alongside "alongside" 
-22:57:06 [6]: bool ChoicePage::calculateNextEnabled() const
+22:53:09 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-22:57:06 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
-22:57:06 [6]: bool ChoicePage::calculateNextEnabled() const
+22:53:09 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
+22:53:09 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace
-  franjas de color encontradas: [(1497, 1920, 600, 656), (638, 1472, 618, 632), (0, 434, 642, 654), (715, 1464, 652, 682), (0, 443, 656, 708), (0, 444, 716, 736), (715, 1463, 726, 754), (638, 1472, 756, 784)]
-  clic en la partición de Windows: (1089, 667)
+  franjas de color encontradas: [(1497, 1920, 600, 656), (638, 1472, 606, 620), (0, 434, 642, 654), (714, 1464, 642, 672), (0, 443, 656, 708), (0, 444, 716, 736), (714, 1464, 720, 750), (638, 1472, 752, 782)]
+  clic en la partición de Windows: (1089, 657)
 Esperando que Calamares monte el disco de destino…
 Calamares está instalando
 --- Registro de Calamares (resumen):
-[liveuser@moonos ~]$ <stall.log | tail -60; echo __FIN7116850_$((40+2))__
+[liveuser@moonos ~]$ <stall.log | tail -60; echo __FIN0508629_$((40+2))__
     Starting job "Setting keyboard model to pc105, layout as es-…" ( 15 / 32 ) 
-23:02:33 [6]: virtual Calamares::JobResult SetKeyboardLayoutJob::exec()
+22:58:48 [6]: virtual Calamares::JobResult SetKeyboardLayoutJob::exec()
     Executing SetKeyboardLayoutJob 
-23:02:33 [6]: bool SetKeyboardLayoutJob::writeVConsoleData(const QString&, const QString&) const
-23:02:33 [6]: QString SetKeyboardLayoutJob::findConvertedKeymap(const QString&) const
-23:02:33 [6]: bool SetKeyboardLayoutJob::writeX11Data(const QString&) const
-23:02:33 [6]: virtual void Calamares::JobThread::run()
+22:58:48 [6]: bool SetKeyboardLayoutJob::writeVConsoleData(const QString&, const QString&) const
+22:58:48 [6]: QString SetKeyboardLayoutJob::findConvertedKeymap(const QString&) const
+22:58:48 [6]: bool SetKeyboardLayoutJob::writeX11Data(const QString&) const
+22:58:48 [6]: virtual void Calamares::JobThread::run()
     Starting job "localecfg" ( 16 / 32 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-[PYTHON JOB]: "/tmp/calamares-root-_rtk_rfy/etc/locale.gen done" 
-[PYTHON JOB]: "/tmp/calamares-root-_rtk_rfy/etc/locale.conf done" 
-[PYTHON JOB]: "/tmp/calamares-root-_rtk_rfy/etc/default done" 
-23:02:38 [6]: virtual void Calamares::JobThread::run()
+[PYTHON JOB]: "/tmp/calamares-root-m34vfbhm/etc/locale.gen done" 
+[PYTHON JOB]: "/tmp/calamares-root-m34vfbhm/etc/locale.conf done" 
+[PYTHON JOB]: "/tmp/calamares-root-m34vfbhm/etc/default done" 
+22:58:54 [6]: virtual void Calamares::JobThread::run()
     Starting job "Configuring <pre>sudo</pre> users…" ( 17 / 32 ) 
-23:02:38 [6]: virtual void Calamares::JobThread::run()
+22:58:54 [6]: virtual void Calamares::JobThread::run()
     Starting job "Preparing groups…" ( 18 / 32 ) 
-23:02:38 [6]: virtual void Calamares::JobThread::run()
+22:58:54 [6]: virtual void Calamares::JobThread::run()
     Starting job "Crear usuario lunam" ( 19 / 32 ) 
-23:02:38 [6]: virtual Calamares::JobResult CreateUserJob::exec()
-23:02:38 [6]: virtual void Calamares::JobThread::run()
+22:58:54 [6]: virtual Calamares::JobResult CreateUserJob::exec()
+22:58:54 [6]: virtual void Calamares::JobThread::run()
     Starting job "Definir contraseña para el usuario lunam." ( 20 / 32 ) 
-23:02:38 [6]: virtual void Calamares::JobThread::run()
+22:58:54 [6]: virtual void Calamares::JobThread::run()
     Starting job "Definir contraseña para el usuario root." ( 21 / 32 ) 
-23:02:38 [6]: virtual void Calamares::JobThread::run()
+22:58:54 [6]: virtual void Calamares::JobThread::run()
     Starting job "Hostname: moonos-x8664" ( 22 / 32 ) 
-23:02:38 [6]: virtual void Calamares::JobThread::run()
+22:58:54 [6]: virtual void Calamares::JobThread::run()
     Starting job "displaymanager" ( 23 / 32 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-[PYTHON JOB]: "Using rootMountPoint '/tmp/calamares-root-_rtk_rfy'" 
+[PYTHON JOB]: "Using rootMountPoint '/tmp/calamares-root-m34vfbhm'" 
 [PYTHON JOB]: ".. selected DE plasma" 
     WARNING: Unknown GS key autoLoginUser 
 [PYTHON JOB]: "Unsetting autologin." 
-23:02:39 [6]: virtual void Calamares::JobThread::run()
+22:58:54 [6]: virtual void Calamares::JobThread::run()
     Starting job "networkcfg" ( 24 / 32 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-23:02:39 [6]: virtual void Calamares::JobThread::run()
+22:58:55 [6]: virtual void Calamares::JobThread::run()
     Starting job "hwclock" ( 25 / 32 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
 [PYTHON JOB]: "Hwclock set using RTC method." 
-23:02:39 [6]: virtual void Calamares::JobThread::run()
+22:58:55 [6]: virtual void Calamares::JobThread::run()
     Starting job "Running shell processes…" ( 26 / 32 ) 
-23:04:39 [6]: virtual void Calamares::JobThread::run()
+23:01:09 [6]: virtual void Calamares::JobThread::run()
     Starting job "services-systemd" ( 27 / 32 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-23:04:40 [6]: virtual void Calamares::JobThread::run()
+23:01:09 [6]: virtual void Calamares::JobThread::run()
     Starting job "initcpiocfg" ( 28 / 32 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-23:04:40 [6]: virtual void Calamares::JobThread::run()
+23:01:09 [6]: virtual void Calamares::JobThread::run()
     Starting job "Creating initramfs with mkinitcpio…" ( 29 / 32 ) 
-23:04:40 [6]: virtual Calamares::JobResult InitcpioJob::exec()
-23:05:02 [6]: virtual void Calamares::JobThread::run()
+23:01:09 [6]: virtual Calamares::JobResult InitcpioJob::exec()
+23:01:33 [6]: virtual void Calamares::JobThread::run()
     Starting job "grubcfg" ( 30 / 32 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-23:05:02 [6]: virtual void Calamares::JobThread::run()
+23:01:33 [6]: virtual void Calamares::JobThread::run()
     Starting job "bootloader" ( 31 / 32 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
 [PYTHON JOB]: "Bootloader: grub (bios)" 
-23:05:04 [6]: virtual void Calamares::JobThread::run()
+23:01:36 [6]: virtual void Calamares::JobThread::run()
     Starting job "Unmounting file systems…" ( 32 / 32 ) 
-23:05:04 [6]: Calamares::JobResult unmountTargetMounts(const QString&)
---- Líneas de error en el registro: [liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN7116943_$((40+2))__
+23:01:36 [6]: Calamares::JobResult unmountTargetMounts(const QString&)
+--- Líneas de error en el registro: [liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN0508725_$((40+2))__
 0
 --- Disco al terminar:
-sudo lsblk -f /dev/vda; echo __FIN7116963_$((40+2))__
-[liveuser@moonos ~]$ sudo lsblk -f /dev/vda; echo __FIN7116963_$((40+2))__
+[liveuser@moonos ~]$ sudo lsblk -f /dev/vda; echo __FIN0508747_$((40+2))__
 NAME FSTYPE FSVER LABEL                     UUID                                 FSAVAIL FSUSE% MOUNTPOINTS
 vda                                                                                             
 ├─vda1
-│    ntfs         Reservado para el sistema 0731D0B81D265A64                                    
+│    ntfs         Reservado para el sistema 6DC5DCDE608E3BC9                                    
 ├─vda2
-│    ntfs         Windows                   292976472CB1F03B                                    
+│    ntfs         Windows                   3267A55F03E869FF                                    
 └─vda3
-     btrfs                                  4eb53c89-83aa-4fe7-aec9-1a377edab624
-INSTALACION-OK en 435 s; apagando
+     btrfs                                  cbe2aa43-59aa-4e42-aa71-ebbba994d2f6
+INSTALACION-OK en 455 s; apagando
