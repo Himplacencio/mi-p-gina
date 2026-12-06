@@ -260,11 +260,16 @@ HERRAMIENTAS = [
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
 
-def sistema(nombre_persona=""):
+def sistema(nombre_persona="", asistente=None):
+    if asistente is None:   # con la IA elegida en Luna, el asistente se llama Eclipse
+        try:
+            asistente = "Eclipse" if json.loads(CONF.read_text()).get("ia") is True else "Luna"
+        except (OSError, ValueError):
+            asistente = "Luna"
     # Lo que no cambia va primero: así el motor reutiliza lo ya leído y contesta más rápido.
     hoy = datetime.datetime.now()
     return (
-        "Eres Luna, la asistente de MoonOS. MoonOS es una distribución Linux gratis para jugar, basada en Arch Linux, "
+        (f"Eres {asistente}, la inteligencia artificial de MoonOS. " if asistente != "Luna" else "Eres Luna, la asistente de MoonOS. ") + "MoonOS es una distribución Linux gratis para jugar, basada en Arch Linux, "
         "con escritorio KDE Plasma 6. Funcionas dentro del PC, sin internet: lo que te dicen no sale del equipo.\n"
         "Cómo respondes: en español latino, cálida y directa. Da la respuesta o los pasos de una vez, sin preguntar "
         "si la persona quiere ayuda. Máximo 3 frases cortas, porque tu respuesta se lee en voz alta. Sin listas, "
@@ -294,13 +299,13 @@ def limpiar(texto):
     return re.sub(r"\s+\n", "\n", texto).strip()
 
 
-def conversar(historial, nombre_persona="", espera=120, herramientas=True):
+def conversar(historial, nombre_persona="", espera=120, herramientas=True, asistente=None):
     """historial: [{"role": "user"/"assistant", "content": ...}]. Devuelve
        {"texto": ...} o {"herramienta": nombre, "args": {...}, "texto": ...}. Lanza OSError si falla."""
     if not servidor():
         raise OSError("la IA no está lista")
     tocar()
-    msgs = [{"role": "system", "content": sistema(nombre_persona)}] + historial[-8:]
+    msgs = [{"role": "system", "content": sistema(nombre_persona, asistente)}] + historial[-8:]
     if msgs[-1]["role"] == "user" and "/no_think" not in msgs[-1]["content"]:
         msgs[-1] = {"role": "user", "content": msgs[-1]["content"] + " /no_think"}
     r = _http("/v1/chat/completions", {"messages": msgs, "tools": HERRAMIENTAS, "max_tokens": 220,
@@ -315,7 +320,7 @@ def conversar(historial, nombre_persona="", espera=120, herramientas=True):
     if not msg.get("tool_calls") and re.search(r"orden_?del_?sistema|abrir_?aplicacion|buscar_?en_?internet|<tool_call>",
                                                crudo, re.I):
         if herramientas:
-            return conversar(historial, nombre_persona, espera, herramientas=False)
+            return conversar(historial, nombre_persona, espera, herramientas=False, asistente=asistente)
         salida["texto"] = ""
     for tc in (msg.get("tool_calls") or []) if herramientas else []:
         f = tc.get("function") or {}

@@ -41,6 +41,8 @@ if [[ -e "$flag" ]]; then
         busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \
             "$(cat /usr/share/moonos/estilos/dock-esquivar.js)" >/dev/null 2>&1 && touch "$esquiva"
     fi
+    # Si eligió Eclipse (la IA), su nombre y su logo en el menú y el dock
+    [[ -x /usr/local/bin/moonos-luna ]] && /usr/local/bin/moonos-luna --marca >/dev/null 2>&1
     # Luna con IA (MoonAI): a quien ya tenía MoonOS se le avisa una vez y elige si la usa o sigue
     # con la Luna de siempre (se cambia después en los ajustes de Luna). Si no está el motor, no se pregunta.
     ia="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-ia-preguntada"

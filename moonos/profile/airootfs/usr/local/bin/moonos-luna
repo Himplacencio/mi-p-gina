@@ -73,6 +73,52 @@ def guardar_conf(c):
         CONF.write_text(json.dumps(c, indent=2, ensure_ascii=False))
     except OSError:
         pass
+    marca_en_menu(c)
+
+
+# ---- Eclipse: si la persona eligió la IA, el asistente se llama Eclipse, es negro y su logo es un eclipse
+ICONO_LUNA = "/usr/share/pixmaps/moonos-luna.png"
+ICONO_ECLIPSE = "/usr/share/pixmaps/moonos-eclipse.png"
+
+
+def es_eclipse(c=None):
+    c = c if c is not None else leer_conf()
+    return c.get("ia") is True
+
+
+def nombre_asistente(c=None):
+    return "Eclipse" if es_eclipse(c) else "Luna"
+
+
+def icono_asistente(c=None):
+    return ICONO_ECLIPSE if es_eclipse(c) and Path(ICONO_ECLIPSE).exists() else ICONO_LUNA
+
+
+def marca_en_menu(c):
+    """Con Eclipse elegida, el lanzador de Luna (menú, dock y Launchpad) pasa a llamarse Eclipse y usa su
+    logo. Se hace con una copia del .desktop en la carpeta personal (tapa a la del sistema); al volver a la
+    Luna de siempre, la copia se borra."""
+    propio = Path.home() / ".local/share/applications/moonos-luna.desktop"
+    sistema = Path("/usr/share/applications/moonos-luna.desktop")
+    try:
+        if es_eclipse(c) and sistema.exists() and Path(ICONO_ECLIPSE).exists():
+            t = sistema.read_text()
+            t = re.sub(r"(?m)^Name=Luna$", "Name=Eclipse", t)
+            t = re.sub(r"(?m)^GenericName=.*$", "GenericName=Asistente con inteligencia artificial", t)
+            t = re.sub(r"(?m)^Icon=.*$", f"Icon={ICONO_ECLIPSE}", t)
+            t = t.replace("Escribirle a Luna", "Escribirle a Eclipse").replace("Configurar a Luna", "Configurar a Eclipse")
+            t = t.replace("Keywords=", "Keywords=eclipse;ia;")
+            if propio.exists() and propio.read_text() == t:
+                return
+            propio.parent.mkdir(parents=True, exist_ok=True)
+            propio.write_text(t)
+        elif propio.exists() and "Name=Eclipse" in propio.read_text():
+            propio.unlink()
+        else:
+            return
+        subprocess.Popen(["kbuildsycoca6"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        pass
 
 
 # ======================================================================
@@ -140,7 +186,7 @@ def responder_con_ia(texto, historial, c=None):
     c = c or leer_conf()
     m = modulo_ia()
     historial.append({"role": "user", "content": texto})
-    r = m.conversar(historial, c.get("nombre") or "")
+    r = m.conversar(historial, c.get("nombre") or "", asistente=nombre_asistente(c))
     t = normalizar(texto)
     accion = None
     if r.get("herramienta"):
@@ -154,7 +200,7 @@ def responder_con_ia(texto, historial, c=None):
                 (apagar and not re.search(r"apag|reinici|suspend|cerrar sesion|desinstal|borra|elimin|quita", t))):
             # la IA inventó una orden que la persona no pidió (p. ej. «reiniciar» por un problema de wifi):
             # se descarta y se le pide que conteste con palabras
-            r = m.conversar(historial, c.get("nombre") or "", herramientas=False)
+            r = m.conversar(historial, c.get("nombre") or "", herramientas=False, asistente=nombre_asistente(c))
             args = {}
     if r.get("herramienta"):
         a = entender(orden)
@@ -213,7 +259,7 @@ def normalizar(t):
     t = t.lower().replace("ñ", "\0")
     t = "".join(ch for ch in unicodedata.normalize("NFD", t) if unicodedata.category(ch) != "Mn").replace("\0", "ñ")
     t = re.sub(r"[¿?¡!.,;:«»\"']", " ", t)
-    t = re.sub(r"^\s*(oye|hey|ey|hola)?\s*luna\b", " ", t)  # «oye Luna, …»
+    t = re.sub(r"^\s*(oye|hey|ey|hola)?\s*(luna|eclipse)\b", " ", t)  # «oye Luna, …» / «oye Eclipse, …»
     return re.sub(r"\s+", " ", t).strip()
 
 
@@ -796,7 +842,7 @@ def entender(dicho):
        confirmar (texto del botón), tienda (abrir la Tienda), ayuda (True)."""
     t = normalizar(dicho)
     r = lambda texto, **kw: dict(respuesta=texto, entendido=t, **kw)  # noqa: E731
-    if not t and re.search(r"\bluna\b", dicho.lower()):  # solo «hola Luna» / «oye Luna»
+    if not t and re.search(r"\b(luna|eclipse)\b", dicho.lower()):  # solo «hola Luna» / «oye Luna»
         return r(f"¡{saludo_hora()}{mi_nombre()}! Aquí estoy. ¿En qué te ayudo?")
     if not t:
         return r("No te escuché. Puedes volver a intentarlo o escribirme.")
@@ -1141,6 +1187,22 @@ from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QFrame, QGri
                              QStackedWidget, QVBoxLayout, QWidget)
 
 ICONO = "/usr/share/pixmaps/moonos-luna.png"
+# Eclipse: todo en negro con brillo dorado (como la corona de un eclipse)
+ESTILO_ECLIPSE = """
+QLabel#estado { color: #ffcf8a; }
+QLabel#dicho { color: #d6d0c4; }
+QLabel#muted { color: #a8a29a; }
+QPushButton { background: #161618; border: 1px solid #2c2a2e; }
+QPushButton:hover { border-color: #ffc46e; background: #1e1d21; }
+QPushButton#principal { background: #ffc46e; color: #140f06; border: 0; }
+QPushButton#principal:hover { background: #ffd593; }
+QPushButton#chip { background: #141416; border: 1px solid #2a282c; color: #e6e1d8; }
+QPushButton#chip:hover { border-color: #ffc46e; }
+QPushButton#icono { background: transparent; border: 0; color: #b5aea3; }
+QPushButton#icono:hover { color: #ffffff; }
+QLineEdit { background: #0b0b0d; border: 1px solid #2c2a2e; }
+QLineEdit:focus { border-color: #ffc46e; }
+"""
 ESTILO = """
 * { font-family: 'Inter', 'Noto Sans', sans-serif; color: #eeeaff; }
 QWidget#fondo { background: #0f0d26; }
@@ -1171,8 +1233,9 @@ QScrollArea { border: 0; background: transparent; }
 
 class Orbe(QWidget):
     """La luna de Luna: brilla, late con tu voz y gira cuando piensa."""
-    def __init__(self, tam=150):
+    def __init__(self, tam=150, eclipse=False):
         super().__init__()
+        self.eclipse = eclipse   # con Eclipse: un eclipse total (disco negro y corona dorada) en vez de la luna
         self.setFixedSize(tam, tam)
         self.estado = "quieta"  # quieta, escuchando, pensando, hablando, error
         self.nivel = 0.0
@@ -1187,7 +1250,10 @@ class Orbe(QWidget):
     def paintEvent(self, _):
         p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
         w = self.width(); c = QPointF(w / 2, w / 2); R = w * 0.27
-        col = {"error": QColor("#ff9db5"), "hablando": QColor("#8fb2ff")}.get(self.estado, QColor("#a996ff"))
+        if self.eclipse:
+            col = {"error": QColor("#ff9db5"), "hablando": QColor("#ffe2b0")}.get(self.estado, QColor("#ffc46e"))
+        else:
+            col = {"error": QColor("#ff9db5"), "hablando": QColor("#8fb2ff")}.get(self.estado, QColor("#a996ff"))
         # halo
         late = 1 + (0.06 * math.sin(self.t * 2.4) if self.estado == "quieta" else 0.0) + min(self.nivel, 1) * 0.35
         if self.estado == "hablando":
@@ -1210,12 +1276,32 @@ class Orbe(QWidget):
             pen = QPen(col, 4); pen.setCapStyle(Qt.PenCapStyle.RoundCap); p.setPen(pen)
             rr = R * 1.32
             p.drawArc(QRectF(c.x() - rr, c.y() - rr, 2 * rr, 2 * rr), int(-self.t * 300 * 16), 100 * 16)
+        if self.eclipse:
+            self._eclipse(p, c, R, col)
+            return
         # la media luna
         luna = QPainterPath(); luna.addEllipse(c, R, R)
         corte = QPainterPath(); corte.addEllipse(QPointF(c.x() + R * 0.45, c.y() - R * 0.32), R * 0.86, R * 0.86)
         p.setPen(Qt.PenStyle.NoPen)
         fondo = QColor(col); fondo.setAlpha(45); p.setBrush(fondo); p.drawEllipse(c, R, R)
         p.setBrush(QColor("#f1edff")); p.drawPath(luna.subtracted(corte))
+
+    def _eclipse(self, p, c, R, col):
+        """Eclipse total: corona dorada que respira alrededor de un disco negro y un destello que gira despacio."""
+        late = 1 + 0.05 * math.sin(self.t * 2.0) + min(self.nivel, 1) * 0.25
+        g = QRadialGradient(c, R * 1.7 * late)
+        a = QColor("#fff4dc"); a.setAlpha(255); g.setColorAt(R / (R * 1.7 * late) * 0.98, a)
+        b = QColor(col); b.setAlpha(170); g.setColorAt(min(0.99, R / (R * 1.7 * late) + 0.08), b)
+        b.setAlpha(0); g.setColorAt(1, b)
+        p.setPen(Qt.PenStyle.NoPen); p.setBrush(g); p.drawEllipse(c, R * 1.7 * late, R * 1.7 * late)
+        # destello («anillo de diamante») en el borde
+        ang = math.radians(-45) + (self.t * 0.25 if self.estado != "quieta" else 0)
+        dp = QPointF(c.x() + R * math.cos(ang), c.y() + R * math.sin(ang))
+        gd = QRadialGradient(dp, R * 0.45)
+        w = QColor("#ffffff"); w.setAlpha(230); gd.setColorAt(0, w); w.setAlpha(0); gd.setColorAt(1, w)
+        p.setBrush(gd); p.drawEllipse(dp, R * 0.45, R * 0.45)
+        # la luna negra encima
+        p.setBrush(QColor("#050507")); p.drawEllipse(c, R * 0.97, R * 0.97)
 
 
 class Oreja(QObject):
@@ -1314,9 +1400,14 @@ class Burbuja(QWidget):
         if ia_lista(self.conf):  # la IA se va preparando mientras la persona habla (contesta antes)
             import threading
             threading.Thread(target=modulo_ia().precalentar, daemon=True).start()
-        self.setWindowTitle("Luna")
+        self.eclipse = es_eclipse(self.conf)
+        self.nombre = nombre_asistente(self.conf)
+        self.setWindowTitle(self.nombre)
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        if self.eclipse:
+            self.setStyleSheet(ESTILO_ECLIPSE)
+            self.setProperty("iconoColor", "#e9d6b4")   # íconos de los botones en tono claro dorado
         self.setFixedWidth(760)
         self.pendiente = None
         self.hilo = None
@@ -1325,12 +1416,12 @@ class Burbuja(QWidget):
         self.voz = None
 
         caja = QHBoxLayout(self); caja.setContentsMargins(26, 22, 22, 22); caja.setSpacing(18)
-        self.orbe = Orbe(150); caja.addWidget(self.orbe, 0, Qt.AlignmentFlag.AlignTop)
+        self.orbe = Orbe(150, self.eclipse); caja.addWidget(self.orbe, 0, Qt.AlignmentFlag.AlignTop)
         col = QVBoxLayout(); col.setSpacing(8); caja.addLayout(col, 1)
         arriba = QHBoxLayout()
-        self.estado = QLabel("LUNA"); self.estado.setObjectName("estado")
+        self.estado = QLabel(self.nombre.upper()); self.estado.setObjectName("estado")
         arriba.addWidget(self.estado); arriba.addStretch(1)
-        for txt, tip, fn in (("🎙", "Volver a escuchar", self.escuchar), ("⚙", "Configurar a Luna", self.ajustes),
+        for txt, tip, fn in (("🎙", "Volver a escuchar", self.escuchar), ("⚙", f"Configurar a {self.nombre}", self.ajustes),
                              ("✕", "Cerrar (Esc)", self.close)):
             b = QPushButton(txt); b.setObjectName("icono"); b.setToolTip(tip); b.clicked.connect(fn); arriba.addWidget(b)
         col.addLayout(arriba)
@@ -1343,7 +1434,7 @@ class Burbuja(QWidget):
             b = QPushButton(s); b.setObjectName("chip"); b.clicked.connect(lambda _=False, s=s: self.procesar(s))
             self.chips.addWidget(b)
         self.chips.addStretch(1)
-        self.entrada = QLineEdit(); self.entrada.setPlaceholderText("Escríbele a Luna…  (por ejemplo: abre Spotify)")
+        self.entrada = QLineEdit(); self.entrada.setPlaceholderText(f"Escríbele a {self.nombre}…  (por ejemplo: abre Spotify)")
         self.entrada.returnPressed.connect(lambda: self.procesar(self.entrada.text()))
         col.addWidget(self.entrada)
 
@@ -1361,9 +1452,14 @@ class Burbuja(QWidget):
         r = QRectF(self.rect()).adjusted(4, 4, -4, -4)
         path = QPainterPath(); path.addRoundedRect(r, 30, 30)
         g = QRadialGradient(QPointF(r.left() + 100, r.top() + 90), r.width())
-        g.setColorAt(0, QColor(46, 38, 110, 252)); g.setColorAt(1, QColor(14, 12, 36, 252))
+        if self.eclipse:   # negro, con un borde dorado muy suave
+            g.setColorAt(0, QColor(30, 27, 24, 252)); g.setColorAt(1, QColor(4, 4, 6, 252))
+            borde = QColor(255, 196, 110, 110)
+        else:
+            g.setColorAt(0, QColor(46, 38, 110, 252)); g.setColorAt(1, QColor(14, 12, 36, 252))
+            borde = QColor(169, 150, 255, 120)
         p.fillPath(path, g)
-        p.setPen(QPen(QColor(169, 150, 255, 120), 1.5)); p.drawPath(path)
+        p.setPen(QPen(borde, 1.5)); p.drawPath(path)
 
     def keyPressEvent(self, e):
         if e.key() == Qt.Key.Key_Escape:
@@ -1377,7 +1473,7 @@ class Burbuja(QWidget):
                     self.oreja.listo.disconnect(self._oido)
                 except TypeError:
                     pass
-            self.orbe.estado = "quieta"; self.estado.setText("LUNA")
+            self.orbe.estado = "quieta"; self.estado.setText(self.nombre.upper())
             self.entrada.setFocus(); self.entrada.insert(e.text())
         else:
             super().keyPressEvent(e)
@@ -1396,7 +1492,7 @@ class Burbuja(QWidget):
             self.decir("No tengo micrófono o reconocimiento de voz aquí. Escríbeme abajo.", hablar_tambien=False)
             return
         if not hay_microfono():
-            self.orbe.estado = "quieta"; self.estado.setText("LUNA")
+            self.orbe.estado = "quieta"; self.estado.setText(self.nombre.upper())
             self.decir("No encuentro un micrófono conectado. Escríbeme abajo y lo hago igual.", hablar_tambien=False)
             self.entrada.setFocus()
             return
@@ -1424,7 +1520,7 @@ class Burbuja(QWidget):
         if self.escribiendo or self.entrada.text():  # la persona prefirió escribir
             return
         if not texto.strip():
-            self.orbe.estado = "quieta"; self.estado.setText("LUNA")
+            self.orbe.estado = "quieta"; self.estado.setText(self.nombre.upper())
             if self.oreja is not None and self.oreja.pico_max < 0.004:
                 self.resp.setText("Casi no te escucho: el micrófono graba muy bajito. Sube su volumen en la configuración "
                                   "de sonido, o escríbeme abajo.")
@@ -1456,7 +1552,7 @@ class Burbuja(QWidget):
     def _responder(self, a):
         self.decir(a["respuesta"])
         if a.get("ia"):
-            self.estado.setText("LUNA · IA")
+            self.estado.setText(self.nombre.upper() if self.eclipse else "LUNA · IA")
         if a.get("confirmar"):
             fila = QHBoxLayout()
             si = QPushButton(a["confirmar"]); si.setObjectName("principal")
@@ -1482,7 +1578,7 @@ class Burbuja(QWidget):
     def decir(self, texto, hablar_tambien=True):
         self.resp.setText(texto)
         QTimer.singleShot(0, self._ajustar)
-        self.estado.setText("LUNA")
+        self.estado.setText(self.nombre.upper())
         if hablar_tambien and self.conf.get("voz") != "ninguna":
             self.orbe.estado = "hablando"
             self.voz = hablar(texto, self.conf)
@@ -1681,7 +1777,7 @@ class ElegirIA(QWidget):
         self.conf = leer_conf()
         self.setWindowTitle("Novedad en Luna"); self.resize(720, 640); self.setObjectName("fondo")
         if Path(ICONO).exists():
-            self.setWindowIcon(QIcon(ICONO))
+            self.setWindowIcon(QIcon(icono_asistente()))
         v = QVBoxLayout(self); v.setContentsMargins(34, 28, 34, 26); v.setSpacing(14)
         v.addWidget(Orbe(120), 0, Qt.AlignmentFlag.AlignHCenter)
         t = QLabel("Novedad: Luna ahora tiene Eclipse"); t.setObjectName("h1"); t.setAlignment(Qt.AlignmentFlag.AlignHCenter)
@@ -1713,9 +1809,9 @@ class Ajustes(QWidget):
     def __init__(self):
         super().__init__()
         self.conf = leer_conf()
-        self.setWindowTitle("Luna · Ajustes"); self.resize(760, 820); self.setObjectName("fondo")
+        self.setWindowTitle(f"{nombre_asistente()} · Ajustes"); self.resize(760, 820); self.setObjectName("fondo")
         if Path(ICONO).exists():
-            self.setWindowIcon(QIcon(ICONO))
+            self.setWindowIcon(QIcon(icono_asistente()))
         fuera = QVBoxLayout(self); fuera.setContentsMargins(0, 0, 0, 0)
         sc = QScrollArea(); sc.setWidgetResizable(True); fuera.addWidget(sc)
         cont = QWidget(); cont.setObjectName("fondo"); sc.setWidget(cont)
@@ -1799,7 +1895,7 @@ class Presentacion(QWidget):
         self.conf = leer_conf()
         self.setWindowTitle("Conoce a Luna"); self.resize(640, 560); self.setObjectName("fondo")
         if Path(ICONO).exists():
-            self.setWindowIcon(QIcon(ICONO))
+            self.setWindowIcon(QIcon(icono_asistente()))
         v = QVBoxLayout(self); v.setContentsMargins(34, 30, 34, 28); v.setSpacing(14)
         self.orbe = Orbe(150); v.addWidget(self.orbe, 0, Qt.AlignmentFlag.AlignHCenter)
         self.pasos = QStackedWidget(); v.addWidget(self.pasos, 1)
@@ -1859,6 +1955,9 @@ class Presentacion(QWidget):
 
 def main():
     args = sys.argv[1:]
+    if "--marca" in args:   # solo pone el nombre e ícono correctos en el menú (Luna o Eclipse) y sale
+        marca_en_menu(leer_conf())
+        return 0
     if "--primera-vez" in args:
         c = leer_conf()
         if c.get("configurada") or es_live():
@@ -1875,8 +1974,9 @@ def main():
     app.setApplicationName("Luna"); app.setDesktopFileName("moonos-luna")
     app.setStyleSheet(ESTILO)
     if Path(ICONO).exists():
-        app.setWindowIcon(QIcon(ICONO))
+        app.setWindowIcon(QIcon(icono_asistente()))
     _c = leer_conf()
+    marca_en_menu(_c)   # nombre e ícono de Eclipse en el menú y el dock (también para quien ya la había elegido)
     if not _c.get("voz_elegida") and _c.get("voz") in ("sofia", "daniela"):
         descargar_voz_de_fondo("sofia")  # la voz nueva, para quien actualizó desde una versión anterior
     if "--elegir-ia" in args:

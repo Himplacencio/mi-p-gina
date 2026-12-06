@@ -34,7 +34,7 @@ incluir=(
   usr/share/applications/moonos-novedades.desktop usr/share/applications/moonos-turbo.desktop usr/share/moonos/novedades.json
   usr/share/color-schemes/MoonOS.colors usr/share/kglobalaccel/moonos-luna.desktop
   usr/share/icons/MoonOS-Sur usr/share/moonos/estilos usr/share/moonos/fastfetch-logo.txt usr/share/moonos/iconos usr/share/moonos/vidrio
-  usr/share/pixmaps/moonos.png usr/share/pixmaps/moonos-luna.png
+  usr/share/pixmaps/moonos.png usr/share/pixmaps/moonos-luna.png usr/share/pixmaps/moonos-eclipse.png
   usr/share/plasma/look-and-feel/org.moonos.splash
   usr/share/plasma/plasmoids/org.moonos.calendario usr/share/plasma/plasmoids/org.moonos.luna
   usr/share/plasma/plasmoids/org.moonos.musica usr/share/plasma/plasmoids/org.moonos.reloj usr/share/plasma/plasmoids/org.moonos.dock usr/share/plasma/plasmoids/org.moonos.isla usr/share/plasma/plasmoids/org.moonos.appnombre
