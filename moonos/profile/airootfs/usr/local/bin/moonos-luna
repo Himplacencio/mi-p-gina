@@ -11,6 +11,8 @@ Uso:
   moonos-luna --ajustes           ventana para configurar a Luna
   moonos-luna --primera-vez       presentación y configuración (tras instalar MoonOS)
   moonos-luna --probar "texto"    muestra qué entendería Luna (no hace nada; para pruebas)
+  moonos-luna --probar-ia "texto" igual, pero con la IA (MoonAI) si está activada
+  moonos-luna --elegir-ia         ventana para elegir entre Luna con IA y la Luna de siempre
   moonos-luna --decir "texto"             dice el texto en voz alta (lo usan los temporizadores)
   moonos-luna --decir-archivo A "texto"   guarda en A.wav lo que diría Luna
   moonos-luna --escuchar-archivo A        reconoce lo que se dice en el .wav A
@@ -71,6 +73,65 @@ def guardar_conf(c):
         CONF.write_text(json.dumps(c, indent=2, ensure_ascii=False))
     except OSError:
         pass
+
+
+# ======================================================================
+#  MoonAI (opcional): una IA local que contesta lo que Luna no sabe
+# ======================================================================
+_IA = []
+
+
+def modulo_ia():
+    """El programa moonos-ia (motor y modelo de la IA), o None si no está."""
+    if not _IA:
+        mod = None
+        for d in (os.path.dirname(os.path.abspath(sys.argv[0])), "/usr/local/bin"):
+            p = os.path.join(d, "moonos-ia")
+            if os.path.exists(p):
+                try:
+                    import importlib.machinery
+                    import importlib.util
+                    cargador = importlib.machinery.SourceFileLoader("moonos_ia", p)
+                    spec = importlib.util.spec_from_loader("moonos_ia", cargador)
+                    mod = importlib.util.module_from_spec(spec); cargador.exec_module(mod)
+                except Exception as e:  # noqa: BLE001
+                    print("moonos-ia:", e, file=sys.stderr); mod = None
+                break
+        _IA.append(mod)
+    return _IA[0]
+
+
+def ia_lista(c=None):
+    """True si la persona eligió la IA y el motor y el modelo están en el PC."""
+    c = c or leer_conf()
+    m = modulo_ia()
+    return bool(c.get("ia") is True and m and m.motor() and m.modelo_listo())
+
+
+def responder_con_ia(texto, historial, c=None):
+    """Pregunta a la IA. Devuelve un dict como entender(). Si la IA pide hacer algo en el PC,
+       la orden pasa por entender(), así que la IA solo puede hacer lo mismo que Luna de siempre."""
+    c = c or leer_conf()
+    m = modulo_ia()
+    historial.append({"role": "user", "content": texto})
+    r = m.conversar(historial, c.get("nombre") or "")
+    t = normalizar(texto)
+    accion = None
+    if r.get("herramienta"):
+        args = r.get("args") or {}
+        orden = {"abrir_aplicacion": "abre " + str(args.get("nombre", "")),
+                 "buscar_en_internet": "busca " + str(args.get("texto", "")),
+                 "orden_del_sistema": str(args.get("orden", ""))}[r["herramienta"]]
+        a = entender(orden)
+        if not a.get("desconocido") and not a.get("ayuda"):
+            accion = a
+            if a.get("term") and not a.get("confirmar"):
+                a["confirmar"] = "Sí, hazlo"
+    if accion is None:
+        accion = dict(respuesta=r.get("texto") or "Mmm, no sé cómo hacer eso todavía.", entendido=t)
+    accion["ia"] = True
+    historial.append({"role": "assistant", "content": accion["respuesta"]})
+    return accion
 
 
 def es_live():
@@ -648,7 +709,8 @@ def charla_extra(t, r, tiene):
     # --- «qué es…», «quién es…»: sin internet no lo sé, pero lo busco ---
     m = re.search(r"^(que es|quien es|quien fue|como se hace|como hago|que significa|donde queda)\s+(.+)", t)
     if m and not tiene(r"moonos|luna"):
-        return r(f"Eso no lo sé sin internet, pero te lo busco.", run=buscar_web(f"{m.group(1)} {m.group(2)}"))
+        return r(f"Eso no lo sé sin internet, pero te lo busco.", run=buscar_web(f"{m.group(1)} {m.group(2)}"),
+                 pregunta=True)  # con la IA activada, la contesta la IA en vez de buscar
     # --- conversación ---
     if tiene(r"como estas|como te va|que tal estas|como andas|todo bien"):
         return r(azar(["¡Muy bien! Lista para ayudarte. ¿Y tú?", "Con energía de luna llena. ¿Y tú cómo estás?",
@@ -830,7 +892,7 @@ def entender(dicho):
         return r(f"Te busco «{m.group(2)}» en internet.", run=buscar_web(m.group(2)))
     return r(azar(["No entendí eso. Di «ayuda» para ver lo que sé hacer.",
                    "Mmm, eso todavía no lo sé hacer. Di «ayuda» para ver lo que sí sé.",
-                   "No te entendí bien. ¿Me lo dices de otra forma?"]))
+                   "No te entendí bien. ¿Me lo dices de otra forma?"]), pregunta=True, desconocido=True)
 
 
 # ======================================================================
@@ -991,6 +1053,17 @@ if len(sys.argv) > 2 and sys.argv[1] == "--probar":
     a = entender(" ".join(sys.argv[2:]))
     print(json.dumps({k: v for k, v in a.items()}, ensure_ascii=False))
     sys.exit(0)
+if len(sys.argv) > 2 and sys.argv[1] == "--probar-ia":
+    import time as _t
+    _t0 = _t.time(); _txt = " ".join(sys.argv[2:])
+    a = entender(_txt)
+    if (a.get("pregunta") or a.get("desconocido")) and ia_lista():
+        try:
+            a = responder_con_ia(_txt, [])
+        except OSError as e:
+            a["error_ia"] = str(e)
+    print(json.dumps(a, ensure_ascii=False), f"({_t.time() - _t0:.1f} s)")
+    sys.exit(0)
 if len(sys.argv) > 2 and sys.argv[1] == "--color":  # moonos-luna --color #ff7ab6 [tinte]
     sys.exit(aplicar_color(sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else 0.3))
 if len(sys.argv) > 2 and sys.argv[1] == "--decir":  # dice el texto en voz alta y termina (temporizadores)
@@ -1024,7 +1097,7 @@ if len(sys.argv) > 2 and sys.argv[1] == "--escuchar-archivo":
 # ======================================================================
 import math  # noqa: E402
 
-from PyQt6.QtCore import QObject, QPointF, QRectF, Qt, QThread, QTimer, pyqtSignal  # noqa: E402
+from PyQt6.QtCore import QObject, QPointF, QProcess, QRectF, Qt, QThread, QTimer, pyqtSignal  # noqa: E402
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QRadialGradient  # noqa: E402
 from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QFrame, QGridLayout, QHBoxLayout,  # noqa: E402
                              QLabel, QLineEdit, QProgressBar, QPushButton, QRadioButton, QScrollArea, QSlider,
@@ -1172,10 +1245,35 @@ class Oreja(QObject):
             proc.terminate()
 
 
+class PiensaIA(QObject):
+    """Le pregunta a la IA en otro hilo (tarda unos segundos) para que la burbuja no se congele.
+       Es un hilo «daemon»: si se cierra la burbuja mientras piensa, se corta sin colgar a Luna."""
+    listo = pyqtSignal(object)
+
+    def __init__(self, texto, historial, clasica, conf):
+        super().__init__()
+        self.texto, self.historial, self.clasica, self.conf = texto, historial, clasica, conf
+
+    def start(self):
+        import threading
+        threading.Thread(target=self.run, daemon=True).start()
+
+    def run(self):
+        try:
+            self.listo.emit(responder_con_ia(self.texto, self.historial, self.conf))
+        except Exception as e:  # noqa: BLE001  (si la IA falla, contesta la Luna de siempre)
+            print("IA:", e, file=sys.stderr)
+            if self.historial and self.historial[-1]["role"] == "user":
+                self.historial.pop()
+            self.listo.emit(self.clasica)
+
+
 class Burbuja(QWidget):
     def __init__(self, escuchar=True):
         super().__init__()
         self.conf = leer_conf()
+        self.historial = []   # lo conversado con la IA en esta burbuja (para que recuerde el contexto)
+        self.pensador = None
         self.setWindowTitle("Luna")
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
@@ -1304,10 +1402,22 @@ class Burbuja(QWidget):
         self.entrada.clear(); self._limpiar_extra()
         self.dicho.setText(f"«{texto}»"); self.dicho.show(); QTimer.singleShot(0, self._ajustar)
         self.orbe.estado = "pensando"; self.estado.setText("PENSANDO…"); self.resp.setText("…")
-        QTimer.singleShot(350, lambda: self._responder(entender(texto)))
+        a = entender(texto)
+        # Con la IA activada, lo que Luna de siempre no sabe (o las preguntas) lo contesta la IA.
+        # En una charla con la IA, las respuestas cortas («sí», «y eso?») también siguen con ella.
+        if ia_lista(self.conf) and (a.get("pregunta") or a.get("desconocido") or
+                                    (self.historial and not any(a.get(k) for k in ("run", "abrir", "term", "ayuda")))):
+            self.cerrar_luego.stop()
+            self.pensador = PiensaIA(texto, self.historial, a, self.conf)
+            self.pensador.listo.connect(self._responder)
+            self.pensador.start()
+            return
+        QTimer.singleShot(350, lambda: self._responder(a))
 
     def _responder(self, a):
         self.decir(a["respuesta"])
+        if a.get("ia"):
+            self.estado.setText("LUNA · IA")
         if a.get("confirmar"):
             fila = QHBoxLayout()
             si = QPushButton(a["confirmar"]); si.setObjectName("principal")
@@ -1402,6 +1512,164 @@ class PanelVoz(QWidget):
         self.al_cambiar()
 
 
+class PanelIA(QWidget):
+    """Elegir entre Luna de siempre y Luna con IA (MoonAI), elegir el modelo y descargarlo.
+       Se usa en Ajustes, en la presentación y en el aviso de novedad."""
+    def __init__(self, conf, al_cambiar, al_listo=None):
+        super().__init__()
+        self.conf, self.al_cambiar, self.al_listo = conf, al_cambiar, al_listo
+        self.ia = modulo_ia()
+        self.proc = None
+        v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(8)
+        g = QButtonGroup(self)
+        self.rb_clasica = QRadioButton("Luna de siempre: rápida y liviana, entiende órdenes como «abre Steam»")
+        self.rb_ia = QRadioButton("Luna con IA (MoonAI): además conversa, explica y responde preguntas")
+        for rb in (self.rb_clasica, self.rb_ia):
+            g.addButton(rb); v.addWidget(rb)
+        self.caja = QWidget(); cv = QVBoxLayout(self.caja); cv.setContentsMargins(26, 4, 0, 0); cv.setSpacing(6)
+        v.addWidget(self.caja)
+        self.aviso = QLabel(); self.aviso.setObjectName("muted"); self.aviso.setWordWrap(True)
+        est = self.ia.estado() if self.ia else None
+        if not est or not est["motor"]:
+            self.aviso.setText("Falta el motor de la IA en este PC. Actualiza MoonOS (Bienvenida → Actualizar) "
+                               "y vuelve a abrir esta ventana.")
+            self.rb_ia.setEnabled(False)
+        elif not est["ram_suficiente"]:
+            self.aviso.setText(f"Tu PC tiene {est['ram_gb']:.0f} GB de RAM. La IA necesita al menos "
+                               f"{self.ia.RAM_MINIMA} GB para no quitarle memoria a tus juegos.")
+            self.rb_ia.setEnabled(False)
+        self.modelos = QButtonGroup(self)
+        if est and est["motor"] and est["ram_suficiente"]:
+            for k, m in est["modelos"].items():
+                rec = "  ✓ recomendada para tu PC" if k == est["recomendado"] else ""
+                rb = QRadioButton(f"{m['nombre']}: {m['detalle']}{rec}")
+                rb.setChecked(k == est["elegido"]); self.modelos.addButton(rb); cv.addWidget(rb)
+                rb.toggled.connect(lambda on, k=k: on and self._modelo(k))
+        cv.addWidget(self.aviso)
+        self.barra = QProgressBar(); self.barra.setRange(0, 100); self.barra.setTextVisible(False); self.barra.hide()
+        cv.addWidget(self.barra)
+        fila = QHBoxLayout()
+        self.bajar = QPushButton(); self.bajar.setObjectName("principal"); self.bajar.clicked.connect(self._descargar)
+        self.borrar = QPushButton("🗑  Borrar la IA del disco"); self.borrar.clicked.connect(self._borrar)
+        fila.addWidget(self.bajar); fila.addWidget(self.borrar); fila.addStretch(1); cv.addLayout(fila)
+        nota = QLabel("Funciona dentro de tu PC, sin internet (solo la descarga usa internet, una vez). "
+                      "Ocupa RAM solo mientras la usas y se apaga sola tras 10 minutos sin uso. "
+                      "Puede equivocarse: revisa lo importante.")
+        nota.setObjectName("muted"); nota.setWordWrap(True); cv.addWidget(nota)
+        (self.rb_ia if conf.get("ia") is True and self.rb_ia.isEnabled() else self.rb_clasica).setChecked(True)
+        self.rb_ia.toggled.connect(self._elige)
+        self._refrescar()
+
+    def _elige(self, on):
+        self.conf["ia"] = bool(on); self.al_cambiar(); self._refrescar()
+        if on and self.ia and self.ia.modelo_listo() and self.al_listo:
+            self.al_listo()
+
+    def _modelo(self, k):
+        self.conf["ia_modelo"] = k; self.al_cambiar(); self._refrescar()
+
+    def _refrescar(self):
+        self.caja.setVisible(self.rb_ia.isChecked() or not self.rb_ia.isEnabled())
+        if not (self.ia and self.rb_ia.isEnabled()):
+            self.bajar.hide(); self.borrar.hide(); return
+        k = self.conf.get("ia_modelo") if self.conf.get("ia_modelo") in self.ia.MODELOS else self.ia.recomendado()
+        m = self.ia.MODELOS[k]
+        listo = self.ia.ruta(k).exists()
+        descargando = self.proc is not None
+        self.bajar.setVisible(not listo); self.bajar.setEnabled(not descargando)
+        self.bajar.setText(f"⬇  Descargar la IA ({m[4] / 1e9:.1f} GB)")
+        self.borrar.setVisible(any(self.ia.ruta(x).exists() for x in self.ia.MODELOS) and not descargando)
+        if not descargando:
+            self.aviso.setText("✓ La IA está lista. Abre a Luna y pregúntale lo que quieras." if listo else
+                               f"Para usarla hay que descargar el modelo «{m[0]}» una sola vez ({m[4] / 1e9:.1f} GB).")
+
+    def _descargar(self):
+        k = self.conf.get("ia_modelo") if self.conf.get("ia_modelo") in self.ia.MODELOS else self.ia.recomendado()
+        self.conf["ia_modelo"] = k; self.al_cambiar()
+        self.proc = QProcess(self)
+        self.proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        self.proc.readyReadStandardOutput.connect(self._lee)
+        self.proc.finished.connect(self._termino)
+        self.barra.setValue(0); self.barra.show(); self.aviso.setText("Descargando… puedes seguir usando el PC.")
+        exe = os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])), "moonos-ia")
+        self.proc.start(sys.executable, [exe if os.path.exists(exe) else "/usr/local/bin/moonos-ia", "descargar", k])
+        self._refrescar()
+
+    def _lee(self):
+        for linea in bytes(self.proc.readAllStandardOutput()).decode(errors="replace").splitlines():
+            if linea.startswith("PROGRESO "):
+                n = int(linea.split()[1]); self.barra.setValue(n)
+                self.aviso.setText(f"Descargando… {n} %  (puedes seguir usando el PC)")
+            elif linea.startswith("COMPROBANDO"):
+                self.aviso.setText("Comprobando que el archivo llegó completo…")
+            elif linea.startswith("ERROR "):
+                self.error = linea[6:]
+
+    def _termino(self, codigo, _estado):
+        self.proc = None; self.barra.hide()
+        self._refrescar()
+        if getattr(self, "cerrar_al_terminar", False):  # la ventana se cerró mientras descargaba
+            subprocess.run(["notify-send", "-a", "Luna", "-i", "moonos-luna",
+                            "Luna con IA" if codigo == 0 else "Luna",
+                            "¡La IA está lista! Abre a Luna y pregúntale lo que quieras." if codigo == 0 else
+                            "No se pudo terminar la descarga de la IA. Vuelve a intentarlo en los ajustes de Luna."],
+                           check=False)
+            QApplication.quit(); return
+        if codigo == 0:
+            if self.al_listo:
+                self.al_listo()
+        else:
+            self.aviso.setText(getattr(self, "error", "") or "No se pudo descargar. Vuelve a intentarlo.")
+
+    def _borrar(self):
+        self.ia.borrar()
+        self.conf["ia"] = False; self.al_cambiar()
+        self.rb_clasica.setChecked(True); self._refrescar()
+
+
+def cerrar_sin_cortar(ventana, e):
+    """Si se cierra una ventana mientras se descarga la IA, la descarga sigue escondida y avisa al terminar."""
+    for p in ventana.findChildren(PanelIA):
+        if p.proc is not None:
+            p.cerrar_al_terminar = True; ventana.hide(); e.ignore(); return True
+    return False
+
+
+class ElegirIA(QWidget):
+    """Aviso de novedad (una vez, al actualizar): Luna ahora puede usar IA. La persona elige."""
+    def __init__(self):
+        super().__init__()
+        self.conf = leer_conf()
+        self.setWindowTitle("Novedad en Luna"); self.resize(720, 640); self.setObjectName("fondo")
+        if Path(ICONO).exists():
+            self.setWindowIcon(QIcon(ICONO))
+        v = QVBoxLayout(self); v.setContentsMargins(34, 28, 34, 26); v.setSpacing(14)
+        v.addWidget(Orbe(120), 0, Qt.AlignmentFlag.AlignHCenter)
+        t = QLabel("Novedad: Luna ahora puede usar IA"); t.setObjectName("h1"); t.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        v.addWidget(t)
+        d = QLabel("Con esta actualización se agregó MoonAI, una inteligencia artificial que funciona dentro de tu PC. "
+                   "Con ella, Luna puede conversar contigo, explicarte cosas («¿qué es Proton?»), ayudarte a "
+                   "arreglar problemas y entender lo que pides aunque lo digas a tu manera.\n\n"
+                   "Es opcional. Elige cómo quieres a Luna:")
+        d.setObjectName("muted"); d.setWordWrap(True); d.setStyleSheet("font-size: 15px;"); v.addWidget(d)
+        self.panel = PanelIA(self.conf, lambda: guardar_conf(self.conf), self._lista)
+        v.addWidget(self.panel)
+        v.addStretch(1)
+        n = QLabel("Puedes cambiarlo cuando quieras en los ajustes de Luna (abre a Luna y toca ⚙)."); n.setObjectName("muted")
+        n.setWordWrap(True); v.addWidget(n)
+        fila = QHBoxLayout(); fila.addStretch(1)
+        listo = QPushButton("Listo"); listo.setObjectName("principal"); listo.clicked.connect(self.close)
+        fila.addWidget(listo); v.addLayout(fila)
+        self.conf.setdefault("ia", False); guardar_conf(self.conf)  # ya se le preguntó
+
+    def closeEvent(self, e):
+        if not cerrar_sin_cortar(self, e):
+            super().closeEvent(e)
+
+    def _lista(self):
+        hablar("¡Listo! Ahora puedo pensar con inteligencia artificial. Pregúntame lo que quieras.", self.conf)
+
+
 class Ajustes(QWidget):
     def __init__(self):
         super().__init__()
@@ -1430,6 +1698,10 @@ class Ajustes(QWidget):
 
         f, c = tarjeta("Voz", "Elige cómo te habla Luna y a qué velocidad.")
         c.addWidget(PanelVoz(self.conf, lambda: guardar_conf(self.conf))); v.addWidget(f)
+
+        f, c = tarjeta("Inteligencia artificial (MoonAI)", "Opcional: Luna puede usar una IA que funciona en tu PC "
+                                                           "para conversar y responder preguntas.")
+        c.addWidget(PanelIA(self.conf, lambda: guardar_conf(self.conf))); v.addWidget(f)
 
         f, c = tarjeta("Micrófono", "Toca «Probar» y di algo como «abre Steam». La barra se mueve si Luna te oye.")
         self.barra = QProgressBar(); self.barra.setRange(0, 100); self.barra.setTextVisible(False)
@@ -1463,6 +1735,10 @@ class Ajustes(QWidget):
 
     def _cambia(self, k, val):
         self.conf[k] = val; guardar_conf(self.conf)
+
+    def closeEvent(self, e):
+        if not cerrar_sin_cortar(self, e):
+            super().closeEvent(e)
 
     def _probar_mic(self):
         self.oido.setText("Habla ahora…")
@@ -1514,6 +1790,9 @@ class Presentacion(QWidget):
         paso("Elige mi voz", "Puedes cambiarla cuando quieras en mis ajustes.",
              extra=PanelVoz(self.conf, lambda: guardar_conf(self.conf)),
              botones=(("Siguiente →", True, lambda: self.pasos.setCurrentIndex(2)),))
+        paso("¿Me das inteligencia artificial?", "Es opcional y puedes cambiarlo después en mis ajustes.",
+             extra=PanelIA(self.conf, lambda: guardar_conf(self.conf)),
+             botones=(("Siguiente →", True, self._tras_ia),))
         paso("¡Lista!", f"Pulsa {ATAJO} o toca mi ícono en el dock y dime, por ejemplo:\n"
                          "«abre Steam» · «sube el volumen» · «¿cuánta RAM estoy usando?»",
              botones=(("Probar ahora", True, self._probar), ("Cerrar", False, self.close)))
@@ -1526,6 +1805,14 @@ class Presentacion(QWidget):
     def _no(self):
         self.conf.update(activa=False, configurada=True); guardar_conf(self.conf)
         self.close()
+
+    def closeEvent(self, e):
+        if not cerrar_sin_cortar(self, e):
+            super().closeEvent(e)
+
+    def _tras_ia(self):
+        self.conf.setdefault("ia", False); guardar_conf(self.conf)  # ya se le preguntó
+        self.pasos.setCurrentIndex(3)
 
     def _probar(self):
         subprocess.Popen([sys.argv[0]], start_new_session=True); self.close()
@@ -1553,7 +1840,11 @@ def main():
     _c = leer_conf()
     if not _c.get("voz_elegida") and _c.get("voz") in ("sofia", "daniela"):
         descargar_voz_de_fondo("sofia")  # la voz nueva, para quien actualizó desde una versión anterior
-    if "--ajustes" in args:
+    if "--elegir-ia" in args:
+        if _c.get("ia") is not None and "--siempre" not in args:
+            return 0  # ya eligió
+        w = ElegirIA()
+    elif "--ajustes" in args:
         w = Ajustes()
     elif "--primera-vez" in args:
         w = Presentacion()

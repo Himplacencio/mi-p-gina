@@ -29,6 +29,14 @@ if [[ -e "$flag" ]]; then
         busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \
             "$(cat /usr/share/moonos/estilos/agregar-isla.js)" >/dev/null 2>&1 && touch "$isla"
     fi
+    # Luna con IA (MoonAI): a quien ya tenía MoonOS se le avisa una vez y elige si la usa o sigue
+    # con la Luna de siempre (se cambia después en los ajustes de Luna). Si no está el motor, no se pregunta.
+    ia="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-ia-preguntada"
+    if [[ ! -e "$ia" && -x /usr/local/bin/moonos-luna && -x /usr/bin/llama-server && ! -e /run/archiso ]]; then
+        touch "$ia"
+        (sleep 25; exec /usr/local/bin/moonos-luna --elegir-ia) >/dev/null 2>&1 &
+        disown
+    fi
     exit 0
 fi
 
@@ -121,4 +129,6 @@ done
 
 mkdir -p "$(dirname "$flag")"
 touch "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-isla-hecha"
+# (en una instalación nueva, la IA de Luna se ofrece en su presentación)
+touch "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-ia-preguntada"
 touch "$flag"

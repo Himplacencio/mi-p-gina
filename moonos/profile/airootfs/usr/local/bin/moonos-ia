@@ -1,0 +1,337 @@
+#!/usr/bin/env python3
+"""MoonAI: la IA local que puede usar Luna (opcional). Todo funciona en el PC, sin internet,
+salvo la descarga del modelo (una sola vez y solo si la persona lo pide).
+
+Motor: llama.cpp (llama-server, paquete «llama-cpp» de Arch). Modelos: Qwen3 de Alibaba
+(licencia Apache-2.0), descargados del repositorio oficial de Qwen en Hugging Face y
+comprobados con su huella sha256 antes de usarlos.
+
+Uso:
+  moonos-ia estado              qué hay instalado y qué modelo conviene a este PC (JSON)
+  moonos-ia descargar [modelo]  descarga el modelo («rapido» o «listo»; muestra PROGRESO n)
+  moonos-ia borrar              borra los modelos descargados (libera el disco)
+  moonos-ia servidor            enciende el motor si está apagado y espera a que esté listo
+  moonos-ia preguntar "texto"   pregunta algo (para pruebas)
+El motor se apaga solo tras 10 minutos sin uso, para devolver la RAM.
+"""
+import datetime
+import hashlib
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+DATOS = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "moonos" / "ia"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "moonos" / "ia"
+CONF = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "moonos" / "luna.json"
+PUERTO = int(os.environ.get("MOONOS_IA_PUERTO", "8095"))
+URL = f"http://127.0.0.1:{PUERTO}"
+APAGAR_TRAS = int(os.environ.get("MOONOS_IA_APAGAR", "600"))  # segundos sin uso
+RAM_MINIMA = 6  # GB: con menos, la IA le quitaría demasiada memoria a los juegos
+
+# clave: (nombre, descripción, repositorio, archivo, bytes, sha256)
+MODELOS = {
+    "rapido": ("Rápida", "Qwen3 1.7B · responde más rápido · 1,8 GB de disco, ~2 GB de RAM al usarla",
+               "Qwen/Qwen3-1.7B-GGUF", "Qwen3-1.7B-Q8_0.gguf", 1834426016,
+               "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a"),
+    "listo": ("Más lista", "Qwen3 4B · responde mejor, más lenta · 2,5 GB de disco, ~4 GB de RAM al usarla",
+              "Qwen/Qwen3-4B-GGUF", "Qwen3-4B-Q4_K_M.gguf", 2497280256,
+              "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"),
+}
+
+
+# ----------------------------------------------------------------------
+#  Estado
+# ----------------------------------------------------------------------
+def ram_gb():
+    try:
+        for linea in open("/proc/meminfo"):
+            if linea.startswith("MemTotal:"):
+                return int(linea.split()[1]) / 1048576
+    except OSError:
+        pass
+    return 0.0
+
+
+def motor():
+    return shutil.which("llama-server") or ("/usr/bin/llama-server" if Path("/usr/bin/llama-server").exists() else None)
+
+
+def recomendado():
+    return "listo" if ram_gb() >= 15 else "rapido"
+
+
+def ruta(clave):
+    return DATOS / MODELOS[clave][3]
+
+
+def elegido():
+    """El modelo que la persona eligió en los ajustes de Luna, o el que conviene a su PC."""
+    try:
+        c = json.loads(CONF.read_text()).get("ia_modelo")
+    except (OSError, ValueError):
+        c = None
+    return c if c in MODELOS else recomendado()
+
+
+def modelo_listo():
+    """Ruta del modelo a usar: el elegido o, si no está descargado, el otro que sí esté."""
+    for k in (elegido(), *MODELOS):
+        if ruta(k).exists():
+            return k
+    return None
+
+
+def estado():
+    return {"motor": bool(motor()), "ram_gb": round(ram_gb(), 1), "ram_suficiente": ram_gb() >= RAM_MINIMA,
+            "recomendado": recomendado(), "elegido": elegido(), "usa": modelo_listo(),
+            "modelos": {k: {"nombre": m[0], "detalle": m[1], "descargado": ruta(k).exists(), "bytes": m[4]}
+                        for k, m in MODELOS.items()},
+            "encendido": encendido()}
+
+
+# ----------------------------------------------------------------------
+#  Descarga (comprobada)
+# ----------------------------------------------------------------------
+def descargar(clave, aviso=print):
+    nombre, _, repo, archivo, total, huella = MODELOS[clave]
+    DATOS.mkdir(parents=True, exist_ok=True)
+    final, parte = ruta(clave), DATOS / (archivo + ".parte")
+    if final.exists():
+        aviso("PROGRESO 100"); return True
+    libre = shutil.disk_usage(DATOS).free
+    ya = parte.stat().st_size if parte.exists() else 0
+    if libre < (total - ya) + 500_000_000:
+        aviso(f"ERROR No hay espacio: hacen falta {(total - ya) / 1e9:.1f} GB libres."); return False
+    req = urllib.request.Request(f"https://huggingface.co/{repo}/resolve/main/{archivo}",
+                                 headers={"User-Agent": "MoonOS", **({"Range": f"bytes={ya}-"} if ya else {})})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            if ya and r.status != 206:  # el servidor no deja continuar: se empieza de cero
+                ya = 0
+            with open(parte, "ab" if ya else "wb") as f:
+                hecho, ultimo = ya, -1
+                while True:
+                    trozo = r.read(1 << 20)
+                    if not trozo:
+                        break
+                    f.write(trozo); hecho += len(trozo)
+                    pct = int(hecho * 100 / total)
+                    if pct != ultimo:
+                        aviso(f"PROGRESO {min(pct, 99)}"); ultimo = pct
+    except OSError as e:
+        aviso(f"ERROR No se pudo descargar ({e}). Revisa el internet y vuelve a intentarlo: sigue donde quedó.")
+        return False
+    aviso("COMPROBANDO")
+    h = hashlib.sha256()
+    with open(parte, "rb") as f:
+        for trozo in iter(lambda: f.read(1 << 22), b""):
+            h.update(trozo)
+    if h.hexdigest() != huella:
+        parte.unlink(missing_ok=True)
+        aviso("ERROR El archivo descargado no coincide con el original (se borró). Vuelve a intentarlo.")
+        return False
+    parte.rename(final)
+    aviso("PROGRESO 100")
+    return True
+
+
+def borrar():
+    apagar()
+    for k in MODELOS:
+        for p in (ruta(k), DATOS / (MODELOS[k][3] + ".parte")):
+            p.unlink(missing_ok=True)
+
+
+# ----------------------------------------------------------------------
+#  Motor (llama-server), encendido solo cuando hace falta
+# ----------------------------------------------------------------------
+def _http(ruta_url, datos=None, espera=120):
+    req = urllib.request.Request(URL + ruta_url, data=json.dumps(datos).encode() if datos is not None else None,
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=espera) as r:
+        return json.loads(r.read())
+
+
+def encendido():
+    try:
+        return _http("/health", espera=2).get("status") == "ok"
+    except (OSError, ValueError):
+        return False
+
+
+def tocar():
+    """Marca que la IA se acaba de usar (el vigilante la apaga tras un rato sin uso)."""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    (CACHE / "uso").touch()
+
+
+def servidor(espera=180):
+    if encendido():
+        tocar(); return True
+    if not motor() or not modelo_listo():
+        return False
+    tocar()
+    CACHE.mkdir(parents=True, exist_ok=True)
+    pid = CACHE / "motor.pid"
+    try:  # ¿ya se está encendiendo?
+        os.kill(int(pid.read_text()), 0)
+    except (OSError, ValueError):
+        subprocess.Popen([sys.executable, os.path.abspath(__file__), "vigilar"], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    fin = time.time() + espera
+    while time.time() < fin:
+        if encendido():
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def vigilar():
+    """Enciende llama-server y lo apaga tras APAGAR_TRAS segundos sin uso."""
+    clave = modelo_listo()
+    hilos = str(max(2, min(8, (os.cpu_count() or 4) // 2)))
+    cmd = [motor(), "-m", str(ruta(clave)), "--host", "127.0.0.1", "--port", str(PUERTO), "-c", "4096",
+           "-t", hilos, "-ngl", "99", "--jinja"]
+    log = open(CACHE / "motor.log", "w")
+    srv = subprocess.Popen(cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL)
+    (CACHE / "motor.pid").write_text(str(os.getpid()))
+    signal.signal(signal.SIGTERM, lambda *_: (srv.terminate(), sys.exit(0)))
+    try:
+        while srv.poll() is None:
+            time.sleep(15)
+            try:
+                quieto = time.time() - (CACHE / "uso").stat().st_mtime
+            except OSError:
+                quieto = APAGAR_TRAS + 1
+            if quieto > APAGAR_TRAS:
+                srv.terminate()
+                try:
+                    srv.wait(15)
+                except subprocess.TimeoutExpired:
+                    srv.kill()
+    finally:
+        (CACHE / "motor.pid").unlink(missing_ok=True)
+
+
+def apagar():
+    try:
+        os.kill(int((CACHE / "motor.pid").read_text()), signal.SIGTERM)
+    except (OSError, ValueError):
+        pass
+
+
+# ----------------------------------------------------------------------
+#  Conversar
+# ----------------------------------------------------------------------
+HERRAMIENTAS = [
+    {"type": "function", "function": {
+        "name": "abrir_aplicacion",
+        "description": "Abre una aplicación o un juego del PC. Úsala solo si la persona pide abrir, iniciar o usar un programa.",
+        "parameters": {"type": "object", "properties": {"nombre": {
+            "type": "string", "description": "Nombre corto de la app, por ejemplo: Steam, Discord, Firefox, OBS, Spotify"}},
+            "required": ["nombre"]}}},
+    {"type": "function", "function": {
+        "name": "orden_del_sistema",
+        "description": ("Controla el PC con las funciones de Luna: volumen, música (pausa, siguiente), brillo, "
+                        "captura de pantalla, wifi, bluetooth, modo oscuro, temporizador, notas, uso de RAM o "
+                        "procesador, batería, actualizar el sistema, instalar o desinstalar programas, apagar o reiniciar. "
+                        "Úsala solo si la persona pide hacer algo en el PC."),
+        "parameters": {"type": "object", "properties": {"orden": {
+            "type": "string", "description": "La orden en español, corta y simple, por ejemplo: «sube el volumen», "
+                                              "«pon un temporizador de 5 minutos», «cuánta RAM estoy usando»"}},
+            "required": ["orden"]}}},
+    {"type": "function", "function": {
+        "name": "buscar_en_internet",
+        "description": "Abre el navegador con una búsqueda. Úsala solo si la persona pide buscar algo en internet.",
+        "parameters": {"type": "object", "properties": {"texto": {"type": "string"}}, "required": ["texto"]}}},
+]
+
+DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+
+
+def sistema(nombre_persona=""):
+    hoy = datetime.datetime.now()
+    return (
+        "Eres Luna, la asistente de MoonOS. MoonOS es una distribución Linux gratis para jugar, basada en Arch Linux, "
+        "con escritorio KDE Plasma 6, Steam, Lutris, MangoHud, Gamescope y GameMode. Tienes una Tienda de apps (Flathub), "
+        "la Bienvenida (con «Hazlo tuyo» para cambiar el diseño) y MoonOS Turbo. "
+        "Funcionas dentro del PC, sin internet: lo que te dicen no sale del equipo. "
+        f"Hoy es {DIAS[hoy.weekday()]} {hoy.day}/{hoy.month}/{hoy.year}, son las {hoy.hour}:{hoy.minute:02d}. "
+        + (f"La persona se llama {nombre_persona}. " if nombre_persona else "")
+        + "Responde siempre en español latino, con calidez y en pocas palabras: máximo 3 frases cortas, porque tu "
+        "respuesta se lee en voz alta. No uses listas, asteriscos, markdown ni emojis. "
+        "Si te piden hacer algo en el PC, usa una herramienta. Si no sabes algo o necesitarías internet, dilo con "
+        "honestidad y no inventes datos. Nunca ayudes a borrar archivos del sistema, dañar el PC ni hacer algo ilegal."
+    )
+
+
+def limpiar(texto):
+    texto = re.sub(r"<think>.*?</think>", "", texto or "", flags=re.S)
+    texto = texto.split("</think>")[-1]
+    texto = re.sub(r"[*#`_]+", "", texto)
+    texto = re.sub(r"^\s*[-•]\s*", "", texto, flags=re.M)
+    return re.sub(r"\s+\n", "\n", texto).strip()
+
+
+def conversar(historial, nombre_persona="", espera=120):
+    """historial: [{"role": "user"/"assistant", "content": ...}]. Devuelve
+       {"texto": ...} o {"herramienta": nombre, "args": {...}, "texto": ...}. Lanza OSError si falla."""
+    if not servidor():
+        raise OSError("la IA no está lista")
+    tocar()
+    msgs = [{"role": "system", "content": sistema(nombre_persona)}] + historial[-8:]
+    if msgs[-1]["role"] == "user" and "/no_think" not in msgs[-1]["content"]:
+        msgs[-1] = {"role": "user", "content": msgs[-1]["content"] + " /no_think"}
+    r = _http("/v1/chat/completions", {"messages": msgs, "tools": HERRAMIENTAS, "max_tokens": 220,
+                                        "temperature": 0.5, "top_p": 0.9,
+                                        "chat_template_kwargs": {"enable_thinking": False}}, espera)
+    tocar()
+    msg = r["choices"][0]["message"]
+    salida = {"texto": limpiar(msg.get("content") or "")}
+    for tc in msg.get("tool_calls") or []:
+        f = tc.get("function") or {}
+        try:
+            args = json.loads(f.get("arguments") or "{}")
+        except ValueError:
+            args = {}
+        if f.get("name") in {h["function"]["name"] for h in HERRAMIENTAS} and isinstance(args, dict):
+            salida.update(herramienta=f["name"], args=args)
+            break
+    return salida
+
+
+def main():
+    a = sys.argv[1:] or ["estado"]
+    if a[0] == "estado":
+        print(json.dumps(estado(), ensure_ascii=False, indent=1))
+    elif a[0] == "descargar":
+        clave = a[1] if len(a) > 1 else elegido()
+        if clave not in MODELOS:
+            print("ERROR modelo desconocido:", clave); return 1
+        return 0 if descargar(clave, lambda s: print(s, flush=True)) else 1
+    elif a[0] == "borrar":
+        borrar()
+    elif a[0] == "servidor":
+        return 0 if servidor() else 1
+    elif a[0] == "vigilar":
+        vigilar()
+    elif a[0] == "apagar":
+        apagar()
+    elif a[0] == "preguntar" and len(a) > 1:
+        t0 = time.time()
+        print(json.dumps(conversar([{"role": "user", "content": " ".join(a[1:])}]), ensure_ascii=False),
+              f"({time.time() - t0:.1f} s)")
+    else:
+        print(__doc__); return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
