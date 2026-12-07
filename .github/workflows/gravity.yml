@@ -1,0 +1,54 @@
+name: Gravity (juegos de Windows en Steam)
+
+# Arma el paquete «gravity» (base: la última versión de Proton-GE, renombrada) y lo publica en el
+# repositorio de MoonOS. Se ejecuta a mano y cada semana, para tener la versión nueva de la base.
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'Etiqueta de Proton-GE a usar (vacío = la última; por ejemplo GE-Proton10-25)'
+        required: false
+        default: ''
+  schedule:
+    - cron: '41 7 * * 2'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: moonos-repo
+  cancel-in-progress: false
+
+jobs:
+  armar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Armar el paquete
+        env:
+          BASE: ${{ inputs.base }}
+        run: |
+          mkdir -p /tmp/nuevos
+          sudo docker run --rm -v "$PWD/moonos/paquete/gravity:/s:ro" -v /tmp/nuevos:/out archlinux:latest \
+            bash /s/hacer-gravity.sh /out "$BASE"
+          sudo chown -R "$(id -u)" /tmp/nuevos
+
+      - name: ¿Ya estaba publicada esta versión?
+        id: nueva
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f="$(basename /tmp/nuevos/gravity-*.pkg.tar.zst)"
+          if gh release view repo -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx "$f"; then
+            echo "$f ya está en el repositorio"; echo "publicar=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "publicar=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publicar en el repositorio de MoonOS
+        if: steps.nueva.outputs.publicar == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash moonos/paquete/publicar-repo.sh /tmp/nuevos
