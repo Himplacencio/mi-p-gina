@@ -10,6 +10,8 @@
 
 static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) { return DefWindowProcW(h, m, w, l); }
 
+static const float azul[4] = {0.2f, 0.25f, 0.85f, 1};
+
 int main(void) {
     FILE *r = fopen("resultado.txt", "w");
     WNDCLASSW wc = {0}; wc.lpfnWndProc = wp; wc.hInstance = GetModuleHandleW(0); wc.lpszClassName = L"gravity";
@@ -45,7 +47,7 @@ int main(void) {
     // dejar la ventana a la vista 10 s más, para la foto
     for (DWORD t1 = GetTickCount(); GetTickCount() - t1 < 10000;) {
         MSG msg; while (PeekMessageW(&msg, 0, 0, 0, PM_REMOVE)) DispatchMessageW(&msg);
-        ID3D11DeviceContext_ClearRenderTargetView(ctx, rtv, (float[4]){0.2f, 0.25f, 0.85f, 1});
+        ID3D11DeviceContext_ClearRenderTargetView(ctx, rtv, azul);
         IDXGISwapChain_Present(sc, 1, 0);
     }
     fprintf(r, "Cuadros: %d en %lu ms\n", n, ms);
@@ -54,7 +56,7 @@ int main(void) {
     D3D11_TEXTURE2D_DESC td; ID3D11Texture2D_GetDesc(bb, &td);
     td.Usage = D3D11_USAGE_STAGING; td.BindFlags = 0; td.CPUAccessFlags = D3D11_CPU_ACCESS_READ; td.MiscFlags = 0;
     ID3D11Texture2D *st; ID3D11Device_CreateTexture2D(dev, &td, 0, &st);
-    ID3D11DeviceContext_ClearRenderTargetView(ctx, rtv, (float[4]){0.2f, 0.25f, 0.85f, 1});
+    ID3D11DeviceContext_ClearRenderTargetView(ctx, rtv, azul);
     ID3D11DeviceContext_CopyResource(ctx, (ID3D11Resource *)st, (ID3D11Resource *)bb);
     D3D11_MAPPED_SUBRESOURCE mp;
     if (FAILED(ID3D11DeviceContext_Map(ctx, (ID3D11Resource *)st, 0, D3D11_MAP_READ, 0, &mp))) {
