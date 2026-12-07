@@ -72,6 +72,6 @@ VDF
 }
 EOF
 chown compila PKGBUILD
-runuser -u compila -- env PKGDEST="$W/salida" makepkg --noconfirm
+runuser -u compila -- env PKGDEST="$W/salida" makepkg --noconfirm --nodeps
 mkdir -p "$OUT"; cp "$W"/salida/gravity-*.pkg.tar.zst "$OUT/"
 ls -lh "$OUT"
