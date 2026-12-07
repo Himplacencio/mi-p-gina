@@ -10,6 +10,11 @@ pacman -Syu --noconfirm --needed mingw-w64-gcc xorg-server-xvfb python vulkan-sw
 pacman -U --noconfirm --nodeps --nodeps "$PKG"/gravity-*.pkg.tar.zst >/dev/null
 G=/usr/share/steam/compatibilitytools.d/gravity
 grep -q '"display_name" "Gravity' "$G/compatibilitytool.vdf"
+echo "----- diagnóstico -----"
+pacman -S --noconfirm --needed file >/dev/null
+ls -la "$G" "$G/files/bin" | head -40
+file -L "$G"/files/bin/* | head; head -c 200 "$G/files/bin/wine" | od -c | head -5
+cat "$G/version" 2>/dev/null; cat "$G/GRAVITY"
 cp "$(dirname "$0")/juego.c" /tmp/juego.c
 mkdir -p /tmp/juego
 x86_64-w64-mingw32-gcc -O2 -o /tmp/juego/juego.exe /tmp/juego.c -ld3d11 -ldxgi -luuid
