@@ -16,8 +16,10 @@ pacman -Syu --noconfirm --needed base-devel jq curl >/dev/null
 API=https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases
 if [[ -n "$TAG" ]]; then info="$(curl -fsSL "$API/tags/$TAG")"; else info="$(curl -fsSL "$API/latest")"; fi
 TAG="$(jq -r .tag_name <<<"$info")"
-url_tar="$(jq -r '.assets[] | select(.name | endswith(".tar.gz")) | .browser_download_url' <<<"$info" | head -1)"
-url_sum="$(jq -r '.assets[] | select(.name | endswith(".sha512sum")) | .browser_download_url' <<<"$info" | head -1)"
+# la versión para PC (x86_64): el archivo se llama exactamente «<etiqueta>.tar.gz»; las de ARM llevan otro nombre
+url_tar="$(jq -r --arg n "$TAG.tar.gz" '.assets[] | select(.name == $n) | .browser_download_url' <<<"$info")"
+url_sum="$(jq -r --arg n "$TAG.sha512sum" '.assets[] | select(.name == $n) | .browser_download_url' <<<"$info")"
+[[ -n "$url_tar" && -n "$url_sum" ]] || { echo "No encontré $TAG.tar.gz para PC en la versión publicada:" >&2; jq -r '.assets[].name' <<<"$info" >&2; exit 1; }
 [[ "$TAG" =~ ^GE-Proton([0-9]+)-([0-9]+)$ ]] || { echo "Etiqueta inesperada: $TAG" >&2; exit 1; }
 VER="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
 echo "Base: $TAG → Gravity $VER"
@@ -73,5 +75,8 @@ VDF
 EOF
 chown compila PKGBUILD
 runuser -u compila -- env PKGDEST="$W/salida" makepkg --noconfirm --nodeps
+# comprobar que es para PC y no para ARM
+readelf -h "$W/pkg/gravity/usr/share/steam/compatibilitytools.d/gravity/files/bin/wine" | grep -q 'X86-64' \
+    || { echo "El wine de $TAG no es para PC (x86_64): no se publica" >&2; exit 1; }
 mkdir -p "$OUT"; cp "$W"/salida/gravity-*.pkg.tar.zst "$OUT/"
 ls -lh "$OUT"
