@@ -35,6 +35,19 @@ jobs:
             bash /s/hacer-gravity.sh /out "$BASE"
           sudo chown -R "$(id -u)" /tmp/nuevos
 
+      - name: Probar que ejecuta un juego de Windows (Direct3D 11)
+        run: |
+          mkdir -p /tmp/prueba
+          sudo docker run --rm -v "$PWD/moonos/paquete/gravity:/s:ro" -v /tmp/nuevos:/pkg:ro -v /tmp/prueba:/out \
+            archlinux:latest bash /s/prueba/probar-gravity.sh /pkg /out
+
+      - name: Guardar la prueba
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prueba-gravity
+          path: /tmp/prueba
+
       - name: ¿Ya estaba publicada esta versión?
         id: nueva
         env:
