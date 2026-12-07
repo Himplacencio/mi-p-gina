@@ -5,7 +5,7 @@
 set -euo pipefail
 PKG="${1:?}"; OUT="${2:?}"; mkdir -p "$OUT"
 sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
-pacman -Syu --noconfirm --needed mingw-w64-gcc xorg-server-xvfb python vulkan-swrast lib32-vulkan-swrast \
+pacman -Syu --noconfirm --needed mingw-w64-gcc xorg-server-xvfb python vulkan-swrast \
     lib32-glibc lib32-gcc-libs imagemagick xorg-xwd >/dev/null
 pacman -U --noconfirm --nodeps --nodeps "$PKG"/gravity-*.pkg.tar.zst >/dev/null
 G=/usr/share/steam/compatibilitytools.d/gravity
