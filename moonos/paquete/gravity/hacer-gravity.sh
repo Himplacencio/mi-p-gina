@@ -16,9 +16,9 @@ pacman -Syu --noconfirm --needed base-devel jq curl >/dev/null
 API=https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases
 if [[ -n "$TAG" ]]; then info="$(curl -fsSL "$API/tags/$TAG")"; else info="$(curl -fsSL "$API/latest")"; fi
 TAG="$(jq -r .tag_name <<<"$info")"
-# la versión para PC (x86_64): el archivo se llama exactamente «<etiqueta>.tar.gz»; las de ARM llevan otro nombre
-url_tar="$(jq -r --arg n "$TAG.tar.gz" '.assets[] | select(.name == $n) | .browser_download_url' <<<"$info")"
-url_sum="$(jq -r --arg n "$TAG.sha512sum" '.assets[] | select(.name == $n) | .browser_download_url' <<<"$info")"
+# la versión para PC (x86_64): «<etiqueta>-x86_64.tar.gz» (las antiguas, sin sufijo: «<etiqueta>.tar.gz»)
+url_de() { jq -r --arg a "$TAG-x86_64$1" --arg b "$TAG$1" '[.assets[] | select(.name == $a or .name == $b)] | sort_by(.name | length) | last | .browser_download_url // empty' <<<"$info"; }
+url_tar="$(url_de .tar.gz)"; url_sum="$(url_de .sha512sum)"
 [[ -n "$url_tar" && -n "$url_sum" ]] || { echo "No encontré $TAG.tar.gz para PC en la versión publicada:" >&2; jq -r '.assets[].name' <<<"$info" >&2; exit 1; }
 [[ "$TAG" =~ ^GE-Proton([0-9]+)-([0-9]+)$ ]] || { echo "Etiqueta inesperada: $TAG" >&2; exit 1; }
 VER="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
