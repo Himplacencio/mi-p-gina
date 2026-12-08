@@ -7,6 +7,9 @@ PKG="${1:?}"; OUT="${2:?}"; mkdir -p "$OUT"
 sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
 pacman -Syu --noconfirm --needed mingw-w64-gcc xorg-server-xvfb python vulkan-swrast \
     lib32-glibc lib32-gcc-libs freetype2 imagemagick xorg-xwd >/dev/null
+# FreeType de 32 bits (los programas de 32 bits lo necesitan para mostrar texto); aparte, para ver el motivo si falla
+pacman -S --noconfirm --needed lib32-freetype2 >/dev/null || { pacman -Sy >/dev/null; pacman -S --noconfirm --needed lib32-freetype2 >/dev/null; } \
+    || { echo "No se pudo instalar lib32-freetype2:"; pacman -Ss freetype; exit 1; }
 pacman -U --noconfirm --nodeps --nodeps "$PKG"/gravity-*.pkg.tar.zst >/dev/null
 G=/usr/share/steam/compatibilitytools.d/gravity
 grep -q '"display_name" "Gravity' "$G/compatibilitytool.vdf"
