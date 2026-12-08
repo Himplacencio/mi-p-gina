@@ -1,7 +1,7 @@
 // Video vertical «MoonOS por dentro: el código» (sin voz ni música; la música se pone en TikTok
 // con «Usar este sonido»). Estilo de los videos de «centro de control»: cortes cada 2 golpes
 // (~0,55 s), pantallas negras con redes de puntos, líneas, código y paneles con números.
-// Todo en blanco y negro. Los números, nombres y el código salen DEL REPOSITORIO (nada inventado):
+// Cada escena con su color, como el video de referencia. Los números, nombres y el código salen DEL REPOSITORIO (nada inventado):
 // paquetes de packages.x86_64, dependencias de hacer-paquete.sh, líneas de cada app y plasmoide,
 // pasos del workflow de la ISO, pasos reales de Calamares de moonos/test-results, etc.
 // Los cortes calzan con los del video de referencia (medidos con ffmpeg: el golpe es cada 0,2757 s).

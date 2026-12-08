@@ -66,7 +66,7 @@ sonido: en TikTok se elige el sonido original para que quede sincronizado.
 
 ## Video: MoonOS por dentro, el código (`moonos-codigo-tiktok.mp4`, vertical, sin voz ni música)
 
-Estilo «centro de control» en blanco y negro: 26 escenas cortas (redes de puntos, anillos de
+Estilo «centro de control», cada escena con su color (cian, rosado, dorado, verde, rojo…) y resplandor: 26 escenas cortas (redes de puntos, anillos de
 código, líneas, paneles con números) sobre cómo se construye MoonOS y su código real. Todo sale
 del repositorio: paquetes de `packages.x86_64`, `depends=` de `hacer-paquete.sh` (y qué apps usan
 cada una), líneas de cada app y plasmoide, pasos de `moonos-iso.yml`, los pasos y comprobaciones

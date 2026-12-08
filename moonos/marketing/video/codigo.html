@@ -7,9 +7,15 @@
 <script>
 const W = 1080, H = 1920, CX = 540, CY = 950;
 const cv = document.getElementById('c'), g = cv.getContext('2d');
-let D, ruido;
+let D, ruido, brillo, bc;
 const MONO = 'JetBrains Mono', SANS = 'Inter';
-const A = a => `rgba(242,242,238,${a})`;
+let COL = '242,242,238', COL2 = null, ACC = '242,242,238';
+const A = a => `rgba(${COL},${a})`, B = a => `rgba(${ACC},${a})`;
+// colores por escena, como en el video de referencia (cian, rosado, dorado, verde, rojo...)
+const PAL = { cian: '80,225,245', rosa: '255,70,165', magenta: '225,95,255', oro: '255,195,95', ambar: '255,140,60', verde: '80,255,140',
+  lima: '170,255,90', rojo: '255,55,95', azul: '95,150,255', violeta: '165,120,255', teal: '50,225,190', blanco: '242,242,238', acero: '175,195,255' };
+const CATCOL = [PAL.cian, PAL.rosa, PAL.oro, PAL.verde, PAL.violeta, PAL.ambar, PAL.azul, PAL.rojo, PAL.teal];
+const mezclaCol = (a, b, u) => a.split(',').map((x, i) => Math.round(+x + (+b.split(',')[i] - +x) * u)).join(',');
 const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const ease = u => 1 - Math.pow(1 - cl(u), 3);
 const lerp = (a, b, u) => a + (b - a) * u;
@@ -23,7 +29,7 @@ function box(x, y, w, h, a = .3) { g.strokeStyle = A(a); g.lineWidth = 1; g.stro
 function tag(s, x, y, o = {}) { // etiqueta con caja, como los rótulos del original
   g.font = `${o.w || 500} ${o.z || 14}px ${MONO}`; const w = g.measureText(s).width + 14, h = (o.z || 14) + 10;
   const x0 = o.al === 'right' ? x - w : o.al === 'center' ? x - w / 2 : x;
-  if (o.lleno) { g.fillStyle = A(.92); g.fillRect(x0, y - h + 4, w, h); T(s, x0 + 7, y - 3, { z: o.z || 14, w: o.w || 600, c: '#000' }); }
+  if (o.lleno) { g.fillStyle = `rgba(${COL2 || COL},.92)`; g.fillRect(x0, y - h + 4, w, h); T(s, x0 + 7, y - 3, { z: o.z || 14, w: o.w || 600, c: '#000' }); }
   else { g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(x0, y - h + 4, w, h); box(x0, y - h + 4, w, h, o.a ?? .6); T(s, x0 + 7, y - 3, { z: o.z || 14, w: o.w || 500, a: .9 }); }
 }
 // proyección 3D: gira en Y y luego en X, con perspectiva
@@ -40,40 +46,40 @@ const PANELES = [
   (x, y, w, h, s) => { // líneas de código de cada app
     T('LOC / usr/local/bin', x, y + 16, { z: 13, a: .55 }); T(fmt(D.apps.reduce((a, b) => a + b.l, 0)), x + w, y + 16, { z: 13, al: 'right', a: .9, w: 600 });
     const ap = [...D.apps].sort((a, b) => b.l - a.l), m = ap[0].l, bw = (w - 4) / ap.length;
-    ap.forEach((a, i) => { const hh = (h - 60) * Math.sqrt(a.l / m) * ease(s * 3 - i * .05); g.fillStyle = A(i ? .55 : .95); g.fillRect(x + i * bw, y + h - 18 - hh, bw - 3, hh); });
+    ap.forEach((a, i) => { const hh = (h - 60) * Math.sqrt(a.l / m) * ease(s * 3 - i * .05); g.fillStyle = B(i ? .6 : .95); g.fillRect(x + i * bw, y + h - 18 - hh, bw - 3, hh); });
     T(ap[0].n + ' ' + fmt(ap[0].l), x, y + h, { z: 11, a: .5 });
   },
   (x, y, w, h, s) => { // tamaño de la ISO
     T('ISO SIZE / LIMIT 4.00 GB', x, y + 16, { z: 13, a: .55 });
     T(D.iso.toFixed(2), x, y + 100, { z: 60, w: 300, f: SANS, a: .95 }); T('GB', x + 126, y + 100, { z: 18, a: .6 });
-    const u = ease(s * 2.5) * D.iso / 4; for (let i = 0; i < 40; i++) { g.fillStyle = A(i / 40 < u ? .9 : .15); g.fillRect(x + i * (w / 40), y + 130, w / 40 - 3, 26); }
+    const u = ease(s * 2.5) * D.iso / 4; for (let i = 0; i < 40; i++) { g.fillStyle = B(i / 40 < u ? .9 : .15); g.fillRect(x + i * (w / 40), y + 130, w / 40 - 3, 26); }
     T('squashfs · xz', x, y + h, { z: 11, a: .5 }); T('PASS', x + w, y + h, { z: 11, a: .9, al: 'right', w: 700 });
   },
   (x, y, w, h, s) => { // RAM de la sesión en vivo
     T('RAM · LIVE DESKTOP', x, y + 16, { z: 13, a: .55 });
     const ur = ease(s * 3); T(fmt(ur > .97 ? D.ram : Math.round(D.ram * ur)), x, y + 100, { z: 60, w: 300, f: SANS, a: .95 }); T('MiB', x + 152, y + 100, { z: 18, a: .6 });
     g.strokeStyle = A(.15); g.lineWidth = 10; g.beginPath(); g.arc(x + w - 46, y + 72, 36, 0, Math.PI * 2); g.stroke();
-    g.strokeStyle = A(.9); g.beginPath(); g.arc(x + w - 46, y + 72, 36, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * D.ram / D.ramMax * ease(s * 2.5)); g.stroke();
+    g.strokeStyle = B(.95); g.beginPath(); g.arc(x + w - 46, y + 72, 36, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * D.ram / D.ramMax * ease(s * 2.5)); g.stroke();
     T(`target ≤ ${fmt(D.ramMax)} MiB`, x, y + 150, { z: 13, a: .6 }); T(`linux-zen ${D.kernel}`, x, y + h, { z: 11, a: .5 });
   },
   (x, y, w, h, s) => { // pasos de Calamares en el tiempo
     T('CALAMARES · EXEC JOBS', x, y + 16, { z: 13, a: .55 }); const j = D.jobs, t0 = j[0].h, t1 = j[j.length - 1].h;
     T(`${j[j.length - 1].i}/${j[j.length - 1].de}`, x + w, y + 16, { z: 13, a: .9, al: 'right', w: 600 });
-    g.strokeStyle = A(.9); g.lineWidth = 1.5; g.beginPath();
+    g.strokeStyle = B(.95); g.lineWidth = 1.5; g.beginPath();
     j.forEach((q, i) => { const px = x + (q.h - t0) / (t1 - t0) * w, py = y + h - 24 - (q.i - j[0].i) / (j[j.length - 1].i - j[0].i) * (h - 60); if (px - x > w * ease(s * 2)) return; i ? g.lineTo(px, py) : g.moveTo(px, py); });
     g.stroke(); T(`${t1 - t0} s`, x, y + h, { z: 11, a: .5 });
   },
   (x, y, w, h, s) => { // matriz de los paquetes
     T('packages.x86_64', x, y + 16, { z: 13, a: .55 }); T(String(D.pk.length), x + w, y + 16, { z: 13, a: .9, al: 'right', w: 600 });
     const cols = 16, c = w / cols; D.pk.forEach((p, i) => {
-      const on = i / D.pk.length < ease(s * 2.2); g.fillStyle = A(on ? (p.c % 2 ? .85 : .45) : .08);
+      const on = i / D.pk.length < ease(s * 2.2); g.fillStyle = on ? `rgba(${CATCOL[p.c % 9]},${p.c % 2 ? .85 : .55})` : A(.08);
       g.fillRect(x + (i % cols) * c, y + 34 + Math.floor(i / cols) * c * .9, c - 4, c * .9 - 4);
     });
   },
   (x, y, w, h, s) => { // plasmoides
     T('PLASMOIDS · QML', x, y + 16, { z: 13, a: .55 }); const m = Math.max(...D.pl.map(p => p.l));
     D.pl.forEach((p, i) => { const yy = y + 40 + i * 26; T(p.n.replace('org.moonos.', ''), x, yy + 12, { z: 12, a: .7 });
-      g.fillStyle = A(.85); g.fillRect(x + 110, yy + 2, (w - 160) * p.l / m * ease(s * 3 - i * .1), 12); T(String(p.l), x + w, yy + 12, { z: 12, a: .6, al: 'right' }); });
+      g.fillStyle = B(.85); g.fillRect(x + 110, yy + 2, (w - 160) * p.l / m * ease(s * 3 - i * .1), 12); T(String(p.l), x + w, yy + 12, { z: 12, a: .6, al: 'right' }); });
   },
 ];
 function hud(sc, t, s, i) {
@@ -120,14 +126,17 @@ function grafoPaquetes(s, o = {}) {
   });
   const u = ease(s / .7);
   g.globalCompositeOperation = 'lighter';
-  nodos.forEach(([x, y, k, i]) => { if (i / nodos.length > u) return; L(hub[k][0], hub[k][1], x, y, .16); });
+  const c0 = COL;
+  nodos.forEach(([x, y, k, i]) => { if (i / nodos.length > u) return; COL = CATCOL[k % 9]; L(hub[k][0], hub[k][1], x, y, .3); });
   // cruces: cada paquete con el siguiente de su sección
-  for (let i = 1; i < nodos.length; i++) if (nodos[i][2] === nodos[i - 1][2]) L(nodos[i - 1][0], nodos[i - 1][1], nodos[i][0], nodos[i][1], .1);
+  for (let i = 1; i < nodos.length; i++) if (nodos[i][2] === nodos[i - 1][2]) { COL = CATCOL[nodos[i][2] % 9]; L(nodos[i - 1][0], nodos[i - 1][1], nodos[i][0], nodos[i][1], .2); }
+  COL = c0;
   hub.forEach(([x, y], k) => { L(CX, CY, x, y, .5, 1.2); const n = hub[(k + 1) % nc]; L(x, y, n[0], n[1], .25); });
   g.globalCompositeOperation = 'source-over';
-  nodos.forEach(([x, y, k, i]) => { if (i / nodos.length > u) return; g.fillStyle = A(.9); g.fillRect(x - 2.5, y - 2.5, 5, 5);
-    if (i % 3 === 0) T(D.pk[i].n, x + 7, y + 4, { z: 11, a: .5 }); });
-  hub.forEach(([x, y], k) => { g.fillStyle = '#000'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.strokeStyle = A(.9); g.lineWidth = 2; g.stroke();
+  nodos.forEach(([x, y, k, i]) => { if (i / nodos.length > u) return; COL = CATCOL[k % 9]; g.fillStyle = A(.95); g.fillRect(x - 2.5, y - 2.5, 5, 5);
+    if (i % 3 === 0) T(D.pk[i].n, x + 7, y + 4, { z: 11, a: .6 }); });
+  COL = c0;
+  hub.forEach(([x, y], k) => { g.fillStyle = '#000'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.strokeStyle = `rgba(${CATCOL[k % 9]},1)`; g.lineWidth = 2; g.stroke();
     tag(`${D.cats[k]} · ${tot[k]}`, x + 14, y - 10, { z: 13 }); });
   g.fillStyle = A(.95); g.beginPath(); g.arc(CX, CY, 16, 0, 7); g.fill();
   if (!o.burst) tag(`moonos.iso · ${D.pk.length} packages`, CX + 22, CY + 34, { lleno: true, z: 15 });
@@ -201,30 +210,34 @@ function nubeApps(s) { // cada app es una nube de puntos del tamaño de su códi
   g.globalCompositeOperation = 'lighter';
   todas.forEach((a, i) => {
     const y = 1 - (i + .5) / N * 2, rad = Math.sqrt(1 - y * y), ph = i * 2.399963;
+    COL = a.q ? PAL.oro : '255,110,90';
     const c = [Math.cos(ph) * rad * 360, y * 360, Math.sin(ph) * rad * 360], sz = 18 + Math.sqrt(a.l) * 2.2, np = 20 + Math.round(Math.sqrt(a.l) * 9);
     for (let k = 0; k < np; k++) { const u = r(), v = r(), w = r(), rr = sz * Math.cbrt(r());
       const th = u * Math.PI * 2, f = Math.acos(2 * v - 1);
       const p = P(c[0] + rr * Math.sin(f) * Math.cos(th), c[1] + rr * Math.cos(f), c[2] + rr * Math.sin(f) * Math.sin(th), ry, rx);
-      g.fillStyle = A(.15 + .55 * cl((p[2] - .75) / .5) * w); g.fillRect(p[0], p[1], 2, 2); }
+      g.fillStyle = A(.3 + .7 * cl((p[2] - .75) / .5) * w); g.fillRect(p[0], p[1], 2.4, 2.4); }
     const pc = P(c[0], c[1], c[2], ry, rx); cen.push([pc, a]);
     const p0 = P(0, 0, 0, ry, rx); L(p0[0], p0[1], pc[0], pc[1], .1);
   });
-  g.globalCompositeOperation = 'source-over';
+  g.globalCompositeOperation = 'source-over'; COL = PAL.oro;
   cen.sort((a, b) => b[1].l - a[1].l).slice(0, 12).forEach(([p, a]) => { if (p[3] > 200) return; tag(`${a.n} · ${fmt(a.l)}`, p[0] + 10, p[1] - 6, { z: 12 }); });
 }
 function tuberia(s) { // pasos del workflow de la ISO como carriles con pulsos
   const pa = D.pasos, n = pa.length, x = i => 90 + i * (900 / (n - 1)), y0 = 560, y1 = 1440, r = R(5);
+  const c0 = COL;
   pa.forEach((p, i) => {
-    L(x(i), y0, x(i), y1, .35);
+    COL = i % 3 === 1 ? PAL.cian : PAL.rosa;
+    L(x(i), y0, x(i), y1, .45);
     for (let k = 0; k < 5; k++) { const q = (s * (.9 + r()) + r()) % 1, yy = lerp(y0, y1, q);
       g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(0, yy - 90, 0, yy);
-      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,.9)'); g.strokeStyle = gr; g.lineWidth = 2.5;
+      gr.addColorStop(0, `rgba(${COL},0)`); gr.addColorStop(1, `rgba(${COL},1)`); g.strokeStyle = gr; g.lineWidth = 2.5;
       g.beginPath(); g.moveTo(x(i), yy - 90); g.lineTo(x(i), yy); g.stroke(); g.restore(); }
     for (let k = 0; k < 7; k++) { const yy = y0 + 60 + r() * (y1 - y0 - 100); g.fillStyle = A(.85); g.fillRect(x(i) - 3, yy - 3, 6, 6);
       if (i < n - 1 && r() < .55) { const y2 = yy + 40 + r() * 120; g.strokeStyle = A(.22); g.lineWidth = 1; g.beginPath(); g.moveTo(x(i), yy);
         g.bezierCurveTo(x(i) + 50, yy, x(i + 1) - 50, y2, x(i + 1), y2); g.stroke(); } }
-    g.save(); g.translate(x(i) + 6, y0 - 12); g.rotate(-Math.PI / 2); T(p, 0, 0, { z: 13, a: .85, w: 500 }); g.restore();
+    g.save(); g.translate(x(i) + 6, y0 - 12); g.rotate(-Math.PI / 2); T(p, 0, 0, { z: 13, a: .9, w: 500 }); g.restore();
   });
+  COL = c0;
   const act = Math.min(n - 1, Math.floor(ease(s / .5) * n)); tag(`${pa[act]}`, x(act), 1420, { z: 13, lleno: true, al: act > n / 2 ? 'right' : 'left' });
   tag('moonos-iso.yml · ' + n + ' steps', 70, y1 + 2, { z: 12 });
 }
@@ -416,7 +429,7 @@ function luna(s) { // una luna de puntos girando
     let d = 1; crat.forEach(([cx, cy, cz, cr]) => { const dd = Math.hypot(x - cx, y - cy, z - cz); if (dd < cr) d *= .1 + .6 * Math.pow(dd / cr, 2); else if (dd < cr * 1.25) d *= 1.6; });
     const p = P(x * Rr, y * Rr, z * Rr, ry, rx); if (p[3] > 0) continue;
     const c = Math.cos(ry), sn = Math.sin(ry), wx = x * c + z * sn, wz = -x * sn + z * c, li = cl((wx * luz[0] + y * luz[1] + wz * luz[2]) * 1.2 + .15);
-    g.fillStyle = A(cl(li * d * .95)); g.fillRect(p[0], p[1], 2.2, 2.2); }
+    g.fillStyle = A(cl(.06 + li * d)); g.fillRect(p[0], p[1], 2.6, 2.6); }
   tag('MOONOS · BASED ON ARCH LINUX · KDE PLASMA 6', CX, 1420, { z: 14, al: 'center' });
 }
 
@@ -461,6 +474,11 @@ function preparar(d) {
   const cortes = [0, 1.03, 1.83, 2.37, 2.93, 3.47, 4.0, 4.53, 5.13, 5.67, 6.23, 6.77, 7.3, 7.9, 8.43, 9.0];
   while (cortes.length < ESCENAS.length) cortes.push(+(cortes[cortes.length - 1] + .5514).toFixed(3));
   ESCENAS.forEach((e, i) => e.t0 = cortes[i]);
+  brillo = document.createElement('canvas'); brillo.width = 540; brillo.height = 960; bc = brillo.getContext('2d');
+  const cols = [PAL.cian, PAL.cian, PAL.rojo, PAL.magenta, PAL.blanco, PAL.blanco, PAL.oro, PAL.rosa, PAL.teal, PAL.cian, PAL.acero, PAL.verde, PAL.verde,
+    PAL.lima, '235,165,105', '235,165,105', PAL.verde, PAL.cian, PAL.violeta, PAL.verde, PAL.azul, '200,200,205', PAL.ambar, PAL.blanco, PAL.rosa, '220,230,255'];
+  const cols2 = { 8: PAL.ambar, 6: PAL.ambar, 12: PAL.lima, 14: PAL.oro };
+  ESCENAS.forEach((e, i) => { e.col = cols[i] || PAL.blanco; e.col2 = cols2[i]; });
   // ruido de película
   ruido = document.createElement('canvas'); ruido.width = ruido.height = 512; const rc = ruido.getContext('2d'), im = rc.createImageData(512, 512), r = R(99);
   for (let i = 0; i < im.data.length; i += 4) { const v = r() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
@@ -470,10 +488,18 @@ function dibujar(t) {
   let i = ESCENAS.length - 1; while (i > 0 && ESCENAS[i].t0 > t) i--;
   const sc = ESCENAS[i], s = t - sc.t0;
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  const col = sc.col || PAL.blanco; COL2 = sc.col2 || null; ACC = col;
+  const fondo = g.createRadialGradient(CX, CY, 0, CX, CY, 900); fondo.addColorStop(0, `rgba(${col},.07)`); fondo.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = fondo; g.fillRect(0, 0, W, H); COL = col;
   // la cámara se acerca un poquito en cada escena
   const z = 1 + s * .05; g.setTransform(z, 0, 0, z, CX * (1 - z), CY * (1 - z));
   g.save(); g.beginPath(); g.rect(-200, 436 / z + CY * (1 - 1 / z) - 1, W + 400, 1040 / z); g.clip(); sc.v(s); g.restore();
-  g.setTransform(1, 0, 0, 1, 0, 0); hud(sc, t, s, i);
+  g.setTransform(1, 0, 0, 1, 0, 0); COL = mezclaCol(PAL.blanco, col, .3); hud(sc, t, s, i); COL = col;
+  if (!sc.invertir) { // resplandor: el cuadro borroso y achicado, sumado encima
+    bc.globalCompositeOperation = 'source-over'; bc.filter = 'none'; bc.fillStyle = '#000'; bc.fillRect(0, 0, 540, 960);
+    bc.filter = 'blur(7px)'; bc.drawImage(cv, 0, 0, 540, 960); bc.filter = 'none';
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = .7; g.drawImage(brillo, 0, 0, W, H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
   if (sc.invertir) { g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
   // destello en cada corte (2 cuadros)
   if (s < 1 / 15 && i > 0) { g.fillStyle = `rgba(255,255,255,${.22 * (1 - s * 15)})`; g.fillRect(0, 0, W, H); }
