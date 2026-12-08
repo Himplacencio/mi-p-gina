@@ -20,7 +20,7 @@ const args = process.argv.slice(2);
 const BOCETOS = args[0] === '--bocetos';
 const [AUDIO, SALIDA] = BOCETOS ? [null, args[1]] : args;
 if (!SALIDA) { console.error('Uso: node montar-fortnite-tipos.js <audio> <salida.mp4>\n     node montar-fortnite-tipos.js --bocetos <carpeta> t1,t2,…'); process.exit(2); }
-const W = 1080, H = 1920, FPS = 30, DUR = 30.0;
+const W = 1080, H = 1920, FPS = +(process.env.FPS || 30), DUR = 30.0;   // FPS=60 para la versión final
 const ACENTO = '#ff9f1c';
 
 // Golpes de la música (Download7, medidos con flujo espectral; un golpe cada ~0,8 s)
