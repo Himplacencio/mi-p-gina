@@ -82,7 +82,9 @@ preparar)
     done
     B=/mnt/sb/boot/efi/EFI/BOOT/BOOTX64.EFI
     W=/mnt/sb/boot/efi/EFI/Microsoft/Boot/bootmgfw.efi
-    if [[ -f "$B" ]] && grep -aq "GNU GRUB" "$B" && ! { [[ -f "$W" ]] && cmp -s "$B" "$W"; }; then
+    # Todo lo que no sea Windows en la ruta de respaldo tiene que quedar firmado: es lo que arranca el
+    # firmware cuando no hay una entrada para MoonOS (así falló la primera prueba).
+    if [[ -f "$B" ]] && ! { [[ -f "$W" ]] && cmp -s "$B" "$W"; }; then
         sbverify --cert "$DIR/moonos-db.pem" "$B" >/dev/null 2>&1 && echo "✅ firmado: EFI/BOOT/BOOTX64.EFI (respaldo)" || { echo "❌ sin firma: EFI/BOOT/BOOTX64.EFI"; R=1; }
     fi
     grep -q "^menuentry" /mnt/sb/boot/grub/grub.cfg && echo "✅ grub.cfg regenerado" || { echo "❌ grub.cfg vacío"; R=1; }

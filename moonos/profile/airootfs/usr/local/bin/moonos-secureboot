@@ -45,7 +45,29 @@ buscar_esp() {
     morir "no encontré la partición EFI (¿este PC arranca en modo BIOS antiguo?)"
 }
 
-es_grub() { [[ -f "$1" ]] && grep -aq "GNU GRUB" "$1"; }
+es_grub() { [[ -f "$1" ]] && grep -aqiE "GNU GRUB|/boot/grub|grub\.cfg" "$1"; }
+
+# Dos archivos iguales (sin depender de cmp, que viene en diffutils y puede no estar instalado)
+iguales() { [[ "$(sha256sum < "$1")" == "$(sha256sum < "$2")" ]]; }
+
+# ¿Es de Windows? (el gestor de arranque de Windows, o una copia exacta de él)
+es_windows() {
+    [[ -f "$1" ]] || return 1
+    local w
+    for w in "$2"/EFI/Microsoft/Boot/bootmgfw.efi "$2"/EFI/Microsoft/Boot/bootmgr.efi; do
+        [[ -f "$w" ]] && iguales "$1" "$w" && return 0
+    done
+    grep -aq "B.o.o.t.M.g.r\|bootmgfw" "$1"
+}
+
+# La copia de respaldo es de MoonOS si es igual al GRUB que dejó el instalador (Calamares la copia tal
+# cual) o si se ve como GRUB; nunca si es la de Windows.
+respaldo_es_nuestro() {
+    local r="$1" esp="$2"
+    [[ -f "$r" ]] || return 1
+    es_windows "$r" "$esp" && return 1
+    { [[ -f "$esp/EFI/$ID/grubx64.efi" ]] && iguales "$r" "$esp/EFI/$ID/grubx64.efi"; } || es_grub "$r"
+}
 
 sbat() {
     # El archivo SBAT solo lo revisa shim; el firmware lo ignora, pero GRUB lo pide para armarse firmado.
@@ -98,16 +120,21 @@ preparar() {
         decir "1) Las llaves de este PC ya existen."
     fi
 
+    # Copia de respaldo (EFI/BOOT/BOOTX64.EFI): es la que arranca el firmware cuando no tiene una entrada
+    # para MoonOS (o la perdió). Se decide ANTES de reinstalar, comparándola con el GRUB que dejó el
+    # instalador. La de Windows nunca se toca.
+    local respaldo="$esp/EFI/BOOT/BOOTX64.EFI" nuestro=""
+    respaldo_es_nuestro "$respaldo" "$esp" && nuestro=1
+
     decir "2) Reinstalando GRUB en modo compatible con Secure Boot…"
     local nvram=(); [[ -n "${MOONOS_SB_SIN_NVRAM:-}" ]] && nvram=(--no-nvram)
     # shellcheck disable=SC2086
     correr grub-install --target=x86_64-efi --efi-directory="$esp" --bootloader-id="$ID" \
         --modules="$(echo $MODULOS)" --sbat "$(sbat)" --disable-shim-lock "${nvram[@]}"
-    # Copia de respaldo (EFI/BOOT/BOOTX64.EFI) que algunos firmwares usan: solo si ya era GRUB, para no
-    # pisar el de Windows en un arranque doble.
-    local respaldo="$esp/EFI/BOOT/BOOTX64.EFI"
-    if es_grub "$respaldo"; then
+    if [[ -n "$nuestro" ]]; then
         correr cp "$esp/EFI/$ID/grubx64.efi" "$respaldo"
+    elif [[ -f "$respaldo" ]]; then
+        decir "   (La copia de respaldo EFI/BOOT/BOOTX64.EFI no es de MoonOS: no se toca.)"
     fi
     correr grub-mkconfig -o /boot/grub/grub.cfg
 
@@ -116,7 +143,7 @@ preparar() {
     for f in "$esp/EFI/$ID/grubx64.efi" /boot/vmlinuz-*; do
         [[ -f "$f" ]] && correr sbctl sign -s "$f"
     done
-    es_grub "$respaldo" && correr sbctl sign -s "$respaldo"
+    [[ -n "$nuestro" ]] && correr sbctl sign -s "$respaldo"
     correr sbctl verify || true
 
     decir ""
