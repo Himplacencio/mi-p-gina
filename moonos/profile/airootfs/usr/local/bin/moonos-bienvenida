@@ -8,6 +8,7 @@
 Se abre sola al iniciar sesión (/etc/xdg/autostart/moonos-bienvenida.desktop).
 Con MOONOS_DRY=1 solo imprime los comandos (para pruebas).
 """
+import json
 import os
 import re
 import shlex
@@ -29,6 +30,7 @@ LOGO = "/usr/share/pixmaps/moonos.png"
 FONDO_ESTATICO = "/usr/share/wallpapers/MoonOS/contents/images/1920x1080.png"
 FONDO_SEDA = "/usr/share/wallpapers/MoonOS-Seda/contents/images/2560x1440.jpg"
 FONDO_ANIMADO = "org.moonos.lunaanimada"
+FONDO_VIDEO = "org.moonos.video"   # un video del usuario, en bucle y sin sonido
 DRY = os.environ.get("MOONOS_DRY") == "1"
 CONF = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "moonos"
 
@@ -374,9 +376,12 @@ class Bienvenida(QMainWindow):
 
         # Fondo
         c = Card("Fondo de pantalla", "La luna animada tiene estrellas que titilan, estrellas fugaces y nubes. "
-                                      "Usa un poco más de recursos que el fondo fijo.")
+                                      "Usa un poco más de recursos que el fondo fijo. "
+                                      "También puedes poner una imagen o un video tuyo (en bucle y sin sonido).")
         g = QButtonGroup(self)
         anim = QPushButton("✨  Luna animada"); fija = QPushButton("🌙  Luna clásica"); mia = QPushButton("🖼️  Elegir imagen…")
+        video = QPushButton("📹  Elegir video…"); video.setToolTip("Un video tuyo (.mp4) de fondo, en bucle y sin sonido. "
+                                                                    "Se pausa solo cuando una ventana tapa la pantalla.")
         seda = QPushButton("🌊  Seda lunar")
         for b in (seda, anim, fija):
             b.setCheckable(True); g.addButton(b)
@@ -385,7 +390,9 @@ class Bienvenida(QMainWindow):
         anim.clicked.connect(self.fondo_animado)
         fija.clicked.connect(lambda: (run("plasma-apply-wallpaperimage", FONDO_ESTATICO), self.notify("Fondo clásico")))
         mia.clicked.connect(self.fondo_propio)
-        c.lay.addWidget(row(seda, anim, fija, mia))
+        video.clicked.connect(self.fondo_video)
+        c.lay.addWidget(row(seda, anim, fija))
+        c.lay.addWidget(row(mia, video))   # los tuyos, en otra fila (en una sola no caben)
         v.addWidget(c)
 
         # Estilo del escritorio
@@ -620,6 +627,18 @@ class Bienvenida(QMainWindow):
         plasma_script("desktops().forEach(d => { d.wallpaperPlugin = '%s'; d.currentConfigGroup = ['Wallpaper', '%s', 'General']; })"
                       % (FONDO_ANIMADO, FONDO_ANIMADO))
         self.notify("Luna animada activada ✨")
+
+    def fondo_video(self):
+        """Un video del usuario de fondo (plasmoide org.moonos.video): en bucle, sin sonido y pausado si algo lo tapa."""
+        carpeta = next((d for d in (Path.home() / "Videos", Path.home() / "Vídeos") if d.is_dir()), Path.home())
+        f, _ = QFileDialog.getOpenFileName(self, "Elige tu video de fondo", str(carpeta),
+                                           "Videos (*.mp4 *.webm *.mkv *.mov)")
+        if not f:
+            return
+        url = json.dumps(QUrl.fromLocalFile(f).toString())
+        plasma_script("desktops().forEach(d => { d.wallpaperPlugin = '%s'; d.currentConfigGroup = ['Wallpaper', '%s', 'General']; "
+                      "d.writeConfig('Video', %s); d.reloadConfig(); })" % (FONDO_VIDEO, FONDO_VIDEO, url))
+        self.notify("Video de fondo activado (se pausa solo cuando una ventana tapa la pantalla)")
 
     def fondo_propio(self):
         f, _ = QFileDialog.getOpenFileName(self, "Elige tu fondo de pantalla", str(Path.home() / "Imágenes"),
