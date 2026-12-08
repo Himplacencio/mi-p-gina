@@ -1,9 +1,10 @@
-// Tráiler vertical «Vamos por Fortnite» (TikTok, 1080×1920), sin voz, con el audio que manda el dueño (~17 s:
+// Tráiler vertical «Estamos añadiendo la compatibilidad con Fortnite» (TikTok, 1080×1920), sin voz, con el audio que manda el dueño (~17 s:
 // intro suave con golpes sueltos, la música fuerte desde los 4,98 s).
 //
 // Lo que pidió el dueño en la entrevista: tráiler épico, animación diseñada (sin capturas), muy poco texto,
 // negro y dorado, el protagonista es una placa madre: la energía recorre las pistas y enciende el arranque
-// (firmware → GRUB → kernel → MoonOS). Mensaje: «Vamos por Fortnite». Cierre: logo grande + «En desarrollo».
+// (firmware → GRUB → kernel → MoonOS). Mensaje: «Estamos añadiendo la compatibilidad con Fortnite»
+// (al principio decía «Vamos por Fortnite», pero el dueño dijo que parecía que MoonOS hacía Fortnite). Cierre: logo grande + «En desarrollo».
 //
 // Escenas:
 //   1. 0–4,5 s   primer plano del chip UEFI; con cada golpe se enciende una pista que llega a él
@@ -12,7 +13,7 @@
 //   4. 6,2–9,3   el pulso viaja UEFI → GRUB → KERNEL → MOONOS y cada chip se «verifica» (candado)
 //   5. 9,3–11,2  despierta el núcleo de MoonOS (luna grabada) con ondas de energía
 //   6. 11,2–13,1 cortes rápidos a detalles de la placa, uno por golpe
-//   7. 13,1–15,9 «VAMOS POR» / «FORTNITE»
+//   7. 13,1–15,9 «ESTAMOS AÑADIENDO LA COMPATIBILIDAD CON» / «FORTNITE»
 //   8. 15,9–17   logo de MoonOS, «EN DESARROLLO» y el aviso de marcas
 //
 // Sin logos, imágenes ni música de Fortnite o de Epic: el nombre va solo en texto, con la línea de marcas.
@@ -51,8 +52,8 @@ html,body{width:${W}px;height:${H}px;background:#000;overflow:hidden;font-family
 #vineta{position:absolute;inset:0;background:radial-gradient(ellipse 75% 60% at 50% 45%,transparent 40%,rgba(0,0,0,.85) 100%)}
 .oro{background:linear-gradient(180deg,#fff7e6 0%,#ffd48a 38%,#b8862f 52%,#ffe2a8 62%,#c9963f 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent}
-#vamos{position:absolute;left:0;right:0;top:760px;text-align:center;opacity:0}
-#vamos .a{font:800 64px/1 Inter;letter-spacing:.42em;margin-left:.42em;color:#e9dcc4}
+#vamos{position:absolute;left:0;right:0;top:720px;text-align:center;opacity:0}
+#vamos .a{font:800 48px/1.35 Inter;letter-spacing:.2em;margin-left:.2em;color:#e9dcc4;white-space:nowrap}
 #vamos .b{margin-top:18px;font:900 178px/1 "Inter Display",Inter;letter-spacing:.02em;filter:drop-shadow(0 0 40px rgba(255,190,90,.45))}
 #fin{position:absolute;inset:0;opacity:0}
 #fin .marca{position:absolute;left:0;right:0;top:1090px;text-align:center;font:900 132px/1 "Inter Display",Inter;letter-spacing:.14em;margin-left:.14em}
@@ -62,7 +63,7 @@ html,body{width:${W}px;height:${H}px;background:#000;overflow:hidden;font-family
 <div id="escena"><canvas id="placa" width="2200" height="4400"></canvas></div>
 <canvas id="encima" width="${W}" height="${H}"></canvas>
 <div id="vineta"></div>
-<div id="vamos"><div class="a">VAMOS POR</div><div class="b oro">FORTNITE</div></div>
+<div id="vamos"><div class="a">ESTAMOS AÑADIENDO LA<br>COMPATIBILIDAD CON</div><div class="b oro">FORTNITE</div></div>
 <div id="fin">
   <svg id="luna" viewBox="-100 -100 200 200" style="position:absolute;left:340px;top:560px;width:400px;height:400px;overflow:visible">
     <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e6"/><stop offset=".45" stop-color="#ffcf7d"/>
@@ -358,7 +359,7 @@ function pintar(t) {
   // VAMOS POR / FORTNITE
   const v = $('vamos'); v.style.opacity = t >= G.vamos && t < G.fin ? 1 - pr(t, G.fin - .2, G.fin) : 0;
   const pa = sale(pr(t, G.vamos, G.vamos + .5)), pb = pr(t, G.fortnite, G.fortnite + .25);
-  v.querySelector('.a').style.opacity = pa; v.querySelector('.a').style.letterSpacing = (.8 - .38 * pa) + 'em';
+  v.querySelector('.a').style.opacity = pa; v.querySelector('.a').style.letterSpacing = (.34 - .14 * pa) + 'em';
   const b = v.querySelector('.b'); b.style.opacity = pb > 0 ? 1 : 0;
   b.style.transform = 'scale(' + (1.6 - .6 * sale5(pb) + .03 * pr(t, G.fortnite + .25, G.fin)) + ')';
   b.style.clipPath = 'inset(0 ' + (100 - 100 * sale(pr(t, G.fortnite, G.fortnite + .18))) + '% 0 0)';
