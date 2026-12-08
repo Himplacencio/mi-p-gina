@@ -2,7 +2,7 @@
 ISOLINUX 6.04 6.04-pre3-3-g05ac953c*  Copyright (C) 1994-2015 H. Peter Anvin et al
 e%@)0(B[0;37;40m[?25l[2J[11;5H[0;30;44mlqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqk[12;5H[0;30;44mx[0;1;36;44m                               MoonOS                               [0;30;44mx[13;5H[0;30;44mtqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqu[14;5H[0;30;44mx[0;7;37;40m MoonOS Live (x86_64, BIOS)                                         [0;30;44mx[15;5H[0;30;44mx[0;37;44m MoonOS Live (x86_64, BIOS) with [0;1;37;44ms[0;37;44mpeech                             [0;30;44mx[16;5H[0;30;44mx[0;37;44m Boot existing OS                                                   [0;30;44mx[17;5H[0;30;44mx[0;37;44m Run Memtest86+ (RAM test)                                          [0;30;44mx[18;5H[0;30;44mx[0;37;44m Hardware Information (HDT)                                         [0;30;44mx[19;5H[0;30;44mx[0;37;44m Reboot                                                             [0;30;44mx[20;5H[0;30;44mx[0;37;44m Power Off                                                          [0;30;44mx[21;5H[0;30;44mmqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqj[0;31;40m[24;26HPress [Tab] to edit options[0;37;40m[28;1H[0;37;40m[26;1HBoot the MoonOS Live on BIOS.[K[27;1HIt allows you to install MoonOS or perform system maintenance.[K[28;1H[K[K[29;1H[K[30;1H[30;24H[0;37;40mAutomatic boot in [0;1;37;40m15[0;37;40m seconds...[30;1H[0;37;40m[K[14;5H[0;30;44mx[0;37;44m MoonOS Live (x86_64, BIOS)                                         [0;30;44mx[24;1H[0;37;40m[K[0;37;40m[26;1H[K[K[27;1H[K[28;1H[K[29;1H[K[30;1H[?25l[24;1H[0;1;36;40m> [0;37;40m.linux /arch/boot/x86_64/vmlinuz-linux-zen cow_spacesize=50% archisobasedir=arch archisosearchuuid=2026-12-08-21-01-21-00  initrd=/arch/boot/x86_64/initramfs-linux-zen.img[0;37;40m[24;3H.linux /arch/boot/x86_64/vmlinuz-linux-zen cow_spacesize=50% archisobasedir=arch archisosearchuuid=2026-12-08-21-01-21-00  initrd=/arch/boot/x86_64/initramfs-linux-zen.img[?25h console=tty0 console=ttyS0,115200[?25he%@)0(B[0;37;40m[?25l[2J[?25h[28;1H[0mLoading /arch/boot/x86_64/vmlinuz-linux-zen... ok
 Loading /arch/boot/x86_64/initramfs-linux-zen.img...ok
-[    0.149712][    T1] virt/tdx: TDX not supported by the host platform
+[    0.174138][    T1] virt/tdx: TDX not supported by the host platform
 :: running early hook [udev]
 Starting systemd-udevd version 262.2-1-arch
 :: running early hook [archiso_pxe_nbd]
@@ -25,7 +25,7 @@ Starting systemd-udevd version 262.2-1-arch
 P+q6E616D65\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J
 [0;1;39mWelcome to [0m[38;2;170;150;255mMoonOS[0m[0;1;39m![0m
 
-]3008;start=869ee9e6066d4e8b8e77a63b11ed5bac;user=root;hostname=moonos;machineid=c24f77b868d140d9a197258a99a8586a;bootid=0560c79ffe454e4dab6dfc5850cbd813;pid=1;pidfdid=1;comm=systemd;type=boot\[    5.681345][    T1] systemd[1]: Failed to preset all unit: Unit /etc/systemd/system/systemd-networkd-wait-online.service is masked
+]3008;start=133efebd01e34048a2cc465eaa974060;user=root;hostname=moonos;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;bootid=35bd0c1c3fce412fa9fb3af93155ff46;pid=1;pidfdid=1;comm=systemd;type=boot\[    6.892449][    T1] systemd[1]: Failed to preset all unit: Unit /etc/systemd/system/systemd-networkd-wait-online.service is masked
 [[0;32m  OK  [0m] Created slice [0;1;39mSlice /system/dirmngr[0m.
 [[0;32m  OK  [0m] Created slice [0;1;39mSlice /system/getty[0m.
 [[0;32m  OK  [0m] Created slice [0;1;39mSlice /system/gpg-agent[0m.
@@ -99,12 +99,12 @@ Starting systemd-udevd version 262.2-1-arch
 [[0;32m  OK  [0m] Reached target [0;1;39mLocal Encrypted Volumes[0m.
          Starting [0;1;39mLoad udev Rules from Credentials[0m...
          Starting [0;1;39mColdplug All udev Devices[0m...
+[[0;32m  OK  [0m] Finished [0;1;39mRemount Root and Kernel File Systems[0m.
+         Starting [0;1;39mLoad/Save OS Random Seed[0m...
+[[0;32m  OK  [0m] Finished [0;1;39mCreate List of Static Device Nodes[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mGenerate Network Units from Kernel Command Line[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mPreparation for Network[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mNetwork Management Resolve Hook Socket[0m.
-[[0;32m  OK  [0m] Finished [0;1;39mRemount Root and Kernel File Systems[0m.
-[[0;32m  OK  [0m] Finished [0;1;39mCreate List of Static Device Nodes[0m.
-         Starting [0;1;39mLoad/Save OS Random Seed[0m...
          Starting [0;1;39mCreate Static Device Nodes in /dev gracefully[0m...
 [[0;32m  OK  [0m] Mounted [0;1;39mHuge Pages File System[0m.
 [[0;32m  OK  [0m] Mounted [0;1;39mPOSIX Message Queue File System[0m.
@@ -117,21 +117,22 @@ Starting systemd-udevd version 262.2-1-arch
          Starting [0;1;39mFlush Journal to Persistent Storage[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mLoad/Save OS Random Seed[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mFirst Boot Complete[0m.
+[[0;32m  OK  [0m] Finished [0;1;39mFlush Journal to Persistent Storage[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mLoad Kernel Modules[0m.
          Starting [0;1;39mApply Kernel Variables[0m...
-[[0;32m  OK  [0m] Finished [0;1;39mFlush Journal to Persistent Storage[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mColdplug All udev Devices[0m.
+         Starting [0;1;39mUser Database Manager[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mApply Kernel Variables[0m.
          Starting [0;1;39mCLI Netfilter Manager[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mMonitoring of LVM2 mirror…using dmeventd or progress polling[0m.
-         Starting [0;1;39mUser Database Manager[0m...
 [[0;32m  OK  [0m] Started [0;1;39mUser Database Manager[0m.
          Starting [0;1;39mLoad Kernel Module tun[0m...
-[[0;32m  OK  [0m] Finished [0;1;39mCLI Netfilter Manager[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mLoad Kernel Module tun[0m.
          Starting [0;1;39mNamespace Resource Manager[0m...
-[[0m[0;31m*     [0m] (1 of 4) A start job is running for…in /dev gracefully (3s / no limit)
-M[K[[0;1;31m*[0m[0;31m*    [0m] (1 of 4) A start job is running for…in /dev gracefully (3s / no limit)
+[[0;32m  OK  [0m] Finished [0;1;39mCLI Netfilter Manager[0m.
+[[0m[0;31m*     [0m] (1 of 4) A start job is running for /dev/ttyS0 (3s / 1min 30s)
+M[K[[0;1;31m*[0m[0;31m*    [0m] (1 of 4) A start job is running for /dev/ttyS0 (3s / 1min 30s)
+M[K[[0;31m*[0;1;31m*[0m[0;31m*   [0m] (1 of 4) A start job is running for /dev/ttyS0 (4s / 1min 30s)
 M[K[[0;32m  OK  [0m] Started [0;1;39mNamespace Resource Manager[0m.
 [K[[0;32m  OK  [0m] Finished [0;1;39mCreate Static Device Nodes in /dev gracefully[0m.
          Starting [0;1;39mCreate System Users[0m...
@@ -144,6 +145,8 @@ Starting systemd-udevd version 262.2-1-arch
 [[0;32m  OK  [0m] Listening on [0;1;39mJournal Log Access Socket[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mCreate Static Device Nodes in /dev[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mPreparation for Local File Systems[0m.
+[[0;32m  OK  [0m] Reached target [0;1;39mVirtual Machines and Containers[0m.
+[[0;32m  OK  [0m] Listening on [0;1;39mDisk Image Download Service Socket[0m.
          Starting [0;1;39mRule-based Manager for Device Events and Files[0m...
 [[0;32m  OK  [0m] Started [0;1;39mNetwork Name Resolution[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mHost and Network Name Lookups[0m.
@@ -159,8 +162,6 @@ Starting systemd-udevd version 262.2-1-arch
 [[0;32m  OK  [0m] Finished [0;1;39mCreate swap on /dev/zram0[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mLoad/Save RF Kill Switch Status /dev/rfkill Watch[0m.
          Activating swap [0;1;39mCompressed Swap on /dev/zram0[0m...
-[[0;32m  OK  [0m] Reached target [0;1;39mVirtual Machines and Containers[0m.
-[[0;32m  OK  [0m] Listening on [0;1;39mDisk Image Download Service Socket[0m.
 [[0;32m  OK  [0m] Activated swap [0;1;39mCompressed Swap on /dev/zram0[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mSwaps[0m.
          Mounting [0;1;39mDirectorio temporal /etc/pacman.d/gnupg (solo modo Live)[0m...
@@ -177,17 +178,17 @@ Starting systemd-udevd version 262.2-1-arch
          Starting [0;1;39mListen Kernel Core Dump Socket[0m...
 [[0;32m  OK  [0m] Started [0;1;39mNetwork Management[0m.
          Starting [0;1;39mEnable Persistent Storage in systemd-networkd[0m...
-[[0;32m  OK  [0m] Finished [0;1;39mLoad JSON user/group Records from Credentials[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mSave Transient machine-id to Disk[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mVirtual Console Setup[0m.
+[[0;32m  OK  [0m] Finished [0;1;39mLoad JSON user/group Records from Credentials[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mEnable Persistent Storage in systemd-networkd[0m.
-[[0;32m  OK  [0m] Started [0;1;39mListen Kernel Core Dump Socket[0m.
-         Starting [0;1;39mKernel Core Pattern Register[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mCreate System Files and Directories[0m.
          Starting [0;1;39mRebuild Journal Catalog[0m...
          Starting [0;1;39mRecord System Boot/Shutdown in UTMP[0m...
-[[0;32m  OK  [0m] Finished [0;1;39mKernel Core Pattern Register[0m.
+[[0;32m  OK  [0m] Started [0;1;39mListen Kernel Core Dump Socket[0m.
+         Starting [0;1;39mKernel Core Pattern Register[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mRecord System Boot/Shutdown in UTMP[0m.
+[[0;32m  OK  [0m] Finished [0;1;39mKernel Core Pattern Register[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mRebuild Journal Catalog[0m.
          Starting [0;1;39mUpdate is Completed[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mUpdate is Completed[0m.
@@ -221,22 +222,22 @@ Starting systemd-udevd version 262.2-1-arch
 [[0;32m  OK  [0m] Started [0;1;39mUser Login Management[0m.
 [[0;32m  OK  [0m] Started [0;1;39mHome Area Manager[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mHome Area Activation[0m.
-         Starting [0;1;39mHostname Service[0m...
 [[0;32m  OK  [0m] Started [0;1;39mGnuPG cryptographic agent …rase cache for /etc/pacman.d/gnupg[0m.
+         Starting [0;1;39mHostname Service[0m...
 [[0;32m  OK  [0m] Started [0;1;39mHostname Service[0m.
          Starting [0;1;39mNetwork Manager Script Dispatcher Service[0m...
 [[0;32m  OK  [0m] Started [0;1;39mNetwork Manager[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mNetwork[0m.
          Starting [0;1;39mNetwork Manager Wait Online[0m...
-[[0;32m  OK  [0m] Started [0;1;39mNetwork Manager Script Dispatcher Service[0m.
-[[0;32m  OK  [0m] Finished [0;1;39mNetwork Manager Wait Online[0m.
-[[0;32m  OK  [0m] Reached target [0;1;39mNetwork is Online[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mMoonOS: prepara la sesión Live[0m.
          Starting [0;1;39mPermit User Sessions[0m...
+[[0;32m  OK  [0m] Started [0;1;39mNetwork Manager Script Dispatcher Service[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mPermit User Sessions[0m.
 [[0;32m  OK  [0m] Started [0;1;39mSimple Desktop Display Manager[0m.
 [[0;32m  OK  [0m] Started [0;1;39mSerial Getty on ttyS0[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mLogin Prompts[0m.
+[[0;32m  OK  [0m] Finished [0;1;39mNetwork Manager Wait Online[0m.
+[[0;32m  OK  [0m] Reached target [0;1;39mNetwork is Online[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mMulti-User System[0m.
          Starting [0;1;39mPower Profiles daemon[0m...
          Starting [0;1;39mAuthorization Manager[0m...
@@ -244,32 +245,32 @@ Starting systemd-udevd version 262.2-1-arch
 [[0;32m  OK  [0m] Started [0;1;39mPower Profiles daemon[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mGraphical Interface[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mInicializa el llavero de pacman (solo modo Live)[0m.
-[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;start=89a1e66fdbdb440eb313effed805195c;user=root;hostname=moonos;machineid=c24f77b868d140d9a197258a99a8586a;bootid=0560c79ffe454e4dab6dfc5850cbd813;pid=716;pidfdid=4264;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=d5f01c9be4464deebe5b92a985489cfb;type=service\P+q6E616D65\
+[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;start=010452607d254336986e4c18713a0f7b;user=root;hostname=moonos;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;bootid=35bd0c1c3fce412fa9fb3af93155ff46;pid=714;pidfdid=8413;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=7bcd40c632e54d9b9f3dd161bdc1ceb8;type=service\P+q6E616D65\
 MoonOS 7.3.7-zen1-1-zen (ttyS0)
 
 moonos login: liveuser
-]3008;start=03233825b1b94c37855ab5eb6a9dcbd8;user=root;hostname=moonos;machineid=c24f77b868d140d9a197258a99a8586a;bootid=0560c79ffe454e4dab6dfc5850cbd813;pid=716;pidfdid=4264;comm=login;targetuser=liveuser;sessionid=3;type=session\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[?2004h[liveuser@moonos ~]$ export TERM=dumb PAGER=cat SYSTEMD_PAGER=cat
-[?2004l]3008;start=f9147b9d-ee02-425a-9154-a811bd3a2810;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\]3008;end=f9147b9d-ee02-425a-9154-a811bd3a2810;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN5639127_$((40+2))__
-[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN5639127_$((40+2))__
-]3008;start=8649d6c0-69f1-43d8-9475-cc623ef09b72;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\active
-PLASMA-SI
-__FIN5639127_42__
-]3008;end=8649d6c0-69f1-43d8-9475-cc623ef09b72;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ cat /proc/cmdline;<| echo FIRMWARE=BIOS; echo __FIN5665947_$((40+2))__
-]3008;start=8aaaff60-fe76-49e8-a66e-26212d4cba3f;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-zen cow_spacesize=50% archisobasedir=arch archisosearchuuid=2026-12-08-21-01-21-00  initrd=/arch/boot/x86_64/initramfs-linux-zen.img console=tty0 console=ttyS0,115200
+]3008;start=ff8491fe74f0441695e29cc749af5abe;user=root;hostname=moonos;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;bootid=35bd0c1c3fce412fa9fb3af93155ff46;pid=714;pidfdid=8413;comm=login;targetuser=liveuser;sessionid=3;type=session\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[?2004h[liveuser@moonos ~]$ export TERM=dumb PAGER=cat SYSTEMD_PAGER=cat
+[?2004l]3008;start=f7bac7dd-1b7d-4104-87a3-b38a300999bb;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\]3008;end=f7bac7dd-1b7d-4104-87a3-b38a300999bb;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN6818672_$((40+2))__
+[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN6818672_$((40+2))__
+]3008;start=14f2bf4b-a3cf-4742-b61d-4b95d2bc2c49;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\active
+PLASMA-NO
+__FIN6818672_42__
+]3008;end=14f2bf4b-a3cf-4742-b61d-4b95d2bc2c49;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN6845418_$((40+2))__
+]3008;start=fd8c8fdb-6aa9-4c90-842b-a745b05fc200;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-zen cow_spacesize=50% archisobasedir=arch archisosearchuuid=2026-12-08-21-01-21-00  initrd=/arch/boot/x86_64/initramfs-linux-zen.img console=tty0 console=ttyS0,115200
 7.3.7-zen1-1-zen
 FIRMWARE=BIOS
-__FIN5665947_42__
-sudo lsblk -o NAME,SIZE,FSTYPE,LABEL /dev/vda; sudo os-pr]3008;end=8aaaff60-fe76-49e8-a66e-26212d4cba3f;exit=success\ober; echo __FIN5666065_$((40+2))__
-]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ </vda; sudo os-prober; echo __FIN5666065_$((40+2))__
-]3008;start=fc0fa945-9f64-43ee-92ab-52186dd35b57;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\NAME    SIZE FSTYPE LABEL
+__FIN6845418_42__
+sudo lsblk -o NAME,SIZE,FSTYPE,LABEL /dev/vda; sudo os-prober; echo __FIN6845634_$((40+2))__
+]3008;end=fd8c8fdb-6aa9-4c90-842b-a745b05fc200;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ </vda; sudo os-prober; echo __FIN6845634_$((40+2))__
+]3008;start=7c099104-2f55-4233-8446-634c1470984c;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\NAME    SIZE FSTYPE LABEL
 vda      80G        
 ├─vda1  500M ntfs   Reservado para el sistema
 └─vda2 79.5G ntfs   Windows
 /dev/vda1:Windows 10:Windows:chain
-__FIN5666065_42__
-pacman -Q kpmcore ntfs-3g calamares 2>&1; for c in ntfsresize fatresize sfdisk; do printf '%s: ' $c]3008;end=fc0fa945-9f64-43ee-92ab-52186dd35b57;exit=success\; command -v $c || echo FALTA; done; sudo ntfsresize --info --force /dev/vda3 2>&1 | head -8; sudo ntfsresize --info --force /dev/vda2 2>&1 | head -8; echo __FIN5667986_$((40+2))__
-]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ </vda2 2>&1 | head -8; echo __FIN5667986_$((40+2))__
-]3008;start=507ff40a-e763-40ba-af77-0e36f421aa0c;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[1;33madvertencia: [0mdatabase file for 'moonos' does not exist (use '-Sy' to download)
+__FIN6845634_42__
+]3008;end=7c099104-2f55-4233-8446-634c1470984c;exit=success\pacman -Q kpmcore ntfs-3g calamares 2>&1; for c in ntfsresize fatresize sfdisk; do printf '%s: ' $c; command -v $c || echo FALTA; done; sudo ntfsresize --info --force /dev/vda3 2>&1 | head -8; sudo ntfsresize --info --force /dev/vda2 2>&1 | head -8; echo __FIN6852184_$((40+2))__
+]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ </vda2 2>&1 | head -8; echo __FIN6852184_$((40+2))__
+]3008;start=6c857032-e857-40a4-971c-9931f63ace7f;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[1;33madvertencia: [0mdatabase file for 'moonos' does not exist (use '-Sy' to download)
 [?25l[1;33madvertencia: [0mdatabase file for 'core' does not exist (use '-Sy' to download)
 [1;33madvertencia: [0mdatabase file for 'extra' does not exist (use '-Sy' to download)
 [1;33madvertencia: [0mdatabase file for 'multilib' does not exist (use '-Sy' to download)
@@ -291,36 +292,85 @@ Current volume size: 85374005760 bytes (85375 MB)
 Current device size: 85374009344 bytes (85375 MB)
 Checking filesystem consistency ...
   0.00 percent completed100.00 percent completed
-__FIN5667986_42__
-sudo mkdir -p]3008;end=507ff40a-e763-40ba-af77-0e36f421aa0c;exit=success\ /etc/calamares && sudo cp -a /usr/share/moonos/calamares/. /etc/calamares/ && sudo sed -i -E 's/^initialPartitioningChoice:.*/initialPartitioningChoice: alongside/' /etc/calamares/modules/partition.conf; echo __FIN5668220_$((40+2))__
-]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <dules/partition.conf; echo __FIN5668220_$((40+2))__
-]3008;start=014d6c1a-0e80-4fbd-a62b-2005f2088eda;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\__FIN5668220_42__
-]3008;end=014d6c1a-0e80-4fbd-a62b-2005f2088eda;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuse1 prio class 2
- ~]$ <pgrep -xc calamares); echo __FIN5673037_$((40+2))__
-]3008;start=c64a859d-b0ae-4fac-b9ec-e89f3c1b1e25;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=1
-__FIN5673037_42__
-]3008;end=c64a859d-b0ae-4fac-b9ec-e89f3c1b1e25;exit=success\echo N=$(pgrep -xc calamares); echo __FIN5673061_$((40+2))__
-]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN5673061_$((40+2))__
-]3008;start=5b39afc1-10fc-43cd-86b9-5a853fade16d;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=1
-__FIN5673061_42__
-echo N=$(pgrep -xc calamares); echo __FIN5673091_$((40+2))__
-]3008;end=5b39afc1-10fc-43cd-86b9-5a853fade16d;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN5673091_$((40+2))__
-]3008;start=5a11159b-3c22-4dc3-ba33-c6c67372b43a;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=1
-__FIN5673091_42__
-]3008;end=5a11159b-3c22-4dc3-ba33-c6c67372b43a;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <-a CALAGEO | tail -1; echo __FIN5693123_$((40+2))__
-]3008;start=e7f8a451-4a85-4d7c-a8dd-059b966ac69f;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\CALAGEO 444 215 1032
-__FIN5693123_42__
-]3008;end=e7f8a451-4a85-4d7c-a8dd-059b966ac69f;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <stall.log | tail -80; echo __FIN5728500_$((40+2))__
-]3008;start=76a6f957-aff5-414e-b15e-f2fcee1d84b1;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\    Checking device "/dev/vda1" for fstab (fs= "ntfs" ) 
+__FIN6852184_42__
+sudo mkdir -p /etc/calamares && sud]3008;end=6c857032-e857-40a4-971c-9931f63ace7f;exit=success\o cp -a /usr/share/moonos/calamares/. /etc/calamares/ && sudo sed -i -E 's/^initialPartitioningChoice:.*/initialPartitioningChoice: alongside/' /etc/calamares/modules/partitio]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\n.conf; echo __FIN6852925_$((40+2))__
+[liveuser@moonos ~]$ <dules/partition.conf; echo __FIN6852925_$((40+2))__
+]3008;start=5f16a7ca-ee72-4104-8aae-591900a3e7f5;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\__FIN6852925_42__
+]3008;end=5f16a7ca-ee72-4104-8aae-591900a3e7f5;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN6858024_$((40+2))__
+]3008;start=2696929a-b2f7-4443-b726-dfbb77d5beb7;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=0
+__FIN6858024_42__
+]3008;end=2696929a-b2f7-4443-b726-dfbb77d5beb7;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN6862060_$((40+2))__
+]3008;start=a931a7cf-fd84-4429-8928-f50bd92739a7;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=0
+__FIN6862060_42__
+]3008;end=a931a7cf-fd84-4429-8928-f50bd92739a7;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN6866117_$((40+2))__
+]3008;start=9256b97f-2376-4eed-83a3-5d96a41ebfb4;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=0
+__FIN6866117_42__
+]3008;end=9256b97f-2376-4eed-83a3-5d96a41ebfb4;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN6870142_$((40+2))__
+]3008;start=cdce9dc9-9d79-4bc4-9bf5-cd694c145b77;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=0
+__FIN6870142_42__
+]3008;end=cdce9dc9-9d79-4bc4-9bf5-cd694c145b77;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN6874168_$((40+2))__
+]3008;start=e44c56ad-b74b-4c29-8e24-4af38a7ce4d2;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=0
+__FIN6874168_42__
+]3008;end=e44c56ad-b74b-4c29-8e24-4af38a7ce4d2;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN6878197_$((40+2))__
+]3008;start=a0903093-5165-4e03-8bc7-a61e99f9f458;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=0
+__FIN6878197_42__
+]3008;end=a0903093-5165-4e03-8bc7-a61e99f9f458;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN6882222_$((40+2))__
+]3008;start=68d89b0a-8f58-47c3-bb02-65f0637cef4d;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=0
+__FIN6882222_42__
+]3008;end=68d89b0a-8f58-47c3-bb02-65f0637cef4d;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN6886247_$((40+2))__
+]3008;start=62b6e6b2-314b-4acc-b630-a1c29307ad9f;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=0
+__FIN6886247_42__
+]3008;end=62b6e6b2-314b-4acc-b630-a1c29307ad9f;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN6890272_$((40+2))__
+]3008;start=44dd877b-e405-46b5-a782-b37ef7bbfe73;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=0
+__FIN6890272_42__
+]3008;end=44dd877b-e405-46b5-a782-b37ef7bbfe73;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN6894297_$((40+2))__
+]3008;start=48303fb9-1007-40cf-a9c5-10e309a800b9;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=0
+__FIN6894297_42__
+]3008;end=48303fb9-1007-40cf-a9c5-10e309a800b9;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN6898321_$((40+2))__
+]3008;start=eb9feb32-2fb2-413c-85ec-1965c79eeb0c;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=0
+__FIN6898321_42__
+]3008;end=eb9feb32-2fb2-413c-85ec-1965c79eeb0c;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN6902346_$((40+2))__
+]3008;start=258cb944-7f2f-4756-a1fc-f3793f2173d8;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=0
+__FIN6902346_42__
+]3008;end=258cb944-7f2f-4756-a1fc-f3793f2173d8;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN6906371_$((40+2))__
+]3008;start=2bb2cfb5-2935-4a72-bc42-725a16f6918e;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=0
+__FIN6906371_42__
+]3008;end=2bb2cfb5-2935-4a72-bc42-725a16f6918e;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN6910397_$((40+2))__
+]3008;start=37975abb-893b-41e2-8f21-63bdc37952f4;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=0
+__FIN6910397_42__
+]3008;end=37975abb-893b-41e2-8f21-63bdc37952f4;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN6914421_$((40+2))__
+]3008;start=1437d460-b55e-414d-9d4e-b04c7faccc8e;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=0
+__FIN6914421_42__
+echo N=$(pgrep -xc calamares); echo __FIN6914445_$((40+2))__
+]3008;end=1437d460-b55e-414d-9d4e-b04c7faccc8e;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN6914445_$((40+2))__
+]3008;start=f0ab6143-a4c6-4215-aa0b-6545e75341c5;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=0
+__FIN6914445_42__
+]3008;end=f0ab6143-a4c6-4215-aa0b-6545e75341c5;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuse1 prio class 2
+ ~]$ <pgrep -xc calamares); echo __FIN6921161_$((40+2))__
+]3008;start=2aaf116d-f17c-42d1-b265-566603c0e723;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=1
+__FIN6921161_42__
+echo N=$(pgrep -xc calamares); echo __FIN6921188_$((40+2))__
+]3008;end=2aaf116d-f17c-42d1-b265-566603c0e723;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN6921188_$((40+2))__
+]3008;start=fda98aa0-946b-4653-b440-bad5ab8f9417;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=1
+__FIN6921188_42__
+echo N=$(pgrep -xc calamares); echo __FIN6921230_$((40+2))__
+]3008;end=fda98aa0-946b-4653-b440-bad5ab8f9417;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <pgrep -xc calamares); echo __FIN6921230_$((40+2))__
+]3008;start=71a8cc41-4431-4c05-ba81-57ece243969a;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=1
+__FIN6921230_42__
+]3008;end=71a8cc41-4431-4c05-ba81-57ece243969a;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <-a CALAGEO | tail -1; echo __FIN6941270_$((40+2))__
+]3008;start=94d02d2c-3525-425f-a338-cfad5c368dd1;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\CALAGEO 444 215 1032
+__FIN6941270_42__
+]3008;end=94d02d2c-3525-425f-a338-cfad5c368dd1;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <stall.log | tail -80; echo __FIN6977116_$((40+2))__
+]3008;start=986cd85f-7b69-46db-85c2-903ec9daeed0;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\    Checking device "/dev/vda1" for fstab (fs= "ntfs" ) 
      Available storage B: 520744960 "(0GiB)" for "/dev/vda1" length: 1024000 sectorsUsed: 6920 fsType: "ntfs" 
-21:34:32 [6]: OsproberEntryList PartUtils::runOsprober(DeviceModel*)
+21:55:20 [6]: OsproberEntryList PartUtils::runOsprober(DeviceModel*)
     os-prober lines after cleanup: 
-21:34:32 [2]: void ChoicePage::updateActionDescriptionsTr()
+21:55:20 [2]: void ChoicePage::updateActionDescriptionsTr()
     WARNING: Invalid osprober count, labels and buttons not updated. 
-21:34:32 [6]: bool ChoicePage::calculateNextEnabled() const
+21:55:20 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-21:34:32 [6]: void ChoicePage::updateDeviceStatePreview()
-21:34:32 [6]: void ChoicePage::setupActions()
+21:55:20 [6]: void ChoicePage::updateDeviceStatePreview()
+21:55:20 [6]: void ChoicePage::setupActions()
      Available storage B: 520744960 "(0GiB)" for "/dev/vda1" length: 1024000 sectorsUsed: 6920 fsType: "ntfs" 
     ..  Checking if "/dev/vda1" can be replaced. 
     ..  Partition "/dev/vda2" authorized for resize + autopartition install. 
@@ -328,169 +378,184 @@ __FIN5693123_42__
     ..  Checking if "/dev/vda2" can be replaced. 
     ..  Partition "/dev/vda2" authorized for replace install. 
     .. contains replaceable "/dev/vda2" 
-21:34:32 [6]: void ChoicePage::updateActionDescriptionsTr()
+21:55:20 [6]: void ChoicePage::updateActionDescriptionsTr()
     Setting texts for 1 non-empty osprober entry 
-21:34:32 [6]: void ChoicePage::continueApplyDeviceChoice()
-21:34:32 [6]: void ChoicePage::applyActionChoice(InstallChoice)
+21:55:20 [6]: void ChoicePage::continueApplyDeviceChoice()
+21:55:20 [6]: void ChoicePage::applyActionChoice(InstallChoice)
     InstallChoice Config::Alongside "alongside" 
-21:34:32 [6]: bool ChoicePage::calculateNextEnabled() const
+21:55:20 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-21:34:32 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
-21:34:32 [6]: bool ChoicePage::calculateNextEnabled() const
+21:55:20 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
+21:55:20 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-21:34:32 [6]: bool ChoicePage::calculateNextEnabled() const
+21:55:20 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-15:35:17 [6]: void ChoicePage::applyActionChoice(InstallChoice)
+16:56:06 [6]: void ChoicePage::applyActionChoice(InstallChoice)
     InstallChoice Config::Alongside "alongside" 
-15:35:17 [6]: bool ChoicePage::calculateNextEnabled() const
+16:56:06 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-15:35:17 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
-15:35:17 [6]: bool ChoicePage::calculateNextEnabled() const
+16:56:06 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
+16:56:06 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-__FIN5728500_42__
-]3008;end=76a6f957-aff5-414e-b15e-f2fcee1d84b1;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN5782785_$((40+2))__
-]3008;start=76410fa5-9806-4536-bbbb-3010a5a354ee;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN5782785_42__
-]3008;end=76410fa5-9806-4536-bbbb-3010a5a354ee;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ echo N=$(findmnt -rn -o T<p -c calamares-root); echo __FIN5802822_$((40+2))__
-]3008;start=6d130ebc-9e6b-487e-9ce4-586787a24be3;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN5802822_42__
-]3008;end=6d130ebc-9e6b-487e-9ce4-586787a24be3;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <RGET | grep -c calamares-root); echo __FIN5822839_$((40+2))__
-]3008;start=762cb354-dbcd-4883-a202-e907d494e9dc;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN5822839_42__
-]3008;end=762cb354-dbcd-4883-a202-e907d494e9dc;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN5842971_$((40+2))__
-]3008;start=841f4d77-e7b6-4435-91e9-5dc0c3fa423a;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN5842971_42__
-]3008;end=841f4d77-e7b6-4435-91e9-5dc0c3fa423a;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ echo N=$(findmnt -r<p -c calamares-root); echo __FIN5863295_$((40+2))__
-]3008;start=25e4c643-eed1-4598-85c6-376f6af3349f;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN5863295_42__
-]3008;end=25e4c643-eed1-4598-85c6-376f6af3349f;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ echo N=$(findmnt -rn -o TARGET | grep <=$(findmnt -rn -o TARGET | grep -c calamares-root);        echo __FIN<p -c calamares-root); echo __FIN5883338_$((40+2))__           
-]3008;start=5ef4114b-6863-4bde-b741-570261337cad;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN5883338_42__
-]3008;end=5ef4114b-6863-4bde-b741-570261337cad;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN5903361_$((40+2))__
-]3008;start=010ef5a9-1bcd-46b9-8714-2c25c649dc75;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN5903361_42__
-]3008;end=010ef5a9-1bcd-46b9-8714-2c25c649dc75;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN5923375_$((40+2))__
-]3008;start=06324e49-92cc-42c6-b9db-c9e2932fa3d8;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN5923375_42__
-]3008;end=06324e49-92cc-42c6-b9db-c9e2932fa3d8;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN5943396_$((40+2))__
-]3008;start=5d39df6b-5d42-4ffd-89d3-e50203033aca;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN5943396_42__
-]3008;end=5d39df6b-5d42-4ffd-89d3-e50203033aca;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN5965441_$((40+2))__
-]3008;start=36930765-0c8f-460b-8525-bff20e9b2b59;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN5965441_42__
-]3008;end=36930765-0c8f-460b-8525-bff20e9b2b59;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN5985458_$((40+2))__
-]3008;start=03efe2ea-ba81-4db6-929d-69193cfe8b14;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN5985458_42__
-]3008;end=03efe2ea-ba81-4db6-929d-69193cfe8b14;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN6005473_$((40+2))__
-]3008;start=3b0df822-be51-43ff-9ee1-7452479d2e99;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN6005473_42__
-]3008;end=3b0df822-be51-43ff-9ee1-7452479d2e99;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN6025487_$((40+2))__
-]3008;start=06043a11-53d1-444f-81f2-c13e5f88b912;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN6025487_42__
-]3008;end=06043a11-53d1-444f-81f2-c13e5f88b912;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ echo N=$(<p -c calamares-root); echo __FIN6045503_$((40+2))__
-]3008;start=46f2b2c3-9bd0-4e64-9a07-2beddef34878;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN6045503_42__
-]3008;end=46f2b2c3-9bd0-4e64-9a07-2beddef34878;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN6065526_$((40+2))__
-]3008;start=ea1dc024-5081-4436-bc1f-1636aab73bfa;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN6065526_42__
-]3008;end=ea1dc024-5081-4436-bc1f-1636aab73bfa;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN6085539_$((40+2))__
-]3008;start=2b1773aa-872c-4ab4-bc09-926a7da02078;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN6085539_42__
-]3008;end=2b1773aa-872c-4ab4-bc09-926a7da02078;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN6105558_$((40+2))__
-]3008;start=bef225aa-4658-4df6-b9d7-b9be6e678cce;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN6105558_42__
-]3008;end=bef225aa-4658-4df6-b9d7-b9be6e678cce;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN6125570_$((40+2))__
-]3008;start=e521ca5f-cf86-48c0-a210-20d1302d354a;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN6125570_42__
-]3008;end=e521ca5f-cf86-48c0-a210-20d1302d354a;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN6147587_$((40+2))__
-]3008;start=45067bf0-2502-496b-b770-da82e7d1aa7b;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN6147587_42__
-]3008;end=45067bf0-2502-496b-b770-da82e7d1aa7b;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN6167603_$((40+2))__
-]3008;start=af456fa5-d50a-4603-b065-8809cd34c816;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN6167603_42__
-]3008;end=af456fa5-d50a-4603-b065-8809cd34c816;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN6187616_$((40+2))__
-]3008;start=24cd5146-fcf9-4744-b5c2-9a2132bb4550;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN6187616_42__
-]3008;end=24cd5146-fcf9-4744-b5c2-9a2132bb4550;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN6207633_$((40+2))__
-]3008;start=432c8faf-a0e1-4d58-9a44-1f6e38d12f3a;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=9
-__FIN6207633_42__
-]3008;end=432c8faf-a0e1-4d58-9a44-1f6e38d12f3a;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN6227648_$((40+2))__
-]3008;start=b7e65a78-20da-4640-91e1-0208a2328914;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\N=0
-__FIN6227648_42__
-]3008;end=b7e65a78-20da-4640-91e1-0208a2328914;exit=success\]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <stall.log | tail -60; echo __FIN6237615_$((40+2))__
-]3008;start=f12363d5-986e-4ed8-993f-7a59cdab5e9f;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\    Executing SetKeyboardLayoutJob 
-15:40:59 [6]: bool SetKeyboardLayoutJob::writeVConsoleData(const QString&, const QString&) const
-15:40:59 [6]: QString SetKeyboardLayoutJob::findConvertedKeymap(const QString&) const
-15:40:59 [6]: bool SetKeyboardLayoutJob::writeX11Data(const QString&) const
-15:40:59 [6]: virtual void Calamares::JobThread::run()
+__FIN6977116_42__
+]3008;end=986cd85f-7b69-46db-85c2-903ec9daeed0;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7032164_$((40+2))__
+]3008;start=c014d97c-18dc-4bd2-863e-d154e6e7195e;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7032164_42__
+]3008;end=c014d97c-18dc-4bd2-863e-d154e6e7195e;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7052216_$((40+2))__
+]3008;start=666629e4-b17f-417c-a165-6cfecbb5d08b;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7052216_42__
+]3008;end=666629e4-b17f-417c-a165-6cfecbb5d08b;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7072237_$((40+2))__
+]3008;start=da62caa1-7bf9-4e92-ab2b-4d5000070a33;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7072237_42__
+]3008;end=da62caa1-7bf9-4e92-ab2b-4d5000070a33;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7092613_$((40+2))__
+]3008;start=17755983-e412-40d4-83d2-d99d8c6b7cb2;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7092613_42__
+]3008;end=17755983-e412-40d4-83d2-d99d8c6b7cb2;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ echo N=$(findmnt -rn -o TARGET | <p -c calamares-root); echo __FIN7112691_$((40+2))__  
+]3008;start=f49395f3-fd00-4d0a-9037-98aebb2bce7d;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7112691_42__
+]3008;end=f49395f3-fd00-4d0a-9037-98aebb2bce7d;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7133052_$((40+2))__
+]3008;start=dd09b004-a5ff-4127-ae7d-be6a3376f979;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7133052_42__
+]3008;end=dd09b004-a5ff-4127-ae7d-be6a3376f979;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7153222_$((40+2))__
+]3008;start=3f8e3bc4-8aaa-4a51-935b-9b17ac9ab4ca;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7153222_42__
+]3008;end=3f8e3bc4-8aaa-4a51-935b-9b17ac9ab4ca;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7173246_$((40+2))__
+]3008;start=fac44481-9dad-4cf8-b6ab-09d5b1866ec2;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7173246_42__
+]3008;end=fac44481-9dad-4cf8-b6ab-09d5b1866ec2;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7193263_$((40+2))__
+]3008;start=59ac49f4-f275-4597-ab9c-0df7979d4155;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7193263_42__
+]3008;end=59ac49f4-f275-4597-ab9c-0df7979d4155;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7215298_$((40+2))__
+]3008;start=92428c4a-86c8-4331-b5d6-d36dc9c6ee97;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7215298_42__
+]3008;end=92428c4a-86c8-4331-b5d6-d36dc9c6ee97;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ echo N=$< -rn -o TARGET | grep -c calamares-root); echo __FIN7235322_$((40+2))__
+]3008;start=13309516-3d5d-432f-b7fc-1561f4becfc9;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7235322_42__
+]3008;end=13309516-3d5d-432f-b7fc-1561f4becfc9;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7255350_$((40+2))__
+]3008;start=d4991ae8-886b-4d84-828f-ef7f78b75c58;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7255350_42__
+]3008;end=d4991ae8-886b-4d84-828f-ef7f78b75c58;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7275369_$((40+2))__
+]3008;start=96ec054f-ae91-43a7-b34a-850a368749a3;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7275369_42__
+]3008;end=96ec054f-ae91-43a7-b34a-850a368749a3;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7295388_$((40+2))__
+]3008;start=68553b58-266c-4122-94f8-7cf99ab66c58;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7295388_42__
+]3008;end=68553b58-266c-4122-94f8-7cf99ab66c58;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <RGET | grep -c calamares-root); echo __FIN7315409_$((40+2))__
+]3008;start=10bc4494-020a-48c6-b465-338a82ed71dc;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7315409_42__
+]3008;end=10bc4494-020a-48c6-b465-338a82ed71dc;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7335433_$((40+2))__
+]3008;start=2e27f635-8911-469e-af9c-c65dea47ce5b;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7335433_42__
+]3008;end=2e27f635-8911-469e-af9c-c65dea47ce5b;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7355456_$((40+2))__
+]3008;start=00229155-e23f-41f0-85c0-8e4c0afbba79;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7355456_42__
+]3008;end=00229155-e23f-41f0-85c0-8e4c0afbba79;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ echo N=$(findmnt -rn -o TARGET | grep -c calamares-r<findmnt -rn -o TARGET | grep -c calamares-root); ec                     <p -c calamares-root); echo __FIN7375473_$((40+2))__
+]3008;start=a3a19e7a-c12f-43f0-9ea2-98ec137e97f2;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7375473_42__
+]3008;end=a3a19e7a-c12f-43f0-9ea2-98ec137e97f2;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ echo N=$(findmnt -rn -o TA<p -c calamares-root); echo __FIN7397670_$((40+2))__
+]3008;start=f8944dde-8136-4b26-8737-eb6d46b5294b;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7397670_42__
+]3008;end=f8944dde-8136-4b26-8737-eb6d46b5294b;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7417702_$((40+2))__
+]3008;start=0827894d-78ed-4368-a370-7335648997fc;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7417702_42__
+]3008;end=0827894d-78ed-4368-a370-7335648997fc;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7437719_$((40+2))__
+]3008;start=dba93d54-8c07-45cf-a9d5-7cb63dc2743a;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7437719_42__
+]3008;end=dba93d54-8c07-45cf-a9d5-7cb63dc2743a;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7457738_$((40+2))__
+]3008;start=fabf4857-3d40-40de-988f-9b9719cf78b6;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7457738_42__
+]3008;end=fabf4857-3d40-40de-988f-9b9719cf78b6;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7477761_$((40+2))__
+]3008;start=dc314219-f9ce-4842-a3ae-e2f860bf258b;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7477761_42__
+]3008;end=dc314219-f9ce-4842-a3ae-e2f860bf258b;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7497779_$((40+2))__
+]3008;start=7e81b0ec-dddf-47f5-8d9b-1f650d7f0f50;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7497779_42__
+]3008;end=7e81b0ec-dddf-47f5-8d9b-1f650d7f0f50;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7517795_$((40+2))__
+]3008;start=697bdd30-afc4-4383-ac74-57f66a0409c7;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7517795_42__
+]3008;end=697bdd30-afc4-4383-ac74-57f66a0409c7;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7537818_$((40+2))__
+]3008;start=4b8af82d-e5f2-4e26-8817-45dd2623e650;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7537818_42__
+]3008;end=4b8af82d-e5f2-4e26-8817-45dd2623e650;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7557838_$((40+2))__
+]3008;start=868bf9dc-ca33-4f02-b819-7a7c79588224;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=9
+__FIN7557838_42__
+]3008;end=868bf9dc-ca33-4f02-b819-7a7c79588224;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p -c calamares-root); echo __FIN7579929_$((40+2))__
+]3008;start=e050d93a-fba6-48d4-860a-98835fe498bd;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\N=0
+__FIN7579929_42__
+]3008;end=e050d93a-fba6-48d4-860a-98835fe498bd;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <stall.log | tail -60; echo __FIN7590015_$((40+2))__
+]3008;start=e21b88cf-60f3-433e-8411-480b7b048c23;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\    Executing SetKeyboardLayoutJob 
+17:02:59 [6]: bool SetKeyboardLayoutJob::writeVConsoleData(const QString&, const QString&) const
+17:02:59 [6]: QString SetKeyboardLayoutJob::findConvertedKeymap(const QString&) const
+17:02:59 [6]: bool SetKeyboardLayoutJob::writeX11Data(const QString&) const
+17:02:59 [6]: virtual void Calamares::JobThread::run()
     Starting job "localecfg" ( 16 / 33 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-[PYTHON JOB]: "/tmp/calamares-root-z5yk0k28/etc/locale.gen done" 
-[PYTHON JOB]: "/tmp/calamares-root-z5yk0k28/etc/locale.conf done" 
-[PYTHON JOB]: "/tmp/calamares-root-z5yk0k28/etc/default done" 
-15:41:05 [6]: virtual void Calamares::JobThread::run()
+[PYTHON JOB]: "/tmp/calamares-root-r2ra4yty/etc/locale.gen done" 
+[PYTHON JOB]: "/tmp/calamares-root-r2ra4yty/etc/locale.conf done" 
+[PYTHON JOB]: "/tmp/calamares-root-r2ra4yty/etc/default done" 
+17:03:06 [6]: virtual void Calamares::JobThread::run()
     Starting job "Configuring <pre>sudo</pre> users…" ( 17 / 33 ) 
-15:41:05 [6]: virtual void Calamares::JobThread::run()
+17:03:06 [6]: virtual void Calamares::JobThread::run()
     Starting job "Preparing groups…" ( 18 / 33 ) 
-15:41:05 [6]: virtual void Calamares::JobThread::run()
+17:03:06 [6]: virtual void Calamares::JobThread::run()
     Starting job "Crear usuario lunam" ( 19 / 33 ) 
-15:41:05 [6]: virtual Calamares::JobResult CreateUserJob::exec()
-15:41:05 [6]: virtual void Calamares::JobThread::run()
+17:03:06 [6]: virtual Calamares::JobResult CreateUserJob::exec()
+17:03:07 [6]: virtual void Calamares::JobThread::run()
     Starting job "Definir contraseña para el usuario lunam." ( 20 / 33 ) 
-15:41:05 [6]: virtual void Calamares::JobThread::run()
+17:03:07 [6]: virtual void Calamares::JobThread::run()
     Starting job "Definir contraseña para el usuario root." ( 21 / 33 ) 
-15:41:05 [6]: virtual void Calamares::JobThread::run()
+17:03:07 [6]: virtual void Calamares::JobThread::run()
     Starting job "Hostname: moonos-x8664" ( 22 / 33 ) 
-15:41:05 [6]: virtual void Calamares::JobThread::run()
+17:03:07 [6]: virtual void Calamares::JobThread::run()
     Starting job "displaymanager" ( 23 / 33 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-[PYTHON JOB]: "Using rootMountPoint '/tmp/calamares-root-z5yk0k28'" 
+[PYTHON JOB]: "Using rootMountPoint '/tmp/calamares-root-r2ra4yty'" 
 [PYTHON JOB]: ".. selected DE plasma" 
     WARNING: Unknown GS key autoLoginUser 
 [PYTHON JOB]: "Unsetting autologin." 
-15:41:05 [6]: virtual void Calamares::JobThread::run()
+17:03:07 [6]: virtual void Calamares::JobThread::run()
     Starting job "networkcfg" ( 24 / 33 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-15:41:05 [6]: virtual void Calamares::JobThread::run()
+17:03:07 [6]: virtual void Calamares::JobThread::run()
     Starting job "hwclock" ( 25 / 33 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
 [PYTHON JOB]: "Hwclock set using RTC method." 
-15:41:06 [6]: virtual void Calamares::JobThread::run()
+17:03:08 [6]: virtual void Calamares::JobThread::run()
     Starting job "Running shell processes…" ( 26 / 33 ) 
-15:43:17 [6]: virtual void Calamares::JobThread::run()
+17:05:40 [6]: virtual void Calamares::JobThread::run()
     Starting job "Performing contextual processes' job…" ( 27 / 33 ) 
-15:43:17 [6]: virtual void Calamares::JobThread::run()
+17:05:41 [6]: virtual void Calamares::JobThread::run()
     Starting job "services-systemd" ( 28 / 33 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-15:43:17 [6]: virtual void Calamares::JobThread::run()
+17:05:41 [6]: virtual void Calamares::JobThread::run()
     Starting job "initcpiocfg" ( 29 / 33 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-15:43:17 [6]: virtual void Calamares::JobThread::run()
+17:05:41 [6]: virtual void Calamares::JobThread::run()
     Starting job "Creating initramfs with mkinitcpio…" ( 30 / 33 ) 
-15:43:17 [6]: virtual Calamares::JobResult InitcpioJob::exec()
-15:43:40 [6]: virtual void Calamares::JobThread::run()
+17:05:41 [6]: virtual Calamares::JobResult InitcpioJob::exec()
+17:06:09 [6]: virtual void Calamares::JobThread::run()
     Starting job "grubcfg" ( 31 / 33 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-15:43:40 [6]: virtual void Calamares::JobThread::run()
+17:06:09 [6]: virtual void Calamares::JobThread::run()
     Starting job "bootloader" ( 32 / 33 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
 [PYTHON JOB]: "Bootloader: grub (bios)" 
-15:43:43 [6]: virtual void Calamares::JobThread::run()
+17:06:11 [6]: virtual void Calamares::JobThread::run()
     Starting job "Unmounting file systems…" ( 33 / 33 ) 
-15:43:43 [6]: Calamares::JobResult unmountTargetMounts(const QString&)
-__FIN6237615_42__
-]3008;end=f12363d5-986e-4ed8-993f-7a59cdab5e9f;exit=success\grep -aciE 'installation failed|instalación falló|Boost.Python error|ERROR:' /tmp/moonos-install.log; echo __FIN6237726_$((40+2))__
-]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN6237726_$((40+2))__
-]3008;start=bb1f4ce0-bef6-40e7-8644-05788a09b042;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\0
-__FIN6237726_42__
-]3008;end=bb1f4ce0-bef6-40e7-8644-05788a09b042;exit=success\sudo lsblk -f /dev/vda; echo __FIN6237751_$((40+2))__
-]3008;start=dc76e674-b55f-4dfe-83ce-28f1afb69e36;type=shell;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\[liveuser@moonos ~]$ sudo lsblk -f /dev/vda; echo __FIN6237751_$((40+2))__
-]3008;start=c09ab4ca-6f91-486b-8a42-183b2c2a5788;type=command;machineid=c24f77b868d140d9a197258a99a8586a;user=liveuser;hostname=moonos;bootid=0560c79f-fe45-4e4d-ab6d-fc5850cbd813;pid=1206;cwd=/home/liveuser\NAME FSTYPE FSVER LABEL                     UUID                                 FSAVAIL FSUSE% MOUNTPOINTS
+17:06:11 [6]: Calamares::JobResult unmountTargetMounts(const QString&)
+__FIN7590015_42__
+]3008;end=e21b88cf-60f3-433e-8411-480b7b048c23;exit=success\grep -aciE 'installation failed|instalación falló|Boost.Python error|ERROR:' /tmp/moonos-install.log; echo __FIN7590148_$((40+2))__
+]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN7590148_$((40+2))__
+]3008;start=b3d6bf5d-e7ce-4ce6-a16a-4cc45c5e0370;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\0
+__FIN7590148_42__
+]3008;end=b3d6bf5d-e7ce-4ce6-a16a-4cc45c5e0370;exit=success\]3008;start=0f23175e-0f74-49e1-9e0e-1b646c206421;type=shell;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\sudo lsblk -f /dev/vda; echo __FIN7590181_$((40+2))__
+[liveuser@moonos ~]$ sudo lsblk -f /dev/vda; echo __FIN7590181_$((40+2))__
+]3008;start=cedb0655-cdcf-40b7-b676-833174eea88e;type=command;machineid=30e4a02dcb094b0b86f01a2a6a3fc5d7;user=liveuser;hostname=moonos;bootid=35bd0c1c-3fce-412f-a9fb-3af93155ff46;pid=1176;cwd=/home/liveuser\NAME FSTYPE FSVER LABEL                     UUID                                 FSAVAIL FSUSE% MOUNTPOINTS
 vda                                                                                             
 ├─vda1
-│    ntfs         Reservado para el sistema 7CC41CB0575284E5                                    
+│    ntfs         Reservado para el sistema 3F9192CA67A0F5E2                                    
 ├─vda2
-│    ntfs         Windows                   18D79B32636255F2                                    
+│    ntfs         Windows                   5F02627116B9BA0A                                    
 └─vda3
-     btrfs                                  2dac6f73-49c4-454b-8801-17ca02cb7fd3                
-__FIN6237751_42__
+     btrfs                                  5ff626f9-601b-4c0b-b4fb-1e405a0661c6                
+__FIN7590181_42__
