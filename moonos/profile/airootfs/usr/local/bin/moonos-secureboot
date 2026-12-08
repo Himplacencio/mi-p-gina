@@ -1,0 +1,154 @@
+#!/bin/bash
+# MoonOS: arrancar con Secure Boot encendido.
+#
+# Firma GRUB y el kernel (linux-zen) con llaves propias de este PC (sbctl) e inscribe esas llaves en el
+# firmware JUNTO a las de Microsoft, para que Windows (arranque doble) y las tarjetas de video sigan
+# arrancando. Cuando se actualiza el kernel, el gancho de pacman de sbctl lo vuelve a firmar solo.
+#
+# Importante: estas llaves son de cada PC. Sirven para arrancar con Secure Boot encendido (por ejemplo,
+# para jugar en Windows con antitrampas que lo exigen), pero Easy Anti-Cheat Linux v2 (Fortnite en
+# Linux) solo acepta llaves de distribuciones que Epic reconoce. Ver moonos/secure-boot/PLAN.md.
+#
+# Uso:
+#   moonos-secureboot estado      cómo está Secure Boot en este PC (no cambia nada)
+#   moonos-secureboot preparar    crea las llaves, reinstala GRUB en modo compatible y firma todo
+#   moonos-secureboot inscribir   guarda las llaves en el firmware (el PC debe estar en «modo configuración»)
+#   moonos-secureboot bios        reinicia directo a la configuración del firmware (BIOS/UEFI)
+#
+# Variables para las pruebas: MOONOS_SB_SIN_NVRAM=1 (no toca las entradas de arranque del firmware: sirve
+# dentro de un chroot), MOONOS_SB_ESP=/ruta (partición EFI), MOONOS_DRY=1 (solo muestra lo que haría).
+set -euo pipefail
+
+ID=MoonOS
+ESP="${MOONOS_SB_ESP:-}"
+DRY="${MOONOS_DRY:-}"
+# Con Secure Boot, GRUB no puede cargar módulos sueltos desde el disco: todos van dentro de grubx64.efi.
+MODULOS="all_video boot btrfs cat chain configfile echo efifwsetup efinet ext2 fat font gettext gfxmenu gfxterm
+gfxterm_background gzio halt help iso9660 jpeg keystatus loadenv loopback linux ls lsefi lsefimmap lsefisystab
+memdisk minicmd normal ntfs part_msdos part_gpt password_pbkdf2 png probe reboot regexp search search_fs_uuid
+search_fs_file search_label serial sleep smbios squash4 test tpm true video xfs cpuid play cryptodisk luks luks2
+lvm mdraid09 mdraid1x raid5rec raid6rec zstd"
+
+decir() { printf '%s\n' "$*"; }
+morir() { printf 'Error: %s\n' "$*" >&2; exit 1; }
+correr() { if [[ -n "$DRY" ]]; then decir "  (prueba) $*"; else "$@"; fi; }
+
+es_uefi() { [[ -d /sys/firmware/efi ]] || [[ -n "${MOONOS_SB_SIN_NVRAM:-}" ]]; }
+
+json() { sbctl status --json 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); v=d.get('$1'); print('si' if v is True else 'no' if v is False else (v or ''))" 2>/dev/null || true; }
+
+buscar_esp() {
+    [[ -n "$ESP" ]] && { decir "$ESP"; return; }
+    for d in /boot/efi /efi /boot; do
+        if mountpoint -q "$d" 2>/dev/null && [[ "$(findmnt -no FSTYPE "$d")" == vfat ]]; then decir "$d"; return; fi
+    done
+    morir "no encontré la partición EFI (¿este PC arranca en modo BIOS antiguo?)"
+}
+
+es_grub() { [[ -f "$1" ]] && grep -aq "GNU GRUB" "$1"; }
+
+sbat() {
+    # El archivo SBAT solo lo revisa shim; el firmware lo ignora, pero GRUB lo pide para armarse firmado.
+    if [[ -f /usr/share/grub/sbat.csv ]]; then decir /usr/share/grub/sbat.csv; return; fi
+    local v; v="$(pacman -Q grub 2>/dev/null | awk '{print $2}' | sed 's/^[0-9]*://; s/-.*//')"
+    local f; f="$(mktemp --suffix=.csv)"
+    printf 'sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\ngrub,4,Free Software Foundation,grub,%s,https://www.gnu.org/software/grub/\ngrub.moonos,1,MoonOS,grub,%s,https://moonoslinux.com\n' "${v:-2.12}" "${v:-2.12}" > "$f"
+    decir "$f"
+}
+
+estado() {
+    if ! es_uefi; then
+        decir "Este PC arranca en modo BIOS antiguo (Legacy): Secure Boot no existe en este modo y no hace falta nada."
+        return 0
+    fi
+    command -v sbctl >/dev/null || { decir "Falta sbctl: sudo pacman -S sbctl"; return 1; }
+    local sb setup inst
+    sb="$(json secure_boot)"; setup="$(json setup_mode)"; inst="$(json installed)"
+    decir "Secure Boot encendido:          ${sb:-?}"
+    decir "Modo configuración (sin llaves): ${setup:-?}"
+    decir "Llaves de MoonOS en este PC:     ${inst:-?}"
+    decir ""
+    decir "Archivos firmados:"
+    sbctl verify 2>/dev/null | sed 's/^/  /' || true
+    decir ""
+    if [[ "$inst" != si ]]; then
+        decir "Siguiente paso: sudo moonos-secureboot preparar"
+    elif [[ "$setup" == si ]]; then
+        decir "Siguiente paso: sudo moonos-secureboot inscribir"
+    elif [[ "$sb" != si ]]; then
+        decir "Si ya inscribiste las llaves, enciende Secure Boot en la BIOS. Si no, pon el PC en «modo configuración»"
+        decir "(en la BIOS: «Clear Secure Boot keys», «Delete all keys» o «Reset to Setup Mode») y después:"
+        decir "sudo moonos-secureboot inscribir"
+    else
+        decir "Todo listo: MoonOS está arrancando con Secure Boot."
+    fi
+}
+
+preparar() {
+    es_uefi || { decir "Este PC arranca en modo BIOS antiguo (Legacy): no hay nada que firmar."; return 0; }
+    [[ $EUID -eq 0 || -n "$DRY" ]] || morir "hay que correrlo como administrador: sudo moonos-secureboot preparar"
+    command -v sbctl >/dev/null || morir "falta sbctl: sudo pacman -S sbctl"
+    local esp; esp="$(buscar_esp)"
+    decir "Partición EFI: $esp"
+
+    if [[ "$(json installed)" != si ]]; then
+        decir "1) Creando las llaves de este PC…"
+        correr sbctl create-keys
+    else
+        decir "1) Las llaves de este PC ya existen."
+    fi
+
+    decir "2) Reinstalando GRUB en modo compatible con Secure Boot…"
+    local nvram=(); [[ -n "${MOONOS_SB_SIN_NVRAM:-}" ]] && nvram=(--no-nvram)
+    # shellcheck disable=SC2086
+    correr grub-install --target=x86_64-efi --efi-directory="$esp" --bootloader-id="$ID" \
+        --modules="$(echo $MODULOS)" --sbat "$(sbat)" --disable-shim-lock "${nvram[@]}"
+    # Copia de respaldo (EFI/BOOT/BOOTX64.EFI) que algunos firmwares usan: solo si ya era GRUB, para no
+    # pisar el de Windows en un arranque doble.
+    local respaldo="$esp/EFI/BOOT/BOOTX64.EFI"
+    if es_grub "$respaldo"; then
+        correr cp "$esp/EFI/$ID/grubx64.efi" "$respaldo"
+    fi
+    correr grub-mkconfig -o /boot/grub/grub.cfg
+
+    decir "3) Firmando GRUB y el kernel…"
+    local f
+    for f in "$esp/EFI/$ID/grubx64.efi" /boot/vmlinuz-*; do
+        [[ -f "$f" ]] && correr sbctl sign -s "$f"
+    done
+    es_grub "$respaldo" && correr sbctl sign -s "$respaldo"
+    correr sbctl verify || true
+
+    decir ""
+    if [[ "$(json setup_mode)" == si ]]; then
+        decir "El PC está en modo configuración: ahora corre «sudo moonos-secureboot inscribir»."
+    else
+        decir "Listo. Ahora:"
+        decir "  1. Reinicia y entra a la BIOS (puedes usar «moonos-secureboot bios»)."
+        decir "  2. En Secure Boot, elige «Clear Secure Boot keys», «Delete all keys» o «Reset to Setup Mode»."
+        decir "     No apagues Secure Boot del todo: solo borra las llaves."
+        decir "  3. Vuelve a MoonOS y corre «sudo moonos-secureboot inscribir»."
+        decir "  4. Reinicia, enciende Secure Boot en la BIOS y listo."
+    fi
+}
+
+inscribir() {
+    es_uefi || { decir "Este PC arranca en modo BIOS antiguo (Legacy): no hay llaves que inscribir."; return 0; }
+    [[ $EUID -eq 0 || -n "$DRY" ]] || morir "hay que correrlo como administrador: sudo moonos-secureboot inscribir"
+    [[ "$(json installed)" == si || -n "$DRY" ]] || morir "primero corre «sudo moonos-secureboot preparar»"
+    [[ "$(json setup_mode)" == si || -n "$DRY" ]] || morir "el PC no está en modo configuración: en la BIOS borra las llaves de Secure Boot («Clear Secure Boot keys» o «Reset to Setup Mode») y vuelve a intentarlo"
+    # --microsoft: también las llaves de Microsoft. Sin ellas Windows no arrancaría y algunas tarjetas de
+    # video o de red dejarían de funcionar al encender el PC.
+    correr sbctl enroll-keys --microsoft
+    decir ""
+    decir "Llaves guardadas. Reinicia, entra a la BIOS y enciende Secure Boot (en muchos PCs ya queda encendido solo)."
+}
+
+case "${1:-estado}" in
+    estado) estado ;;
+    preparar) preparar ;;
+    inscribir) inscribir ;;
+    bios) correr systemctl reboot --firmware-setup ;;
+    -h|--help|ayuda) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//' ;;
+    *) morir "no conozco «$1». Usa: estado, preparar, inscribir o bios" ;;
+esac

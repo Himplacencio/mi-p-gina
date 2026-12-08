@@ -32,6 +32,7 @@ file_permissions=(
   ["/usr/local/bin/moonos-luna"]="0:0:755"
   ["/usr/local/bin/moonos-ia"]="0:0:755"
   ["/usr/local/bin/gravity"]="0:0:755"
+  ["/usr/local/bin/moonos-secureboot"]="0:0:755"
   ["/usr/local/bin/moonos-barra-juego"]="0:0:755"
   ["/usr/local/bin/moonos-novedades"]="0:0:755"
   ["/usr/lib/moonos-luna/piper/piper"]="0:0:755"

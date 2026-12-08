@@ -26,6 +26,7 @@ on:
       - '.github/scripts/moonos-revisar-disco.sh'
       - '.github/scripts/moonos-windows-simulado.sh'
       - '.github/scripts/moonos-elegir-windows.py'
+      - '.github/scripts/moonos-secureboot-test.sh'
 
 concurrency:
   group: moonos-iso-${{ github.ref }}
@@ -306,6 +307,143 @@ jobs:
             echo "Ejecución: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID (commit $GITHUB_SHA) · vivo: ${{ steps.prueba.outputs.vivo }} · instalar: ${{ steps.prueba.outputs.instalacion }} · arrancar: ${{ steps.prueba.outputs.arranque }} · windows: ${{ steps.prueba.outputs.windows }}" > "$D/LEEME.txt"
             git add -A "$D"
             git commit -q -m "Resultados de la prueba con Calamares (${{ matrix.modo }}) [skip ci]" || exit 0
+            git push origin "HEAD:${GITHUB_REF_NAME}" && break
+            sleep $((RANDOM % 10 + 3))
+          done
+
+  # Secure Boot (firmware UEFI con Secure Boot encendido, como en un PC real con las llaves de Microsoft):
+  #   1) instala con Calamares (firmware normal);
+  #   2) control: con Secure Boot encendido, el sistema recién instalado NO debe arrancar (problema conocido);
+  #   3) «moonos-secureboot preparar» dentro del disco: llaves de sbctl, GRUB compatible y firmas;
+  #   4) firmware con las llaves de Microsoft + la db de MoonOS (lo que deja «sbctl enroll-keys --microsoft»);
+  #   5) arranque con Secure Boot: el kernel tiene que decir «Secure boot enabled» y llegar a SDDM;
+  #   6) en arranque doble, GRUB tiene que abrir un «Windows» firmado (la firma hace de la de Microsoft).
+  # Todavía no bloquea la publicación: es la prueba de la rama de Secure Boot.
+  secureboot:
+    needs: build
+    if: always() && (needs.build.result == 'success' || inputs.iso_de_ejecucion != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        modo: [uefi, dual-uefi]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: moonos-iso
+          path: /tmp/iso
+          run-id: ${{ inputs.iso_de_ejecucion || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Instalar y probar con Secure Boot (${{ matrix.modo }})
+        id: prueba
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf python3-pil python3-pip socat btrfs-progs e2fsprogs \
+            gdisk ntfs-3g dosfstools grub-efi-amd64-bin grub-common binutils sbsigntool openssl >/dev/null
+          ls /usr/share/OVMF/
+          mkdir -p /tmp/vm/capturas /tmp/vm/windows /tmp/vm/sb && cd /tmp/vm
+          MODO="${{ matrix.modo }}"; DUAL=""; [ "$MODO" = dual-uefi ] && DUAL=dual
+          ISO="$(ls /tmp/iso/*.iso | head -1)"
+          echo "ISO probada: $(basename "$ISO")" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -n "$DUAL" ]; then
+            qemu-img create -f qcow2 disco.qcow2 80G
+            sudo bash "$GITHUB_WORKSPACE/.github/scripts/moonos-windows-simulado.sh" preparar disco.qcow2 uefi /tmp/vm/windows
+          else
+            qemu-img create -f qcow2 disco.qcow2 40G
+          fi
+          T="$GITHUB_WORKSPACE/.github/scripts/moonos-secureboot-test.sh"
+          CODE=/usr/share/OVMF/OVMF_CODE_4M.fd
+          CODESB=/usr/share/OVMF/OVMF_CODE_4M.secboot.fd
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+          NORMAL=(-machine q35 -drive "if=pflash,format=raw,readonly=on,file=$CODE" -drive "if=pflash,format=raw,file=vars.fd")
+          COMUN=(-enable-kvm -cpu host -smp 4 -m 6144 -device virtio-vga,xres=1920,yres=1080 -display none
+                 -netdev user,id=red -device virtio-net-pci,netdev=red,romfile=
+                 -drive file=disco.qcow2,if=none,id=disco,format=qcow2 -device virtio-blk-pci,drive=disco,bootindex=1
+                 -serial unix:/tmp/vm/serie.sock,server,nowait -monitor unix:/tmp/vm/monitor.sock,server,nowait
+                 -qmp unix:/tmp/vm/qmp.sock,server,nowait -device qemu-xhci -device usb-tablet)
+          shot() { echo "screendump /tmp/vm/capturas/$1.ppm" | sudo socat - UNIX-CONNECT:/tmp/vm/monitor.sock >/dev/null 2>&1; }
+          arrancar() { sudo rm -f serie.sock monitor.sock qmp.sock; sudo qemu-system-x86_64 "$@" "${COMUN[@]}" -daemonize -pidfile qemu.pid; sudo chmod 666 /tmp/vm/*.sock; }
+          apagar() { echo "system_powerdown" | sudo socat - UNIX-CONNECT:/tmp/vm/monitor.sock >/dev/null 2>&1
+                     for i in $(seq 1 60); do sudo kill -0 "$(sudo cat qemu.pid)" 2>/dev/null || return 0; sleep 2; done
+                     sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true; sleep 3; }
+          conSB() { echo -machine q35,smm=on -global driver=cfi.pflash01,property=secure,value=on \
+                    -drive if=pflash,format=raw,readonly=on,file=$CODESB -drive if=pflash,format=raw,file=$1; }
+
+          echo "### 1) Instalación con Calamares (firmware sin Secure Boot)"
+          sudo qemu-system-x86_64 "${NORMAL[@]}" "${COMUN[@]}" -drive "file=$ISO,if=none,id=cd,media=cdrom,readonly=on" \
+            -device ide-cd,drive=cd,bootindex=0 -daemonize -pidfile qemu.pid
+          sudo chmod 666 /tmp/vm/*.sock
+          if sudo QMP_SOCK=/tmp/vm/qmp.sock python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-calamares-test.py" uefi serie.sock monitor.sock capturas instalacion.log $DUAL | tee prueba.txt; then :; fi
+          for i in $(seq 1 60); do sudo kill -0 "$(sudo cat qemu.pid)" 2>/dev/null || break; sleep 2; done
+          sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true; sleep 3
+          INST=fallo; grep -q "INSTALACION-OK" prueba.txt && INST=ok
+          CONTROL=no-probado; PREP=no-probado; ARR=no-probado; WIN=no-aplica
+          if [ "$INST" = ok ]; then
+            echo "### 2) Control: con Secure Boot y solo las llaves de Microsoft, NO debe arrancar"
+            cp /usr/share/OVMF/OVMF_VARS_4M.ms.fd vars-ms.fd
+            ANTES="$(sudo bash "$T" contar disco.qcow2 | tail -1)"
+            arrancar $(conSB /tmp/vm/vars-ms.fd)
+            for t in 10 30 60 90; do sleep $(( t - ${P:-0} )); P=$t; shot "sb-control-${t}s"; done; P=0
+            sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true; sleep 3
+            DESPUES="$(sudo bash "$T" contar disco.qcow2 | tail -1)"
+            echo "arranques en el registro: antes $ANTES, después $DESPUES"
+            [ "$ANTES" = "$DESPUES" ] && CONTROL=ok || CONTROL=fallo
+
+            echo "### 3) moonos-secureboot preparar (dentro del disco instalado)"
+            if sudo bash "$T" preparar disco.qcow2 /tmp/vm/sb | tee preparar.txt; then :; fi
+            grep -q "^SB-PREPARAR-OK" preparar.txt && PREP=ok || PREP=fallo
+          fi
+          if [ "$PREP" = ok ]; then
+            [ -n "$DUAL" ] && sudo bash "$T" firmar-win disco.qcow2 /tmp/vm/sb | tee -a preparar.txt
+            echo "### 4) Firmware con Secure Boot: llaves de Microsoft + db de MoonOS"
+            sudo bash "$T" variables /tmp/vm/sb /tmp/vm/vars-sb.fd | tee variables.txt
+            sudo chown "$(id -u)" /tmp/vm/vars-sb.fd
+            echo "### 5) Arranque con Secure Boot encendido"
+            arrancar $(conSB /tmp/vm/vars-sb.fd)
+            for t in 5 10 20 40 70 100 140 180 230; do sleep $(( t - ${P:-0} )); P=$t; shot "sb-disco-${t}s"; done; P=0
+            apagar
+            if sudo bash "$T" revisar disco.qcow2 | tee revision.txt; then :; fi
+            grep -q "^SB-ARRANQUE-OK" revision.txt && ARR=ok || ARR=fallo
+            if [ -n "$DUAL" ]; then
+              echo "### 6) Con Secure Boot, GRUB abre Windows (firmado)"
+              arrancar $(conSB /tmp/vm/vars-sb.fd)
+              if sudo python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-elegir-windows.py" uefi serie.sock monitor.sock capturas | tee windows.txt; then :; fi
+              grep -q "^WINDOWS-ARRANCO-OK" windows.txt && WIN=ok || WIN=fallo
+              sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true; sleep 3
+            fi
+          fi
+          for f in capturas/*.ppm; do [ -e "$f" ] && sudo python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[1][:-4]+'.png')" "$f" && sudo rm -f "$f"; done
+          { echo "### Secure Boot ${{ matrix.modo }}"
+            echo "- Instalación con Calamares: $INST"
+            echo "- Control (sin firmar no arranca con Secure Boot): $CONTROL"
+            echo "- moonos-secureboot preparar: $PREP"
+            echo "- Arranque con Secure Boot hasta SDDM: $ARR"
+            [ -n "$DUAL" ] && echo "- Windows desde GRUB con Secure Boot: $WIN"
+            echo; grep -hE "^(✅|❌)" preparar.txt revision.txt 2>/dev/null | sed 's/^/  /'; } | tee -a "$GITHUB_STEP_SUMMARY" | tee resumen.txt
+          echo "resumen=inst:$INST control:$CONTROL preparar:$PREP arranque:$ARR windows:$WIN" >> "$GITHUB_OUTPUT"
+          [ "$INST" = ok ] && [ "$CONTROL" = ok ] && [ "$PREP" = ok ] && [ "$ARR" = ok ] && [ "$WIN" != fallo ]
+
+      - name: Guardar los resultados en la rama
+        if: always()
+        run: |
+          [ -d /tmp/vm ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          D=moonos/test-results/secureboot-${{ matrix.modo }}
+          for i in 1 2 3 4 5; do
+            git fetch -q origin "${GITHUB_REF_NAME}" && git reset -q --hard FETCH_HEAD
+            rm -rf "$D"; mkdir -p "$D"
+            sudo cp /tmp/vm/capturas/*.png "$D/" 2>/dev/null || true
+            sudo cp /tmp/vm/prueba.txt /tmp/vm/preparar.txt /tmp/vm/variables.txt /tmp/vm/revision.txt /tmp/vm/windows.txt /tmp/vm/resumen.txt /tmp/vm/instalacion.log "$D/" 2>/dev/null || true
+            sudo chown -R "$(id -u)" "$D"
+            echo "Ejecución: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID (commit $GITHUB_SHA) · ${{ steps.prueba.outputs.resumen }}" > "$D/LEEME.txt"
+            git add -A "$D"
+            git commit -q -m "Resultados de la prueba de Secure Boot (${{ matrix.modo }}) [skip ci]" || exit 0
             git push origin "HEAD:${GITHUB_REF_NAME}" && break
             sleep $((RANDOM % 10 + 3))
           done
