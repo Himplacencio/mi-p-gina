@@ -143,10 +143,11 @@ PlasmoidItem {
 
                     Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
 
-                    // la app está abriendo: rebota
+                    // la app está abriendo: rebota 3 veces como máximo (antes rebotaba hasta que abría)
                     SequentialAnimation on rebote {
                         running: tarea.model.IsStartup === true
-                        loops: Animation.Infinite
+                        loops: 3
+                        alwaysRunToEnd: true   // si la app abre a mitad de un salto, termina abajo
                         NumberAnimation { from: 0; to: root.icono * 0.3; duration: 260; easing.type: Easing.OutQuad }
                         NumberAnimation { to: 0; duration: 260; easing.type: Easing.InQuad }
                     }

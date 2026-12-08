@@ -490,7 +490,7 @@ class Bienvenida(QMainWindow):
         wob.toggled.connect(lambda on: self.kwin_plugin("wobblywindowsEnabled", on, "Ventanas gelatina"))
         fast = QCheckBox("Animaciones más rápidas")
         fast.toggled.connect(lambda on: (run("kwriteconfig6", "--file", "kdeglobals", "--group", "KDE", "--key",
-                                             "AnimationDurationFactor", "0.5" if on else "1", detached=False),
+                                             "AnimationDurationFactor", "0.5" if on else "0.7", detached=False),
                                          kwin_reconfigure(), self.notify("Animaciones " + ("rápidas" if on else "normales"))))
         viejo = QCheckBox("Modo PC antiguo: sin desenfoque ni animaciones y con fondo fijo (más fluido en PCs lentos)")
         viejo.setChecked((CONF / "pc-antiguo").exists())
@@ -592,7 +592,7 @@ class Bienvenida(QMainWindow):
         for key in ("blurEnabled", "contrastEnabled"):
             run("kwriteconfig6", "--file", "kwinrc", "--group", "Plugins", "--key", key, "false" if on else "true", detached=False)
         run("kwriteconfig6", "--file", "kdeglobals", "--group", "KDE", "--key", "AnimationDurationFactor",
-            "0" if on else "1", detached=False)
+            "0" if on else "0.7", detached=False)
         kwin_reconfigure()
         if on:  # el fondo animado gasta tarjeta gráfica todo el rato
             run("plasma-apply-wallpaperimage", FONDO_SEDA)

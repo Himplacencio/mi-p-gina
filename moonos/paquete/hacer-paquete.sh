@@ -46,7 +46,7 @@ incluir=(
   etc/xdg/autostart/moonos-user-setup.desktop etc/xdg/autostart/moonos-novedades.desktop
   etc/xdg/fastfetch/config.jsonc etc/xdg/plasma-workspace/env/moonos-vm.sh
   etc/pacman.d/hooks/90-moonos-branding.hook etc/pacman.d/hooks/91-moonos-steam-gamemode.hook
-  etc/sddm.conf.d/10-moonos.conf etc/xdg/ksplashrc etc/xdg/kwinrc etc/xdg/kscreenlockerrc etc/xdg/baloofilerc
+  etc/sddm.conf.d/10-moonos.conf etc/xdg/ksplashrc etc/xdg/kwinrc etc/xdg/kdeglobals etc/xdg/klaunchrc etc/xdg/kscreenlockerrc etc/xdg/baloofilerc
   etc/systemd/zram-generator.conf etc/sysctl.d/99-moonos.conf
 )
 for r in "${incluir[@]}"; do

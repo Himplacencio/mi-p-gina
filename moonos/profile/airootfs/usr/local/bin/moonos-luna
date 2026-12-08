@@ -1314,12 +1314,18 @@ class Orbe(QWidget):
         self.estado = "quieta"  # quieta, escuchando, pensando, hablando, error
         self.nivel = 0.0
         self.t = 0.0
-        tm = QTimer(self); tm.timeout.connect(self._paso); tm.start(33)
+        # 30 cuadros por segundo cuando escucha, piensa o habla; quieta solo «respira» despacio y
+        # le bastan 12 (gasta menos procesador). Oculta, no se dibuja.
+        self.reloj = QTimer(self); self.reloj.timeout.connect(self._paso); self.reloj.start(33)
 
     def _paso(self):
-        self.t += 0.033
-        self.nivel *= 0.86
-        self.update()
+        ms = 83 if self.estado == "quieta" and self.nivel < 0.05 else 33
+        if self.reloj.interval() != ms:
+            self.reloj.setInterval(ms)
+        self.t += ms / 1000
+        self.nivel *= 0.86 ** (ms / 33)
+        if self.isVisible():
+            self.update()
 
     def paintEvent(self, _):
         p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)

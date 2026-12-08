@@ -91,7 +91,8 @@ Item {
             color: "#ffffff"; font.pixelSize: Math.round(isla.alto * 0.5); font.weight: Font.Medium
             elide: Text.ElideRight
         }
-        Row {   // barras que bailan mientras suena
+        Row {   // barras: altas mientras suena, bajitas en pausa (quietas: antes saltaban al azar
+                // varias veces por segundo y hacían redibujar la barra todo el rato)
             id: barras
             anchors { right: parent.right; rightMargin: isla.alto * 0.45; verticalCenter: parent.verticalCenter }
             spacing: 2
@@ -102,14 +103,9 @@ Item {
                     width: Math.max(2, isla.alto * 0.11); radius: width / 2
                     anchors.verticalCenter: parent.verticalCenter
                     color: "#c3b1ff"
-                    property real nivel: 0.3
+                    property real nivel: isla.playing ? [0.55, 0.95, 0.7, 0.4][index] : 0.15
                     height: isla.alto * (0.18 + 0.42 * nivel)
                     Behavior on height { NumberAnimation { duration: 170; easing.type: Easing.OutQuad } }
-                    Timer {
-                        interval: 180 + index * 23; repeat: true; running: isla.playing && musica.visible
-                        onTriggered: b.nivel = Math.random()
-                        onRunningChanged: if (!running) b.nivel = 0.15
-                    }
                 }
             }
         }
