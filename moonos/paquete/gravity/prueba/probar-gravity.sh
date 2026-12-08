@@ -10,6 +10,9 @@ grep -q '^\[multilib\]' /etc/pacman.conf || printf '\n[multilib]\nInclude = /etc
 pacman -Syu --noconfirm --needed mingw-w64-gcc xorg-server-xvfb python vulkan-swrast \
     lib32-glibc lib32-gcc-libs freetype2 imagemagick xorg-xwd >/dev/null
 # FreeType de 32 bits (los programas de 32 bits lo necesitan para mostrar texto); aparte, para ver el motivo si falla
+# lo de 32 bits que en MoonOS trae Steam (sin esto, un programa de 32 bits no puede abrir ventanas)
+pacman -S --noconfirm --needed lib32-libx11 lib32-libxext lib32-libxrandr lib32-libxi lib32-libxcursor lib32-libxcomposite \
+    lib32-libxinerama lib32-libxrender lib32-fontconfig lib32-mesa lib32-vulkan-icd-loader >/dev/null
 pacman -S --noconfirm --needed lib32-freetype2 >/dev/null || { pacman -Sy >/dev/null; pacman -S --noconfirm --needed lib32-freetype2 >/dev/null; } \
     || { echo "No se pudo instalar lib32-freetype2:"; pacman -Ss freetype; exit 1; }
 pacman -U --noconfirm --nodeps --nodeps "$PKG"/gravity-*.pkg.tar.zst >/dev/null
