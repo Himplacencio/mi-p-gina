@@ -348,7 +348,7 @@ function pintar(t) {
   let fl = 0;
   if (t >= G.drop) fl = Math.max(fl, 1 - pr(t, G.drop, G.drop + .35));
   if (t >= G.fortnite) fl = Math.max(fl, .7 * (1 - pr(t, G.fortnite, G.fortnite + .3)));
-  if (t >= G.fin) fl = Math.max(fl, .5 * (1 - pr(t, G.fin, G.fin + .4)));
+  if (t >= G.fin) fl = Math.max(fl, .22 * (1 - pr(t, G.fin, G.fin + .2)));
   G.cortes.forEach(c => { if (t >= c) fl = Math.max(fl, .35 * (1 - pr(t, c, c + .12))); });
   if (t >= G.carga && t < G.drop) fl = Math.max(fl, .5 * Math.pow(pr(t, G.carga + .2, G.drop), 3));
   $('flash').style.opacity = fl;
