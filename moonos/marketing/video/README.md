@@ -76,10 +76,11 @@ Tres escenas son de Eclipse (la IA opcional de Luna), en dorado: su red neuronal
 llama-server → herramientas → filtro → Piper) y sus mediciones de `moonos/moonai/resultados-2026-12-06.md`.
 Las medidas de la red no están en el repositorio: son las de las fichas oficiales de Qwen3 (ver
 `montar-codigo.js`).
-Los cortes calzan con los del video de referencia (cada 2 golpes de la canción, ~0,55 s): la
-música se pone en TikTok con «Usar este sonido» desde el inicio de la canción.
+Los cortes calzan con la canción que eligió el dueño (16,7 s, ~101 BPM: un golpe cada 0,596 s): intro
+suave con el estallido creciendo, una escena por golpe desde que entra el bajo (2,48 s), cortes
+fuertes al inicio de cada compás y la luna que se apaga a negro con el final de la canción. El video
+se guarda sin audio (la canción no es nuestra); en TikTok se le pone con «Usar este sonido».
 
-    node montar-codigo.js /tmp/codigo ../moonos-codigo-tiktok.mp4 15
+    node montar-codigo.js /tmp/codigo ../moonos-codigo-tiktok.mp4 16.733
 
-`moonos-codigo-10s-tiktok.mp4` es el mismo video cortado en 9,93 s (donde termina la música del
-video de referencia), por si el sonido de TikTok dura solo eso. Las escenas están en `codigo.html`.
+Las escenas y los tiempos de los cortes están en `codigo.html`.

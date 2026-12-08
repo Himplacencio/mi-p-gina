@@ -7,7 +7,7 @@
 <script>
 const W = 1080, H = 1920, CX = 540, CY = 950;
 const cv = document.getElementById('c'), g = cv.getContext('2d');
-let D, ruido, brillo, bc;
+let D, ruido, brillo, bc, FIN = 99;
 const MONO = 'JetBrains Mono', SANS = 'Inter';
 let COL = '242,242,238', COL2 = null, ACC = '242,242,238';
 const A = a => `rgba(${COL},${a})`, B = a => `rgba(${ACC},${a})`;
@@ -502,7 +502,7 @@ function preparar(d) {
   const E = (titulo, sub, v, codigo, datos, extra = {}) => ESCENAS.push({ titulo, sub, v, codigo, datos, ...extra });
   const base = [['PACKAGES', D.pk.length], ['SECTIONS', cat], ['KERNEL', 'linux-zen'], ['BASE', 'Arch Linux']];
   E('PACKAGE GRAPH', 'moonos/profile/packages.x86_64', s => grafoPaquetes(s), PROF, base);
-  E('PACKAGE GRAPH', 'moonos/profile/packages.x86_64', s => grafoPaquetes(s + .8, { burst: 1 }), PROF, base);
+  E('PACKAGE GRAPH', 'moonos/profile/packages.x86_64', s => grafoPaquetes(s + .8, { burst: .25 + .95 * ease(s / 1.2) }), PROF, base); // crece hasta el bajo
   E('DEPENDENCY TREE', 'moonos-base · depends=( ) → who uses it', s => arbol(s), PKG, [['DEPENDS', D.deps.length], ['APPS', D.apps.length], ['LINKS', D.usa.flat().filter(Boolean).length], ['REPO', '[moonos]']]);
   E('SOURCE RING', 'usr/local/bin/moonos-luna', s => toro(s, D.code.luna.ls.concat(D.code.luna2.ls), { tag: `moonos-luna · ${fmt(D.lunaLen.length - 1)} lines` }), LUNA, [['FILE', 'moonos-luna'], ['LINES', fmt(D.lunaLen.length - 1)], ['LANG', 'Python 3 · PyQt6'], ['VOICE', 'Vosk + Piper']]);
   E('SQUASHFS', 'profiledef.sh · airootfs_image_tool_options', s => flujo(s), PROF, [['ISO', D.iso.toFixed(2) + ' GB'], ['LIMIT', '4.00 GB'], ['FS', 'squashfs'], ['COMP', 'xz · bcj x86']]);
@@ -528,10 +528,16 @@ function preparar(d) {
   E('ECLIPSE', 'moonos/moonai/resultados-2026-12-06.md', s => coronaEclipse(s), USAR, [['ENGINE', 'llama.cpp'], ['MODELS', D.modelos.length], ['GPU', 'ggml-vulkan'], ['AUTO-OFF', D.apagar / 60 + ' min']], { paneles: [3, 5, 1] });
   E('PKGBUILD', 'moonos/paquete/hacer-paquete.sh', s => muro(s), PKG, [['PACKAGE', 'moonos-base'], ['LICENSE', 'GPL-3.0+'], ['DEPENDS', D.deps.length], ['ARCH', 'any']], { invertir: true });
   E('MOONOS', 'moonoslinux.com', s => luna(s), IA2, [['BASE', 'Arch Linux'], ['DESKTOP', 'KDE Plasma 6'], ['KERNEL', 'linux-zen'], ['COMMITS', D.commits]]);
-  // cortes: los del video de referencia hasta 9 s; después cada 2 golpes (0,5514 s)
-  const cortes = [0, 1.03, 1.83, 2.37, 2.93, 3.47, 4.0, 4.53, 5.13, 5.67, 6.23, 6.77, 7.3, 7.9, 8.43, 9.0];
-  while (cortes.length < ESCENAS.length) cortes.push(+(cortes[cortes.length - 1] + .5514).toFixed(3));
+  // cortes calzados con la canción (medida con ffmpeg: un golpe cada 0,596 s, el primero en 0,096 s;
+  // el bajo entra en el golpe 4 = 2,48 s y cada compás dura 4 golpes). Intro de 2 escenas, una escena por
+  // golpe desde el bajo (con cortes dobles en los golpes 6, 12 y 19), la corona de Eclipse dura 2 golpes
+  // y la luna queda desde el golpe 25 hasta el final, cuando la canción se apaga.
+  const B = k => +(0.096 + 0.596 * k).toFixed(3);
+  const cortes = [0, B(2), B(4), B(5), B(6), B(6.5), B(7), B(8), B(9), B(10), B(11), B(12), B(12.5), B(13), B(14), B(15),
+    B(16), B(17), B(18), B(19), B(19.5), B(20), B(21), B(22), B(24), B(25)];
+  if (cortes.length !== ESCENAS.length) throw new Error(`cortes ${cortes.length} ≠ escenas ${ESCENAS.length}`);
   ESCENAS.forEach((e, i) => e.t0 = cortes[i]);
+  FIN = 16.733;
   brillo = document.createElement('canvas'); brillo.width = 540; brillo.height = 960; bc = brillo.getContext('2d');
   const cols = [PAL.cian, PAL.cian, PAL.rojo, PAL.magenta, PAL.blanco, PAL.blanco, PAL.oro, PAL.rosa, PAL.teal, PAL.cian, PAL.acero, PAL.verde, PAL.verde,
     PAL.lima, '235,165,105', '235,165,105', PAL.verde, PAL.cian, PAL.violeta, PAL.verde, PAL.azul, PAL.oro, '255,175,85', PAL.oro, PAL.blanco, '220,230,255'];
@@ -566,6 +572,8 @@ function dibujar(t) {
   g.globalAlpha = .07; g.globalCompositeOperation = 'overlay'; const ox = (t * 977) % 512, oy = (t * 613) % 512;
   for (let x = -ox; x < W; x += 512) for (let y = -oy; y < H; y += 512) g.drawImage(ruido, x, y);
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  // al final, a negro mientras la canción se apaga
+  if (t > FIN - 1.2) { g.fillStyle = `rgba(0,0,0,${cl((t - (FIN - 1.2)) / 1.0)})`; g.fillRect(0, 0, W, H); }
 }
 window.preparar = preparar; window.dibujar = dibujar;
 </script></body></html>
