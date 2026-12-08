@@ -57,12 +57,12 @@ echo "----- lanzador: programa de 32 bits -----"
 mkdir -p "/tmp/programa con espacios"; P="/tmp/programa con espacios"
 i686-w64-mingw32-gcc -O2 -o "$P/programa32.exe" "$(dirname "$0")/programa32.c"
 lanzar exe32 "$P/programa32.exe" hola
-cat "$P/resultado32.txt" 2>/dev/null; grep -qx 'OK32 hola' "$P/resultado32.txt" || { cat "$OUT/registro-exe32.txt"; exit 1; }
+cat "$P/resultado32.txt" 2>/dev/null; tr -d '\r' < "$P/resultado32.txt" | grep -qx 'OK32 hola' || { cat "$OUT/registro-exe32.txt"; exit 1; }
 
 echo "----- lanzador: archivo .bat -----"
 printf '@echo off\r\nprograma32.exe bat\r\n' > "$P/prueba.bat"; rm -f "$P/resultado32.txt"
 lanzar bat "$P/prueba.bat"
-cat "$P/resultado32.txt" 2>/dev/null; grep -qx 'OK32 bat' "$P/resultado32.txt" || { cat "$OUT/registro-bat.txt"; exit 1; }
+cat "$P/resultado32.txt" 2>/dev/null; tr -d '\r' < "$P/resultado32.txt" | grep -qx 'OK32 bat' || { cat "$OUT/registro-bat.txt"; exit 1; }
 
 echo "----- lanzador: acceso directo en el menú -----"
 M="$HOME/.local/share/gravity/prefijo/pfx/drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs"
