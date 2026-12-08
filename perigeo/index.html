@@ -3,115 +3,112 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Perigeo · tu PC con Windows en su punto más rápido</title>
-<meta name="description" content="Perigeo, de los creadores de MoonOS: optimiza Windows 10 y 11 (privacidad, modo gamer y limpieza). Todo se puede deshacer y nunca toca la seguridad de Windows.">
-<meta property="og:title" content="Perigeo · de los creadores de MoonOS">
-<meta property="og:description" content="Optimiza Windows 10 y 11. Todo se puede deshacer. Versión gratis y versiones Gamer y Avanzado.">
+<title>Perigeo · deja Windows más liviano</title>
+<meta name="description" content="Perigeo es un programa chico para Windows 10 y 11, hecho por los de MoonOS. Apaga anuncios, telemetría y cosas que no usas. Cada cambio se puede deshacer.">
+<meta property="og:title" content="Perigeo, de los de MoonOS">
+<meta property="og:description" content="Un programa chico para dejar Windows más liviano. Cada cambio se puede deshacer.">
 <meta property="og:image" content="https://moonoslinux.com/perigeo/captura.png">
 <link rel="icon" href="../moonos/web/logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-/* Perigeo: misma noche que moonoslinux.com (colores, letras y botones), una sola columna. */
 :root {
-  --sky: #0c0a22; --card: #1a1640; --line: #312b68;
-  --ink: #eeeaff; --ink-soft: #b4aedb; --ink-faint: #8a84b8;
-  --lavender: #a996ff; --lavender-deep: #7c63ff; --moonlight: #f4ecd0; --on-lavender: #120e2e;
-  --good: #7be3b0; --gold: #ffc46e;
-  --font-display: "Unbounded", "Segoe UI", system-ui, sans-serif;
-  --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
-  --radius: 14px;
+  --fondo: #0f0d1f; --fondo-2: #17142d; --linea: #2c2750;
+  --texto: #e9e6f5; --suave: #aaa4c8; --tenue: #7d779f;
+  --acento: #b3a4ff; --luna: #f1e6c4; --verde: #8fdcb4;
+  --letra: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--sky); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.6;
-       background-image: radial-gradient(ellipse 70% 50% at 75% 0%, rgba(124, 99, 255, 0.25), transparent 70%); background-repeat: no-repeat; }
-h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.15; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
-p { margin: 0; }
-a { color: var(--lavender); }
-.wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--lavender); }
-section { padding-block: 72px; }
-section h2 { font-size: clamp(1.6rem, 1.1rem + 1.6vw, 2.3rem); margin: 10px 0 14px; }
-.lead { color: var(--ink-soft); max-width: 62ch; }
+body { margin: 0; background: var(--fondo); color: var(--texto); font: 17px/1.65 var(--letra); }
+.col { width: min(860px, 100% - 40px); margin-inline: auto; }
+h1, h2, h3 { line-height: 1.2; margin: 0; font-weight: 650; text-wrap: balance; }
+p { margin: 0 0 1em; }
+a { color: var(--acento); text-underline-offset: 3px; }
+code { font: 0.88em var(--mono); color: var(--luna); }
 
-/* Menú */
-.nav { position: sticky; top: 0; z-index: 10; background: rgba(12, 10, 34, 0.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid rgba(169, 150, 255, 0.12); }
-.nav .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
-.brand { display: flex; align-items: baseline; gap: 10px; text-decoration: none; color: var(--ink); font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; }
-.brand small { font-family: var(--font-body); font-weight: 500; font-size: 0.8rem; color: var(--ink-faint); }
-.nav-links { margin-left: auto; display: flex; gap: 22px; align-items: center; }
-.nav-links a { color: var(--ink-soft); text-decoration: none; font-weight: 500; font-size: 0.95rem; }
-.nav-links a:hover { color: var(--ink); }
+header { border-bottom: 1px solid var(--linea); }
+header .col { display: flex; align-items: center; gap: 18px; height: 58px; }
+.marca { display: flex; align-items: center; gap: 9px; color: var(--texto); text-decoration: none; font-weight: 650; font-size: 1.05rem; }
+header nav { margin-left: auto; display: flex; gap: 20px; font-size: 0.95rem; }
+header nav a { color: var(--suave); text-decoration: none; }
+header nav a:hover { color: var(--texto); }
 
-/* Botones */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 13px 22px; border-radius: 999px; font-weight: 700; text-decoration: none; border: 1px solid transparent; font-family: var(--font-body); font-size: 1rem; cursor: pointer; transition: transform 0.15s, background 0.15s; }
-.btn-primary { background: var(--lavender); color: var(--on-lavender); }
-.btn-primary:hover { background: #bcadff; transform: translateY(-1px); }
-.btn-ghost { color: var(--ink); border-color: var(--line); background: rgba(26, 22, 64, 0.6); }
-.btn-ghost:hover { border-color: var(--lavender); }
-.btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; transform: none; }
+.portada { padding: 56px 0 28px; }
+.portada h1 { font-size: clamp(1.9rem, 1.2rem + 2.6vw, 2.9rem); max-width: 20ch; margin-bottom: 18px; letter-spacing: -0.015em; }
+.portada p { color: var(--suave); max-width: 60ch; font-size: 1.08rem; }
+.estado { display: inline-block; font: 0.85rem var(--mono); color: var(--luna); margin-bottom: 14px; }
+.botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.boton { display: inline-block; padding: 10px 18px; border-radius: 6px; font-weight: 600; text-decoration: none; border: 1px solid var(--linea); color: var(--texto); background: var(--fondo-2); font-size: 0.97rem; text-align: center; }
+.boton:hover { border-color: var(--acento); }
+.boton.fuerte { background: var(--acento); color: #15112e; border-color: var(--acento); }
+.boton[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 
-/* Portada */
-.hero { padding-block: 64px 40px; }
-.hero .wrap { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 48px; align-items: center; }
-.hero h1 { font-size: clamp(2.1rem, 1.2rem + 3vw, 3.5rem); line-height: 1.06; margin: 12px 0 18px; }
-.hero h1 em { font-style: normal; color: var(--moonlight); }
-.hero .lead { margin-bottom: 24px; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; padding: 0; list-style: none; }
-.chips li { font-size: 0.85rem; color: var(--ink-soft); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; background: rgba(26, 22, 64, 0.5); }
-.chips li::before { content: "✓ "; color: var(--good); font-weight: 700; }
-.shot { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 80px -20px rgba(124, 99, 255, 0.45); }
-.shot img { display: block; width: 100%; height: auto; }
-.shot-caption { margin-top: 10px; font-size: 0.82rem; color: var(--ink-faint); font-family: var(--font-mono); }
+figure { margin: 28px 0 0; }
+figure img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--linea); }
+figcaption { font-size: 0.88rem; color: var(--tenue); margin-top: 8px; }
 
-/* Tarjetas */
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 28px; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
-.card h3 { font-size: 1.05rem; margin-bottom: 8px; }
-.card p { color: var(--ink-soft); font-size: 0.97rem; }
+section { padding: 44px 0 8px; }
+section h2 { font-size: 1.45rem; margin-bottom: 12px; }
+section > .col > p { color: var(--suave); max-width: 64ch; }
 
-/* Precios */
-.plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 28px; align-items: stretch; }
-.plan { display: flex; flex-direction: column; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 26px; }
-.plan.top { border-color: var(--lavender); box-shadow: 0 20px 60px -25px rgba(169, 150, 255, 0.6); }
-.plan .tag { align-self: flex-start; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--on-lavender); background: var(--lavender); padding: 3px 10px; border-radius: 999px; }
-.plan h3 { font-size: 1.25rem; }
-.price { font-family: var(--font-display); font-size: 2rem; font-weight: 700; }
-.price small { font-family: var(--font-body); font-size: 0.85rem; color: var(--ink-faint); font-weight: 500; }
-.plan ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; flex: 1; align-content: start; }
-.plan li { padding-left: 24px; position: relative; color: var(--ink-soft); font-size: 0.96rem; }
-.plan li::before { content: "✓"; position: absolute; left: 0; color: var(--good); font-weight: 700; }
-.plan li.soon { color: var(--ink-faint); }
-.plan li.soon::before { content: "•"; color: var(--gold); }
-.plan .btn { width: 100%; }
-.note { margin-top: 18px; color: var(--ink-faint); font-size: 0.9rem; }
+table { width: 100%; border-collapse: collapse; margin: 18px 0 18px; font-size: 0.96rem; }
+th { text-align: left; font-weight: 600; color: var(--tenue); font-size: 0.85rem; padding: 0 10px 8px 0; border-bottom: 1px solid var(--linea); }
+td { padding: 11px 10px 11px 0; border-bottom: 1px solid var(--linea); vertical-align: top; color: var(--suave); }
+td:first-child { color: var(--texto); font-weight: 600; width: 34%; }
+td:last-child { white-space: nowrap; width: 1%; }
+.v { font: 0.8rem var(--mono); padding: 2px 7px; border-radius: 4px; border: 1px solid var(--linea); color: var(--suave); }
+.v.g { color: var(--verde); border-color: #2f5a48; }
+.v.j { color: var(--acento); border-color: #4a3f8a; }
+.v.a { color: var(--luna); border-color: #5e5538; }
 
-/* Preguntas */
-details { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 20px; margin-top: 12px; }
-summary { cursor: pointer; font-weight: 700; }
-details p { margin-top: 10px; color: var(--ink-soft); }
+.no { list-style: none; padding: 0; margin: 14px 0 0; }
+.no li { padding: 8px 0 8px 26px; position: relative; color: var(--suave); }
+.no li::before { content: "✕"; position: absolute; left: 2px; color: #e58a9a; font-weight: 700; }
+.no strong { color: var(--texto); font-weight: 600; }
 
-footer { border-top: 1px solid rgba(169, 150, 255, 0.12); padding-block: 32px 48px; color: var(--ink-faint); font-size: 0.9rem; }
+ol.pasos { padding-left: 22px; color: var(--suave); margin: 0 0 1em; }
+ol.pasos li { margin-bottom: 8px; }
 
-@media (max-width: 860px) {
-  .hero .wrap { grid-template-columns: 1fr; }
-  .plans { grid-template-columns: 1fr; }
-  .nav-links a.hide-sm { display: none; }
+.precios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--linea); border-radius: 8px; margin-top: 18px; overflow: hidden; }
+.precios > div { padding: 22px; display: flex; flex-direction: column; gap: 8px; }
+.precios > div + div { border-left: 1px solid var(--linea); }
+.precios h3 { font-size: 1.05rem; }
+.precio { font-size: 1.7rem; font-weight: 650; }
+.precio small { font-size: 0.85rem; color: var(--tenue); font-weight: 400; }
+.precios p { color: var(--suave); font-size: 0.95rem; flex: 1; margin: 0 0 6px; }
+.aparte { font-size: 0.92rem; color: var(--tenue); margin-top: 14px; }
+
+.pregunta { padding: 16px 0; border-bottom: 1px solid var(--linea); }
+.pregunta h3 { font-size: 1.02rem; margin-bottom: 6px; }
+.pregunta p { color: var(--suave); margin: 0; }
+
+footer { margin-top: 56px; border-top: 1px solid var(--linea); padding: 26px 0 44px; font-size: 0.88rem; color: var(--tenue); }
+footer p { margin: 0 0 6px; }
+
+@media (max-width: 720px) {
+  header nav a.extra { display: none; }
+  .precios { grid-template-columns: 1fr; }
+  .precios > div + div { border-left: 0; border-top: 1px solid var(--linea); }
+  thead { display: none; }
+  table, tbody, tr, td { display: block; width: auto !important; }
+  tr { padding: 12px 0; border-bottom: 1px solid var(--linea); }
+  td { border: 0; padding: 2px 0; }
 }
 </style>
 </head>
 <body>
 
-<header class="nav">
-  <div class="wrap">
-    <a class="brand" href="#">Perigeo <small>de MoonOS</small></a>
-    <nav class="nav-links" aria-label="Secciones">
-      <a class="hide-sm" href="#que-hace">Qué hace</a>
-      <a class="hide-sm" href="#seguro">Seguridad</a>
+<header>
+  <div class="col">
+    <a class="marca" href="./">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+        <ellipse cx="13" cy="13" rx="11.5" ry="6.5" fill="none" stroke="#4a4380" stroke-width="1.5" transform="rotate(-20 13 13)"/>
+        <circle cx="10" cy="14" r="3.2" fill="#b3a4ff"/>
+        <circle cx="2.6" cy="16" r="1.9" fill="#f1e6c4"/>
+      </svg>
+      Perigeo
+    </a>
+    <nav aria-label="Secciones">
+      <a class="extra" href="#cambios">Qué cambia</a>
       <a href="#precios">Precios</a>
       <a href="../">MoonOS</a>
     </nav>
@@ -119,124 +116,118 @@ footer { border-top: 1px solid rgba(169, 150, 255, 0.12); padding-block: 32px 48
 </header>
 
 <main>
-  <section class="hero">
-    <div class="wrap">
-      <div>
-        <span class="eyebrow">Para Windows 10 y 11 · Muy pronto</span>
-        <h1>Tu PC con Windows, en su <em>punto más rápido</em></h1>
-        <p class="lead">Perigeo revisa qué está poniendo lento tu PC y lo arregla con un clic: menos datos enviados a Microsoft, sin anuncios en el menú Inicio, modo gamer y limpieza de archivos basura. Y si algo no te gusta, lo deshaces con un botón.</p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="#precios">Ver versiones</a>
-          <a class="btn btn-ghost" href="https://discord.gg/aM3cs5Bpw" target="_blank" rel="noopener">Avísame en Discord</a>
-        </div>
-        <ul class="chips">
-          <li>Todo se puede deshacer</li>
-          <li>No toca la seguridad de Windows</li>
-          <li>Pesa unos 150 KB</li>
-          <li>En español</li>
-        </ul>
+  <div class="portada">
+    <div class="col">
+      <span class="estado">versión 0.1 · todavía no se puede descargar</span>
+      <h1>Un programa chico para dejar Windows más liviano</h1>
+      <p>Windows viene con anuncios en el menú Inicio, cosas que mandan datos a Microsoft y servicios que casi nadie usa. Perigeo los apaga. Antes de tocar algo anota cómo estaba, así que puedes volver atrás cuando quieras.</p>
+      <p>Lo hacemos los mismos de <a href="../">MoonOS</a>, para la gente que todavía necesita Windows.</p>
+      <div class="botones">
+        <a class="boton fuerte" href="#cambios">Ver qué cambia</a>
+        <a class="boton" href="https://discord.gg/aM3cs5Bpw" target="_blank" rel="noopener">Avísenme en Discord</a>
       </div>
-      <figure style="margin:0">
-        <div class="shot"><img src="captura.png" alt="La ventana de Perigeo: memoria usada, procesos abiertos, programas al iniciar, archivos basura y el botón Optimizar ahora" width="982" height="622"></div>
-        <figcaption class="shot-caption">Perigeo 0.1, en un Windows de prueba</figcaption>
+      <figure>
+        <img src="captura.png" alt="La ventana de Perigeo: memoria usada, procesos abiertos, programas al iniciar, archivos basura y el botón Optimizar ahora" width="982" height="622">
+        <figcaption>Así se ve hoy, en un Windows de prueba. Pesa unos 150 KB y no se instala.</figcaption>
       </figure>
     </div>
-  </section>
+  </div>
 
-  <section id="que-hace">
-    <div class="wrap">
-      <span class="eyebrow">Qué hace</span>
-      <h2>Lo que de verdad pone lento a Windows</h2>
-      <p class="lead">Sin promesas mágicas: Perigeo te muestra cómo está tu PC y cambia ajustes concretos, explicados en español simple.</p>
-      <div class="grid">
-        <div class="card"><h3>Revisa tu PC</h3><p>Memoria usada, procesos abiertos, programas que arrancan con Windows y archivos basura acumulados.</p></div>
-        <div class="card"><h3>Privacidad</h3><p>Windows manda lo mínimo a Microsoft, sin ID de publicidad, sin historial de actividad y sin anuncios en el menú Inicio.</p></div>
-        <div class="card"><h3>Modo gamer</h3><p>Sin grabación de fondo, modo de juego encendido, mouse sin aceleración y más prioridad para los juegos.</p></div>
-        <div class="card"><h3>Limpieza</h3><p>Borra archivos temporales viejos que Windows y los programas dejan olvidados. Tus fotos, documentos y juegos no se tocan.</p></div>
-      </div>
+  <section id="cambios">
+    <div class="col">
+      <h2>Qué cambia, uno por uno</h2>
+      <p>No hay un botón misterioso. Esta es la lista completa de lo que hace Perigeo 0.1, y la misma lista aparece dentro del programa para que elijas.</p>
+      <table>
+        <thead><tr><th>Ajuste</th><th>Qué hace</th><th>Versión</th></tr></thead>
+        <tbody>
+          <tr><td>Enviar lo mínimo a Microsoft</td><td>Baja los datos de diagnóstico al nivel más bajo que permite tu Windows.</td><td><span class="v g">gratis</span></td></tr>
+          <tr><td>Sin ID de publicidad</td><td>Las apps dejan de tener un número para mostrarte anuncios.</td><td><span class="v g">gratis</span></td></tr>
+          <tr><td>Sin anuncios en Inicio</td><td>Quita las «sugerencias» y apps promocionadas del menú Inicio.</td><td><span class="v g">gratis</span></td></tr>
+          <tr><td>Sin experiencias personalizadas</td><td>Microsoft deja de usar tus datos para recomendarte cosas.</td><td><span class="v g">gratis</span></td></tr>
+          <tr><td>Sin historial de actividad</td><td>Windows deja de guardar qué abres y cuándo.</td><td><span class="v g">gratis</span></td></tr>
+          <tr><td>Buscar sin Bing</td><td>El buscador del menú Inicio busca en tu PC, no en internet.</td><td><span class="v g">gratis</span></td></tr>
+          <tr><td>Sin Game DVR</td><td>Apaga la grabación de juegos en segundo plano.</td><td><span class="v j">gamer</span></td></tr>
+          <tr><td>Modo de juego</td><td>Lo deja encendido.</td><td><span class="v j">gamer</span></td></tr>
+          <tr><td>Mouse sin aceleración</td><td>El puntero se mueve igual sin importar la velocidad. Ayuda a apuntar.</td><td><span class="v j">gamer</span></td></tr>
+          <tr><td>Prioridad para juegos</td><td>Windows le da más prioridad a los juegos que a lo que corre de fondo.</td><td><span class="v j">gamer</span></td></tr>
+          <tr><td>Ventanas sin animaciones lentas</td><td>Menos efectos al abrir y minimizar.</td><td><span class="v j">gamer</span></td></tr>
+          <tr><td>Servicio de telemetría</td><td>Apaga <code>DiagTrack</code> y <code>dmwappushservice</code>.</td><td><span class="v a">avanzado</span></td></tr>
+          <tr><td>Tareas de telemetría</td><td>Desactiva las tareas programadas que juntan datos de uso.</td><td><span class="v a">avanzado</span></td></tr>
+          <tr><td>Mapas sin conexión y fax</td><td>Apaga dos servicios que casi nadie usa.</td><td><span class="v a">avanzado</span></td></tr>
+          <tr><td>Servicios de Xbox</td><td>Pasan a manual: arrancan solo si abres algo de Xbox.</td><td><span class="v a">avanzado</span></td></tr>
+        </tbody>
+      </table>
+      <p>Aparte de eso, en todas las versiones: revisar el PC (memoria, procesos, programas al iniciar) y borrar archivos temporales de más de un día.</p>
     </div>
   </section>
 
-  <section id="seguro">
-    <div class="wrap">
-      <span class="eyebrow">Seguro de verdad</span>
-      <h2>Si algo no te gusta, vuelves atrás</h2>
-      <div class="grid">
-        <div class="card"><h3>Deshacer todo</h3><p>Antes de cambiar algo, Perigeo guarda cómo estaba. El botón «Deshacer» deja Windows exactamente como antes, y siempre es gratis.</p></div>
-        <div class="card"><h3>Punto de restauración</h3><p>Además crea un punto de restauración de Windows antes de aplicar cambios, por si acaso.</p></div>
-        <div class="card"><h3>La seguridad no se toca</h3><p>Perigeo nunca apaga Windows Update, Windows Defender ni el Firewall.</p></div>
-        <div class="card"><h3>Probado en cada versión</h3><p>Cada cambio se prueba solo en Windows: se aplica todo, se revisa y se deshace, y Windows tiene que quedar igual que antes.</p></div>
-      </div>
+  <section>
+    <div class="col">
+      <h2>Lo que no hace</h2>
+      <ul class="no">
+        <li><strong>No apaga Windows Update, Defender ni el Firewall.</strong> Un PC más rápido no sirve si queda abierto a virus.</li>
+        <li><strong>No borra tus cosas.</strong> La limpieza solo toca carpetas temporales. Fotos, documentos y juegos no.</li>
+        <li><strong>No te promete FPS.</strong> Cada PC es distinto. Cuando tengamos mediciones reales las vamos a mostrar aquí.</li>
+        <li><strong>No se queda corriendo.</strong> Haces los cambios, lo cierras y listo.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="col">
+      <h2>Si quieres volver atrás</h2>
+      <ol class="pasos">
+        <li>Abre Perigeo y entra a «Deshacer».</li>
+        <li>Aprieta «Deshacer todo». Cada ajuste vuelve al valor que tenía antes.</li>
+        <li>Si Perigeo no abre, usa el punto de restauración «Antes de Perigeo» en Restaurar sistema. Lo crea antes de cambiar cualquier cosa.</li>
+      </ol>
+      <p>Cada vez que cambiamos el código, una máquina con Windows aplica todos los ajustes, los deshace y revisa que todo quede igual que al principio. Si no queda igual, esa versión no sale.</p>
     </div>
   </section>
 
   <section id="precios">
-    <div class="wrap">
-      <span class="eyebrow">Versiones</span>
-      <h2>Empieza gratis</h2>
-      <p class="lead">Un solo pago, sin suscripción. La versión gratis es para siempre.</p>
-      <div class="plans">
-        <div class="plan">
+    <div class="col">
+      <h2>Precios</h2>
+      <p>Se paga una vez. No es suscripción.</p>
+      <div class="precios">
+        <div>
           <h3>Gratis</h3>
-          <div class="price">$0</div>
-          <ul>
-            <li>Revisión del PC</li>
-            <li>Limpieza de archivos basura</li>
-            <li>Privacidad básica (6 ajustes)</li>
-            <li>Punto de restauración</li>
-            <li>Deshacer todo</li>
-          </ul>
-          <a class="btn btn-ghost" aria-disabled="true">Muy pronto</a>
+          <div class="precio">$0</div>
+          <p>Los 6 ajustes de privacidad, revisión del PC, limpieza y deshacer.</p>
+          <a class="boton" aria-disabled="true">Pronto</a>
         </div>
-        <div class="plan top">
-          <span class="tag">Para jugar</span>
+        <div>
           <h3>Gamer</h3>
-          <div class="price">$2.990 <small>CLP · un pago</small></div>
-          <ul>
-            <li>Todo lo de la versión gratis</li>
-            <li>Sin grabación de fondo (Game DVR)</li>
-            <li>Modo de juego encendido</li>
-            <li>Mouse sin aceleración</li>
-            <li>Más prioridad para los juegos</li>
-            <li>Ventanas sin animaciones lentas</li>
-            <li class="soon">Medición de antes y después (pronto)</li>
-          </ul>
-          <a class="btn btn-primary" aria-disabled="true">Muy pronto</a>
+          <div class="precio">$2.990 <small>CLP</small></div>
+          <p>Lo gratis más los 5 ajustes para jugar. Más adelante se suma una medición de antes y después.</p>
+          <a class="boton fuerte" aria-disabled="true">Pronto</a>
         </div>
-        <div class="plan">
+        <div>
           <h3>Avanzado</h3>
-          <div class="price">$4.990 <small>CLP · un pago</small></div>
-          <ul>
-            <li>Todo lo de Gamer</li>
-            <li>Apagar el servicio de telemetría</li>
-            <li>Apagar tareas de telemetría</li>
-            <li>Servicios poco usados apagados (mapas, fax)</li>
-            <li>Servicios de Xbox solo cuando se usan</li>
-            <li class="soon">Perfiles guardados (pronto)</li>
-          </ul>
-          <a class="btn btn-ghost" aria-disabled="true">Muy pronto</a>
+          <div class="precio">$4.990 <small>CLP</small></div>
+          <p>Todo lo anterior más los servicios y tareas de telemetría. Más adelante se suman perfiles guardados.</p>
+          <a class="boton" aria-disabled="true">Pronto</a>
         </div>
       </div>
-      <p class="note">El pago será con Mercado Pago y la descarga llega al instante. Mientras tanto, entra al <a href="https://discord.gg/aM3cs5Bpw" target="_blank" rel="noopener">Discord de MoonOS</a> para enterarte cuando salga.</p>
+      <p class="aparte">El pago va a ser con Mercado Pago y la descarga llega al tiro. Si quieres saber cuándo sale, entra al <a href="https://discord.gg/aM3cs5Bpw" target="_blank" rel="noopener">Discord</a>.</p>
     </div>
   </section>
 
-  <section id="preguntas">
-    <div class="wrap">
-      <span class="eyebrow">Preguntas</span>
-      <h2>Antes de usarlo</h2>
-      <details><summary>¿Mi PC va a tener más FPS?</summary><p>Depende de tu PC. Perigeo quita cosas que gastan recursos de fondo y da prioridad a los juegos, pero no te vamos a prometer un número de FPS: en cada PC es distinto.</p></details>
-      <details><summary>Windows dice «Windows protegió tu PC». ¿Es un virus?</summary><p>No. Windows muestra ese aviso con los programas nuevos que todavía no son conocidos. Elige «Más información» y después «Ejecutar de todas formas». Perigeo pide permisos de administrador porque cambia ajustes de Windows.</p></details>
-      <details><summary>¿En qué Windows funciona?</summary><p>Windows 10 y Windows 11. No hay que instalar nada: es un solo archivo.</p></details>
-      <details><summary>¿Necesito MoonOS para usarlo?</summary><p>No. Perigeo es para Windows. MoonOS es nuestro sistema para jugar, gratis y basado en Linux: si algún día quieres dejar Windows, <a href="../">pruébalo</a>.</p></details>
-      <details><summary>¿Y si algo sale mal?</summary><p>Abre Perigeo, entra a «Deshacer» y aprieta «Deshacer todo». Si ni siquiera puedes abrir Perigeo, usa el punto de restauración «Antes de Perigeo» desde Restaurar sistema de Windows. Y si necesitas ayuda, escríbenos en el Discord.</p></details>
+  <section>
+    <div class="col">
+      <h2>Preguntas</h2>
+      <div class="pregunta"><h3>Windows dice «Windows protegió tu PC». ¿Es un virus?</h3><p>No. Sale con los programas nuevos que Windows todavía no conoce. Toca «Más información» y después «Ejecutar de todas formas». Perigeo pide permisos de administrador porque cambia ajustes del sistema.</p></div>
+      <div class="pregunta"><h3>¿En qué Windows funciona?</h3><p>Windows 10 y Windows 11.</p></div>
+      <div class="pregunta"><h3>¿Necesito MoonOS?</h3><p>No, Perigeo es solo para Windows. MoonOS es otra cosa: un sistema gratis para jugar, basado en Linux. Si algún día te aburres de Windows, <a href="../">ahí está</a>.</p></div>
+      <div class="pregunta"><h3>¿Por qué se llama Perigeo?</h3><p>Es el punto en que la Luna pasa más cerca de la Tierra. Nos pareció buen nombre para algo que viene de MoonOS.</p></div>
     </div>
   </section>
 </main>
 
 <footer>
-  <div class="wrap">
-    <p>Perigeo es de los creadores de <a href="../">MoonOS</a>. No está afiliado a Microsoft. Windows es una marca de Microsoft. · Comunidad en <a href="https://discord.gg/aM3cs5Bpw" target="_blank" rel="noopener">Discord</a>.</p>
+  <div class="col">
+    <p>Perigeo 0.1 · hecho por el equipo de <a href="../">MoonOS</a> · <a href="https://discord.gg/aM3cs5Bpw" target="_blank" rel="noopener">Discord</a></p>
+    <p>No tiene relación con Microsoft. Windows es una marca de Microsoft.</p>
   </div>
 </footer>
 
