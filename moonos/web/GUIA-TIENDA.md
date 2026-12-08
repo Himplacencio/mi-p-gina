@@ -79,6 +79,22 @@ bajar sin pagar. El precio lo pone el Worker, no la página, así que nadie lo p
 4. En **Settings → Domains & Routes → Add → Custom domain**, escribe `tienda.moonoslinux.com` y
    aprieta **Add domain**.
 
+## D2. Las claves de Perigeo (solo si vas a vender Perigeo)
+
+Perigeo se activa con una clave que la tienda firma al aprobarse el pago. Para eso:
+
+1. Abre en tu PC la página `moonos/web/llaves-licencia.html` (doble clic al archivo, o
+   moonoslinux.com/moonos/web/llaves-licencia.html). Todo pasa en tu navegador: no se manda nada.
+2. Aprieta «Crear las llaves».
+3. Copia la **llave privada** y pégala en Cloudflare → el Worker → Settings → Variables and Secrets →
+   **Secret** llamado `LICENCIA_PRIVADA`. Guarda otra copia en un lugar seguro. **No la mandes por chat.**
+4. Copia la **llave pública** (esa no es secreta) y mándala para ponerla dentro de Perigeo.
+5. Sube `Perigeo.exe` a la release «tienda» del repositorio privado, igual que los otros archivos.
+   La versión gratis se baja en `https://tienda.moonoslinux.com/gratis/perigeo`.
+
+Al comprar, la página de «¡Gracias!» muestra el botón de descarga y la clave con un botón «Copiar».
+Con el número de operación, en `/recuperar` se vuelve a ver la clave.
+
 ## E. Probar sin plata de verdad
 
 1. Abre `https://tienda.moonoslinux.com/comprar?p=tema-kde`. Te tiene que llevar a pagar con
