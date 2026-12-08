@@ -1,0 +1,177 @@
+Menú de arranque (uefi), intento 1
+  menú visto por la serie: b'MoonOS Live'
+La ISO arrancó por su menú
+--- Sesión en vivo:
+[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN4468671_$((40+2))__
+active
+PLASMA-SI
+VIVO-OK: la sesión en vivo llegó al escritorio
+--- Arranque en vivo:
+[liveuser@moonos ~]$ cat /proc/cmdline; uname -r; ls /sys/firmware/efi >/d<| echo FIRMWARE=BIOS; echo __FIN4495482_$((40+2))__                      
+initrd=\arch\boot\x86_64\initramfs-linux-zen.img cow_spacesize=50% archisobasedir=arch archisosearchuuid=2026-12-08-20-33-16-00 console=tty0 console=ttyS0,115200
+7.3.7-zen1-1-zen
+FIRMWARE=UEFI
+--- Antes de instalar (lo que ve Calamares):
+sudo lsblk -o NAME,SIZE,FSTYPE,LABEL /dev/vda; sudo os-prober; echo __FIN4495585_$((40+2))__
+[liveuser@moonos ~]$ </vda; sudo os-prober; echo __FIN4495585_$((40+2))__
+NAME    SIZE FSTYPE LABEL
+vda      80G        
+├─vda1  260M vfat   SYSTEM
+├─vda2   16M        
+├─vda3   79G ntfs   Windows
+└─vda4  700M ntfs   Recuperacion
+/dev/vda1@/efi/Microsoft/Boot/bootmgfw.efi:Windows Boot Manager:Windows:efi
+--- Herramientas para achicar particiones:
+pacman -Q kpmcore ntfs-3g calamares 2>&1; for c in ntfsresize fatresize sfdisk; do printf '%s: ' $c; command -v $c || echo FALTA; done; sudo ntfsresize --info --force /dev/vda3 2>&1 | head -8; sudo ntfsresize --info --force /dev/vda2 2>&1 | head -8; echo __FIN4498136_$((40+2))__
+[liveuser@moonos ~]$ </vda2 2>&1 | head -8; echo __FIN4498136_$((40+2))__
+advertencia: database file for 'moonos' does not exist (use '-Sy' to download)
+advertencia: database file for 'core' does not exist (use '-Sy' to download)
+advertencia: database file for 'extra' does not exist (use '-Sy' to download)
+advertencia: database file for 'multilib' does not exist (use '-Sy' to download)
+kpmcore 26.08.3-1
+ntfs-3g 2026.11.30-1
+calamares 3.4.2-2.2
+ntfsresize: /usr/bin/ntfsresize
+fatresize: FALTA
+sfdisk: /usr/bin/sfdisk
+ntfsresize v2026.11.30 (libntfs-3g)
+Device name        : /dev/vda3
+NTFS volume version: 3.1
+Cluster size       : 4096 bytes
+Current volume size: 84874867200 bytes (84875 MB)
+Current device size: 84874870272 bytes (84875 MB)
+Checking filesystem consistency ...
+  0.00 percent completed100.00 percent completed
+ntfsresize v2026.11.30 (libntfs-3g)
+NTFS signature is missing.
+ERROR(22): Opening '/dev/vda2' as NTFS failed: Argumento inválido
+The device '/dev/vda2' doesn't have a valid NTFS.
+Maybe you selected the wrong partition? Or the whole disk instead of a
+partition (e.g. /dev/hda, not /dev/hda1)? This error might also occur
+if the disk was incorrectly repartitioned (see the ntfsresize FAQ).
+Instalador abierto: True
+Calamares en x=444 y=215 ancho=1032
+--- Calamares: opciones de instalación y particiones que se pueden achicar:
+[liveuser@moonos ~]$ <stall.log | tail -80; echo __FIN4558702_$((40+2))__
+21:15:02 [6]: bool PartUtils::canBeResized(Partition*, const Logger::Once&)
+    Can not resize "/dev/vda1" , filesystem "fat32" does not support resize. 
+    ..  os-prober lines after cleanup: 
+21:15:02 [2]: void ChoicePage::updateActionDescriptionsTr()
+    WARNING: Invalid osprober count, labels and buttons not updated. 
+21:15:02 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partition selected for alongside or replace 
+21:15:02 [6]: void ChoicePage::updateDeviceStatePreview()
+21:15:02 [6]: void ChoicePage::setupActions()
+    ..  Can not resize "/dev/vda1" , filesystem "fat32" does not support resize. 
+    ..  Checking if "/dev/vda1" can be replaced. 
+    ..  Can not resize "/dev/vda2" , filesystem "desconocido" does not support resize. 
+    ..  Checking if "/dev/vda2" can be replaced. 
+    ..  Partition "/dev/vda3" authorized for resize + autopartition install. 
+    .. contains resizable "/dev/vda3" 
+    ..  Checking if "/dev/vda3" can be replaced. 
+    ..  Partition "/dev/vda3" authorized for replace install. 
+    .. contains replaceable "/dev/vda3" 
+     Available storage B: 729837056 "(0GiB)" for "/dev/vda4" length: 1433567 sectorsUsed: 8104 fsType: "ntfs" 
+    ..  Checking if "/dev/vda4" can be replaced. 
+21:15:02 [6]: void ChoicePage::updateActionDescriptionsTr()
+    Setting texts for 1 non-empty osprober entry 
+21:15:02 [6]: void ChoicePage::continueApplyDeviceChoice()
+21:15:02 [6]: void ChoicePage::applyActionChoice(InstallChoice)
+    InstallChoice Config::Alongside "alongside" 
+21:15:02 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partition selected for alongside or replace 
+21:15:02 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
+21:15:02 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partition selected for alongside or replace 
+21:15:02 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partition selected for alongside or replace 
+14:15:47 [6]: void ChoicePage::applyActionChoice(InstallChoice)
+    InstallChoice Config::Alongside "alongside" 
+14:15:47 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partition selected for alongside or replace 
+14:15:47 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
+14:15:47 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partition selected for alongside or replace
+  franjas de color encontradas: [(1497, 1920, 600, 656), (0, 434, 642, 654), (638, 1472, 654, 668), (0, 443, 656, 708), (721, 1457, 692, 722), (0, 444, 716, 736), (721, 1457, 770, 800), (638, 1472, 802, 848)]
+  clic en la partición de Windows: (1089, 707)
+Esperando que Calamares monte el disco de destino…
+Calamares está instalando
+--- Registro de Calamares (resumen):
+[liveuser@moonos ~]$ <stall.log | tail -60; echo __FIN5075963_$((40+2))__
+14:21:26 [6]: bool SetKeyboardLayoutJob::writeX11Data(const QString&) const
+14:21:26 [6]: virtual void Calamares::JobThread::run()
+    Starting job "localecfg" ( 15 / 32 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+[PYTHON JOB]: "/tmp/calamares-root-rx3hsi03/etc/locale.gen done" 
+[PYTHON JOB]: "/tmp/calamares-root-rx3hsi03/etc/locale.conf done" 
+[PYTHON JOB]: "/tmp/calamares-root-rx3hsi03/etc/default done" 
+14:21:33 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Configuring <pre>sudo</pre> users…" ( 16 / 32 ) 
+14:21:33 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Preparing groups…" ( 17 / 32 ) 
+14:21:33 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Crear usuario lunam" ( 18 / 32 ) 
+14:21:33 [6]: virtual Calamares::JobResult CreateUserJob::exec()
+14:21:33 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Definir contraseña para el usuario lunam." ( 19 / 32 ) 
+14:21:33 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Definir contraseña para el usuario root." ( 20 / 32 ) 
+14:21:33 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Hostname: moonos-x8664" ( 21 / 32 ) 
+14:21:33 [6]: virtual void Calamares::JobThread::run()
+    Starting job "displaymanager" ( 22 / 32 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+[PYTHON JOB]: "Using rootMountPoint '/tmp/calamares-root-rx3hsi03'" 
+[PYTHON JOB]: ".. selected DE plasma" 
+    WARNING: Unknown GS key autoLoginUser 
+[PYTHON JOB]: "Unsetting autologin." 
+14:21:33 [6]: virtual void Calamares::JobThread::run()
+    Starting job "networkcfg" ( 23 / 32 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+14:21:33 [6]: virtual void Calamares::JobThread::run()
+    Starting job "hwclock" ( 24 / 32 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+[PYTHON JOB]: "Hwclock set using RTC method." 
+14:21:34 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Running shell processes…" ( 25 / 32 ) 
+14:23:48 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Performing contextual processes' job…" ( 26 / 32 ) 
+14:23:48 [6]: virtual void Calamares::JobThread::run()
+    Starting job "services-systemd" ( 27 / 32 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+14:23:48 [6]: virtual void Calamares::JobThread::run()
+    Starting job "initcpiocfg" ( 28 / 32 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+14:23:48 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Creating initramfs with mkinitcpio…" ( 29 / 32 ) 
+14:23:48 [6]: virtual Calamares::JobResult InitcpioJob::exec()
+14:24:11 [6]: virtual void Calamares::JobThread::run()
+    Starting job "grubcfg" ( 30 / 32 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+14:24:12 [6]: virtual void Calamares::JobThread::run()
+    Starting job "bootloader" ( 31 / 32 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+[PYTHON JOB]: "Bootloader: grub (efi)" 
+[PYTHON JOB]: "install_hybrid_grub: False" 
+[PYTHON JOB]: "UEFI Fallback: True" 
+[PYTHON JOB]: "  .. installing 'bootx64.efi' fallback firmware" 
+14:24:14 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Unmounting file systems…" ( 32 / 32 ) 
+14:24:14 [6]: Calamares::JobResult unmountTargetMounts(const QString&)
+--- Líneas de error en el registro: [liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN5076053_$((40+2))__
+0
+--- Disco al terminar:
+[liveuser@moonos ~]$ sudo lsblk -f /dev/vda; echo __FIN5076075_$((40+2))__
+NAME FSTYPE FSVER LABEL        UUID                                 FSAVAIL FSUSE% MOUNTPOINTS
+vda                                                                                
+├─vda1
+│    vfat   FAT32 SYSTEM       2EDE-B1F2                                           
+├─vda2
+│                                                                                  
+├─vda3
+│    ntfs         Windows      4E4A639436BD7C23                                    
+├─vda4
+│    ntfs         Recuperacion 7B6EB84749016397                                    
+└─vda5
+     btrfs                     302e80e6-f66e-42e4-8831-2e35690dfe79
+INSTALACION-OK en 455 s; apagando
