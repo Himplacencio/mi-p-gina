@@ -35,7 +35,7 @@ const G = {
 // Frases (desde, hasta, texto). «grande» = letra grande en el centro.
 const FRASES = [
   [0.74, 2.30, 'Fortnite usa <b>Easy Anti-Cheat</b>.'],
-  [2.35, 3.90, 'En Linux, el antitrampas pide algo<br>que casi ningún Linux tiene:'],
+  [2.35, 3.90, 'En Linux, el antitrampas pide algo<br>que MoonOS todavía no tenía:'],
   [3.95, 5.90, 'SECURE BOOT', 'grande'],
   [6.36, 8.05, 'Así que lo estamos construyendo<br>en <b>MoonOS</b>.'],
   [8.15, 10.70, 'Cada pieza del arranque tiene<br>que ir <b>firmada y verificada</b>.'],
