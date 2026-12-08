@@ -91,9 +91,25 @@ function datos() {
   const dock = lineas(path.join(plDir, 'org.moonos.dock/contents/ui/main.qml'));
   const isla = lineas(path.join(plDir, 'org.moonos.isla/contents/ui/Isla.qml'));
   const yml = lineas(path.join(RAIZ, '.github/workflows/moonos-iso.yml'));
+  // Eclipse (la IA de Luna): cómo la enciende moonos-ia, sus herramientas y las mediciones guardadas
+  const iaTxt = ia.join('\n'), num = (re, d) => +((iaTxt.match(re) || [0, d])[1]);
+  const md = leer(path.join(RAIZ, 'moonos/moonai/resultados-2026-12-06.md'));
+  const eclipse = {
+    puerto: num(/MOONOS_IA_PUERTO", "(\d+)"/, 8095), ctx: num(/"-c", "(\d+)"/, 0), ngl: num(/"-ngl", "(\d+)"/, 0),
+    maxTok: num(/"max_tokens": (\d+)/, 0), temp: num(/"temperature": ([\d.]+)/, 0), topP: num(/"top_p": ([\d.]+)/, 0),
+    hist: num(/historial\[-(\d+):\]/, 0),
+    herramientas: [...(iaTxt.match(/HERRAMIENTAS = \[[\s\S]*?\n\]/) || [''])[0].matchAll(/"name": "(\w+)"/g)].map(m => m[1]),
+    cpu: ((md.match(/Procesador: ([^·\n]+)/) || ['', ''])[1]).replace(/\(R\)|CPU|@.*$/g, '').replace(/\s+/g, ' ').trim(),
+    hilos: +((md.match(/(\d+) hilos/) || [0, 0])[1]),
+    medido: [...md.matchAll(/^\| (Qwen3 [\d.]+B) \| (\S+) \| (\d+) MiB \| ([\d.]+) s \| (\d+) MiB \| (\d+) MiB \| ([\d.]+) \|/gm)]
+      .map(m => ({ n: m[1], f: m[2], mib: +m[3], carga: +m[4], ram: +m[5], pico: +m[6], tps: +m[7] })),
+    // Medidas de la red de Qwen3: no están en el repositorio; son las de las fichas oficiales de Qwen en Hugging Face
+    // (Qwen/Qwen3-1.7B y Qwen/Qwen3-4B: capas, cabezas de atención GQA y config.json del 4B).
+    red: { 'Qwen3 1.7B': { capas: 28, q: 16, kv: 8, ctx: 32768 }, 'Qwen3 4B': { capas: 36, q: 32, kv: 8, ancho: 2560, ffn: 9728, ctx: 32768 } },
+  };
   const git = a => execFileSync('git', ['-C', RAIZ, ...a]).toString().trim();
   return {
-    cats, pk, deps, usa, pasos, jobs, checks, lsblk, modelos,
+    eclipse, cats, pk, deps, usa, pasos, jobs, checks, lsblk, modelos,
     apps: apps.map(a => ({ n: a.n, l: a.l })), pl,
     show: bloque('show'), exec: bloque('exec'),
     iso: +(res.match(/ISO: ([\d.]+) GB/) || [0, 0])[1], ram: +(res.match(/RAM usada: (\d+)/) || [0, 0])[1],
@@ -111,7 +127,8 @@ function datos() {
       luna: desde(luna, /^def entender\(/, 26), dock: desde(dock, /cuánto crece/, 24), isla: desde(isla, /^Item \{/, 24),
       pkgbuild: desde(pkgsh.split('\n'), /^pkgname=moonos-base/, 22), vm: desde(yml, /Probar la ISO/, 22),
       prof: desde(prof, /^iso_name=/, 22), ia: desde(ia, /^MODELOS = \{/, 22),
-      ia2: desde(ia, /^def vigilar\(/, 22), luna2: desde(luna, /lo que Luna nunca hace/, 22),
+      ia2: desde(ia, /^def vigilar\(/, 22), conversar: desde(ia, /^def conversar\(/, 26),
+      usarIa: desde(luna, /^def usar_ia\(/, 22), luna2: desde(luna, /lo que Luna nunca hace/, 22),
     },
     iaFn: ia.map(l => (l.match(/^def (\w+)\(/) || [])[1]).filter(Boolean),
     pkgsh: pkgsh.split('\n'),

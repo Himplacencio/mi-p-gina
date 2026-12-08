@@ -404,16 +404,73 @@ function disco(s) { // el disco que quedó después de instalar (lsblk real)
   tag('vda2 · btrfs · /', CX + 330, CY + 60, { z: 13 });
   D.lsblk.forEach((l, i) => T(l.slice(0, 70), 80, 1200 + i * 32, { z: 16, a: i ? .85 : .45 }));
 }
-function moonai(s) { // la IA opcional: funciones reales de moonos-ia en cadena
-  const fn = D.iaFn, n = fn.length, pts = fn.map((f, i) => { const a = i / n * Math.PI * 3.2 - 1.2, rr = 140 + i * 18; return [CX + Math.cos(a) * rr, CY - 40 + Math.sin(a) * rr * 1.1]; });
-  g.strokeStyle = A(.5); g.lineWidth = 1.5; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
-  const r = R(41); g.globalCompositeOperation = 'lighter';
-  for (let k = 0; k < 900; k++) { const q = (r() + s * .6) % 1, f = q * (n - 1), i = Math.floor(f), t = f - i; const [x1, y1] = pts[i], [x2, y2] = pts[Math.min(n - 1, i + 1)];
-    g.fillStyle = A(.2 + r() * .6); g.fillRect(lerp(x1, x2, t) + (r() - .5) * 14, lerp(y1, y2, t) + (r() - .5) * 14, 2, 2); }
+function redEclipse(s) { // la red de Qwen3 4B: 36 capas, cada una con sus 32 cabezas de atención (8 grupos KV)
+  const E = D.eclipse, m = E.red['Qwen3 4B'], m2 = E.red['Qwen3 1.7B'], nL = m.capas, nQ = m.q, grupo = nQ / m.kv;
+  const ry = -.55 + s * .3, rx = .32, r = R(61), rad = 165, X = l => (l - (nL - 1) / 2) * 25;
+  const pos = [];
+  for (let l = 0; l < nL; l++) { pos.push([]); for (let j = 0; j < nQ; j++) { const a = j / nQ * Math.PI * 2 + l * .07 + s * .5;
+    pos[l].push(P(X(l), rad * Math.cos(a), rad * Math.sin(a), ry, rx, 1500)); } }
+  const u = ease(s / .45);
+  g.globalCompositeOperation = 'lighter'; g.lineWidth = 1;
+  for (let l = 0; l < nL - 1; l++) { if (l / nL > u) break; for (let j = 0; j < nQ; j++) for (const d of [0, 1 + Math.floor(r() * 3)]) {
+    const a = pos[l][j], b = pos[l + 1][(j + d) % nQ], k = cl(((a[2] + b[2]) / 2 - .8) / .4);
+    g.strokeStyle = A(.05 + .2 * k); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } }
+  // tokens que pasan por las capas
+  for (let k = 0; k < 18; k++) { const q = (s * 1.3 + k / 18) % 1, f = q * (nL - 1), l = Math.floor(f), t = f - l, j = Math.floor(r() * nQ);
+    const a = pos[l][j], b = pos[l + 1][(j + 1) % nQ], x = lerp(a[0], b[0], t), y = lerp(a[1], b[1], t);
+    const gr = g.createRadialGradient(x, y, 0, x, y, 16); gr.addColorStop(0, A(1)); gr.addColorStop(1, A(0)); g.fillStyle = gr; g.fillRect(x - 16, y - 16, 32, 32); }
+  pos.forEach((capa, l) => { if (l / nL > u) return; capa.forEach((p, j) => { const lider = j % grupo === 0, k = cl((p[2] - .8) / .4);
+    g.fillStyle = A((lider ? .55 : .25) + .45 * k); const z = lider ? 4 : 2.4; g.fillRect(p[0] - z / 2, p[1] - z / 2, z, z); }); });
   g.globalCompositeOperation = 'source-over';
-  pts.forEach(([x, y], i) => { g.fillStyle = '#000'; g.fillRect(x - 6, y - 6, 12, 12); g.strokeStyle = A(.95); g.strokeRect(x - 6, y - 6, 12, 12); T(fn[i] + '()', x + 12, y + 5, { z: 13, a: .85 }); });
-  D.modelos.forEach((m, i) => tag(`${m.n} · ${(m.b / 1e9).toFixed(2)} GB`, 80, 1330 + i * 40, { z: 13, lleno: i === 0 }));
-  tag(`llama-server · auto-off ${D.apagar / 60} min`, 1000, 1370, { z: 13, al: 'right' });
+  [0, 11, 23, nL - 1].forEach(l => { const p = P(X(l), -rad - 30, 0, ry, rx, 1500); tag(`L${l + 1}`, p[0], p[1], { z: 12, al: 'center' }); });
+    tag(`tokens in · ctx ${fmt(E.ctx)}`, 80, 1380, { z: 12 }); tag('→ text · tool_calls', 1000, 1380, { z: 12, al: 'right' });
+  tag(`Qwen3 4B · ${nL} layers · ${nQ} Q / ${m.kv} KV heads · hidden ${fmt(m.ancho)}`, CX, 580, { z: 14, al: 'center', lleno: true });
+  tag(`Qwen3 1.7B · ${m2.capas} layers · ${m2.q} Q / ${m2.kv} KV heads`, CX, 620, { z: 12, al: 'center' });
+  tag(`llama-server -ngl ${E.ngl} · every layer → GPU (Vulkan)`, CX, 1430, { z: 13, al: 'center' });
+}
+function rutaEclipse(s) { // el camino real de una pregunta: Luna → Eclipse → filtro → voz
+  const E = D.eclipse, pasos = [['MIC', 'your voice'], ['VOSK', 'speech → text'], ['entender()', "Luna's rules"],
+    ['usar_ia()', 'question? unknown?'], ['llama-server', `127.0.0.1:${E.puerto}`], ['Qwen3', `/no_think · ${E.maxTok} tokens`],
+    ['tool_calls', `${E.herramientas.length} tools`], ['entender()', 'guard · same powers as Luna'], ['PIPER', 'voice · Sofía']];
+  const xs = [210, 540, 870], ys = [600, 900, 1200], pt = pasos.map((_, i) => { const f = Math.floor(i / 3), c = i % 3; return [f % 2 ? xs[2 - c] : xs[c], ys[f]]; });
+  const largo = []; let tot = 0; for (let i = 1; i < pt.length; i++) { tot += Math.hypot(pt[i][0] - pt[i - 1][0], pt[i][1] - pt[i - 1][1]); largo.push(tot); }
+  const en = q => { const d = q * tot; let i = largo.findIndex(x => x >= d); if (i < 0) i = largo.length - 1; const d0 = i ? largo[i - 1] : 0, t = (d - d0) / (largo[i] - d0);
+    return [lerp(pt[i][0], pt[i + 1][0], t), lerp(pt[i][1], pt[i + 1][1], t)]; };
+  g.strokeStyle = A(.45); g.lineWidth = 2; g.beginPath(); pt.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+  // atajo: si no hace falta la IA, Luna contesta sola
+  g.setLineDash([6, 8]); g.strokeStyle = A(.35); g.beginPath(); g.moveTo(pt[3][0], pt[3][1]); g.bezierCurveTo(1060, 960, 1060, 1140, pt[8][0] + 120, pt[8][1]); g.stroke(); g.setLineDash([]);
+  T('no → Luna answers', 1030, 1055, { z: 12, a: .6, al: 'right' });
+  const r = R(71); g.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 700; k++) { const q = (r() + s * .45) % 1, [x, y] = en(q); g.fillStyle = A(.2 + r() * .7); g.fillRect(x + (r() - .5) * 18, y + (r() - .5) * 18, 2, 2); }
+  g.globalCompositeOperation = 'source-over';
+  pasos.forEach(([t, sub], i) => { const [x, y] = pt[i], act = i === Math.floor(ease(s / .5) * (pasos.length - 1));
+    g.fillStyle = act ? A(.95) : 'rgba(0,0,0,.85)'; g.fillRect(x - 120, y - 38, 240, 76); g.strokeStyle = A(.8); g.lineWidth = 1.5; g.strokeRect(x - 120, y - 38, 240, 76);
+    T(t, x, y - 4, { z: 20, w: 700, al: 'center', c: act ? '#000' : undefined, a: .95 }); T(sub, x, y + 22, { z: 12, al: 'center', c: act ? '#000' : undefined, a: .65 }); });
+  E.herramientas.forEach((h, k) => { const [x, y] = pt[6], yy = y + 82 + k * 32; L(x, y + 38, x, yy - 18, .3); tag(h + '()', x, yy, { z: 12, al: 'center' }); });
+  tag(`temperature ${E.temp} · top_p ${E.topP} · last ${E.hist} messages`, CX, 1440, { z: 12, al: 'center' });
+}
+function coronaEclipse(s) { // el eclipse de Eclipse (disco negro, corona dorada) y sus mediciones reales
+  const E = D.eclipse, cx = CX, cy = 760, R0 = 165, r = R(81), resp = 1 + .05 * Math.sin(s * 9);
+  g.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 5000; k++) { const a = r() * Math.PI * 2, rr = R0 + Math.pow(r(), 3) * 230 * resp * (.6 + .4 * Math.abs(Math.sin(a * 3 + s * 1.5)));
+    g.fillStyle = A((1 - (rr - R0) / 240) * .6 * r()); g.fillRect(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 2, 2); }
+  for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2 + s * .35, l = 120 + 80 * Math.sin(k * 2.3 + s * 3);
+    const gr = g.createLinearGradient(cx + Math.cos(a) * R0, cy + Math.sin(a) * R0, cx + Math.cos(a) * (R0 + l), cy + Math.sin(a) * (R0 + l));
+    gr.addColorStop(0, A(.5)); gr.addColorStop(1, A(0)); g.strokeStyle = gr; g.lineWidth = 3; g.beginPath();
+    g.moveTo(cx + Math.cos(a) * R0, cy + Math.sin(a) * R0); g.lineTo(cx + Math.cos(a) * (R0 + l), cy + Math.sin(a) * (R0 + l)); g.stroke(); }
+  const fa = s * .8 - 1, fx = cx + Math.cos(fa) * R0, fy = cy + Math.sin(fa) * R0, fl = g.createRadialGradient(fx, fy, 0, fx, fy, 60);
+  fl.addColorStop(0, 'rgba(255,255,255,1)'); fl.addColorStop(.2, A(.7)); fl.addColorStop(1, A(0)); g.fillStyle = fl; g.fillRect(fx - 60, fy - 60, 120, 120);
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#000'; g.beginPath(); g.arc(cx, cy, R0, 0, 7); g.fill(); g.strokeStyle = A(.9); g.lineWidth = 2; g.stroke();
+  T('ECLIPSE', cx, cy + 10, { z: 30, w: 300, f: SANS, al: 'center', a: .95 }); T("LUNA'S OPTIONAL AI · RUNS ON YOUR PC", cx, cy + 40, { z: 11, al: 'center', a: .55 });
+  // mediciones guardadas en moonos/moonai/resultados-2026-12-06.md
+  const y0 = 1080, mx = Math.max(...E.medido.map(m => m.ram)), u = ease(s / .4);
+  T(`CPU-ONLY TEST · ${E.cpu} · ${E.hilos} threads`, 80, y0, { z: 13, a: .55 });
+  E.medido.forEach((m, i) => { const y = y0 + 50 + i * 150;
+    T(m.n, 80, y, { z: 20, w: 700, a: .95 }); T(m.f, 80, y + 22, { z: 11, a: .45 });
+    T((m.tps * u).toFixed(1), 1000, y + 8, { z: 54, w: 300, f: SANS, al: 'right', a: .95 }); T('tokens/s', 1000, y + 30, { z: 12, al: 'right', a: .6 });
+    g.fillStyle = A(.15); g.fillRect(80, y + 40, 600, 14); g.fillStyle = A(.9); g.fillRect(80, y + 40, 600 * m.ram / mx * u, 14);
+    T(`RAM ${fmt(m.ram)} MiB · load ${m.carga.toFixed(1)} s`, 80, y + 78, { z: 13, a: .7 }); });
 }
 function muro(s) { // todo hacer-paquete.sh en letra chica, con depends=( ) marcado
   const ls = D.pkgsh, off = Math.floor(s * 30);
@@ -465,10 +522,11 @@ function preparar(d) {
   E('ISLAND', 'plasmoids/org.moonos.isla · Isla.qml', s => isla(s), ISLA, [['STATES', 3], ['SPRING', 3.2], ['DAMPING', 0.32], ['QML', fmt(D.pl.find(p => p.n.endsWith('isla')).l) + ' lines']]);
   E('INSTALL TEST', 'test-results/calamares-uefi/resumen.txt', s => pruebas(s), VM, [['CHECKS', D.checks.length], ['FAILED', 0], ['FIRMWARE', 'UEFI'], ['KERNEL', D.kernel]], { paneles: [1, 2, 3] });
   E('DISK LAYOUT', 'lsblk -f /dev/vda · after install', s => disco(s), VM, [['DISK', '/dev/vda'], ['EFI', 'vfat FAT32'], ['ROOT', 'btrfs'], ['BOOT', 'GRUB · EFI']]);
-  E('SOURCE RING', 'moonos/profile/packages.x86_64', s => toro(s, D.pk.map(p => p.n), { rx: 1.3, ry: 1.2, vel: 1.4, giro: .4, tag: `${D.pk.length} packages` }), PROF, base);
-  E('MOONAI', 'usr/local/bin/moonos-ia · optional', s => moonai(s), IA, [['ENGINE', 'llama.cpp'], ['MODELS', D.modelos.length], ['GPU', 'ggml-vulkan'], ['AUTO-OFF', D.apagar + ' s']]);
+  const EC = D.eclipse, M4 = EC.red['Qwen3 4B'], CONV = c('conversar', 'usr/local/bin/moonos-ia'), USAR = c('usarIa', 'usr/local/bin/moonos-luna');
+  E('ECLIPSE · NEURAL NET', 'Qwen3 4B · transformer · ' + M4.capas + ' layers', s => redEclipse(s), IA2, [['LAYERS', M4.capas], ['HEADS', `${M4.q} Q / ${M4.kv} KV`], ['HIDDEN', fmt(M4.ancho)], ['FFN', fmt(M4.ffn)]], { paneles: [0, 2, 4] });
+  E('ECLIPSE · ROUTE', 'moonos-luna → moonos-ia → llama-server', s => rutaEclipse(s), CONV, [['PORT', EC.puerto], ['CONTEXT', fmt(EC.ctx)], ['MAX TOKENS', EC.maxTok], ['TOOLS', EC.herramientas.length]]);
+  E('ECLIPSE', 'moonos/moonai/resultados-2026-12-06.md', s => coronaEclipse(s), USAR, [['ENGINE', 'llama.cpp'], ['MODELS', D.modelos.length], ['GPU', 'ggml-vulkan'], ['AUTO-OFF', D.apagar / 60 + ' min']], { paneles: [3, 5, 1] });
   E('PKGBUILD', 'moonos/paquete/hacer-paquete.sh', s => muro(s), PKG, [['PACKAGE', 'moonos-base'], ['LICENSE', 'GPL-3.0+'], ['DEPENDS', D.deps.length], ['ARCH', 'any']], { invertir: true });
-  E('PACKAGE GRAPH', 'moonos/profile/packages.x86_64', s => grafoPaquetes(s + 2, { burst: 1.25, zoom: 1.15, rot: 1 }), IA2, base);
   E('MOONOS', 'moonoslinux.com', s => luna(s), IA2, [['BASE', 'Arch Linux'], ['DESKTOP', 'KDE Plasma 6'], ['KERNEL', 'linux-zen'], ['COMMITS', D.commits]]);
   // cortes: los del video de referencia hasta 9 s; después cada 2 golpes (0,5514 s)
   const cortes = [0, 1.03, 1.83, 2.37, 2.93, 3.47, 4.0, 4.53, 5.13, 5.67, 6.23, 6.77, 7.3, 7.9, 8.43, 9.0];
@@ -476,7 +534,7 @@ function preparar(d) {
   ESCENAS.forEach((e, i) => e.t0 = cortes[i]);
   brillo = document.createElement('canvas'); brillo.width = 540; brillo.height = 960; bc = brillo.getContext('2d');
   const cols = [PAL.cian, PAL.cian, PAL.rojo, PAL.magenta, PAL.blanco, PAL.blanco, PAL.oro, PAL.rosa, PAL.teal, PAL.cian, PAL.acero, PAL.verde, PAL.verde,
-    PAL.lima, '235,165,105', '235,165,105', PAL.verde, PAL.cian, PAL.violeta, PAL.verde, PAL.azul, '200,200,205', PAL.ambar, PAL.blanco, PAL.rosa, '220,230,255'];
+    PAL.lima, '235,165,105', '235,165,105', PAL.verde, PAL.cian, PAL.violeta, PAL.verde, PAL.azul, PAL.oro, '255,175,85', PAL.oro, PAL.blanco, '220,230,255'];
   const cols2 = { 8: PAL.ambar, 6: PAL.ambar, 12: PAL.lima, 14: PAL.oro };
   ESCENAS.forEach((e, i) => { e.col = cols[i] || PAL.blanco; e.col2 = cols2[i]; });
   // ruido de película

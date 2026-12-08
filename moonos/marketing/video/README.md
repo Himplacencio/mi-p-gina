@@ -71,6 +71,11 @@ código, líneas, paneles con números) sobre cómo se construye MoonOS y su có
 del repositorio: paquetes de `packages.x86_64`, `depends=` de `hacer-paquete.sh` (y qué apps usan
 cada una), líneas de cada app y plasmoide, pasos de `moonos-iso.yml`, los pasos y comprobaciones
 reales de Calamares en `moonos/test-results/`, la fórmula del dock, el resorte de la Isla, etc.
+Tres escenas son de Eclipse (la IA opcional de Luna), en dorado: su red neuronal (Qwen3 4B: 36 capas,
+32 cabezas de atención en 8 grupos), el camino de una pregunta (Vosk → `entender()` → `usar_ia()` →
+llama-server → herramientas → filtro → Piper) y sus mediciones de `moonos/moonai/resultados-2026-12-06.md`.
+Las medidas de la red no están en el repositorio: son las de las fichas oficiales de Qwen3 (ver
+`montar-codigo.js`).
 Los cortes calzan con los del video de referencia (cada 2 golpes de la canción, ~0,55 s): la
 música se pone en TikTok con «Usar este sonido» desde el inicio de la canción.
 
