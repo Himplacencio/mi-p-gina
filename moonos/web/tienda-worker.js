@@ -21,6 +21,8 @@
  *   FIRMA            (Secret)  una clave larga inventada (sirve para firmar los enlaces de descarga).
  *   ARCHIVOS_REPO    (Text)    el repositorio privado, por ejemplo  Himplacencio/moonos-tienda-archivos
  *   MP_MODO_PRUEBA   (Text, opcional)  «1» mientras se prueba con el Access Token de prueba.
+ *   LICENCIA_PRIVADA (Secret)  llave privada para firmar las claves de Perigeo (JSON «JWK» que da
+ *                              moonos/web/llaves-licencia.html). Solo hace falta para vender Perigeo.
  * Los archivos van en una «release» con la etiqueta «tienda» de ese repositorio privado.
  * Guía paso a paso: moonos/web/GUIA-TIENDA.md
  */
@@ -33,7 +35,25 @@ const PRODUCTOS = {
     precio: 2000,
     archivo: "MoonOS-Tema-KDE.zip",
   },
+  // Perigeo: el archivo es el mismo para todos; lo que cambia es la clave («licencia»: 1 Gamer, 2 Avanzado)
+  "perigeo-gamer": {
+    nombre: "Perigeo Gamer",
+    descripcion: "Perigeo para Windows: privacidad, limpieza y los ajustes para jugar. Un solo pago.",
+    precio: 2990,
+    archivo: "Perigeo.exe",
+    licencia: 1,
+  },
+  "perigeo-avanzado": {
+    nombre: "Perigeo Avanzado",
+    descripcion: "Perigeo para Windows: todo lo de Gamer más los servicios y tareas de telemetría. Un solo pago.",
+    precio: 4990,
+    archivo: "Perigeo.exe",
+    licencia: 2,
+  },
 };
+
+// Descargas gratis (sin pago): /gratis/<nombre>
+const GRATIS = { perigeo: "Perigeo.exe" };
 
 // solo los productos de la lista (no nombres especiales como «__proto__», que existen en todo objeto)
 const producto = (id) => (typeof id === "string" && Object.hasOwn(PRODUCTOS, id) ? PRODUCTOS[id] : null);
@@ -120,6 +140,45 @@ async function revisarPago(env, idPago) {
   return { ok: true, id, producto: p };
 }
 
+// ---------------------------------------------------------------- claves de Perigeo
+// Formato (igual que src/Nucleo/Licencia.cs de Perigeo): «PRG1-» + base32 de
+//   contenido (14 bytes) = 1 · nivel · número de operación (8 bytes) · fecha (segundos Unix, 4 bytes)
+//   firma (64 bytes)     = ECDSA P-256 SHA-256 de "PERIGEO-LICENCIA-1" + contenido
+// La firma de ECDSA cambia cada vez (lleva un número al azar), así que la misma compra puede dar claves
+// distintas: todas sirven.
+const DOMINIO_LICENCIA = "PERIGEO-LICENCIA-1";
+
+function base32(bytes) {
+  const abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = 0, valor = 0, s = "";
+  for (const b of bytes) {
+    valor = (valor << 8) | b; bits += 8;
+    while (bits >= 5) { s += abc[(valor >>> (bits - 5)) & 31]; bits -= 5; }
+    valor &= (1 << bits) - 1;
+  }
+  if (bits > 0) s += abc[(valor << (5 - bits)) & 31];
+  return s;
+}
+
+export async function firmarLicencia(jwkPrivada, nivel, idPago, ahora = Date.now()) {
+  if (nivel !== 1 && nivel !== 2) throw new Error("nivel de licencia inválido");
+  const contenido = new Uint8Array(14);
+  const v = new DataView(contenido.buffer);
+  v.setUint8(0, 1);
+  v.setUint8(1, nivel);
+  v.setBigUint64(2, BigInt(idPago));
+  v.setUint32(10, Math.floor(ahora / 1000));
+  const dominio = new TextEncoder().encode(DOMINIO_LICENCIA);
+  const datos = new Uint8Array(dominio.length + 14);
+  datos.set(dominio); datos.set(contenido, dominio.length);
+  const llave = await crypto.subtle.importKey("jwk", typeof jwkPrivada === "string" ? JSON.parse(jwkPrivada) : jwkPrivada,
+    { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const firma = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, llave, datos));
+  const todo = new Uint8Array(78);
+  todo.set(contenido); todo.set(firma, 14);
+  return "PRG1-" + base32(todo).match(/.{1,5}/g).join("-");
+}
+
 // ---------------------------------------------------------------- GitHub (archivos privados)
 async function enlaceArchivo(env, nombre) {
   const gh = { Authorization: `Bearer ${env.GITHUB_TOKEN}`, "User-Agent": "moonos-tienda", "X-GitHub-Api-Version": "2022-11-28" };
@@ -141,9 +200,18 @@ async function paginaDescarga(env, idPago, estado) {
   const vence = Date.now() + MINUTOS_ENLACE * 60000;
   const firma = await hmac(env.FIRMA, `${idPago}.${v.id}.${vence}`);
   const url = `${TIENDA}/descargar?pago=${idPago}&p=${encodeURIComponent(v.id)}&v=${vence}&f=${firma}`;
+  let clave = "";
+  if (v.producto.licencia) {
+    if (!env.LICENCIA_PRIVADA) throw new Error("falta LICENCIA_PRIVADA para firmar la clave de Perigeo");
+    const c = await firmarLicencia(env.LICENCIA_PRIVADA, v.producto.licencia, idPago);
+    clave = `<p style="margin-top:22px">Tu clave de <b>${texto(v.producto.nombre)}</b>:</p>
+<textarea id="clave" readonly rows="5" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:#120f2e;color:#fff;border:1px solid #6c5fc7;font:14px ui-monospace,Consolas,monospace">${texto(c)}</textarea>
+<button type="button" onclick="navigator.clipboard.writeText(document.getElementById('clave').value).then(()=>this.textContent='Copiada ✓')">Copiar la clave</button>
+<p class="chico">Abre Perigeo, entra a «Activar», pega la clave y listo. No necesita internet.</p>`;
+  }
   return pagina("¡Gracias!", `<h1>¡Gracias por tu compra! 🌙</h1>
 <p>Tu pago de <b>${texto(v.producto.nombre)}</b> está aprobado.</p>
-<a class="boton" href="${url}">Descargar ${texto(v.producto.archivo)}</a>
+<a class="boton" href="${url}">Descargar ${texto(v.producto.archivo)}</a>${clave}
 <p class="chico">Guarda el <b>número de operación ${texto(idPago)}</b> (también está en el comprobante de Mercado Pago):
 con él puedes volver a descargar durante ${DIAS_PARA_DESCARGAR} días en <a href="${TIENDA}/recuperar" style="color:#c3b1ff">${TIENDA.replace("https://", "")}/recuperar</a>.</p>`);
 }
@@ -187,6 +255,12 @@ export default {
         if (Date.now() > vence)
           return error(`El enlace venció. Vuelve a abrirlo con tu número de operación en ${TIENDA}/recuperar`, 410);
         return Response.redirect(await enlaceArchivo(env, p.archivo), 302);
+      }
+
+      if (u.pathname.startsWith("/gratis/")) {
+        const nombre = u.pathname.slice("/gratis/".length);
+        if (!Object.hasOwn(GRATIS, nombre)) return error("Esa descarga no existe.", 404);
+        return Response.redirect(await enlaceArchivo(env, GRATIS[nombre]), 302);
       }
 
       if (u.pathname === "/" || u.pathname === "") return Response.redirect(`${PAGINA}/#tienda`, 302);

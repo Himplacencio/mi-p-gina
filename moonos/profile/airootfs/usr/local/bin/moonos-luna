@@ -170,7 +170,12 @@ def usar_ia(texto, a, historial=(), c=None):
     """¿Esta frase la contesta la IA (si está activada)? Lo bloqueado y la ayuda, nunca."""
     if a.get("bloqueado") or a.get("ayuda") or not ia_lista(c):
         return False
-    if a.get("pregunta") or a.get("desconocido") or CONSULTA.search(normalizar(texto) or ""):
+    consulta = CONSULTA.search(normalizar(texto) or "")
+    # «¿cuánto espacio tengo?», «¿qué hora es?»: Luna lo sabe exacto; la IA solo inventaría o repetiría
+    # la pregunta. Si es una consulta («¿por qué tengo tan poco espacio?»), la IA contesta con ese dato.
+    if a.get("dato") and not consulta:
+        return False
+    if a.get("pregunta") or a.get("desconocido") or consulta:
         return True
     # varias cosas en una frase («abre Discord y Steam y baja el volumen») o una rutina: la IA arma los pasos
     if VARIAS.search(normalizar(texto) or ""):
@@ -188,13 +193,40 @@ def se_parece(orden, texto):
     return bool(raiz(orden) & raiz(texto))
 
 
-def responder_con_ia(texto, historial, c=None):
+def es_eco(respuesta, texto):
+    """¿La IA devolvió la misma pregunta en vez de contestarla? (pasa con el modelo chico)"""
+    r, t = normalizar(respuesta or ""), normalizar(texto or "")
+    if not r or not t:
+        return False
+    pr, pt = set(r.split()), set(t.split())
+    parecido = len(pr & pt) / max(1, len(pr | pt))
+    # «¿Cuánto espacio de almacenamiento tienes?» para «cuánto espacio de almacenamiento tengo»: casi las
+    # mismas palabras (cambia «tengo» por «tienes»), corta y termina en pregunta
+    return r == t or (parecido >= 0.5 and len(pr) <= len(pt) + 3 and (respuesta or "").strip().endswith("?"))
+
+
+def responder_con_ia(texto, historial, c=None, local=None):
     """Pregunta a la IA. Devuelve un dict como entender(). Si la IA pide hacer algo en el PC,
-       la orden pasa por entender(), así que la IA solo puede hacer lo mismo que Luna de siempre."""
+       la orden pasa por entender(), así que la IA solo puede hacer lo mismo que Luna de siempre.
+       local: lo que contestaría Luna de siempre (si es un dato del PC, se le pasa a la IA)."""
     c = c or leer_conf()
     m = modulo_ia()
-    historial.append({"role": "user", "content": texto})
+    contenido = texto
+    if local and local.get("dato"):
+        contenido = f"{texto}\n(Dato real de este PC: {local['respuesta']})"
+    historial.append({"role": "user", "content": contenido})
     r = m.conversar(historial, c.get("nombre") or "", asistente=nombre_asistente(c))
+    if not r.get("herramienta") and es_eco(r.get("texto"), texto):
+        # repitió la pregunta: se le pide otra vez que la conteste, sin herramientas
+        historial[-1] = {"role": "user", "content": contenido + "\n(Contesta la pregunta directamente. No la repitas.)"}
+        r = m.conversar(historial, c.get("nombre") or "", herramientas=False, asistente=nombre_asistente(c))
+        historial[-1] = {"role": "user", "content": contenido}
+        if es_eco(r.get("texto"), texto):
+            if local and not local.get("desconocido"):
+                # lo que haría Luna de siempre (con su acción, p. ej. buscar en internet)
+                historial.append({"role": "assistant", "content": local["respuesta"]})
+                return dict(local)
+            r = {"texto": "No estoy segura de eso. ¿Me lo preguntas de otra forma?"}
     t = normalizar(texto)
     accion = None
     if r.get("herramienta") == "hacer_varias_cosas":
@@ -938,7 +970,7 @@ def entender(dicho):
 
     # --- música ---
     if tiene(r"que (cancion|tema|musica) (suena|esta sonando|es)|que esta sonando"):
-        return r(cancion())
+        return r(cancion(), dato=True)
     if tiene(r"\bsiguiente\b|\bsalta\b|proxima cancion|otra cancion"):
         return r("Siguiente canción.", run=["playerctl", "next"])
     if tiene(r"\banterior\b|cancion de antes"):
@@ -981,14 +1013,15 @@ def entender(dicho):
         return r("Abro el monitor de procesos. Sales con F10.", term="htop")
 
     # --- tu PC ---
+    # dato=True: datos reales del PC; los contesta Luna aunque haya una charla con la IA
     if tiene(r"\b(ram|memoria)\b"):
-        return r(ram())
+        return r(ram(), dato=True)
     if tiene(r"espacio|disco|almacenamiento"):
-        return r(disco())
+        return r(disco(), dato=True)
     if tiene(r"grafica|tarjeta de video|gpu"):
-        return r(grafica())
+        return r(grafica(), dato=True)
     if tiene(r"bateria|carga"):
-        return r(bateria())
+        return r(bateria(), dato=True)
     if tiene(r"\bturbo\b|optimiza(r)? (el |mi )?(pc|computador|sistema)|mas fps|que vaya mas rapido"):
         return r("Te abro Turbo MoonOS: elige el nivel y aprieta «Activar Turbo».", run=["/usr/local/bin/moonos-turbo"])
     if tiene(r"modo juego|gamemode"):
@@ -1000,9 +1033,9 @@ def entender(dicho):
     ahora = datetime.datetime.now()
     if tiene(r"que hora|la hora"):
         h, mi = ahora.hour, ahora.minute
-        return r(f"Son las {h}:{mi:02d}." if h != 1 else f"Es la {h}:{mi:02d}.")
+        return r(f"Son las {h}:{mi:02d}." if h != 1 else f"Es la {h}:{mi:02d}.", dato=True)
     if tiene(r"que dia|fecha|hoy es"):
-        return r(f"Hoy es {DIAS[ahora.weekday()]} {ahora.day} de {MESES[ahora.month - 1]}.")
+        return r(f"Hoy es {DIAS[ahora.weekday()]} {ahora.day} de {MESES[ahora.month - 1]}.", dato=True)
 
     # --- charla y funciones extra (calculadora, temporizador, notas, web, juegos…) ---
     c = charla_extra(t, r, tiene)
@@ -1188,14 +1221,16 @@ if len(sys.argv) > 2 and sys.argv[1] == "--probar":
     sys.exit(0)
 if len(sys.argv) > 2 and sys.argv[1] == "--probar-ia":
     import time as _t
-    _t0 = _t.time(); _txt = " ".join(sys.argv[2:])
-    a = entender(_txt)
-    if usar_ia(_txt, a):
-        try:
-            a = responder_con_ia(_txt, [])
-        except OSError as e:
-            a["error_ia"] = str(e)
-    print(json.dumps(a, ensure_ascii=False), f"({_t.time() - _t0:.1f} s)")
+    _hist = []
+    for _txt in " ".join(sys.argv[2:]).split(" || "):   # « || » separa frases de una misma charla
+        _t0 = _t.time()
+        a = entender(_txt)
+        if usar_ia(_txt, a, _hist):
+            try:
+                a = responder_con_ia(_txt, _hist, local=a)
+            except OSError as e:
+                a["error_ia"] = str(e)
+        print(json.dumps(a, ensure_ascii=False), f"({_t.time() - _t0:.1f} s)")
     sys.exit(0)
 if len(sys.argv) > 2 and sys.argv[1] == "--color":  # moonos-luna --color #ff7ab6 [tinte]
     sys.exit(aplicar_color(sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else 0.3))
@@ -1463,7 +1498,7 @@ class PiensaIA(QObject):
 
     def run(self):
         try:
-            self.listo.emit(responder_con_ia(self.texto, self.historial, self.conf))
+            self.listo.emit(responder_con_ia(self.texto, self.historial, self.conf, self.clasica))
         except Exception as e:  # noqa: BLE001  (si la IA falla, contesta la Luna de siempre)
             print("IA:", e, file=sys.stderr)
             if self.historial and self.historial[-1]["role"] == "user":

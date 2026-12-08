@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Llaves de las claves de Perigeo</title>
+<style>
+  body { margin: 0; background: #121110; color: #ece7dc; font: 16px/1.6 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 760px; margin: 40px auto; padding: 0 20px; }
+  h1 { font-weight: 500; font-family: Georgia, serif; }
+  ol li { margin-bottom: 8px; }
+  button { padding: 10px 18px; border: 0; border-radius: 4px; background: #ece7dc; color: #121110; font-weight: 600; cursor: pointer; font-size: 1rem; }
+  textarea { width: 100%; box-sizing: border-box; background: #1a1917; color: #ece7dc; border: 1px solid #3a372f; border-radius: 4px; padding: 10px; font: 13px ui-monospace, Consolas, monospace; }
+  .caja { border: 1px solid #2c2a26; border-radius: 6px; padding: 16px 18px; margin-top: 18px; }
+  .secreto { border-color: #8a4a3f; }
+  .ojo { color: #e0a090; }
+  .bien { color: #c9a96a; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Llaves de las claves de Perigeo</h1>
+  <p>Esta página crea el par de llaves con el que la tienda firma las claves de Perigeo. <b>Todo pasa dentro
+  de tu navegador:</b> no se manda nada a internet. Úsala <b>una sola vez</b>.</p>
+  <ol>
+    <li>Aprieta «Crear las llaves».</li>
+    <li>La <b>llave privada</b> va a Cloudflare: el Worker de la tienda → Settings → Variables and Secrets →
+        agregar un <b>Secret</b> llamado <code>LICENCIA_PRIVADA</code> y pegarla ahí. No la mandes por chat ni
+        la subas a GitHub.</li>
+    <li>Guarda también una copia de la privada en un lugar seguro (por ejemplo un pendrive que no uses para
+        otra cosa). Si se pierde, hay que crear llaves nuevas y sacar otra versión de Perigeo.</li>
+    <li>La <b>llave pública</b> no es secreta: esa sí la puedes mandar, para ponerla dentro de Perigeo.</li>
+  </ol>
+  <button id="crear">Crear las llaves</button>
+
+  <div id="resultado" hidden>
+    <div class="caja secreto">
+      <p class="ojo"><b>Llave privada (SECRETA)</b>: solo para Cloudflare (<code>LICENCIA_PRIVADA</code>).</p>
+      <textarea id="privada" rows="6" readonly></textarea>
+      <p><button data-copiar="privada">Copiar la privada</button></p>
+    </div>
+    <div class="caja">
+      <p class="bien"><b>Llave pública</b>: no es secreta, va dentro de Perigeo.</p>
+      <textarea id="publica" rows="3" readonly></textarea>
+      <p><button data-copiar="publica">Copiar la pública</button></p>
+    </div>
+    <p>Cuando termines, cierra esta pestaña: las llaves no se guardan en ningún lado.</p>
+  </div>
+</main>
+<script>
+document.getElementById("crear").onclick = async () => {
+  const par = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const privada = await crypto.subtle.exportKey("jwk", par.privateKey);
+  const publica = new Uint8Array(await crypto.subtle.exportKey("raw", par.publicKey));
+  document.getElementById("privada").value = JSON.stringify(privada);
+  document.getElementById("publica").value = btoa(String.fromCharCode(...publica));
+  document.getElementById("resultado").hidden = false;
+  document.getElementById("crear").disabled = true;
+};
+document.querySelectorAll("[data-copiar]").forEach((b) => {
+  b.onclick = () => navigator.clipboard.writeText(document.getElementById(b.dataset.copiar).value)
+    .then(() => { b.textContent = "Copiada ✓"; });
+});
+</script>
+</body>
+</html>
