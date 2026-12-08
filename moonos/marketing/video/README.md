@@ -63,3 +63,18 @@ pantalla, cajas «Tu nuevo / Linux / para jugar», 13 acercamientos rápidos a M
 «Descárgalo gratis en moonoslinux.com». Los cortes están en los golpes de la canción (medidos con
 librosa). Los pasos están al inicio de `montar-notebook.js`. El archivo del repositorio va sin
 sonido: en TikTok se elige el sonido original para que quede sincronizado.
+
+## Video: MoonOS por dentro, el código (`moonos-codigo-tiktok.mp4`, vertical, sin voz ni música)
+
+Estilo «centro de control» en blanco y negro: 26 escenas cortas (redes de puntos, anillos de
+código, líneas, paneles con números) sobre cómo se construye MoonOS y su código real. Todo sale
+del repositorio: paquetes de `packages.x86_64`, `depends=` de `hacer-paquete.sh` (y qué apps usan
+cada una), líneas de cada app y plasmoide, pasos de `moonos-iso.yml`, los pasos y comprobaciones
+reales de Calamares en `moonos/test-results/`, la fórmula del dock, el resorte de la Isla, etc.
+Los cortes calzan con los del video de referencia (cada 2 golpes de la canción, ~0,55 s): la
+música se pone en TikTok con «Usar este sonido» desde el inicio de la canción.
+
+    node montar-codigo.js /tmp/codigo ../moonos-codigo-tiktok.mp4 15
+
+`moonos-codigo-10s-tiktok.mp4` es el mismo video cortado en 9,93 s (donde termina la música del
+video de referencia), por si el sonido de TikTok dura solo eso. Las escenas están en `codigo.html`.

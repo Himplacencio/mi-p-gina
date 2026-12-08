@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<!-- Escenas del video «MoonOS por dentro: el código» (montar-codigo.js). Todo se dibuja en un
+     canvas de 1080×1920 con dibujar(t); los datos reales del repositorio llegan con preparar(D). -->
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+</head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const W = 1080, H = 1920, CX = 540, CY = 950;
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+let D, ruido;
+const MONO = 'JetBrains Mono', SANS = 'Inter';
+const A = a => `rgba(242,242,238,${a})`;
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = u => 1 - Math.pow(1 - cl(u), 3);
+const lerp = (a, b, u) => a + (b - a) * u;
+function R(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+function T(s, x, y, o = {}) {
+  g.font = `${o.w || 400} ${o.z || 16}px ${o.f || MONO}`; g.fillStyle = o.c || A(o.a ?? .8);
+  g.textAlign = o.al || 'left'; g.textBaseline = o.bl || 'alphabetic'; g.fillText(s, x, y);
+}
+function L(x1, y1, x2, y2, a = .3, w = 1) { g.strokeStyle = A(a); g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+function box(x, y, w, h, a = .3) { g.strokeStyle = A(a); g.lineWidth = 1; g.strokeRect(x + .5, y + .5, w, h); }
+function tag(s, x, y, o = {}) { // etiqueta con caja, como los rótulos del original
+  g.font = `${o.w || 500} ${o.z || 14}px ${MONO}`; const w = g.measureText(s).width + 14, h = (o.z || 14) + 10;
+  const x0 = o.al === 'right' ? x - w : o.al === 'center' ? x - w / 2 : x;
+  if (o.lleno) { g.fillStyle = A(.92); g.fillRect(x0, y - h + 4, w, h); T(s, x0 + 7, y - 3, { z: o.z || 14, w: o.w || 600, c: '#000' }); }
+  else { g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(x0, y - h + 4, w, h); box(x0, y - h + 4, w, h, o.a ?? .6); T(s, x0 + 7, y - 3, { z: o.z || 14, w: o.w || 500, a: .9 }); }
+}
+// proyección 3D: gira en Y y luego en X, con perspectiva
+function P(x, y, z, ry, rx, f = 1400, cx = CX, cy = CY) {
+  let c = Math.cos(ry), s = Math.sin(ry); const X = x * c + z * s; let Z = -x * s + z * c;
+  c = Math.cos(rx); s = Math.sin(rx); const Y = y * c - Z * s; Z = y * s + Z * c;
+  const k = f / (f + Z); return [cx + X * k, cy + Y * k, k, Z];
+}
+const fmt = n => n.toLocaleString('en-US');
+const reloj = t => `T+00:${String(Math.floor(t)).padStart(2, '0')}.${String(Math.floor((t % 1) * 100)).padStart(2, '0')}`;
+
+// ---------------------------------------------------------------- paneles de arriba (datos reales)
+const PANELES = [
+  (x, y, w, h, s) => { // líneas de código de cada app
+    T('LOC / usr/local/bin', x, y + 16, { z: 13, a: .55 }); T(fmt(D.apps.reduce((a, b) => a + b.l, 0)), x + w, y + 16, { z: 13, al: 'right', a: .9, w: 600 });
+    const ap = [...D.apps].sort((a, b) => b.l - a.l), m = ap[0].l, bw = (w - 4) / ap.length;
+    ap.forEach((a, i) => { const hh = (h - 60) * Math.sqrt(a.l / m) * ease(s * 3 - i * .05); g.fillStyle = A(i ? .55 : .95); g.fillRect(x + i * bw, y + h - 18 - hh, bw - 3, hh); });
+    T(ap[0].n + ' ' + fmt(ap[0].l), x, y + h, { z: 11, a: .5 });
+  },
+  (x, y, w, h, s) => { // tamaño de la ISO
+    T('ISO SIZE / LIMIT 4.00 GB', x, y + 16, { z: 13, a: .55 });
+    T(D.iso.toFixed(2), x, y + 100, { z: 60, w: 300, f: SANS, a: .95 }); T('GB', x + 126, y + 100, { z: 18, a: .6 });
+    const u = ease(s * 2.5) * D.iso / 4; for (let i = 0; i < 40; i++) { g.fillStyle = A(i / 40 < u ? .9 : .15); g.fillRect(x + i * (w / 40), y + 130, w / 40 - 3, 26); }
+    T('squashfs · xz', x, y + h, { z: 11, a: .5 }); T('PASS', x + w, y + h, { z: 11, a: .9, al: 'right', w: 700 });
+  },
+  (x, y, w, h, s) => { // RAM de la sesión en vivo
+    T('RAM · LIVE DESKTOP', x, y + 16, { z: 13, a: .55 });
+    const ur = ease(s * 3); T(fmt(ur > .97 ? D.ram : Math.round(D.ram * ur)), x, y + 100, { z: 60, w: 300, f: SANS, a: .95 }); T('MiB', x + 152, y + 100, { z: 18, a: .6 });
+    g.strokeStyle = A(.15); g.lineWidth = 10; g.beginPath(); g.arc(x + w - 46, y + 72, 36, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = A(.9); g.beginPath(); g.arc(x + w - 46, y + 72, 36, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * D.ram / D.ramMax * ease(s * 2.5)); g.stroke();
+    T(`target ≤ ${fmt(D.ramMax)} MiB`, x, y + 150, { z: 13, a: .6 }); T(`linux-zen ${D.kernel}`, x, y + h, { z: 11, a: .5 });
+  },
+  (x, y, w, h, s) => { // pasos de Calamares en el tiempo
+    T('CALAMARES · EXEC JOBS', x, y + 16, { z: 13, a: .55 }); const j = D.jobs, t0 = j[0].h, t1 = j[j.length - 1].h;
+    T(`${j[j.length - 1].i}/${j[j.length - 1].de}`, x + w, y + 16, { z: 13, a: .9, al: 'right', w: 600 });
+    g.strokeStyle = A(.9); g.lineWidth = 1.5; g.beginPath();
+    j.forEach((q, i) => { const px = x + (q.h - t0) / (t1 - t0) * w, py = y + h - 24 - (q.i - j[0].i) / (j[j.length - 1].i - j[0].i) * (h - 60); if (px - x > w * ease(s * 2)) return; i ? g.lineTo(px, py) : g.moveTo(px, py); });
+    g.stroke(); T(`${t1 - t0} s`, x, y + h, { z: 11, a: .5 });
+  },
+  (x, y, w, h, s) => { // matriz de los paquetes
+    T('packages.x86_64', x, y + 16, { z: 13, a: .55 }); T(String(D.pk.length), x + w, y + 16, { z: 13, a: .9, al: 'right', w: 600 });
+    const cols = 16, c = w / cols; D.pk.forEach((p, i) => {
+      const on = i / D.pk.length < ease(s * 2.2); g.fillStyle = A(on ? (p.c % 2 ? .85 : .45) : .08);
+      g.fillRect(x + (i % cols) * c, y + 34 + Math.floor(i / cols) * c * .9, c - 4, c * .9 - 4);
+    });
+  },
+  (x, y, w, h, s) => { // plasmoides
+    T('PLASMOIDS · QML', x, y + 16, { z: 13, a: .55 }); const m = Math.max(...D.pl.map(p => p.l));
+    D.pl.forEach((p, i) => { const yy = y + 40 + i * 26; T(p.n.replace('org.moonos.', ''), x, yy + 12, { z: 12, a: .7 });
+      g.fillStyle = A(.85); g.fillRect(x + 110, yy + 2, (w - 160) * p.l / m * ease(s * 3 - i * .1), 12); T(String(p.l), x + w, yy + 12, { z: 12, a: .6, al: 'right' }); });
+  },
+];
+function hud(sc, t, s, i) {
+  // cabecera
+  T('MOONOS', 44, 74, { z: 24, w: 800, f: SANS, a: .95 }); T('/ ' + sc.titulo, 160, 74, { z: 22, w: 500, a: .85 });
+  T(sc.sub || '', 44, 104, { z: 14, a: .45 });
+  T(reloj(t), W - 44, 74, { z: 18, al: 'right', a: .8, w: 500 });
+  T(`ARCH LINUX · ${D.commits} COMMITS · ${D.fecha}`, W - 44, 104, { z: 13, al: 'right', a: .45 });
+  L(44, 124, W - 44, 124, .25);
+  for (let k = 0; k < 60; k++) L(44 + k * 16.6, 124, 44 + k * 16.6, k % 5 ? 129 : 135, .3);
+  // paneles
+  const ps = sc.paneles || [i % 6, (i + 2) % 6, (i + 4) % 6];
+  ps.forEach((p, k) => { const x = 44 + k * 336, y = 158; box(x - 12, y - 12, 320, 262, .18); PANELES[p](x, y, 296, 232, s); });
+  // marco de la zona central
+  const y0 = 440, y1 = 1470;
+  [[44, y0], [W - 44, y0], [44, y1], [W - 44, y1]].forEach(([x, y], k) => {
+    L(x, y, x + (k % 2 ? -26 : 26), y, .6, 1.5); L(x, y, x, y + (k < 2 ? 26 : -26), .6, 1.5); });
+  // abajo: código real que corre + datos
+  const c = sc.codigo; if (c) {
+    const x = 44, y = 1508, n = 13, off = Math.floor(s * 9) % Math.max(1, c.ls.length - n + 1);
+    T('SOURCE · ' + c.f, x, y, { z: 13, a: .55, w: 600 });
+    for (let k = 0; k < n && off + k < c.ls.length; k++) {
+      const yy = y + 28 + k * 25, act = k === Math.floor(s * 14) % n;
+      if (act) { g.fillStyle = A(.12); g.fillRect(x - 6, yy - 17, 650, 24); }
+      T(String(c.n0 + off + k).padStart(4), x, yy, { z: 13, a: .3 });
+      T(c.ls[off + k].replace(/\t/g, '  ').slice(0, 62), x + 50, yy, { z: 13, a: act ? 1 : .62 });
+    }
+  }
+  const st = sc.datos || []; st.forEach(([k, v], j) => {
+    const yy = 1536 + j * 44; T(k, 740, yy, { z: 12, a: .45 }); T(String(v), 740, yy + 20, { z: 17, a: .92, w: 600 }); L(740, yy + 28, W - 44, yy + 28, .12);
+  });
+  L(44, 1888, W - 44, 1888, .2);
+}
+
+// ---------------------------------------------------------------- escenas (vista central)
+function grafoPaquetes(s, o = {}) {
+  const r = R(7), rot = s * .25 + (o.rot || 0), nc = D.cats.length, z = o.zoom || 1;
+  const hub = D.cats.map((c, k) => { const a = k / nc * Math.PI * 2 + rot; return [CX + Math.cos(a) * 190 * z, CY + Math.sin(a) * 190 * z, a]; });
+  const cnt = D.cats.map(() => 0), tot = D.cats.map((_, k) => D.pk.filter(p => p.c === k).length);
+  const nodos = D.pk.map((p, i) => {
+    const k = p.c, j = cnt[k]++, a0 = k / nc * Math.PI * 2 + rot, sec = Math.PI * 2 / nc * .86;
+    const a = a0 - sec / 2 + sec * (j + .5) / tot[k], rr = (330 + r() * 150) * z;
+    return [CX + Math.cos(a) * rr, CY + Math.sin(a) * rr * 1.08, k, i];
+  });
+  const u = ease(s / .7);
+  g.globalCompositeOperation = 'lighter';
+  nodos.forEach(([x, y, k, i]) => { if (i / nodos.length > u) return; L(hub[k][0], hub[k][1], x, y, .16); });
+  // cruces: cada paquete con el siguiente de su sección
+  for (let i = 1; i < nodos.length; i++) if (nodos[i][2] === nodos[i - 1][2]) L(nodos[i - 1][0], nodos[i - 1][1], nodos[i][0], nodos[i][1], .1);
+  hub.forEach(([x, y], k) => { L(CX, CY, x, y, .5, 1.2); const n = hub[(k + 1) % nc]; L(x, y, n[0], n[1], .25); });
+  g.globalCompositeOperation = 'source-over';
+  nodos.forEach(([x, y, k, i]) => { if (i / nodos.length > u) return; g.fillStyle = A(.9); g.fillRect(x - 2.5, y - 2.5, 5, 5);
+    if (i % 3 === 0) T(D.pk[i].n, x + 7, y + 4, { z: 11, a: .5 }); });
+  hub.forEach(([x, y], k) => { g.fillStyle = '#000'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.strokeStyle = A(.9); g.lineWidth = 2; g.stroke();
+    tag(`${D.cats[k]} · ${tot[k]}`, x + 14, y - 10, { z: 13 }); });
+  g.fillStyle = A(.95); g.beginPath(); g.arc(CX, CY, 16, 0, 7); g.fill();
+  if (!o.burst) tag(`moonos.iso · ${D.pk.length} packages`, CX + 22, CY + 34, { lleno: true, z: 15 });
+  if (o.burst) estallido(s, o.burst);
+}
+function estallido(s, f = 1) { // el «asterisco» blanco que crece con el golpe
+  const n = 10, L0 = 420 * f * ease(s / .75), rot = s * .6;
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  for (let pase = 0; pase < 3; pase++) {
+    g.lineWidth = [70, 44, 26][pase] * f; g.strokeStyle = `rgba(255,255,255,${[.08, .18, .75][pase]})`;
+    for (let k = 0; k < n; k++) { const a = rot + k / n * Math.PI * 2, l = L0 * (k % 2 ? .82 : 1);
+      g.beginPath(); g.moveTo(CX + Math.cos(a) * 40 * f, CY + Math.sin(a) * 40 * f); g.lineTo(CX + Math.cos(a) * l, CY + Math.sin(a) * l); g.stroke(); }
+  }
+  g.restore();
+}
+function arbol(s) { // moonos-base → depends= → apps que las usan de verdad
+  const deps = D.deps, apps = D.apps, rx = CX, ry = 520;
+  const dx = i => 80 + i * (920 / (deps.length - 1)), dy = i => 800 + (i % 2) * 70;
+  const ax = i => 80 + i * (920 / (apps.length - 1)), ay = 1330;
+  const u = ease(s / .45);
+  g.globalCompositeOperation = 'lighter';
+  deps.forEach((d, i) => { g.strokeStyle = A(.35); g.lineWidth = 1; g.beginPath(); g.moveTo(rx, ry); g.bezierCurveTo(rx, ry + 150, dx(i), dy(i) - 150, lerp(rx, dx(i), u), lerp(ry, dy(i), u)); g.stroke(); });
+  D.usa.forEach((fila, a) => fila.forEach((v, d) => { if (!v) return;
+    g.strokeStyle = A(.5); g.beginPath(); g.moveTo(dx(d), dy(d)); g.bezierCurveTo(dx(d), dy(d) + 200, ax(a), ay - 200, ax(a), ay); g.stroke();
+    const q = (s * 1.6 + a * .13 + d * .07) % 1, bx = lerp(dx(d), ax(a), q), by = lerp(dy(d), ay, q);
+    g.fillStyle = A(.95); g.fillRect(bx - 2, by - 2, 4, 4); }));
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = A(.95); g.beginPath(); g.arc(rx, ry, 12, 0, 7); g.fill(); tag('moonos-base · depends=(' + deps.length + ')', rx + 20, ry - 6, { lleno: true, z: 15 });
+  deps.forEach((d, i) => { g.fillStyle = '#000'; g.beginPath(); g.arc(dx(i), dy(i), 6, 0, 7); g.fill(); g.strokeStyle = A(.9); g.lineWidth = 1.5; g.stroke();
+    g.save(); g.translate(dx(i) + 4, dy(i) - 12); g.rotate(-1.15); T(d, 0, 0, { z: 12, a: .75 }); g.restore(); });
+  apps.forEach((a, i) => { const usa = D.usa[i].some(Boolean); g.fillStyle = A(usa ? .95 : .3); g.fillRect(ax(i) - 5, ay - 5, 10, 10);
+    g.save(); g.translate(ax(i) - 4, ay + 16); g.rotate(1.15); T(a.n, 0, 0, { z: 12, a: usa ? .8 : .35 }); g.restore(); });
+}
+function toro(s, lineas, o = {}) { // anillo de texto (código real) girando
+  const Rr = 330, r = 120, nT = 64, nF = 18, ry = (o.ry ?? .3) + s * (o.vel || .9), rx = o.rx ?? 1.05;
+  const txt = lineas.join(' ').replace(/\s+/g, ' '), pz = [];
+  for (let i = 0; i < nT; i++) for (let j = 0; j < nF; j++) {
+    const th = i / nT * Math.PI * 2 + s * .4, ph = j / nF * Math.PI * 2;
+    const x = (Rr + r * Math.cos(ph)) * Math.cos(th), z = (Rr + r * Math.cos(ph)) * Math.sin(th), y = r * Math.sin(ph);
+    const th2 = th + .04, x2 = (Rr + r * Math.cos(ph)) * Math.cos(th2), z2 = (Rr + r * Math.cos(ph)) * Math.sin(th2);
+    const p = P(x, y, z, 0, rx, 1300), p2 = P(x2, y, z2, 0, rx, 1300);
+    const a = Math.atan2(p2[1] - p[1], p2[0] - p[0]); const k0 = ((i * nF + j) * 9) % (txt.length - 12);
+    pz.push([p, a, txt.slice(k0, k0 + 11), Math.cos(ph)]);
+  }
+  pz.sort((a, b) => b[0][3] - a[0][3]);
+  g.save(); g.translate(CX, CY); g.rotate(o.giro || -.25); g.translate(-CX, -CY);
+  pz.forEach(([p, a, s2, c]) => { const prof = cl((p[2] - .75) / .5); g.save(); g.translate(p[0], p[1]); g.rotate(a);
+    T(s2, 0, 0, { z: 15 * p[2], a: .12 + prof * .75 * (.55 + .45 * Math.abs(c)), al: 'center' }); g.restore(); });
+  g.restore();
+  if (o.tag) tag(o.tag, 120, 560, { z: 14 });
+}
+function flujo(s) { // partículas que se aprietan al pasar por la compresión
+  const r = R(3), n = 7000, bandas = 7;
+  for (let i = 0; i < n; i++) {
+    const b = Math.floor(r() * bandas), p = (r() + s * (.18 + r() * .08)) % 1, x = -40 + p * 1160, jit = (r() - .5);
+    const d = Math.abs(x - CX) / 560, ancho = .12 + .88 * Math.pow(d, 1.4);
+    const y = CY + ((b - (bandas - 1) / 2) * 120 + jit * 46) * ancho + Math.sin(x * .006 + b) * 40 * ancho;
+    const a = .25 + .6 * (1 - d) * r(); g.fillStyle = A(a); g.fillRect(x, y, 2, 2);
+  }
+  for (let b = 0; b < bandas; b++) { g.strokeStyle = A(.18); g.lineWidth = 1; g.beginPath();
+    for (let x = 40; x <= 1040; x += 8) { const d = Math.abs(x - CX) / 560, an = .12 + .88 * Math.pow(d, 1.4);
+      const y = CY + (b - (bandas - 1) / 2) * 120 * an + Math.sin(x * .006 + b) * 40 * an; x === 40 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); }
+  tag(`airootfs/ · ${D.pk.length} packages · ${D.apps.length} apps`, 70, 560, { z: 14 });
+  tag(`mksquashfs ${D.comp}`, CX, CY - 150, { z: 14, al: 'center', lleno: true });
+  tag(`moonos.iso · ${D.iso.toFixed(2)} GB`, W - 70, 1380, { z: 14, al: 'right' });
+  L(CX, CY - 140, CX, CY - 20, .6);
+}
+function nubeApps(s) { // cada app es una nube de puntos del tamaño de su código
+  const todas = [...D.apps.map(a => ({ ...a, q: 1 })), ...D.pl.map(p => ({ n: p.n.replace('org.moonos.', 'plasmoid:'), l: p.l, q: 0 }))];
+  const ry = s * .5 + .4, rx = .35, r = R(11), N = todas.length, cen = [];
+  g.globalCompositeOperation = 'lighter';
+  todas.forEach((a, i) => {
+    const y = 1 - (i + .5) / N * 2, rad = Math.sqrt(1 - y * y), ph = i * 2.399963;
+    const c = [Math.cos(ph) * rad * 360, y * 360, Math.sin(ph) * rad * 360], sz = 18 + Math.sqrt(a.l) * 2.2, np = 20 + Math.round(Math.sqrt(a.l) * 9);
+    for (let k = 0; k < np; k++) { const u = r(), v = r(), w = r(), rr = sz * Math.cbrt(r());
+      const th = u * Math.PI * 2, f = Math.acos(2 * v - 1);
+      const p = P(c[0] + rr * Math.sin(f) * Math.cos(th), c[1] + rr * Math.cos(f), c[2] + rr * Math.sin(f) * Math.sin(th), ry, rx);
+      g.fillStyle = A(.15 + .55 * cl((p[2] - .75) / .5) * w); g.fillRect(p[0], p[1], 2, 2); }
+    const pc = P(c[0], c[1], c[2], ry, rx); cen.push([pc, a]);
+    const p0 = P(0, 0, 0, ry, rx); L(p0[0], p0[1], pc[0], pc[1], .1);
+  });
+  g.globalCompositeOperation = 'source-over';
+  cen.sort((a, b) => b[1].l - a[1].l).slice(0, 12).forEach(([p, a]) => { if (p[3] > 200) return; tag(`${a.n} · ${fmt(a.l)}`, p[0] + 10, p[1] - 6, { z: 12 }); });
+}
+function tuberia(s) { // pasos del workflow de la ISO como carriles con pulsos
+  const pa = D.pasos, n = pa.length, x = i => 90 + i * (900 / (n - 1)), y0 = 560, y1 = 1440, r = R(5);
+  pa.forEach((p, i) => {
+    L(x(i), y0, x(i), y1, .35);
+    for (let k = 0; k < 5; k++) { const q = (s * (.9 + r()) + r()) % 1, yy = lerp(y0, y1, q);
+      g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(0, yy - 90, 0, yy);
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,.9)'); g.strokeStyle = gr; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(x(i), yy - 90); g.lineTo(x(i), yy); g.stroke(); g.restore(); }
+    for (let k = 0; k < 7; k++) { const yy = y0 + 60 + r() * (y1 - y0 - 100); g.fillStyle = A(.85); g.fillRect(x(i) - 3, yy - 3, 6, 6);
+      if (i < n - 1 && r() < .55) { const y2 = yy + 40 + r() * 120; g.strokeStyle = A(.22); g.lineWidth = 1; g.beginPath(); g.moveTo(x(i), yy);
+        g.bezierCurveTo(x(i) + 50, yy, x(i + 1) - 50, y2, x(i + 1), y2); g.stroke(); } }
+    g.save(); g.translate(x(i) + 6, y0 - 12); g.rotate(-Math.PI / 2); T(p, 0, 0, { z: 13, a: .85, w: 500 }); g.restore();
+  });
+  const act = Math.min(n - 1, Math.floor(ease(s / .5) * n)); tag(`${pa[act]}`, x(act), 1420, { z: 13, lleno: true, al: act > n / 2 ? 'right' : 'left' });
+  tag('moonos-iso.yml · ' + n + ' steps', 70, y1 + 2, { z: 12 });
+}
+function enredo(s) { // secuencia de Calamares (izquierda) → pasos reales en el tiempo (derecha)
+  const izq = [...D.show.map(m => ['show', m]), ...D.exec.map(m => ['exec', m])], j = D.jobs, t0 = j[0].h, t1 = j[j.length - 1].h;
+  const ly = i => 520 + i * (900 / (izq.length - 1)), jy = q => 520 + (q.h - t0) / (t1 - t0) * 900 + (q.i - j[0].i) * 3;
+  const clave = { 'Configuring sudo users…': 'users', 'Preparing groups…': 'users', 'Crear usuario': 'users', 'Definir contraseña': 'users', Hostname: 'networkcfg',
+    'Running shell processes…': 'shellprocess@moonos', 'Performing contextual': 'contextualprocess@estilo', 'Creating initramfs': 'initcpio', 'Unmounting': 'umount' };
+  const r = R(9), u = ease(s / .45);
+  g.globalCompositeOperation = 'lighter';
+  j.forEach(q => {
+    const k = Object.keys(clave).find(c => q.n.startsWith(c)), mod = k ? clave[k] : q.n;
+    const i = izq.findIndex(([t, m]) => t === 'exec' && m === mod); if (i < 0) return;
+    for (let h = 0; h < 7; h++) { const o = (r() - .5) * 60; g.strokeStyle = A(.07 + r() * .2); g.lineWidth = 1; g.beginPath();
+      g.moveTo(250, ly(i)); g.bezierCurveTo(500 + o, ly(i) + o * 3, 600 - o, jy(q) - o * 3, lerp(250, 860, u), lerp(ly(i), jy(q), u)); g.stroke(); }
+  });
+  for (let h = 0; h < 120; h++) { const a = r() * 6.28, b = r() * 6.28; g.strokeStyle = A(.05); g.beginPath(); g.moveTo(250, ly(Math.floor(r() * izq.length)));
+    g.bezierCurveTo(CX + Math.cos(a) * 300, CY + Math.sin(a) * 400, CX + Math.cos(b) * 300, CY + Math.sin(b) * 400, 860, 520 + r() * 900); g.stroke(); }
+  g.globalCompositeOperation = 'source-over';
+  izq.forEach(([t, m], i) => { g.fillStyle = A(t === 'show' ? .4 : .9); g.fillRect(240, ly(i) - 3, 8, 6); T(m, 230, ly(i) + 4, { z: 12, a: t === 'show' ? .45 : .8, al: 'right' }); });
+  L(860, 520, 860, 1440, .5);
+  const nombre = q => q.n.replace(/^Crear usuario.*/, 'create user').replace(/^Definir contraseña para el usuario (\w+).*/, 'set password · $1').replace(/…/g, '').slice(0, 22);
+  j.forEach(q => { g.fillStyle = A(.95); g.fillRect(856, jy(q) - 2, 9, 4); });
+  j.forEach((q, k) => { if (k % 2 && q.h - j[Math.max(0, k - 1)].h < 2) return; T(`${String(q.i).padStart(2)} ${nombre(q)}`, 874, jy(q) + 4, { z: 11, a: .7 }); });
+  const lento = j.reduce((m, q, k) => k && q.h - j[k - 1].h > m[0] ? [q.h - j[k - 1].h, j[k - 1]] : m, [0, null]);
+  if (lento[1]) tag(`shellprocess@moonos · ${lento[0]} s`, 840, jy(lento[1]) + 70, { z: 13, lleno: true, al: 'right' });
+}
+function escaner(s) { // entender() de Luna en grande + minimapa real de las 2215 líneas
+  const c = D.code.luna, x = 200, y0 = 520, lh = 34;
+  // minimapa: cada línea de moonos-luna dibujada con su largo real
+  const n = D.lunaLen.length, hh = 900 / n;
+  for (let i = 0; i < n; i++) { const l = D.lunaLen[i]; if (l) { g.fillStyle = A(i >= c.n0 - 1 && i < c.n0 - 1 + c.ls.length ? .95 : .3); g.fillRect(60, y0 + i * hh, Math.min(100, l * .9), Math.max(.6, hh * .7)); } }
+  box(54, y0 + (c.n0 - 1) * hh - 4, 112, c.ls.length * hh + 8, .9);
+  T(`moonos-luna · ${fmt(n - 1)} lines`, 60, y0 - 16, { z: 12, a: .6 });
+  L(170, y0 + (c.n0 - 1) * hh, x - 10, y0, .5); L(170, y0 + (c.n0 - 1 + c.ls.length) * hh, x - 10, y0 + c.ls.length * lh, .5);
+  const sc = (s * 22) % c.ls.length;
+  c.ls.forEach((l, i) => {
+    const y = y0 + i * lh + 22, act = Math.abs(i - sc) < 1;
+    if (act) { g.fillStyle = A(.95); g.fillRect(x - 4, y - 24, 850, lh - 2); }
+    T(String(c.n0 + i), x, y, { z: 13, a: act ? 1 : .3, c: act ? '#000' : undefined });
+    const t = l.slice(0, 58); T(t, x + 50, y, { z: 17, a: .8, c: act ? '#000' : undefined });
+    if (!act) { const m = t.match(/r"[^"]*"?/); if (m) { g.font = `400 17px ${MONO}`; const px = x + 50 + g.measureText(t.slice(0, m.index)).width;
+      g.strokeStyle = A(.9); g.strokeRect(px - 2, y - 19, g.measureText(m[0]).width + 4, 25); } }
+  });
+}
+function ciudad(s) { // torres de puntos: alto = líneas de código reales
+  const todas = [...D.apps, ...D.pl.map(p => ({ n: p.n.replace('org.moonos.', ''), l: p.l }))], cols = 8, sep = 120, ry = -.6 + s * .35, rx = .5;
+  const m = Math.max(...todas.map(a => a.l)), et = [];
+  for (let gx = -5; gx <= 5; gx++) for (let gz = -4; gz <= 4; gz++) { const p = P(gx * sep, 300, gz * sep, ry, rx, 1500, CX, CY + 80); g.fillStyle = A(.25); g.fillRect(p[0], p[1], 2, 2); }
+  todas.forEach((a, i) => {
+    const bx = (i % cols - (cols - 1) / 2) * sep, bz = (Math.floor(i / cols) - 1.5) * sep, h = 600 * Math.sqrt(a.l / m) * ease(s / .4 - i * .01), w = 34;
+    for (let yy = 0; yy < h; yy += 9) for (const [dx, dz] of [[-w, -w], [w, -w], [w, w], [-w, w], [0, -w], [0, w], [-w, 0], [w, 0]]) {
+      const p = P(bx + dx, 300 - yy, bz + dz, ry, rx, 1500, CX, CY + 80); g.fillStyle = A(.35 + .6 * cl((p[2] - .8) / .4)); g.fillRect(p[0], p[1], 2.6, 2.6); }
+    const top = P(bx, 300 - h, bz, ry, rx, 1500, CX, CY + 80); et.push([top, a]);
+  });
+  et.sort((a, b) => b[1].l - a[1].l).slice(0, 8).forEach(([p, a]) => tag(`${a.n} ${fmt(a.l)}`, p[0], p[1] - 12, { z: 12, al: 'center' }));
+}
+function globo(s, o = {}) { // repositorio [moonos] → PCs instalados (pacman -Syu)
+  const ry = s * .45 + (o.ry || 0), rx = o.rx ?? .3, Rr = 380 * (o.z || 1), r = R(21), cy = CY + (o.dy || 0);
+  for (let la = -80; la <= 80; la += 10) for (let lo = 0; lo < 360; lo += 3) {
+    const a = la * Math.PI / 180, b = lo * Math.PI / 180; const p = P(Rr * Math.cos(a) * Math.cos(b), Rr * Math.sin(a), Rr * Math.cos(a) * Math.sin(b), ry, rx, 1400, CX, cy);
+    if (p[3] < 60) { g.fillStyle = A(.18 + .35 * cl((p[2] - .85) / .3)); g.fillRect(p[0], p[1], 1.6, 1.6); } }
+  const sph = (la, lo, h = 1) => [Rr * h * Math.cos(la) * Math.cos(lo), Rr * h * Math.sin(la), Rr * h * Math.cos(la) * Math.sin(lo)];
+  const src = [.35, 1.2], n = o.n || 46;
+  g.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < n; k++) {
+    const dst = [(r() - .5) * 2.6, r() * 6.28], u = ease((s - k * .006) / .5); g.strokeStyle = A(.2 + r() * .45); g.lineWidth = 1.2; g.beginPath();
+    for (let q = 0; q <= u; q += .04) { const la = lerp(src[0], dst[0], q), lo = lerp(src[1], dst[1], q), p = P(...sph(la, lo, 1 + Math.sin(q * Math.PI) * .35), ry, rx, 1400, CX, cy);
+      q ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }
+    g.stroke();
+  }
+  g.globalCompositeOperation = 'source-over';
+  const p = P(...sph(...src, 1), ry, rx, 1400, CX, cy); g.fillStyle = A(1); g.beginPath(); g.arc(p[0], p[1], 7, 0, 7); g.fill();
+  tag('[moonos] · release "repo" · moonos-base', p[0] + 14, p[1] - 8, { z: 13, lleno: true });
+  tag('pacman -Syu', 80, 1420, { z: 14 });
+}
+function curvaJobs(s) { // los pasos reales de Calamares en el tiempo, con una nube de puntos
+  const j = D.jobs, t0 = j[0].h, t1 = j[j.length - 1].h, x0 = 110, x1 = 990, y0 = 1400, y1 = 560, r = R(13);
+  const px = h => lerp(x0, x1, (h - t0) / (t1 - t0)), py = i => lerp(y0, y1, (i - j[0].i) / (j[j.length - 1].i - j[0].i));
+  L(x0, y0, x1, y0, .5); L(x0, y0, x0, y1, .5);
+  for (let t = 0; t <= t1 - t0; t += 30) { L(px(t0 + t), y0, px(t0 + t), y0 + 10, .5); T(`${t}s`, px(t0 + t), y0 + 30, { z: 11, a: .5, al: 'center' }); }
+  const u = ease(s / .5);
+  g.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 3500; k++) { const q = r(); if (q > u) continue; const tt = t0 + q * (t1 - t0); let i = j[0].i; j.forEach(jj => { if (jj.h <= tt) i = jj.i; });
+    const sp = Math.pow(r(), 2) * 90 * (1 - q * .5); g.fillStyle = A(.15 + r() * .5); g.fillRect(px(tt) + (r() - .5) * 8, py(i) - sp + (r() - .5) * 6, 1.8, 1.8); }
+  g.globalCompositeOperation = 'source-over';
+  g.strokeStyle = A(.95); g.lineWidth = 2; g.beginPath(); j.forEach((q, k) => { if ((q.h - t0) / (t1 - t0) > u) return; if (k) g.lineTo(px(q.h), py(j[k - 1].i)); k ? g.lineTo(px(q.h), py(q.i)) : g.moveTo(px(q.h), py(q.i)); }); g.stroke();
+  j.forEach(q => { if ((q.h - t0) / (t1 - t0) <= u) { g.fillStyle = A(1); g.fillRect(px(q.h) - 3, py(q.i) - 3, 6, 6); } });
+  T('JOB', x0 - 10, y1 - 16, { z: 12, a: .5 }); T(`${j[j.length - 1].i}/${j[j.length - 1].de}`, x1, y1 - 16, { z: 28, a: .95, al: 'right', w: 300, f: SANS });
+  tag(`INSTALL · ${Math.floor((t1 - t0) / 60)}:${String((t1 - t0) % 60).padStart(2, '0')}`, x1, y1 + 30, { z: 13, al: 'right', lleno: true });
+}
+function converge(s, o = {}) { // todo entra en la ISO y sale a UEFI, BIOS, prueba y release
+  const ent = [...D.cats, ...D.apps.filter(a => a.l > 150).map(a => a.n)], sal = [...D.bootmodes, 'VM TEST · QEMU', 'CALAMARES · UEFI', 'CALAMARES · BIOS', 'GITHUB RELEASES'];
+  const z = o.zoom || 1, kx = (x) => CX + (x - CX) * z, ky = (y) => CY + (y - CY) * z, r = R(17), u = ease(s / .5);
+  g.save(); g.translate(CX, CY); g.rotate(o.giro || 0); g.translate(-CX, -CY);
+  g.globalCompositeOperation = 'lighter';
+  ent.forEach((e, i) => { const y = 500 + i * (920 / (ent.length - 1));
+    for (let h = 0; h < 14; h++) { const o2 = (r() - .5) * 26; g.strokeStyle = A(.05 + r() * .16); g.lineWidth = 1; g.beginPath();
+      g.moveTo(kx(70), ky(y + o2)); g.bezierCurveTo(kx(330), ky(y + o2), kx(430), ky(CY + o2 * .2), kx(CX), ky(CY)); g.stroke(); } });
+  sal.forEach((e, i) => { const y = 560 + i * (800 / (sal.length - 1));
+    for (let h = 0; h < 24; h++) { const o2 = (r() - .5) * 40; g.strokeStyle = A((.05 + r() * .18) * u); g.beginPath();
+      g.moveTo(kx(CX), ky(CY)); g.bezierCurveTo(kx(650), ky(CY + o2 * .2), kx(760), ky(y + o2), kx(lerp(CX, 1010, u)), ky(lerp(CY, y + o2, u))); g.stroke(); } });
+  const gr = g.createRadialGradient(kx(CX), ky(CY), 0, kx(CX), ky(CY), 90 * z); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(kx(CX) - 100 * z, ky(CY) - 100 * z, 200 * z, 200 * z);
+  g.globalCompositeOperation = 'source-over';
+  if (z < 1.5) { ent.forEach((e, i) => T(e, kx(62), ky(500 + i * (920 / (ent.length - 1))) + 4, { z: 11, a: .6, al: 'right' }));
+    sal.forEach((e, i) => tag(e, kx(1000), ky(560 + i * (800 / (sal.length - 1))) + 6, { z: 12, al: 'right' })); }
+  g.restore();
+  tag(`moonos-${D.fecha.replace(/-/g, '.')}-x86_64.iso`, CX, CY + 70 * (o.zoom || 1) + 40, { z: 14, al: 'center', lleno: true });
+}
+function terminal(s) { // arranque real (de la prueba en VM): GRUB → kernel → login
+  const lns = [D.grub, '', ...D.entradas.map((e, i) => (i ? '  ' : '* ') + e), '  UEFI Firmware Settings', '',
+    'The highlighted entry will be executed automatically in 0s.', `Booting \`${D.entradas[0]}'`, '', 'Loading Linux linux-zen ...', 'Loading initial ramdisk ...', '',
+    `MoonOS ${D.kernel} (ttyS0)`, '', 'moonos login: _'];
+  const n = Math.floor(s * 34); box(70, 520, 940, 900, .5); T('ttyS0 · serial console · VM test', 90, 556, { z: 13, a: .5 });
+  lns.slice(0, n).forEach((l, i) => { const y = 610 + i * 50; if (l.startsWith('*')) { g.fillStyle = A(.95); g.fillRect(84, y - 32, 912, 44); }
+    T(l, 96, y, { z: 23, a: .92, c: l.startsWith('*') ? '#000' : undefined, w: l.startsWith('MoonOS') ? 700 : 400 }); });
+}
+function dock(s) { // la fórmula real del dock: escala = 1 + (zoom − 1) · cercanía
+  const n = 9, celda = 104, x0 = CX - (n - 1) / 2 * celda, y = 860, mx = lerp(x0 - 80, x0 + (n - 1) * celda + 80, ease(s / .5) * .8 + .1);
+  const cerc = c => { const d = Math.abs(mx - c) / (celda * 2.2); return d >= 1 ? 0 : (Math.cos(d * Math.PI) + 1) / 2; };
+  for (let i = 0; i < n; i++) { const c = x0 + i * celda, e = 1 + (D.zoom - 1) * cerc(c), w = 78 * e;
+    g.strokeStyle = A(.9); g.lineWidth = 2; g.beginPath(); g.roundRect(c - w / 2, y - w, w, w, 18 * e); g.stroke();
+    T(e.toFixed(2), c, y + 30, { z: 12, a: .6, al: 'center' }); }
+  L(mx, y - 220, mx, y + 50, .9, 1.5); tag('mouseX', mx + 8, y - 200, { z: 12 });
+  const gx = 140, gy = 1360, gw = 800, gh = 300; L(gx, gy, gx + gw, gy, .5); L(gx, gy, gx, gy - gh, .5);
+  g.strokeStyle = A(.95); g.lineWidth = 2; g.beginPath();
+  for (let k = 0; k <= 200; k++) { const d = (k / 200) * 2 - 1, cc = Math.abs(d) >= 1 ? 0 : (Math.cos(Math.abs(d) * Math.PI) + 1) / 2, e = 1 + (D.zoom - 1) * cc;
+    const px = gx + k / 200 * gw, py = gy - (e - 1) / (D.zoom - 1) * gh * .9; k ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke();
+  T(`zoom = ${D.zoom}`, gx + 10, gy - gh - 10, { z: 14, a: .8 }); T('d / (celda · 2.2)', gx + gw, gy + 26, { z: 12, a: .5, al: 'right' });
+  tag('escala = 1 + (zoom − 1) · cercania', CX, 1060, { z: 16, al: 'center', lleno: true });
+}
+function isla(s) { // la píldora de la Isla: anchos reales y el resorte (spring 3.2, damping 0.32)
+  const alto = 22 * 3, estados = [['IDLE', alto * 4.4], ['MUSIC', alto * 11 * .78], ['ALERT', alto * 10.5]];
+  const k = Math.min(2, Math.floor(s / .19)), t = s - k * .19, prev = estados[Math.max(0, k - 1)][1], meta = estados[k][1];
+  // resorte de Qt: x'' = spring² (meta − x) − 2·damping·spring·x' (aprox.)
+  let x = prev, v = 0; const dt = 1 / 240, sp = 3.2 * 6, dmp = .32;
+  for (let q = 0; q < t; q += dt) { v += (sp * sp * (meta - x) - 2 * dmp * sp * v) * dt; x += v * dt; }
+  const w = k ? x : meta;
+  g.fillStyle = A(.04); g.beginPath(); g.roundRect(CX - w / 2, 640, w, alto, alto / 2); g.fill();
+  g.strokeStyle = A(.95); g.lineWidth = 2.5; g.stroke();
+  g.fillStyle = A(.9); g.beginPath(); g.arc(CX - w / 2 + alto / 2, 640 + alto / 2, alto * .28, 0, 7); g.fill();
+  if (k === 1) for (let b = 0; b < 5; b++) { const h = alto * (.25 + .45 * Math.abs(Math.sin(s * 14 + b))); g.fillRect(CX + w / 2 - alto * 1.4 + b * 12, 640 + alto / 2 - h / 2, 7, h); }
+  if (k === 2) { g.fillRect(CX - w / 2 + alto, 640 + alto / 2 - 5, (w - alto * 1.6) * .62, 10); }
+  estados.forEach(([n, ww], i) => { tag(`${n} · ${(ww / 3).toFixed(1)} px`, 100 + i * 300, 820, { z: 12, lleno: i === k }); });
+  const gx = 120, gy = 1300, gw = 840, gh = 340; L(gx, gy, gx + gw, gy, .4); L(gx, gy - gh * .7, gx + gw, gy - gh * .7, .2);
+  g.strokeStyle = A(.9); g.lineWidth = 2; g.beginPath(); x = 0; v = 0;
+  for (let q = 0; q <= 1.6; q += dt) { v += (sp * sp * (1 - x) - 2 * dmp * sp * v) * dt; x += v * dt; const px = gx + q / 1.6 * gw, py = gy - x * gh * .7;
+    if (q / 1.6 > ease(s / .5)) break; q ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke();
+  T('SpringAnimation { spring: 3.2; damping: 0.32 }', gx, gy + 34, { z: 14, a: .7 });
+}
+function pruebas(s) { // las comprobaciones reales de la instalación (todas ✅)
+  const ch = D.checks, n = Math.min(ch.length, Math.floor(s * 40) + 1);
+  T(`${String(n).padStart(2, '0')}/${ch.length}`, 80, 650, { z: 120, w: 200, f: SANS, a: .95 }); T('CHECKS PASSED · CALAMARES UEFI', 86, 690, { z: 14, a: .6 });
+  ch.slice(0, n).forEach((c, i) => { const y = 760 + i * 44; T(String(i + 1).padStart(2, '0'), 86, y, { z: 13, a: .35 }); T(c, 130, y, { z: 18, a: .85 });
+    tag('PASS', 1000, y + 4, { z: 12, al: 'right', lleno: true }); L(130, y + 14, 1000, y + 14, .08); });
+}
+function disco(s) { // el disco que quedó después de instalar (lsblk real)
+  const r = R(31);
+  for (let k = 0; k < 2600; k++) { const rr = 120 + r() * 300, a = r() * 6.28 + s * (.8 - rr / 600); g.fillStyle = A(.1 + r() * .45 * (rr > 200 ? 1 : .6));
+    g.fillRect(CX + Math.cos(a) * rr, CY - 60 + Math.sin(a) * rr * .42, 2, 2); }
+  [[120, .9], [200, .6], [420, .4]].forEach(([rr, a]) => { g.strokeStyle = A(a); g.lineWidth = 1.5; g.beginPath(); g.ellipse(CX, CY - 60, rr, rr * .42, 0, 0, 7); g.stroke(); });
+  tag('vda1 · vfat FAT32 · /boot/efi', CX - 160, CY - 120, { z: 13, lleno: true, al: 'right' });
+  tag('vda2 · btrfs · /', CX + 330, CY + 60, { z: 13 });
+  D.lsblk.forEach((l, i) => T(l.slice(0, 70), 80, 1200 + i * 32, { z: 16, a: i ? .85 : .45 }));
+}
+function moonai(s) { // la IA opcional: funciones reales de moonos-ia en cadena
+  const fn = D.iaFn, n = fn.length, pts = fn.map((f, i) => { const a = i / n * Math.PI * 3.2 - 1.2, rr = 140 + i * 18; return [CX + Math.cos(a) * rr, CY - 40 + Math.sin(a) * rr * 1.1]; });
+  g.strokeStyle = A(.5); g.lineWidth = 1.5; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+  const r = R(41); g.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 900; k++) { const q = (r() + s * .6) % 1, f = q * (n - 1), i = Math.floor(f), t = f - i; const [x1, y1] = pts[i], [x2, y2] = pts[Math.min(n - 1, i + 1)];
+    g.fillStyle = A(.2 + r() * .6); g.fillRect(lerp(x1, x2, t) + (r() - .5) * 14, lerp(y1, y2, t) + (r() - .5) * 14, 2, 2); }
+  g.globalCompositeOperation = 'source-over';
+  pts.forEach(([x, y], i) => { g.fillStyle = '#000'; g.fillRect(x - 6, y - 6, 12, 12); g.strokeStyle = A(.95); g.strokeRect(x - 6, y - 6, 12, 12); T(fn[i] + '()', x + 12, y + 5, { z: 13, a: .85 }); });
+  D.modelos.forEach((m, i) => tag(`${m.n} · ${(m.b / 1e9).toFixed(2)} GB`, 80, 1330 + i * 40, { z: 13, lleno: i === 0 }));
+  tag(`llama-server · auto-off ${D.apagar / 60} min`, 1000, 1370, { z: 13, al: 'right' });
+}
+function muro(s) { // todo hacer-paquete.sh en letra chica, con depends=( ) marcado
+  const ls = D.pkgsh, off = Math.floor(s * 30);
+  ls.slice(off, off + 64).forEach((l, i) => { const y = 470 + i * 15.5, dep = /depends=|^\s{9}\S/.test(l) && /depends|llama|cups/.test(l);
+    if (dep) { g.fillStyle = A(.95); g.fillRect(56, y - 12, 970, 15); }
+    T(String(off + i + 1).padStart(3) + '  ' + l.slice(0, 104), 60, y, { z: 11.5, a: dep ? 1 : .7, c: dep ? '#000' : undefined }); });
+  tag('moonos/paquete/hacer-paquete.sh', 1000, 1450, { z: 13, al: 'right', lleno: true });
+}
+function luna(s) { // una luna de puntos girando
+  const n = 9000, ry = s * .5, rx = .25, Rr = 360, luz = [-.6, -.3, -.75], r = R(51);
+  const crat = Array.from({ length: 22 }, () => { const u = r() * 2 - 1, a = r() * 6.28, q = Math.sqrt(1 - u * u); return [q * Math.cos(a), u, q * Math.sin(a), .05 + r() * .16]; });
+  for (let i = 0; i < n; i++) { const y = 1 - (i + .5) / n * 2, q = Math.sqrt(1 - y * y), ph = i * 2.399963, x = Math.cos(ph) * q, z = Math.sin(ph) * q;
+    let d = 1; crat.forEach(([cx, cy, cz, cr]) => { const dd = Math.hypot(x - cx, y - cy, z - cz); if (dd < cr) d *= .1 + .6 * Math.pow(dd / cr, 2); else if (dd < cr * 1.25) d *= 1.6; });
+    const p = P(x * Rr, y * Rr, z * Rr, ry, rx); if (p[3] > 0) continue;
+    const c = Math.cos(ry), sn = Math.sin(ry), wx = x * c + z * sn, wz = -x * sn + z * c, li = cl((wx * luz[0] + y * luz[1] + wz * luz[2]) * 1.2 + .15);
+    g.fillStyle = A(cl(li * d * .95)); g.fillRect(p[0], p[1], 2.2, 2.2); }
+  tag('MOONOS · BASED ON ARCH LINUX · KDE PLASMA 6', CX, 1420, { z: 14, al: 'center' });
+}
+
+// ---------------------------------------------------------------- guion (cortes medidos del video de referencia)
+const ESCENAS = [];
+function preparar(d) {
+  D = d;
+  const c = (k, f) => ({ ...D.code[k], f });
+  const LUNA = c('luna', 'usr/local/bin/moonos-luna'), LUNA2 = c('luna2', 'usr/local/bin/moonos-luna'), DOCK = c('dock', 'plasmoids/org.moonos.dock/main.qml'),
+    ISLA = c('isla', 'plasmoids/org.moonos.isla/Isla.qml'), PKG = c('pkgbuild', 'moonos/paquete/hacer-paquete.sh'), VM = c('vm', '.github/workflows/moonos-iso.yml'),
+    PROF = c('prof', 'moonos/profile/profiledef.sh'), IA = c('ia', 'usr/local/bin/moonos-ia'), IA2 = c('ia2', 'usr/local/bin/moonos-ia');
+  const loc = D.apps.reduce((a, b) => a + b.l, 0), cat = D.cats.length;
+  const E = (titulo, sub, v, codigo, datos, extra = {}) => ESCENAS.push({ titulo, sub, v, codigo, datos, ...extra });
+  const base = [['PACKAGES', D.pk.length], ['SECTIONS', cat], ['KERNEL', 'linux-zen'], ['BASE', 'Arch Linux']];
+  E('PACKAGE GRAPH', 'moonos/profile/packages.x86_64', s => grafoPaquetes(s), PROF, base);
+  E('PACKAGE GRAPH', 'moonos/profile/packages.x86_64', s => grafoPaquetes(s + .8, { burst: 1 }), PROF, base);
+  E('DEPENDENCY TREE', 'moonos-base · depends=( ) → who uses it', s => arbol(s), PKG, [['DEPENDS', D.deps.length], ['APPS', D.apps.length], ['LINKS', D.usa.flat().filter(Boolean).length], ['REPO', '[moonos]']]);
+  E('SOURCE RING', 'usr/local/bin/moonos-luna', s => toro(s, D.code.luna.ls.concat(D.code.luna2.ls), { tag: `moonos-luna · ${fmt(D.lunaLen.length - 1)} lines` }), LUNA, [['FILE', 'moonos-luna'], ['LINES', fmt(D.lunaLen.length - 1)], ['LANG', 'Python 3 · PyQt6'], ['VOICE', 'Vosk + Piper']]);
+  E('SQUASHFS', 'profiledef.sh · airootfs_image_tool_options', s => flujo(s), PROF, [['ISO', D.iso.toFixed(2) + ' GB'], ['LIMIT', '4.00 GB'], ['FS', 'squashfs'], ['COMP', 'xz · bcj x86']]);
+  E('SQUASHFS', 'profiledef.sh · airootfs_image_tool_options', s => flujo(s + .55), PROF, [['ISO', D.iso.toFixed(2) + ' GB'], ['LIMIT', '4.00 GB'], ['FS', 'squashfs'], ['COMP', 'xz · bcj x86']], { invertir: true });
+  E('APP CLOUD', 'usr/local/bin + plasmoids · size = lines of code', s => nubeApps(s), LUNA2, [['APPS', D.apps.length], ['PLASMOIDS', D.pl.length], ['LOC APPS', fmt(loc)], ['LOC QML', fmt(D.pl.reduce((a, b) => a + b.l, 0))]]);
+  E('BUILD PIPELINE', '.github/workflows/moonos-iso.yml', s => tuberia(s), VM, [['STEPS', D.pasos.length], ['VM', 'QEMU + KVM'], ['ISO', D.iso.toFixed(2) + ' GB'], ['PUBLISH', 'main only']]);
+  E('INSTALLER', 'calamares/settings.conf → instalacion.log', s => enredo(s), VM, [['CALAMARES', '3.4.2'], ['SHOW', D.show.length], ['EXEC', D.exec.length], ['JOBS', D.jobs[D.jobs.length - 1].de]]);
+  E('ENTENDER()', 'moonos-luna · line ' + D.code.luna.n0, s => escaner(s), LUNA2, [['FUNC', 'entender(dicho)'], ['LINE', D.code.luna.n0], ['OF', fmt(D.lunaLen.length - 1)], ['OFFLINE', 'yes']], { paneles: [0, 5, 4] });
+  E('CODE CITY', 'height = lines of code', s => ciudad(s), DOCK, [['TOWERS', D.apps.length + D.pl.length], ['TALLEST', 'moonos-luna'], ['LOC', fmt(D.lunaLen.length - 1)], ['LANG', 'Python · QML · Bash']]);
+  E('UPDATE REPO', 'moonos-repo.yml → [moonos] → pacman -Syu', s => globo(s), PKG, [['REPO', '[moonos]'], ['PACKAGE', 'moonos-base'], ['DEPENDS', D.deps.length], ['UPDATE', 'pacman -Syu']]);
+  E('UPDATE REPO', 'moonos-repo.yml → [moonos] → pacman -Syu', s => globo(s + 1, { z: 1.45, ry: 2, rx: .7, n: 80, dy: 120 }), PKG, [['REPO', '[moonos]'], ['PACKAGE', 'moonos-base'], ['DEPENDS', D.deps.length], ['UPDATE', 'pacman -Syu']]);
+  E('INSTALL TIMELINE', 'test-results/calamares-uefi/instalacion.log', s => curvaJobs(s), VM, [['JOBS', D.jobs[D.jobs.length - 1].de], ['TIME', (D.jobs[D.jobs.length - 1].h - D.jobs[0].h) + ' s'], ['FIRMWARE', 'UEFI'], ['RESULT', 'OK']], { paneles: [3, 1, 2] });
+  E('ISO BUILD', 'archiso · bootmodes', s => converge(s), PROF, [['BOOT', D.bootmodes.join(' · ').slice(0, 30)], ['ARCH', 'x86_64'], ['IMAGE', 'squashfs'], ['TEST', 'UEFI + BIOS']]);
+  E('ISO BUILD', 'archiso · bootmodes', s => converge(s + .5, { zoom: 2.2, giro: .25 }), PROF, [['BOOT', D.bootmodes.join(' · ').slice(0, 30)], ['ARCH', 'x86_64'], ['IMAGE', 'squashfs'], ['TEST', 'UEFI + BIOS']]);
+  E('FIRST BOOT', 'test-results/instalacion-uefi/arranque.log', s => terminal(s), VM, [['GRUB', D.grub.replace('GNU GRUB version ', '')], ['KERNEL', D.kernel], ['DM', 'SDDM'], ['RESULT', 'graphical.target']]);
+  E('DOCK ZOOM', 'plasmoids/org.moonos.dock · main.qml', s => dock(s), DOCK, [['ZOOM', D.zoom], ['RANGE', '2.2 cells'], ['CURVE', 'cosine'], ['ANIM', '110 ms OutCubic']]);
+  E('ISLAND', 'plasmoids/org.moonos.isla · Isla.qml', s => isla(s), ISLA, [['STATES', 3], ['SPRING', 3.2], ['DAMPING', 0.32], ['QML', fmt(D.pl.find(p => p.n.endsWith('isla')).l) + ' lines']]);
+  E('INSTALL TEST', 'test-results/calamares-uefi/resumen.txt', s => pruebas(s), VM, [['CHECKS', D.checks.length], ['FAILED', 0], ['FIRMWARE', 'UEFI'], ['KERNEL', D.kernel]], { paneles: [1, 2, 3] });
+  E('DISK LAYOUT', 'lsblk -f /dev/vda · after install', s => disco(s), VM, [['DISK', '/dev/vda'], ['EFI', 'vfat FAT32'], ['ROOT', 'btrfs'], ['BOOT', 'GRUB · EFI']]);
+  E('SOURCE RING', 'moonos/profile/packages.x86_64', s => toro(s, D.pk.map(p => p.n), { rx: 1.3, ry: 1.2, vel: 1.4, giro: .4, tag: `${D.pk.length} packages` }), PROF, base);
+  E('MOONAI', 'usr/local/bin/moonos-ia · optional', s => moonai(s), IA, [['ENGINE', 'llama.cpp'], ['MODELS', D.modelos.length], ['GPU', 'ggml-vulkan'], ['AUTO-OFF', D.apagar + ' s']]);
+  E('PKGBUILD', 'moonos/paquete/hacer-paquete.sh', s => muro(s), PKG, [['PACKAGE', 'moonos-base'], ['LICENSE', 'GPL-3.0+'], ['DEPENDS', D.deps.length], ['ARCH', 'any']], { invertir: true });
+  E('PACKAGE GRAPH', 'moonos/profile/packages.x86_64', s => grafoPaquetes(s + 2, { burst: 1.25, zoom: 1.15, rot: 1 }), IA2, base);
+  E('MOONOS', 'moonoslinux.com', s => luna(s), IA2, [['BASE', 'Arch Linux'], ['DESKTOP', 'KDE Plasma 6'], ['KERNEL', 'linux-zen'], ['COMMITS', D.commits]]);
+  // cortes: los del video de referencia hasta 9 s; después cada 2 golpes (0,5514 s)
+  const cortes = [0, 1.03, 1.83, 2.37, 2.93, 3.47, 4.0, 4.53, 5.13, 5.67, 6.23, 6.77, 7.3, 7.9, 8.43, 9.0];
+  while (cortes.length < ESCENAS.length) cortes.push(+(cortes[cortes.length - 1] + .5514).toFixed(3));
+  ESCENAS.forEach((e, i) => e.t0 = cortes[i]);
+  // ruido de película
+  ruido = document.createElement('canvas'); ruido.width = ruido.height = 512; const rc = ruido.getContext('2d'), im = rc.createImageData(512, 512), r = R(99);
+  for (let i = 0; i < im.data.length; i += 4) { const v = r() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+  rc.putImageData(im, 0, 0);
+}
+function dibujar(t) {
+  let i = ESCENAS.length - 1; while (i > 0 && ESCENAS[i].t0 > t) i--;
+  const sc = ESCENAS[i], s = t - sc.t0;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  // la cámara se acerca un poquito en cada escena
+  const z = 1 + s * .05; g.setTransform(z, 0, 0, z, CX * (1 - z), CY * (1 - z));
+  g.save(); g.beginPath(); g.rect(-200, 436 / z + CY * (1 - 1 / z) - 1, W + 400, 1040 / z); g.clip(); sc.v(s); g.restore();
+  g.setTransform(1, 0, 0, 1, 0, 0); hud(sc, t, s, i);
+  if (sc.invertir) { g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
+  // destello en cada corte (2 cuadros)
+  if (s < 1 / 15 && i > 0) { g.fillStyle = `rgba(255,255,255,${.22 * (1 - s * 15)})`; g.fillRect(0, 0, W, H); }
+  const vg = g.createRadialGradient(CX, CY, 400, CX, CY, 1150); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, sc.invertir ? 'rgba(0,0,0,.12)' : 'rgba(0,0,0,.55)');
+  g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  g.globalAlpha = .07; g.globalCompositeOperation = 'overlay'; const ox = (t * 977) % 512, oy = (t * 613) % 512;
+  for (let x = -ox; x < W; x += 512) for (let y = -oy; y < H; y += 512) g.drawImage(ruido, x, y);
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+}
+window.preparar = preparar; window.dibujar = dibujar;
+</script></body></html>
