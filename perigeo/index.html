@@ -11,43 +11,46 @@
 <link rel="icon" href="../moonos/web/logo.png">
 <style>
 :root {
-  --fondo: #0f0d1f; --fondo-2: #17142d; --linea: #2c2750;
-  --texto: #e9e6f5; --suave: #aaa4c8; --tenue: #7d779f;
-  --acento: #b3a4ff; --luna: #f1e6c4; --verde: #8fdcb4;
+  --fondo: #f7f5f0; --fondo-2: #ffffff; --linea: #e2ddd2;
+  --texto: #1b1a17; --suave: #4d4a43; --tenue: #8a857a;
+  --acento: #1b1a17; --oro: #9a7b3f;
+  --titulo: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --letra: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--fondo); color: var(--texto); font: 17px/1.65 var(--letra); }
 .col { width: min(860px, 100% - 40px); margin-inline: auto; }
-h1, h2, h3 { line-height: 1.2; margin: 0; font-weight: 650; text-wrap: balance; }
+h1, h2 { font-family: var(--titulo); font-weight: 500; }
+h1, h2, h3 { line-height: 1.2; margin: 0; text-wrap: balance; }
+h3 { font-weight: 600; }
 p { margin: 0 0 1em; }
-a { color: var(--acento); text-underline-offset: 3px; }
-code { font: 0.88em var(--mono); color: var(--luna); }
+a { color: var(--texto); text-underline-offset: 3px; text-decoration-color: var(--oro); }
+code { font: 0.86em var(--mono); color: var(--texto); background: #eee9de; padding: 1px 5px; border-radius: 3px; }
 
 header { border-bottom: 1px solid var(--linea); }
 header .col { display: flex; align-items: center; gap: 18px; height: 58px; }
-.marca { display: flex; align-items: center; gap: 9px; color: var(--texto); text-decoration: none; font-weight: 650; font-size: 1.05rem; }
+.marca { display: flex; align-items: center; gap: 9px; color: var(--texto); text-decoration: none; font-family: var(--titulo); font-size: 1.25rem; }
 header nav { margin-left: auto; display: flex; gap: 20px; font-size: 0.95rem; }
 header nav a { color: var(--suave); text-decoration: none; }
 header nav a:hover { color: var(--texto); }
 
 .portada { padding: 56px 0 28px; }
-.portada h1 { font-size: clamp(1.9rem, 1.2rem + 2.6vw, 2.9rem); max-width: 20ch; margin-bottom: 18px; letter-spacing: -0.015em; }
+.portada h1 { max-width: 22ch; margin-bottom: 20px; letter-spacing: -0.01em; font-size: clamp(2.2rem, 1.3rem + 3vw, 3.4rem); }
 .portada p { color: var(--suave); max-width: 60ch; font-size: 1.08rem; }
-.estado { display: inline-block; font: 0.85rem var(--mono); color: var(--luna); margin-bottom: 14px; }
+.estado { display: inline-block; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--oro); margin-bottom: 16px; }
 .botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
-.boton { display: inline-block; padding: 10px 18px; border-radius: 6px; font-weight: 600; text-decoration: none; border: 1px solid var(--linea); color: var(--texto); background: var(--fondo-2); font-size: 0.97rem; text-align: center; }
-.boton:hover { border-color: var(--acento); }
-.boton.fuerte { background: var(--acento); color: #15112e; border-color: var(--acento); }
+.boton { display: inline-block; padding: 10px 18px; border-radius: 2px; font-weight: 500; text-decoration: none; border: 1px solid var(--linea); color: var(--texto); background: var(--fondo-2); font-size: 0.97rem; text-align: center; }
+.boton:hover { border-color: var(--texto); }
+.boton.fuerte { background: var(--texto); color: var(--fondo); border-color: var(--texto); }
 .boton[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 
 figure { margin: 28px 0 0; }
-figure img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--linea); }
-figcaption { font-size: 0.88rem; color: var(--tenue); margin-top: 8px; }
+figure img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 24px 48px -24px rgba(40,30,10,.35); }
+figcaption { font-size: 0.88rem; color: var(--tenue); margin-top: 14px; font-style: italic; font-family: var(--titulo); }
 
-section { padding: 44px 0 8px; }
-section h2 { font-size: 1.45rem; margin-bottom: 12px; }
+section { padding: 56px 0 8px; }
+section h2 { font-size: 1.9rem; margin-bottom: 14px; }
 section > .col > p { color: var(--suave); max-width: 64ch; }
 
 table { width: 100%; border-collapse: collapse; margin: 18px 0 18px; font-size: 0.96rem; }
@@ -55,24 +58,24 @@ th { text-align: left; font-weight: 600; color: var(--tenue); font-size: 0.85rem
 td { padding: 11px 10px 11px 0; border-bottom: 1px solid var(--linea); vertical-align: top; color: var(--suave); }
 td:first-child { color: var(--texto); font-weight: 600; width: 34%; }
 td:last-child { white-space: nowrap; width: 1%; }
-.v { font: 0.8rem var(--mono); padding: 2px 7px; border-radius: 4px; border: 1px solid var(--linea); color: var(--suave); }
-.v.g { color: var(--verde); border-color: #2f5a48; }
-.v.j { color: var(--acento); border-color: #4a3f8a; }
-.v.a { color: var(--luna); border-color: #5e5538; }
+.v { font-size: 0.82rem; color: var(--tenue); }
+.v.g { color: var(--suave); }
+.v.j { color: var(--texto); }
+.v.a { color: var(--oro); font-weight: 600; }
 
 .no { list-style: none; padding: 0; margin: 14px 0 0; }
 .no li { padding: 8px 0 8px 26px; position: relative; color: var(--suave); }
-.no li::before { content: "✕"; position: absolute; left: 2px; color: #e58a9a; font-weight: 700; }
+.no li::before { content: "—"; position: absolute; left: 0; color: var(--oro); }
 .no strong { color: var(--texto); font-weight: 600; }
 
 ol.pasos { padding-left: 22px; color: var(--suave); margin: 0 0 1em; }
 ol.pasos li { margin-bottom: 8px; }
 
-.precios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--linea); border-radius: 8px; margin-top: 18px; overflow: hidden; }
+.precios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--linea); border-radius: 4px; margin-top: 18px; overflow: hidden; background: var(--fondo-2); }
 .precios > div { padding: 22px; display: flex; flex-direction: column; gap: 8px; }
 .precios > div + div { border-left: 1px solid var(--linea); }
 .precios h3 { font-size: 1.05rem; }
-.precio { font-size: 1.7rem; font-weight: 650; }
+.precio { font-family: var(--titulo); font-size: 2rem; }
 .precio small { font-size: 0.85rem; color: var(--tenue); font-weight: 400; }
 .precios p { color: var(--suave); font-size: 0.95rem; flex: 1; margin: 0 0 6px; }
 .aparte { font-size: 0.92rem; color: var(--tenue); margin-top: 14px; }
@@ -101,9 +104,9 @@ footer p { margin: 0 0 6px; }
   <div class="col">
     <a class="marca" href="./">
       <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
-        <ellipse cx="13" cy="13" rx="11.5" ry="6.5" fill="none" stroke="#4a4380" stroke-width="1.5" transform="rotate(-20 13 13)"/>
-        <circle cx="10" cy="14" r="3.2" fill="#b3a4ff"/>
-        <circle cx="2.6" cy="16" r="1.9" fill="#f1e6c4"/>
+        <ellipse cx="13" cy="13" rx="11.5" ry="6.5" fill="none" stroke="#c9c1ad" stroke-width="1.5" transform="rotate(-20 13 13)"/>
+        <circle cx="10" cy="14" r="3.2" fill="#1b1a17"/>
+        <circle cx="2.6" cy="16" r="1.9" fill="#9a7b3f"/>
       </svg>
       Perigeo
     </a>
@@ -140,21 +143,21 @@ footer p { margin: 0 0 6px; }
       <table>
         <thead><tr><th>Ajuste</th><th>Qué hace</th><th>Versión</th></tr></thead>
         <tbody>
-          <tr><td>Enviar lo mínimo a Microsoft</td><td>Baja los datos de diagnóstico al nivel más bajo que permite tu Windows.</td><td><span class="v g">gratis</span></td></tr>
-          <tr><td>Sin ID de publicidad</td><td>Las apps dejan de tener un número para mostrarte anuncios.</td><td><span class="v g">gratis</span></td></tr>
-          <tr><td>Sin anuncios en Inicio</td><td>Quita las «sugerencias» y apps promocionadas del menú Inicio.</td><td><span class="v g">gratis</span></td></tr>
-          <tr><td>Sin experiencias personalizadas</td><td>Microsoft deja de usar tus datos para recomendarte cosas.</td><td><span class="v g">gratis</span></td></tr>
-          <tr><td>Sin historial de actividad</td><td>Windows deja de guardar qué abres y cuándo.</td><td><span class="v g">gratis</span></td></tr>
-          <tr><td>Buscar sin Bing</td><td>El buscador del menú Inicio busca en tu PC, no en internet.</td><td><span class="v g">gratis</span></td></tr>
-          <tr><td>Sin Game DVR</td><td>Apaga la grabación de juegos en segundo plano.</td><td><span class="v j">gamer</span></td></tr>
-          <tr><td>Modo de juego</td><td>Lo deja encendido.</td><td><span class="v j">gamer</span></td></tr>
-          <tr><td>Mouse sin aceleración</td><td>El puntero se mueve igual sin importar la velocidad. Ayuda a apuntar.</td><td><span class="v j">gamer</span></td></tr>
-          <tr><td>Prioridad para juegos</td><td>Windows le da más prioridad a los juegos que a lo que corre de fondo.</td><td><span class="v j">gamer</span></td></tr>
-          <tr><td>Ventanas sin animaciones lentas</td><td>Menos efectos al abrir y minimizar.</td><td><span class="v j">gamer</span></td></tr>
-          <tr><td>Servicio de telemetría</td><td>Apaga <code>DiagTrack</code> y <code>dmwappushservice</code>.</td><td><span class="v a">avanzado</span></td></tr>
-          <tr><td>Tareas de telemetría</td><td>Desactiva las tareas programadas que juntan datos de uso.</td><td><span class="v a">avanzado</span></td></tr>
-          <tr><td>Mapas sin conexión y fax</td><td>Apaga dos servicios que casi nadie usa.</td><td><span class="v a">avanzado</span></td></tr>
-          <tr><td>Servicios de Xbox</td><td>Pasan a manual: arrancan solo si abres algo de Xbox.</td><td><span class="v a">avanzado</span></td></tr>
+          <tr><td>Enviar lo mínimo a Microsoft</td><td>Baja los datos de diagnóstico al nivel más bajo que permite tu Windows.</td><td><span class="v g">Gratis</span></td></tr>
+          <tr><td>Sin ID de publicidad</td><td>Las apps dejan de tener un número para mostrarte anuncios.</td><td><span class="v g">Gratis</span></td></tr>
+          <tr><td>Sin anuncios en Inicio</td><td>Quita las «sugerencias» y apps promocionadas del menú Inicio.</td><td><span class="v g">Gratis</span></td></tr>
+          <tr><td>Sin experiencias personalizadas</td><td>Microsoft deja de usar tus datos para recomendarte cosas.</td><td><span class="v g">Gratis</span></td></tr>
+          <tr><td>Sin historial de actividad</td><td>Windows deja de guardar qué abres y cuándo.</td><td><span class="v g">Gratis</span></td></tr>
+          <tr><td>Buscar sin Bing</td><td>El buscador del menú Inicio busca en tu PC, no en internet.</td><td><span class="v g">Gratis</span></td></tr>
+          <tr><td>Sin Game DVR</td><td>Apaga la grabación de juegos en segundo plano.</td><td><span class="v j">Gamer</span></td></tr>
+          <tr><td>Modo de juego</td><td>Lo deja encendido.</td><td><span class="v j">Gamer</span></td></tr>
+          <tr><td>Mouse sin aceleración</td><td>El puntero se mueve igual sin importar la velocidad. Ayuda a apuntar.</td><td><span class="v j">Gamer</span></td></tr>
+          <tr><td>Prioridad para juegos</td><td>Windows le da más prioridad a los juegos que a lo que corre de fondo.</td><td><span class="v j">Gamer</span></td></tr>
+          <tr><td>Ventanas sin animaciones lentas</td><td>Menos efectos al abrir y minimizar.</td><td><span class="v j">Gamer</span></td></tr>
+          <tr><td>Servicio de telemetría</td><td>Apaga <code>DiagTrack</code> y <code>dmwappushservice</code>.</td><td><span class="v a">Avanzado</span></td></tr>
+          <tr><td>Tareas de telemetría</td><td>Desactiva las tareas programadas que juntan datos de uso.</td><td><span class="v a">Avanzado</span></td></tr>
+          <tr><td>Mapas sin conexión y fax</td><td>Apaga dos servicios que casi nadie usa.</td><td><span class="v a">Avanzado</span></td></tr>
+          <tr><td>Servicios de Xbox</td><td>Pasan a manual: arrancan solo si abres algo de Xbox.</td><td><span class="v a">Avanzado</span></td></tr>
         </tbody>
       </table>
       <p>Aparte de eso, en todas las versiones: revisar el PC (memoria, procesos, programas al iniciar) y borrar archivos temporales de más de un día.</p>
