@@ -39,7 +39,7 @@ jobs:
           PAQUETES: ${{ inputs.paquetes }}
         run: |
           mkdir -p /tmp/nuevos
-          lista="${PAQUETES:-ckbcomp calamares whitesur-icon-theme whitesur-kde-theme whitesur-cursor-theme-git}"
+          lista="${PAQUETES:-ckbcomp calamares shim-signed whitesur-icon-theme whitesur-kde-theme whitesur-cursor-theme-git}"
           sudo docker run --rm -v "$PWD/moonos/paquete:/s:ro" -v /tmp/nuevos:/out archlinux:latest \
             bash /s/compilar-aur.sh /out $lista
           sudo chown -R "$(id -u)" /tmp/nuevos

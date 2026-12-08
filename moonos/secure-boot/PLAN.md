@@ -92,6 +92,19 @@ Pruebas reales que faltan (en PCs de verdad, antes de unir a `main`):
 - [ ] PC con BIOS antigua: nada cambia.
 - [ ] Volver atrás: en la BIOS, «Restore factory keys» y apagar Secure Boot.
 
+#### Lo que mostraron las pruebas (8 de diciembre de 2026)
+
+1. **Primera prueba:** el firmware arrancó la copia de respaldo `EFI/BOOT/BOOTX64.EFI` (la que deja Calamares),
+   que no estaba firmada: «Access Denied». Arreglado: esa copia también se firma (la de Windows nunca se toca).
+2. **Segunda prueba:** GRUB ya arrancó con Secure Boot, pero GRUB 2.16 no cargó el kernel:
+   «verification requested but nobody cares». Con Secure Boot, GRUB exige verificar lo que carga, y
+   `--disable-shim-lock` apaga justamente esa verificación (lo confirma un desarrollador de GRUB en help-grub).
+3. **Cambio:** ahora el arranque es firmware → **shim** (firmado por Microsoft, paquete `shim-signed` del AUR,
+   compilado y publicado en `[moonos]`) → GRUB (firmado con la llave del PC) → kernel (verificado por shim).
+   La llave del PC se inscribe en shim con `moonos-secureboot mok` (pantalla azul MokManager al reiniciar),
+   sin borrar las llaves de la BIOS. `inscribir` (llaves en el firmware) queda como camino avanzado.
+   Esto también acerca a MoonOS a la cadena que acepta EAC (Microsoft UEFI CA → shim), aunque falta la etapa 2.
+
 ### Etapa 2: kernel de MoonOS para EAC v2 (no empezada)
 
 Para que EAC v2 acepte MoonOS hace falta, como mínimo:

@@ -80,13 +80,26 @@ preparar)
     for f in /mnt/sb/boot/efi/EFI/MoonOS/grubx64.efi /mnt/sb/boot/vmlinuz-linux-zen; do
         if sbverify --cert "$DIR/moonos-db.pem" "$f" >/dev/null 2>&1; then echo "✅ firmado: ${f#/mnt/sb}"; else echo "❌ sin firma válida: ${f#/mnt/sb}"; R=1; fi
     done
-    B=/mnt/sb/boot/efi/EFI/BOOT/BOOTX64.EFI
-    W=/mnt/sb/boot/efi/EFI/Microsoft/Boot/bootmgfw.efi
-    # Todo lo que no sea Windows en la ruta de respaldo tiene que quedar firmado: es lo que arranca el
+    E=/mnt/sb/boot/efi/EFI
+    S=/mnt/sb/usr/share/shim-signed/shimx64.efi
+    # shim (firmado por Microsoft) delante de GRUB, en la carpeta de MoonOS y en la de respaldo
+    if [[ -f "$E/MoonOS/shimx64.efi" ]] && cmp -s "$E/MoonOS/shimx64.efi" "$S"; then echo "✅ shim de Microsoft en EFI/MoonOS"; else echo "❌ falta shim en EFI/MoonOS"; R=1; fi
+    [[ -f "$E/MoonOS/mmx64.efi" ]] && echo "✅ MokManager en EFI/MoonOS" || { echo "❌ falta MokManager (mmx64.efi)"; R=1; }
+    sbverify --list "$S" 2>/dev/null | grep -m1 -i "microsoft" | sed 's/^/   firma de shim: /'
+    B="$E/BOOT/BOOTX64.EFI"
+    W="$E/Microsoft/Boot/bootmgfw.efi"
+    # Todo lo que no sea Windows en la ruta de respaldo tiene que arrancar con Secure Boot: es lo que usa el
     # firmware cuando no hay una entrada para MoonOS (así falló la primera prueba).
     if [[ -f "$B" ]] && ! { [[ -f "$W" ]] && cmp -s "$B" "$W"; }; then
-        sbverify --cert "$DIR/moonos-db.pem" "$B" >/dev/null 2>&1 && echo "✅ firmado: EFI/BOOT/BOOTX64.EFI (respaldo)" || { echo "❌ sin firma: EFI/BOOT/BOOTX64.EFI"; R=1; }
+        if cmp -s "$B" "$S"; then
+            echo "✅ respaldo EFI/BOOT/BOOTX64.EFI = shim"
+            sbverify --cert "$DIR/moonos-db.pem" "$E/BOOT/grubx64.efi" >/dev/null 2>&1 && echo "✅ firmado: EFI/BOOT/grubx64.efi (respaldo)" || { echo "❌ sin firma: EFI/BOOT/grubx64.efi"; R=1; }
+        else
+            echo "❌ el respaldo EFI/BOOT/BOOTX64.EFI no es shim"; R=1
+        fi
     fi
+    echo "--- SBAT de GRUB"
+    objcopy -O binary --only-section .sbat "$E/MoonOS/grubx64.efi" /dev/stdout 2>/dev/null | tr -d '\0' | head -5 || true
     grep -q "^menuentry" /mnt/sb/boot/grub/grub.cfg && echo "✅ grub.cfg regenerado" || { echo "❌ grub.cfg vacío"; R=1; }
     grep -E "^menuentry" /mnt/sb/boot/grub/grub.cfg | cut -c1-90
     (( R == 0 )) && echo "SB-PREPARAR-OK" || { echo "SB-FALLO: faltan firmas"; exit 1; }

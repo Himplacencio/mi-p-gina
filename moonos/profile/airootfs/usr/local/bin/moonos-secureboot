@@ -1,9 +1,16 @@
 #!/bin/bash
 # MoonOS: arrancar con Secure Boot encendido.
 #
-# Firma GRUB y el kernel (linux-zen) con llaves propias de este PC (sbctl) e inscribe esas llaves en el
-# firmware JUNTO a las de Microsoft, para que Windows (arranque doble) y las tarjetas de video sigan
-# arrancando. Cuando se actualiza el kernel, el gancho de pacman de sbctl lo vuelve a firmar solo.
+# El arranque queda así: firmware → shim (firmado por Microsoft, paquete shim-signed) → GRUB → kernel.
+# GRUB y el kernel (linux-zen) se firman con una llave propia de este PC (sbctl). GRUB 2.16 necesita a shim
+# para verificar el kernel: sin shim («--disable-shim-lock») se niega a cargarlo con Secure Boot encendido
+# («verification requested but nobody cares»), así falló la segunda prueba.
+# Para que el PC confíe en la llave de MoonOS hay dos caminos:
+#   - «mok» (recomendado): se inscribe en shim. Al reiniciar aparece una pantalla azul (MokManager) para
+#     confirmarla. No hay que tocar las llaves de la BIOS, y Windows sigue arrancando igual.
+#   - «inscribir» (avanzado): se guarda en la base de datos del firmware, junto a las de Microsoft. Hay que
+#     poner el PC en «modo configuración» desde la BIOS.
+# Cuando se actualiza el kernel, el gancho de pacman de sbctl lo vuelve a firmar solo.
 #
 # Importante: estas llaves son de cada PC. Sirven para arrancar con Secure Boot encendido (por ejemplo,
 # para jugar en Windows con antitrampas que lo exigen), pero Easy Anti-Cheat Linux v2 (Fortnite en
@@ -11,7 +18,8 @@
 #
 # Uso:
 #   moonos-secureboot estado      cómo está Secure Boot en este PC (no cambia nada)
-#   moonos-secureboot preparar    crea las llaves, reinstala GRUB en modo compatible y firma todo
+#   moonos-secureboot preparar    crea las llaves, pone shim, reinstala GRUB y firma GRUB y el kernel
+#   moonos-secureboot mok         inscribe la llave de MoonOS en shim (recomendado; se confirma al reiniciar)
 #   moonos-secureboot inscribir   guarda las llaves en el firmware (el PC debe estar en «modo configuración»)
 #   moonos-secureboot bios        reinicia directo a la configuración del firmware (BIOS/UEFI)
 #
@@ -20,6 +28,7 @@
 set -euo pipefail
 
 ID=MoonOS
+SHIM=/usr/share/shim-signed
 ESP="${MOONOS_SB_ESP:-}"
 DRY="${MOONOS_DRY:-}"
 # Con Secure Boot, GRUB no puede cargar módulos sueltos desde el disco: todos van dentro de grubx64.efi.
@@ -66,17 +75,36 @@ respaldo_es_nuestro() {
     local r="$1" esp="$2"
     [[ -f "$r" ]] || return 1
     es_windows "$r" "$esp" && return 1
-    { [[ -f "$esp/EFI/$ID/grubx64.efi" ]] && iguales "$r" "$esp/EFI/$ID/grubx64.efi"; } || es_grub "$r"
+    { [[ -f "$esp/EFI/$ID/grubx64.efi" ]] && iguales "$r" "$esp/EFI/$ID/grubx64.efi"; } || es_grub "$r" ||
+        { [[ -f "$SHIM/shimx64.efi" ]] && iguales "$r" "$SHIM/shimx64.efi"; }   # ya se había preparado antes
 }
 
 sbat() {
-    # El archivo SBAT solo lo revisa shim; el firmware lo ignora, pero GRUB lo pide para armarse firmado.
-    if [[ -f /usr/share/grub/sbat.csv ]]; then decir /usr/share/grub/sbat.csv; return; fi
-    local v; v="$(pacman -Q grub 2>/dev/null | awk '{print $2}' | sed 's/^[0-9]*://; s/-.*//')"
-    local f; f="$(mktemp --suffix=.csv)"
-    printf 'sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\ngrub,4,Free Software Foundation,grub,%s,https://www.gnu.org/software/grub/\ngrub.moonos,1,MoonOS,grub,%s,https://moonoslinux.com\n' "${v:-2.12}" "${v:-2.12}" > "$f"
+    # Datos SBAT de GRUB: shim los revisa y rechaza versiones de GRUB revocadas. $1 = generación de GRUB
+    # (la que GRUB dice que tiene cuando se compiló; el sbat.csv de Arch puede venir atrasado).
+    local gen="${1:-}" v f
+    v="$(pacman -Q grub 2>/dev/null | awk '{print $2}' | sed 's/^[0-9]*://; s/-.*//')"
+    f="$(mktemp --suffix=.csv)"
+    if [[ -f /usr/share/grub/sbat.csv ]]; then cp /usr/share/grub/sbat.csv "$f"
+    else printf 'sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\ngrub,4,Free Software Foundation,grub,%s,https://www.gnu.org/software/grub/\n' "${v:-2.12}" > "$f"; fi
+    [[ -n "$gen" ]] && sed -i -E "s/^grub,[0-9]+,/grub,$gen,/" "$f"
+    grep -q '^grub\.moonos,' "$f" || printf 'grub.moonos,1,MoonOS,grub,%s,https://moonoslinux.com\n' "${v:-2.12}" >> "$f"
     decir "$f"
 }
+
+# Entrada de arranque del firmware «MoonOS» que apunta a shim (en vez de a GRUB directo)
+entrada_nvram() {
+    local esp="$1" dev disco part n
+    dev="$(findmnt -no SOURCE "$esp")"; disco="/dev/$(lsblk -no PKNAME "$dev" | head -1)"
+    part="$(cat "/sys/class/block/$(basename "$dev")/partition" 2>/dev/null)"
+    [[ -n "$part" && -b "$disco" ]] || { decir "   (No pude crear la entrada de arranque: el firmware usará la copia de respaldo.)"; return 0; }
+    for n in $(efibootmgr | sed -nE "s/^Boot([0-9A-Fa-f]{4})\*? $ID(\s|$).*/\1/p"); do
+        correr efibootmgr -q -b "$n" -B
+    done
+    correr efibootmgr -q --create --disk "$disco" --part "$part" --loader "\\EFI\\$ID\\shimx64.efi" --label "$ID"
+}
+
+llave_db() { find /var/lib/sbctl /usr/share/secureboot -path '*keys/db/db.pem' 2>/dev/null | head -1; }
 
 estado() {
     if ! es_uefi; then
@@ -98,9 +126,8 @@ estado() {
     elif [[ "$setup" == si ]]; then
         decir "Siguiente paso: sudo moonos-secureboot inscribir"
     elif [[ "$sb" != si ]]; then
-        decir "Si ya inscribiste las llaves, enciende Secure Boot en la BIOS. Si no, pon el PC en «modo configuración»"
-        decir "(en la BIOS: «Clear Secure Boot keys», «Delete all keys» o «Reset to Setup Mode») y después:"
-        decir "sudo moonos-secureboot inscribir"
+        decir "Si ya inscribiste la llave, enciende Secure Boot en la BIOS. Si no:"
+        decir "sudo moonos-secureboot mok   (y confírmala en la pantalla azul al reiniciar)"
     else
         decir "Todo listo: MoonOS está arrancando con Secure Boot."
     fi
@@ -110,6 +137,7 @@ preparar() {
     es_uefi || { decir "Este PC arranca en modo BIOS antiguo (Legacy): no hay nada que firmar."; return 0; }
     [[ $EUID -eq 0 || -n "$DRY" ]] || morir "hay que correrlo como administrador: sudo moonos-secureboot preparar"
     command -v sbctl >/dev/null || morir "falta sbctl: sudo pacman -S sbctl"
+    [[ -f "$SHIM/shimx64.efi" && -f "$SHIM/mmx64.efi" ]] || morir "falta shim: sudo pacman -S shim-signed"
     local esp; esp="$(buscar_esp)"
     decir "Partición EFI: $esp"
 
@@ -126,16 +154,30 @@ preparar() {
     local respaldo="$esp/EFI/BOOT/BOOTX64.EFI" nuestro=""
     respaldo_es_nuestro "$respaldo" "$esp" && nuestro=1
 
-    decir "2) Reinstalando GRUB en modo compatible con Secure Boot…"
-    local nvram=(); [[ -n "${MOONOS_SB_SIN_NVRAM:-}" ]] && nvram=(--no-nvram)
+    decir "2) Reinstalando GRUB y poniendo shim delante…"
+    # Sin --disable-shim-lock: GRUB le pide a shim que verifique el kernel. La entrada del firmware la crea
+    # este script (apunta a shim), por eso grub-install va con --no-nvram.
+    local salida gen
     # shellcheck disable=SC2086
-    correr grub-install --target=x86_64-efi --efi-directory="$esp" --bootloader-id="$ID" \
-        --modules="$(echo $MODULOS)" --sbat "$(sbat)" --disable-shim-lock "${nvram[@]}"
-    if [[ -n "$nuestro" ]]; then
-        correr cp "$esp/EFI/$ID/grubx64.efi" "$respaldo"
+    salida="$(correr grub-install --target=x86_64-efi --efi-directory="$esp" --bootloader-id="$ID" \
+        --modules="$(echo $MODULOS)" --sbat "$(sbat)" --no-nvram 2>&1)" || { decir "$salida"; morir "grub-install falló"; }
+    gen="$(sed -nE 's/.*build-time Global SBAT level ([0-9]+).*/\1/p' <<<"$salida" | head -1)"
+    if [[ -n "$gen" ]]; then   # el sbat.csv venía atrasado: se rearma con la generación real de GRUB
+        decir "   (SBAT de GRUB: generación $gen)"
+        # shellcheck disable=SC2086
+        correr grub-install --target=x86_64-efi --efi-directory="$esp" --bootloader-id="$ID" \
+            --modules="$(echo $MODULOS)" --sbat "$(sbat "$gen")" --no-nvram
+    else
+        decir "$salida"
+    fi
+    correr cp "$SHIM/shimx64.efi" "$SHIM/mmx64.efi" "$esp/EFI/$ID/"
+    if [[ -n "$nuestro" ]]; then   # la copia de respaldo también: shim + GRUB + MokManager en EFI/BOOT
+        correr cp "$SHIM/shimx64.efi" "$respaldo"
+        correr cp "$esp/EFI/$ID/grubx64.efi" "$SHIM/mmx64.efi" "$esp/EFI/BOOT/"
     elif [[ -f "$respaldo" ]]; then
         decir "   (La copia de respaldo EFI/BOOT/BOOTX64.EFI no es de MoonOS: no se toca.)"
     fi
+    [[ -z "${MOONOS_SB_SIN_NVRAM:-}" ]] && entrada_nvram "$esp"
     correr grub-mkconfig -o /boot/grub/grub.cfg
 
     decir "3) Firmando GRUB y el kernel…"
@@ -143,19 +185,17 @@ preparar() {
     for f in "$esp/EFI/$ID/grubx64.efi" /boot/vmlinuz-*; do
         [[ -f "$f" ]] && correr sbctl sign -s "$f"
     done
-    [[ -n "$nuestro" ]] && correr sbctl sign -s "$respaldo"
+    [[ -n "$nuestro" ]] && correr sbctl sign -s "$esp/EFI/BOOT/grubx64.efi"
     correr sbctl verify || true
 
     decir ""
     if [[ "$(json setup_mode)" == si ]]; then
         decir "El PC está en modo configuración: ahora corre «sudo moonos-secureboot inscribir»."
     else
-        decir "Listo. Ahora:"
-        decir "  1. Reinicia y entra a la BIOS (puedes usar «moonos-secureboot bios»)."
-        decir "  2. En Secure Boot, elige «Clear Secure Boot keys», «Delete all keys» o «Reset to Setup Mode»."
-        decir "     No apagues Secure Boot del todo: solo borra las llaves."
-        decir "  3. Vuelve a MoonOS y corre «sudo moonos-secureboot inscribir»."
-        decir "  4. Reinicia, enciende Secure Boot en la BIOS y listo."
+        decir "Listo. Falta que el PC confíe en la llave de MoonOS:"
+        decir "  1. Corre «sudo moonos-secureboot mok» y elige una contraseña de un solo uso."
+        decir "  2. Reinicia: aparece una pantalla azul. Elige «Enroll MOK» → «Continue» → «Yes» y escribe la contraseña."
+        decir "  3. Entra a la BIOS (puedes usar «moonos-secureboot bios») y enciende Secure Boot."
     fi
 }
 
@@ -171,11 +211,27 @@ inscribir() {
     decir "Llaves guardadas. Reinicia, entra a la BIOS y enciende Secure Boot (en muchos PCs ya queda encendido solo)."
 }
 
+mok() {
+    es_uefi || { decir "Este PC arranca en modo BIOS antiguo (Legacy): no hay llaves que inscribir."; return 0; }
+    [[ $EUID -eq 0 || -n "$DRY" ]] || morir "hay que correrlo como administrador: sudo moonos-secureboot mok"
+    command -v mokutil >/dev/null || morir "falta mokutil: sudo pacman -S mokutil"
+    local pem der; pem="$(llave_db)"
+    [[ -n "$pem" ]] || morir "primero corre «sudo moonos-secureboot preparar»"
+    der="$(mktemp --suffix=.der)"
+    openssl x509 -in "$pem" -outform DER -out "$der"
+    decir "Elige una contraseña de un solo uso: la vas a escribir una vez en la pantalla azul al reiniciar."
+    correr mokutil --import "$der"
+    decir ""
+    decir "Ahora reinicia. En la pantalla azul (MokManager): «Enroll MOK» → «Continue» → «Yes» → la contraseña."
+    decir "Después enciende Secure Boot en la BIOS si todavía está apagado."
+}
+
 case "${1:-estado}" in
     estado) estado ;;
     preparar) preparar ;;
+    mok) mok ;;
     inscribir) inscribir ;;
     bios) correr systemctl reboot --firmware-setup ;;
-    -h|--help|ayuda) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//' ;;
-    *) morir "no conozco «$1». Usa: estado, preparar, inscribir o bios" ;;
+    -h|--help|ayuda) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//' ;;
+    *) morir "no conozco «$1». Usa: estado, preparar, mok, inscribir o bios" ;;
 esac
