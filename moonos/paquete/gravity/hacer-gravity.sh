@@ -14,7 +14,9 @@ set -euo pipefail
 OUT="${1:?falta la carpeta de salida}"; TAG="${2:-}"
 pacman -Syu --noconfirm --needed base-devel jq curl >/dev/null
 API=https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases
-if [[ -n "$TAG" ]]; then info="$(curl -fsSL "$API/tags/$TAG")"; else info="$(curl -fsSL "$API/latest")"; fi
+# con el token de GitHub Actions (si viene) para no chocar con el límite de consultas anónimas (error 403)
+auth=(); [[ -n "${GITHUB_TOKEN:-}" ]] && auth=(-H "Authorization: Bearer $GITHUB_TOKEN")
+if [[ -n "$TAG" ]]; then info="$(curl -fsSL "${auth[@]}" "$API/tags/$TAG")"; else info="$(curl -fsSL "${auth[@]}" "$API/latest")"; fi
 TAG="$(jq -r .tag_name <<<"$info")"
 # la versión para PC (x86_64): «<etiqueta>-x86_64.tar.gz» (las antiguas, sin sufijo: «<etiqueta>.tar.gz»)
 url_de() { jq -r --arg a "$TAG-x86_64$1" --arg b "$TAG$1" '[.assets[] | select(.name == $a or .name == $b)] | sort_by(.name | length) | last | .browser_download_url // empty' <<<"$info"; }

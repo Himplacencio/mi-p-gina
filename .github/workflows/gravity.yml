@@ -35,9 +35,10 @@ jobs:
       - name: Armar el paquete
         env:
           BASE: ${{ inputs.base }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/nuevos
-          sudo docker run --rm -v "$PWD/moonos/paquete/gravity:/s:ro" -v /tmp/nuevos:/out archlinux:latest \
+          sudo docker run --rm -e GITHUB_TOKEN -v "$PWD/moonos/paquete/gravity:/s:ro" -v /tmp/nuevos:/out archlinux:latest \
             bash /s/hacer-gravity.sh /out "$BASE"
           sudo chown -R "$(id -u)" /tmp/nuevos
 
