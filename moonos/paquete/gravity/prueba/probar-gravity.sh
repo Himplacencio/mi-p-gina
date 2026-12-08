@@ -29,3 +29,36 @@ cp -f resultado.txt "$OUT/" 2>/dev/null || true
 [[ -f cuadro.bmp ]] && magick cuadro.bmp "$OUT/cuadro.png"
 echo "----- resultado -----"; cat "$OUT/resultado.txt" 2>/dev/null || echo "(no hay resultado.txt)"
 grep -q '^OK' "$OUT/resultado.txt"
+
+# ---------- el lanzador «gravity» (doble clic en un .exe, fuera de Steam) ----------
+L="${GRAVITY_LANZADOR:-}"
+if [[ -z "$L" ]]; then echo "(sin lanzador: no se prueba el doble clic)"; exit 0; fi
+pacman -S --noconfirm --needed python-pyqt6 >/dev/null
+export GRAVITY_SI=1; unset STEAM_COMPAT_DATA_PATH SteamAppId SteamGameId PROTON_LOG PROTON_LOG_DIR
+lanzar() {   # lanzar <nombre> <archivo> [argumentos]: guarda el registro y lo muestra si falla
+    local n="$1"; shift
+    local rc=0; timeout 600 python3 "$L" "$@" || rc=$?
+    cp -f "$HOME/.local/share/gravity/ultimo-registro.txt" "$OUT/registro-$n.txt" 2>/dev/null || true
+    echo "lanzador $n: salida $rc"; return 0
+}
+echo "----- lanzador: juego de 64 bits con Direct3D 11 -----"
+rm -f /tmp/juego/resultado.txt; lanzar juego64 /tmp/juego/juego.exe
+cat /tmp/juego/resultado.txt 2>/dev/null; grep -q '^OK' /tmp/juego/resultado.txt || { cat "$OUT/registro-juego64.txt"; exit 1; }
+
+echo "----- lanzador: programa de 32 bits -----"
+mkdir -p "/tmp/programa con espacios"; P="/tmp/programa con espacios"
+i686-w64-mingw32-gcc -O2 -o "$P/programa32.exe" "$(dirname "$0")/programa32.c"
+lanzar exe32 "$P/programa32.exe" hola
+cat "$P/resultado32.txt" 2>/dev/null; grep -qx 'OK32 hola' "$P/resultado32.txt" || { cat "$OUT/registro-exe32.txt"; exit 1; }
+
+echo "----- lanzador: archivo .bat -----"
+printf '@echo off\r\nprograma32.exe bat\r\n' > "$P/prueba.bat"; rm -f "$P/resultado32.txt"
+lanzar bat "$P/prueba.bat"
+cat "$P/resultado32.txt" 2>/dev/null; grep -qx 'OK32 bat' "$P/resultado32.txt" || { cat "$OUT/registro-bat.txt"; exit 1; }
+
+echo "----- lanzador: acceso directo en el menú -----"
+M="$HOME/.local/share/gravity/prefijo/pfx/drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs"
+mkdir -p "$M"; printf 'L\0\0\0C:\\Program Files\\Prueba\\prueba.exe\0' > "$M/Prueba Gravity.lnk"
+python3 "$L" --menu
+grep -l '^Name=Prueba Gravity$' "$HOME"/.local/share/applications/gravity/*.desktop
+echo "OK: el lanzador abre .exe de 64 y 32 bits y .bat, y pone los accesos directos en el menú" | tee "$OUT/lanzador.txt"

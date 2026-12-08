@@ -11,6 +11,12 @@ on:
         default: ''
   schedule:
     - cron: '41 7 * * 2'
+  # también cuando cambian Gravity, su prueba o el lanzador (doble clic en un .exe)
+  push:
+    paths:
+      - 'moonos/paquete/gravity/**'
+      - 'moonos/profile/airootfs/usr/local/bin/gravity'
+      - '.github/workflows/gravity.yml'
 
 permissions:
   contents: write
@@ -35,10 +41,11 @@ jobs:
             bash /s/hacer-gravity.sh /out "$BASE"
           sudo chown -R "$(id -u)" /tmp/nuevos
 
-      - name: Probar que ejecuta un juego de Windows (Direct3D 11)
+      - name: Probar que ejecuta programas de Windows (Direct3D 11, 32 bits, .bat y el lanzador)
         run: |
           mkdir -p /tmp/prueba
           sudo docker run --rm -v "$PWD/moonos/paquete/gravity:/s:ro" -v /tmp/nuevos:/pkg:ro -v /tmp/prueba:/out \
+            -v "$PWD/moonos/profile/airootfs/usr/local/bin/gravity:/lanzador/gravity:ro" -e GRAVITY_LANZADOR=/lanzador/gravity \
             archlinux:latest bash /s/prueba/probar-gravity.sh /pkg /out
 
       - name: Guardar la prueba
@@ -61,7 +68,7 @@ jobs:
           fi
 
       - name: Publicar en el repositorio de MoonOS
-        if: steps.nueva.outputs.publicar == 'si'
+        if: steps.nueva.outputs.publicar == 'si' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash moonos/paquete/publicar-repo.sh /tmp/nuevos

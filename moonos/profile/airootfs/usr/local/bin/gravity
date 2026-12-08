@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""Gravity: abre programas y juegos de Windows en MoonOS (.exe, .msi, .bat, .lnk) con doble clic.
+
+Usa la capa de compatibilidad Gravity (paquete «gravity», base Proton-GE) fuera de Steam:
+  gravity programa.exe [argumentos]   abre el programa (o el instalador)
+  gravity --configurar                 abre la configuración de Windows (winecfg)
+  gravity --disco-c                    abre la carpeta C:\\ de Gravity
+  gravity --cerrar-todo                cierra todos los programas de Windows abiertos
+  gravity --reparar                    borra y vuelve a crear la carpeta de Windows (pregunta antes)
+
+Todos los programas comparten una «carpeta de Windows» (prefijo) en ~/.local/share/gravity/prefijo,
+así lo que instala un instalador queda listo para abrirse después. Los accesos directos que crean
+los instaladores aparecen en el menú de aplicaciones (categoría «Programas de Windows»).
+Variables: GRAVITY_PREFIJO (otra carpeta de Windows), GRAVITY_LOG=1 (registro detallado),
+MOONOS_DRY=1 (solo muestra qué haría).
+"""
+import hashlib
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+CAPA = Path(os.environ.get("GRAVITY_CAPA", "/usr/share/steam/compatibilitytools.d/gravity"))
+DATOS = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "gravity"
+PREFIJO = Path(os.environ.get("GRAVITY_PREFIJO", DATOS / "prefijo"))
+REGISTRO = DATOS / "ultimo-registro.txt"
+MENU = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "applications" / "gravity"
+DRY = os.environ.get("MOONOS_DRY") == "1"
+TIPOS = (".exe", ".msi", ".bat", ".cmd", ".lnk", ".com")
+
+
+# ---------------------------------------------------------------- avisos
+def avisar(titulo, texto, urgente=False):
+    print(f"{titulo}: {texto}", file=sys.stderr)
+    if DRY or not shutil.which("notify-send"):
+        return
+    subprocess.run(["notify-send", "-a", "Gravity", "-i", "applications-games",
+                    *(["-u", "critical"] if urgente else []), titulo, texto], check=False)
+
+
+def _app():
+    from PyQt6.QtWidgets import QApplication
+    return QApplication.instance() or QApplication(sys.argv[:1])
+
+
+def preguntar(titulo, texto):
+    if os.environ.get("GRAVITY_SI") == "1":
+        return True
+    if not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
+        return input(f"{texto} [s/N] ").strip().lower().startswith("s")
+    try:
+        from PyQt6.QtWidgets import QMessageBox
+        _app()
+        r = QMessageBox.question(None, titulo, texto, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        return r == QMessageBox.StandardButton.Yes
+    except Exception:
+        return False
+
+
+# ---------------------------------------------------------------- la capa
+def capa_lista():
+    return (CAPA / "proton").is_file()
+
+
+def instalar_capa():
+    """La primera vez descarga el paquete «gravity» (unos 500 MB) desde el repositorio de MoonOS."""
+    if not preguntar("Gravity", "Para abrir programas de Windows, Gravity necesita descargar sus archivos "
+                     "(unos 500 MB, solo esta vez).\n\n¿Descargar ahora?"):
+        return False
+    avisar("Descargando Gravity", "Te avisaré cuando esté listo. Puede tardar unos minutos.")
+    if DRY:
+        print("pkexec pacman -S --noconfirm --needed gravity")
+        return True
+    # sin «-y»: actualizar solo la lista de paquetes y no el sistema puede dejarlo a medias
+    r = subprocess.run(["pkexec", "pacman", "-S", "--noconfirm", "--needed", "gravity"], check=False)
+    if r.returncode != 0 or not capa_lista():
+        avisar("No se pudo descargar Gravity", "Revisa tu conexión a internet, actualiza MoonOS "
+               "(moonos-actualizar) y vuelve a intentarlo.", True)
+        return False
+    return True
+
+
+def entorno():
+    """Variables que Proton espera de Steam (aquí Steam no participa)."""
+    e = dict(os.environ)
+    steam = next((p for p in (Path.home() / ".local/share/Steam", Path.home() / ".steam/steam") if p.is_dir()), None)
+    if steam is None:
+        steam = DATOS / "steam-falso"; steam.mkdir(parents=True, exist_ok=True)
+    e.update(STEAM_COMPAT_DATA_PATH=str(PREFIJO), STEAM_COMPAT_CLIENT_INSTALL_PATH=str(steam),
+             STEAM_COMPAT_INSTALL_PATH=os.getcwd(), SteamAppId=e.get("SteamAppId", "0"),
+             SteamGameId=e.get("SteamGameId", "0"), PROTON_USE_XALIA="0")
+    e.setdefault("WINEDEBUG", "-all")
+    if os.environ.get("GRAVITY_LOG") == "1":
+        e.update(PROTON_LOG="1", PROTON_LOG_DIR=str(DATOS), WINEDEBUG=os.environ.get("WINEDEBUG", "+seh,+loaddll,err"))
+    # MangoHud y GameMode de MoonOS se respetan si el usuario los pidió (MANGOHUD=1, etc.)
+    return e
+
+
+def proton(*args, esperar=True):
+    """Ejecuta «proton waitforexitandrun …». Devuelve el código de salida."""
+    DATOS.mkdir(parents=True, exist_ok=True); PREFIJO.mkdir(parents=True, exist_ok=True)
+    primera = not (PREFIJO / "pfx" / "system.reg").exists()
+    if primera:
+        avisar("Preparando Gravity", "La primera vez tarda un poco más (prepara la carpeta de Windows).")
+    cmd = [sys.executable, str(CAPA / "proton"), "waitforexitandrun" if esperar else "run", *args]
+    if DRY:
+        print("cd", shlex.quote(os.getcwd()), "&&", shlex.join(cmd)); return 0
+    with open(REGISTRO, "w") as reg:
+        reg.write(f"Gravity — {time.strftime('%Y-%m-%d %H:%M:%S')}\n$ {shlex.join(cmd)}\n\n"); reg.flush()
+        return subprocess.run(cmd, env=entorno(), stdout=reg, stderr=subprocess.STDOUT, check=False).returncode
+
+
+def wine(*args):
+    """Herramientas de Wine (winecfg, wineserver) con el mismo prefijo."""
+    files = CAPA / "files"
+    e = entorno(); e.update(WINEPREFIX=str(PREFIJO / "pfx"), PATH=f"{files / 'bin'}:{e.get('PATH', '')}")
+    if DRY:
+        print(shlex.join([str(files / "bin" / args[0]), *args[1:]])); return 0
+    return subprocess.run([str(files / "bin" / args[0]), *args[1:]], env=e, check=False).returncode
+
+
+# ---------------------------------------------------------------- menú
+def _leer_lnk_destino(lnk: Path):
+    """Ruta (estilo Windows) a la que apunta un acceso directo .lnk (lo justo para mostrarlo en el menú)."""
+    try:
+        datos = lnk.read_bytes()
+    except OSError:
+        return ""
+    m = re.findall(rb"[A-Za-z]:\\[^\x00]{3,260}?\.exe", datos, re.I)
+    return m[0].decode("latin-1") if m else ""
+
+
+def actualizar_menu():
+    """Los accesos directos del Menú Inicio de Windows se copian al menú de MoonOS (y se quitan los viejos)."""
+    pfx = PREFIJO / "pfx" / "drive_c"
+    carpetas = [pfx / "ProgramData/Microsoft/Windows/Start Menu",
+                *pfx.glob("users/*/AppData/Roaming/Microsoft/Windows/Start Menu"),
+                *pfx.glob("users/*/Desktop")]
+    vistos = set()
+    if not DRY:
+        MENU.mkdir(parents=True, exist_ok=True)
+    for c in carpetas:
+        for lnk in sorted(c.rglob("*.lnk")) if c.is_dir() else []:
+            nombre = lnk.stem
+            bajo = nombre.lower()
+            if any(p in bajo for p in ("uninstall", "desinstalar", "readme", "léame", "leame", "help", "ayuda", "manual")):
+                continue
+            destino = _leer_lnk_destino(lnk).lower()
+            if destino.endswith(("unins000.exe", "uninstall.exe", "uninst.exe")):
+                continue
+            ident = "gravity-" + hashlib.sha1(str(lnk).encode()).hexdigest()[:12]
+            vistos.add(ident + ".desktop")
+            texto = ("[Desktop Entry]\nType=Application\n"
+                     f"Name={nombre}\nComment=Programa de Windows (abre con Gravity)\n"
+                     f"Exec=/usr/local/bin/gravity {_exec_escape(str(lnk))}\n"
+                     "Icon=applications-games\nCategories=X-Gravity;\nX-MoonOS-Gravity=true\n")
+            if DRY:
+                print("menú:", nombre); continue
+            f = MENU / (ident + ".desktop")
+            if not f.exists() or f.read_text() != texto:
+                f.write_text(texto)
+    if not DRY and MENU.is_dir():
+        for f in MENU.glob("gravity-*.desktop"):
+            if f.name not in vistos:
+                f.unlink()
+    if not DRY and shutil.which("kbuildsycoca6"):
+        subprocess.run(["kbuildsycoca6"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+
+
+def _exec_escape(ruta):
+    """Una ruta como argumento de «Exec=» (comillas dobles; se escapan \\ " ` $)."""
+    r = ruta.replace("\\", "\\\\").replace('"', '\\"').replace("`", "\\`").replace("$", "\\$")
+    return '"' + r.replace("%", "%%") + '"'
+
+
+# ---------------------------------------------------------------- abrir
+def ruta_windows(p: Path):
+    return "Z:" + str(p).replace("/", "\\")
+
+
+def abrir(archivo: Path, extra):
+    ext = archivo.suffix.lower()
+    os.chdir(archivo.parent)   # muchos juegos buscan sus archivos junto al .exe
+    if ext == ".exe" or ext == ".com":
+        args = [str(archivo), *extra]
+    elif ext == ".msi":   # msiexec y cmd quieren la ruta al estilo Windows (Z: es la raíz de Linux)
+        args = ["msiexec", "/i", ruta_windows(archivo), *extra]
+    elif ext in (".bat", ".cmd"):
+        args = ["cmd", "/c", ruta_windows(archivo), *extra]
+    else:   # .lnk y lo demás: como si se abriera con doble clic en Windows
+        args = ["start", "/wait", "/unix", str(archivo), *extra]
+    inicio = time.time()
+    rc = proton(*args)
+    actualizar_menu()
+    if rc != 0 and time.time() - inicio < 8:
+        avisar("No se pudo abrir " + archivo.name,
+               "Si es un juego con anti-trampas (como Valorant o Fortnite), no funciona en Linux. "
+               f"Si no, cuéntanos en el Discord de MoonOS y adjunta {REGISTRO}.", True)
+    return rc
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help", "--ayuda"):
+        print(__doc__); return 0
+    orden = argv[0]
+    archivo = None
+    if not orden.startswith("--"):   # primero ver que el archivo sirve, y después descargar la capa
+        archivo = Path(orden).expanduser()
+        if orden.startswith("file://"):
+            from urllib.parse import unquote, urlparse
+            archivo = Path(unquote(urlparse(orden).path))
+        archivo = archivo.resolve()
+        if not archivo.is_file():
+            avisar("Gravity", f"No encontré el archivo {archivo}", True); return 1
+        if archivo.suffix.lower() not in TIPOS:
+            avisar("Gravity", f"{archivo.name} no parece un programa de Windows (.exe, .msi, .bat, .lnk).", True)
+            return 1
+    elif orden not in ("--configurar", "--disco-c", "--cerrar-todo", "--menu", "--reparar"):
+        avisar("Gravity", f"No conozco la opción {orden} (mira «gravity --ayuda»).", True); return 1
+    if not capa_lista() and not instalar_capa():
+        return 1
+    if orden == "--configurar":
+        proton("winecfg"); return 0
+    if orden == "--disco-c":
+        if not (PREFIJO / "pfx" / "drive_c").is_dir():
+            proton("wineboot", "-u")
+        subprocess.run(["xdg-open", str(PREFIJO / "pfx" / "drive_c")], check=False); return 0
+    if orden == "--cerrar-todo":
+        return wine("wineserver", "-k")
+    if orden == "--menu":
+        actualizar_menu(); return 0
+    if orden == "--reparar":
+        if preguntar("Gravity", "Se borrará la carpeta de Windows de Gravity con los programas instalados en ella "
+                     "(tus archivos de Linux no se tocan). ¿Seguir?"):
+            wine("wineserver", "-k")
+            if not DRY:
+                shutil.rmtree(PREFIJO, ignore_errors=True)
+            actualizar_menu()
+            avisar("Gravity", "Listo: la próxima vez se crea una carpeta de Windows nueva.")
+        return 0
+    return abrir(archivo, argv[1:])
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
