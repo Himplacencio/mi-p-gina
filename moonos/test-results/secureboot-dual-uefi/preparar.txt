@@ -6,13 +6,14 @@ EFI/MoonOS/grubx64.efi
 --- moonos-secureboot preparar (dentro del disco)
 Partición EFI: /boot/efi
 1) Creando las llaves de este PC…
-Created Owner UUID d28898a5-95ae-4a3f-8aa7-05f39c3bfdc4
+Created Owner UUID b14ac42a-79f0-445d-a5dc-1d0a39f1de96
 ✓ 
 Secure boot keys created!
 2) Reinstalando GRUB en modo compatible con Secure Boot…
 3) Firmando GRUB y el kernel…
 ✓ Signed /boot/efi/EFI/MoonOS/grubx64.efi
 ✓ Signed /boot/vmlinuz-linux-zen
+✓ Signed /boot/efi/EFI/BOOT/BOOTX64.EFI
 
 Listo. Ahora:
   1. Reinicia y entra a la BIOS (puedes usar «moonos-secureboot bios»).
@@ -33,6 +34,7 @@ zz-sbctl.hook
 --- Firmas (sbverify con la db de MoonOS)
 ✅ firmado: /boot/efi/EFI/MoonOS/grubx64.efi
 ✅ firmado: /boot/vmlinuz-linux-zen
+✅ firmado: EFI/BOOT/BOOTX64.EFI (respaldo)
 ✅ grub.cfg regenerado
 menuentry 'MoonOS Linux' --class moonos --class gnu-linux --class gnu --class os $menuentr
 menuentry 'Ubuntu 26.04.1 LTS (26.04) (on /dev/nvme0n1p1)' --class ubuntu --class gnu-linu
