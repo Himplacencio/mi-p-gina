@@ -81,6 +81,6 @@ suave con el estallido creciendo, una escena por golpe desde que entra el bajo (
 fuertes al inicio de cada compás y la luna que se apaga a negro con el final de la canción. El video
 se guarda sin audio (la canción no es nuestra); en TikTok se le pone con «Usar este sonido».
 
-    node montar-codigo.js /tmp/codigo ../moonos-codigo-tiktok.mp4 16.733
+    FPS=60 node montar-codigo.js /tmp/codigo ../moonos-codigo-tiktok.mp4 16.733
 
 Las escenas y los tiempos de los cortes están en `codigo.html`.

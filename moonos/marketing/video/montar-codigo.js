@@ -5,7 +5,7 @@
 // paquetes de packages.x86_64, dependencias de hacer-paquete.sh, líneas de cada app y plasmoide,
 // pasos del workflow de la ISO, pasos reales de Calamares de moonos/test-results, etc.
 // Los cortes calzan con los del video de referencia (medidos con ffmpeg: el golpe es cada 0,2757 s).
-// Uso: node montar-codigo.js <carpeta de trabajo> <salida.mp4> [segundos]
+// Uso: [FPS=60] node montar-codigo.js <carpeta de trabajo> <salida.mp4> [segundos]
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -15,7 +15,7 @@ const RAIZ = path.join(__dirname, '../../..');
 const PERFIL = path.join(RAIZ, 'moonos/profile');
 const AIR = path.join(PERFIL, 'airootfs');
 const PRUEBAS = path.join(RAIZ, 'moonos/test-results');
-const FPS = 30;
+const FPS = +(process.env.FPS || 30);  // FPS=60 node montar-codigo.js … para la versión más fluida
 const leer = f => fs.readFileSync(f, 'utf8');
 const sinColor = s => s.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, '').replace(/\x1b\][^\x1b\x07]*(\x07|\x1b\\)/g, '');
 const lineas = f => leer(f).split('\n');
