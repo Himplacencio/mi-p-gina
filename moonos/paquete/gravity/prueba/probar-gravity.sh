@@ -5,6 +5,8 @@
 set -euo pipefail
 PKG="${1:?}"; OUT="${2:?}"; mkdir -p "$OUT"
 sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
+# si la imagen de Arch cambió y la sección no quedó activa, se agrega (ahí están los paquetes de 32 bits)
+grep -q '^\[multilib\]' /etc/pacman.conf || printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
 pacman -Syu --noconfirm --needed mingw-w64-gcc xorg-server-xvfb python vulkan-swrast \
     lib32-glibc lib32-gcc-libs freetype2 imagemagick xorg-xwd >/dev/null
 # FreeType de 32 bits (los programas de 32 bits lo necesitan para mostrar texto); aparte, para ver el motivo si falla
