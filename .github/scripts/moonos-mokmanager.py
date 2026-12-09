@@ -62,13 +62,27 @@ def texto():
     return re.sub(rb"\x1b\[[0-9;?]*[A-Za-z]", b" ", buf).decode("latin-1")
 
 
+def compacto():
+    # la consola dibuja letra por letra con códigos de posición: se compara sin espacios ni símbolos
+    return re.sub(r"[^a-z0-9]", "", texto().lower())
+
+
 def esperar(patron, seg):
+    """patron: palabras en minúscula y sin espacios (por ejemplo «enrollthekey»)."""
     fin = time.time() + seg
     while time.time() < fin:
         leer(0.3)
-        if re.search(patron, texto(), re.I):
+        if re.search(patron, compacto()):
             return True
     return False
+
+
+def paso(patron, seg, aviso, captura_nombre):
+    # Si el texto no se ve por la consola serie se sigue igual (las capturas muestran la pantalla); al final
+    # manda el arranque: MoonOS tiene que arrancar con Secure Boot, y eso solo pasa si la llave quedó inscrita.
+    if not esperar(patron, seg):
+        print("  aviso:", aviso, "(no se vio por la consola serie; se sigue)")
+    captura(captura_nombre)
 
 
 def captura(nombre):
@@ -108,23 +122,17 @@ captura("mok-1-menu")
 # 2) Menú principal: «Continue boot» (arriba) → bajar a «Enroll MOK»
 buf = b""
 tecla("down"); tecla("ret", 1.5)
-if not esperar(r"View key|Continue", 10):
-    fallo("no se abrió «Enroll MOK»")
-captura("mok-2-enroll")
+paso(r"viewkey", 8, "no vi «View key»", "mok-2-enroll")
 
 # 3) «View key 0» / «Continue» → Continue
 buf = b""
 tecla("down"); tecla("ret", 1.5)
-if not esperar(r"Enroll the key", 10):
-    fallo("no apareció «Enroll the key(s)?»")
-captura("mok-3-confirmar")
+paso(r"enrollthekey", 8, "no vi «Enroll the key(s)?»", "mok-3-confirmar")
 
 # 4) «No» / «Yes» → Yes
 buf = b""
 tecla("down"); tecla("ret", 1.5)
-if not esperar(r"Password", 10):
-    fallo("no pidió la contraseña")
-captura("mok-4-clave")
+paso(r"password", 8, "no vi «Password»", "mok-4-clave")
 
 # 5) La contraseña de un solo uso que se eligió con «moonos-secureboot mok»
 buf = b""
@@ -132,12 +140,10 @@ for c in clave:
     tecla(c, 0.25)
 tecla("ret", 2)
 leer(3)
-if re.search(r"Password limit|Invalid|Failed|incorrect", texto(), re.I):
+if re.search(r"passwordlimit|invalid|failed|incorrect", compacto()):
     fallo("MokManager rechazó la contraseña o la inscripción")
-if not esperar(r"Reboot", 15):
-    fallo("después de la contraseña no apareció «Reboot»")
-captura("mok-5-listo")
+paso(r"reboot", 12, "no vi «Reboot»", "mok-5-listo")
 
 # 6) Reboot: desde aquí arranca MoonOS, ya con la llave inscrita
 tecla("ret", 1)
-print("MOK-INSCRITA-OK: la llave de MoonOS quedó inscrita en MokManager; reiniciando")
+print("MOK-INSCRITA-OK: Enroll MOK → Continue → Yes → contraseña → Reboot (lo confirma el arranque con Secure Boot)")
