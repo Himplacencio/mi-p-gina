@@ -330,7 +330,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        modo: [uefi, dual-uefi]
+        modo: [uefi, dual-uefi, mok]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -382,7 +382,7 @@ jobs:
           for i in $(seq 1 60); do sudo kill -0 "$(sudo cat qemu.pid)" 2>/dev/null || break; sleep 2; done
           sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true; sleep 3
           INST=fallo; grep -q "INSTALACION-OK" prueba.txt && INST=ok
-          CONTROL=no-probado; PREP=no-probado; ARR=no-probado; WIN=no-aplica
+          CONTROL=no-probado; PREP=no-probado; ARR=no-probado; WIN=no-aplica; MOKP=no-aplica; MOKI=no-aplica
           if [ "$INST" = ok ]; then
             echo "### 2) Control: con Secure Boot y solo las llaves de Microsoft, NO debe arrancar"
             cp /usr/share/OVMF/OVMF_VARS_4M.ms.fd vars-ms.fd
@@ -398,7 +398,34 @@ jobs:
             if sudo bash "$T" preparar disco.qcow2 /tmp/vm/sb | tee preparar.txt; then :; fi
             grep -q "^SB-PREPARAR-OK" preparar.txt && PREP=ok || PREP=fallo
           fi
-          if [ "$PREP" = ok ]; then
+          if [ "$PREP" = ok ] && [ "$MODO" = mok ]; then
+            # Camino de una persona: sin tocar las llaves de la BIOS (solo las de Microsoft) y con la pantalla azul
+            MOKP=fallo; MOKI=no-probado; CLAVE=moonos12
+            sudo pip install -q --break-system-packages virt-firmware >/dev/null 2>&1 || sudo pip install -q virt-firmware >/dev/null
+            echo "### 4) Dentro de MoonOS (Secure Boot apagado): sudo moonos-secureboot mok"
+            sudo bash "$T" mok-servicio disco.qcow2 /tmp/vm/sb "$CLAVE" | tee mok.txt
+            sudo virt-fw-vars --input /usr/share/OVMF/OVMF_VARS_4M.ms.fd --output vars-mok.fd --set-false SecureBootEnable >/dev/null
+            sudo chown "$(id -u)" vars-mok.fd
+            arrancar $(conSB /tmp/vm/vars-mok.fd)
+            for i in $(seq 1 150); do sudo kill -0 "$(sudo cat qemu.pid)" 2>/dev/null || break; sleep 2; [ $i = 60 ] && shot mok-0-sistema; done
+            sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true; sleep 3
+            sudo bash "$T" mok-ver disco.qcow2 | tee -a mok.txt
+            grep -q "^MOK-PEDIDA-OK" mok.txt && MOKP=ok
+            sudo virt-fw-vars --input vars-mok.fd --print 2>/dev/null | grep -iE "Mok|SecureBootEnable" | tee -a mok.txt
+            if [ "$MOKP" = ok ]; then
+              echo "### 5) Se enciende Secure Boot (solo llaves de Microsoft) y aparece la pantalla azul"
+              sudo virt-fw-vars --input vars-mok.fd --output vars-mok-sb.fd --secure-boot >/dev/null
+              sudo chown "$(id -u)" vars-mok-sb.fd
+              arrancar $(conSB /tmp/vm/vars-mok-sb.fd)
+              if sudo python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-mokmanager.py" serie.sock monitor.sock capturas "$CLAVE" | tee -a mok.txt; then :; fi
+              grep -q "^MOK-INSCRITA-OK" mok.txt && MOKI=ok || MOKI=fallo
+              echo "### 6) Después de reiniciar: MoonOS con Secure Boot y la llave inscrita"
+              for t in 10 30 60 100 140 180 230; do sleep $(( t - ${P:-0} )); P=$t; shot "sb-mok-${t}s"; done; P=0
+              apagar
+              if sudo bash "$T" revisar disco.qcow2 | tee revision.txt; then :; fi
+              grep -q "^SB-ARRANQUE-OK" revision.txt && ARR=ok || ARR=fallo
+            fi
+          elif [ "$PREP" = ok ]; then
             [ -n "$DUAL" ] && sudo bash "$T" firmar-win disco.qcow2 /tmp/vm/sb | tee -a preparar.txt
             echo "### 4) Firmware con Secure Boot: llaves de Microsoft + db de MoonOS"
             sudo bash "$T" variables /tmp/vm/sb /tmp/vm/vars-sb.fd | tee variables.txt
@@ -424,9 +451,11 @@ jobs:
             echo "- moonos-secureboot preparar: $PREP"
             echo "- Arranque con Secure Boot hasta SDDM: $ARR"
             [ -n "$DUAL" ] && echo "- Windows desde GRUB con Secure Boot: $WIN"
+            [ "$MODO" = mok ] && echo "- moonos-secureboot mok dejó la llave pedida: $MOKP" && echo "- Pantalla azul (MokManager): llave inscrita: $MOKI"
             echo; grep -hE "^(✅|❌)" preparar.txt revision.txt 2>/dev/null | sed 's/^/  /'; } | tee -a "$GITHUB_STEP_SUMMARY" | tee resumen.txt
-          echo "resumen=inst:$INST control:$CONTROL preparar:$PREP arranque:$ARR windows:$WIN" >> "$GITHUB_OUTPUT"
-          [ "$INST" = ok ] && [ "$CONTROL" = ok ] && [ "$PREP" = ok ] && [ "$ARR" = ok ] && [ "$WIN" != fallo ]
+          echo "resumen=inst:$INST control:$CONTROL preparar:$PREP arranque:$ARR windows:$WIN mok:$MOKP/$MOKI" >> "$GITHUB_OUTPUT"
+          [ "$INST" = ok ] && [ "$CONTROL" = ok ] && [ "$PREP" = ok ] && [ "$ARR" = ok ] && [ "$WIN" != fallo ] \
+            && [ "$MOKP" != fallo ] && [ "$MOKI" != fallo ] && [ "$MOKI" != no-probado ]
 
       - name: Guardar los resultados en la rama
         if: always()
@@ -439,7 +468,7 @@ jobs:
             git fetch -q origin "${GITHUB_REF_NAME}" && git reset -q --hard FETCH_HEAD
             rm -rf "$D"; mkdir -p "$D"
             sudo cp /tmp/vm/capturas/*.png "$D/" 2>/dev/null || true
-            sudo cp /tmp/vm/prueba.txt /tmp/vm/preparar.txt /tmp/vm/variables.txt /tmp/vm/revision.txt /tmp/vm/windows.txt /tmp/vm/resumen.txt /tmp/vm/instalacion.log "$D/" 2>/dev/null || true
+            sudo cp /tmp/vm/prueba.txt /tmp/vm/preparar.txt /tmp/vm/variables.txt /tmp/vm/revision.txt /tmp/vm/windows.txt /tmp/vm/mok.txt /tmp/vm/resumen.txt /tmp/vm/instalacion.log "$D/" 2>/dev/null || true
             sudo chown -R "$(id -u)" "$D"
             echo "Ejecución: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID (commit $GITHUB_SHA) · ${{ steps.prueba.outputs.resumen }}" > "$D/LEEME.txt"
             git add -A "$D"

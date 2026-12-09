@@ -11,6 +11,8 @@
 #                                            llaves de Microsoft + la db de MoonOS (+ la de «Windows» si existe),
 #                                            como lo deja «sbctl enroll-keys --microsoft»
 #   revisar    <disco.qcow2>                 el último arranque fue con Secure Boot y llegó al escritorio
+#   mok-servicio <disco.qcow2> <dir> <clave> servicio de una vez que corre «moonos-secureboot mok» y apaga
+#   mok-ver    <disco.qcow2>                 qué dejó ese servicio (MOK-PEDIDA-OK si quedó pedida la llave)
 set -uo pipefail
 ACCION="$1"; DISCO="$2"; DIR="${3:-}"
 
@@ -112,6 +114,41 @@ preparar)
     grep -q "^menuentry" /mnt/sb/boot/grub/grub.cfg && echo "✅ grub.cfg regenerado" || { echo "❌ grub.cfg vacío"; R=1; }
     grep -E "^menuentry" /mnt/sb/boot/grub/grub.cfg | cut -c1-90
     (( R == 0 )) && echo "SB-PREPARAR-OK" || { echo "SB-FALLO: faltan firmas"; exit 1; }
+    ;;
+
+mok-servicio)
+    # Deja en el disco un servicio de una sola vez que, al arrancar MoonOS, corre «moonos-secureboot mok»
+    # como lo haría una persona (con la contraseña de un solo uso escrita dos veces), guarda lo que pasó y
+    # apaga. Así se prueba el comando real, con mokutil escribiendo en la NVRAM del firmware.
+    CLAVE="$3"
+    abrir rw
+    mount -o subvol=/@ "$RAIZ" /mnt/sb
+    cat > /mnt/sb/etc/systemd/system/moonos-prueba-mok.service <<UNIT
+[Unit]
+Description=Prueba: moonos-secureboot mok
+After=multi-user.target
+ConditionPathExists=!/var/lib/moonos-prueba-mok.txt
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c '{ echo "--- moonos-secureboot mok"; printf "%%s\\n%%s\\n" "$CLAVE" "$CLAVE" | /usr/local/bin/moonos-secureboot mok; echo "salida: \$\$?"; echo "--- mokutil --list-new"; mokutil --list-new | grep -E "Subject:|Issuer:" ; echo "--- mokutil --sb-state"; mokutil --sb-state; } > /var/lib/moonos-prueba-mok.txt 2>&1; sync; systemctl poweroff'
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+    mkdir -p /mnt/sb/etc/systemd/system/multi-user.target.wants
+    ln -sf ../moonos-prueba-mok.service /mnt/sb/etc/systemd/system/multi-user.target.wants/moonos-prueba-mok.service
+    echo "servicio de prueba instalado"; cat /mnt/sb/etc/systemd/system/moonos-prueba-mok.service | grep ExecStart | cut -c1-160
+    ;;
+
+mok-ver)
+    # Lo que dejó el servicio de prueba; MOK-PEDIDA-OK si mokutil dejó la llave de MoonOS pendiente
+    abrir ro
+    mount -o ro,subvol=/@ "$RAIZ" /mnt/sb
+    F=/mnt/sb/var/lib/moonos-prueba-mok.txt
+    [[ -f "$F" ]] || { echo "MOK-FALLO: el servicio de prueba no corrió (no hay $F)"; exit 1; }
+    cat "$F"
+    grep -q "^salida: 0" "$F" && grep -q "Subject:" "$F" && echo "MOK-PEDIDA-OK" || { echo "MOK-FALLO: mokutil no dejó la llave pendiente"; exit 1; }
     ;;
 
 firmar-win)
