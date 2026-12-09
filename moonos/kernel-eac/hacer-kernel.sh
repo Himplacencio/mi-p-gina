@@ -37,8 +37,10 @@ bsdtar -xf "$PKGNV" -C "$TRABAJO/nvidia-pkg" usr/src
 NVSRC_ARCH="$(find "$TRABAJO/nvidia-pkg/usr/src" -mindepth 1 -maxdepth 1 -type d -name 'nvidia*' | head -1)"
 [[ -d $NVSRC_ARCH ]] || { echo "nvidia-open-dkms no trae /usr/src/nvidia-*"; exit 1; }
 mv "$NVSRC_ARCH" "$TRABAJO/nvidia"; chown -R constructor "$TRABAJO/nvidia"
-if [[ -f $TRABAJO/nvidia/kernel-open/Makefile ]]; then MOONOS_NVIDIA_SRC="$TRABAJO/nvidia/kernel-open"
-else MOONOS_NVIDIA_SRC="$TRABAJO/nvidia"; fi
+# Se usa la carpeta de arriba: su «make modules» primero arma la parte común (nv-kernel.o) y
+# después kernel-open/. Los .ko quedan en kernel-open/.
+MOONOS_NVIDIA_SRC="$TRABAJO/nvidia"
+[[ -d $MOONOS_NVIDIA_SRC/kernel-open ]] || { echo "La fuente NVIDIA no trae kernel-open/"; ls "$MOONOS_NVIDIA_SRC"; exit 1; }
 [[ -f $MOONOS_NVIDIA_SRC/Makefile ]] || { echo "No hay Makefile en la fuente NVIDIA"; ls "$TRABAJO/nvidia"; exit 1; }
 export MOONOS_NVIDIA_SRC
 echo "Fuente NVIDIA: $MOONOS_NVIDIA_SRC"
