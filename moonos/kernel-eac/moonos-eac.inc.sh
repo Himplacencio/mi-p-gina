@@ -45,7 +45,9 @@ _moonos_eac_config() {
 _moonos_eac_build() {
   [[ -d ${MOONOS_NVIDIA_SRC:-} ]] || { echo "MoonOS: falta MOONOS_NVIDIA_SRC"; return 1; }
   echo "MoonOS: compilando los módulos NVIDIA open..."
-  make -C "$MOONOS_NVIDIA_SRC" -j"$(nproc)" SYSSRC="$PWD" SYSOUT="$PWD" modules
+  # makepkg exporta LDFLAGS="-Wl,-O1 ..." y NVIDIA se los pasa directo a ld (como Arch, se limpian)
+  env -u CFLAGS -u CXXFLAGS -u LDFLAGS -u CPPFLAGS \
+    make -C "$MOONOS_NVIDIA_SRC" -j"$(nproc)" SYSSRC="$PWD" SYSOUT="$PWD" modules
 }
 
 # Al final de _package(): firma los módulos NVIDIA con la llave de este build y firma vmlinuz
