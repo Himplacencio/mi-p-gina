@@ -94,7 +94,8 @@ while time.time() - t0 < 90:
     t = texto()
     if re.search(r"Press any key", t, re.I):
         vio_aviso = True
-    if re.search(r"Enroll MOK|Continue boot|Perform MOK management", t, re.I):
+    # el menú (no confundir con el aviso, que también dice «perform MOK management»)
+    if re.search(r"Enroll MOK|Continue boot", t, re.I):
         break
     if vio_aviso or time.time() - t0 > 3:
         tecla("spc", 0.2)
