@@ -18,6 +18,9 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 RAIZ="$TMP/raiz"; mkdir -p "$RAIZ"
 
 # Qué va en el paquete (rutas dentro de airootfs). Lo exclusivo del modo Live no va.
+# Mientras Secure Boot está en prueba (rama claude/secure-boot), moonos-secureboot NO va en el paquete: la ISO
+# beta lo deja como archivo suelto, así la actualización del primer arranque (moonos-base de main, que no lo
+# tiene) no lo borra. Al unir a main, agregarlo aquí: usr/local/bin/moonos-secureboot
 incluir=(
   usr/local/bin/moonos-actualizar usr/local/bin/moonos-bienvenida usr/local/bin/moonos-branding
   usr/local/bin/moonos-dock-nuevo usr/local/bin/moonos-estilo-mac usr/local/bin/moonos-drivers usr/local/bin/moonos-firewall usr/local/bin/moonos-gamemode
@@ -26,7 +29,7 @@ incluir=(
   usr/share/applications/moonos-acerca.desktop usr/share/applications/moonos-clima.desktop usr/share/applications/moonos-musica.desktop
   usr/local/bin/moonbrowser usr/share/applications/moonbrowser.desktop usr/share/moonos/browser
   usr/local/bin/moonos-turbo usr/local/bin/moonos-user-setup
-  usr/local/bin/moonos-ia usr/local/bin/gravity usr/local/bin/moonos-secureboot usr/share/applications/gravity.desktop usr/share/applications/gravity-disco-c.desktop
+  usr/local/bin/moonos-ia usr/local/bin/gravity usr/share/applications/gravity.desktop usr/share/applications/gravity-disco-c.desktop
   usr/share/applications/gravity-configurar.desktop usr/share/desktop-directories/gravity.directory etc/xdg/menus/applications-merged/gravity.menu
   usr/local/bin/moonos-barra-juego usr/share/moonos/barra-de-juego usr/share/applications/moonos-barra-juego.desktop
   usr/share/kglobalaccel/moonos-barra-juego.desktop usr/lib/systemd/user/barra-clips.service etc/xdg/autostart/moonos-barra-juego.desktop etc/xdg/plasma-workspace/env/moonos-atajos.sh

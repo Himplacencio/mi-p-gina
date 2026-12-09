@@ -107,6 +107,9 @@ Pruebas reales que faltan (en PCs de verdad, antes de unir a `main`):
 4. **9 de diciembre (máquina virtual, todo pasó):** con shim, MoonOS arranca con Secure Boot encendido hasta
    el escritorio, solo y junto a Windows (simulado), y GRUB abre Windows con Secure Boot. El control (sin
    firmar) no arranca, como debe ser. Falta lo mismo en **PCs reales** (lista de arriba) antes de unir a main.
+5. **ISO beta para voluntarios:** el primer arranque actualiza el sistema y cambia `moonos-base` por el de
+   main, que no trae `moonos-secureboot`. Por eso en esta rama el comando va como archivo suelto de la ISO
+   (fuera del paquete). **Al unir a main, volver a ponerlo en `hacer-paquete.sh`.** Guía: `GUIA-VOLUNTARIOS.md`.
 
 ### Etapa 2: kernel de MoonOS para EAC v2 (no empezada)
 

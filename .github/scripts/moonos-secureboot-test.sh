@@ -148,6 +148,9 @@ mok-ver)
     F=/mnt/sb/var/lib/moonos-prueba-mok.txt
     [[ -f "$F" ]] || { echo "MOK-FALLO: el servicio de prueba no corrió (no hay $F)"; exit 1; }
     cat "$F"
+    echo "--- moonos-base instalado: $(ls /mnt/sb/var/lib/pacman/local | grep -E '^moonos-base-' || echo '?')"
+    [[ -x /mnt/sb/usr/local/bin/moonos-secureboot ]] && echo "✅ moonos-secureboot sigue después de la actualización del primer arranque" \
+        || { echo "❌ la actualización del primer arranque borró moonos-secureboot"; echo "MOK-FALLO: falta moonos-secureboot"; exit 1; }
     grep -q "^salida: 0" "$F" && grep -q "Subject:" "$F" && echo "MOK-PEDIDA-OK" || { echo "MOK-FALLO: mokutil no dejó la llave pendiente"; exit 1; }
     ;;
 
