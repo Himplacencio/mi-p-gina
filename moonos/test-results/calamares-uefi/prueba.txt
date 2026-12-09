@@ -2,92 +2,91 @@ Menú de arranque (uefi), intento 1
   menú visto por la serie: b'MoonOS Live'
 La ISO arrancó por su menú
 --- Sesión en vivo:
-[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN7054690_$((40+2))__
+systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN0501512_$((40+2))__
+[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN0501512_$((40+2))__
 active
 PLASMA-SI
 VIVO-OK: la sesión en vivo llegó al escritorio
 --- Arranque en vivo:
-[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN7081477_$((40+2))__
-initrd=\arch\boot\x86_64\initramfs-linux-zen.img cow_spacesize=50% archisobasedir=arch archisosearchuuid=2026-12-09-11-15-09-00 moonos.demo=instalador console=tty0 console=ttyS0,115200
+[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN0528291_$((40+2))__
+initrd=\arch\boot\x86_64\initramfs-linux-zen.img cow_spacesize=50% archisobasedir=arch archisosearchuuid=2026-12-09-12-14-40-00 moonos.demo=instalador console=tty0 console=ttyS0,115200
 7.3.7-zen1-1-zen
 FIRMWARE=UEFI
-  intento 1: el instalador todavía no se abrió
 Instalador abierto: True
 Calamares en x=444 y=215 ancho=1032
 Esperando que Calamares monte el disco de destino…
 Calamares está instalando
 --- Registro de Calamares (resumen):
-[liveuser@moonos ~]$ <stall.log | tail -60; echo __FIN7610204_$((40+2))__
-03:58:01 [6]: bool SetKeyboardLayoutJob::writeX11Data(const QString&) const
-03:58:01 [6]: virtual void Calamares::JobThread::run()
+[liveuser@moonos ~]$ <stall.log | tail -60; echo __FIN1076515_$((40+2))__
+04:54:56 [6]: bool SetKeyboardLayoutJob::writeX11Data(const QString&) const
+04:54:56 [6]: virtual void Calamares::JobThread::run()
     Starting job "localecfg" ( 17 / 34 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-[PYTHON JOB]: "/tmp/calamares-root-re64slc_/etc/locale.gen done" 
-[PYTHON JOB]: "/tmp/calamares-root-re64slc_/etc/locale.conf done" 
-[PYTHON JOB]: "/tmp/calamares-root-re64slc_/etc/default done" 
-03:58:07 [6]: virtual void Calamares::JobThread::run()
+[PYTHON JOB]: "/tmp/calamares-root-16sy3buo/etc/locale.gen done" 
+[PYTHON JOB]: "/tmp/calamares-root-16sy3buo/etc/locale.conf done" 
+[PYTHON JOB]: "/tmp/calamares-root-16sy3buo/etc/default done" 
+04:55:02 [6]: virtual void Calamares::JobThread::run()
     Starting job "Configuring <pre>sudo</pre> users…" ( 18 / 34 ) 
-03:58:07 [6]: virtual void Calamares::JobThread::run()
+04:55:02 [6]: virtual void Calamares::JobThread::run()
     Starting job "Preparing groups…" ( 19 / 34 ) 
-03:58:07 [6]: virtual void Calamares::JobThread::run()
+04:55:02 [6]: virtual void Calamares::JobThread::run()
     Starting job "Crear usuario lunam" ( 20 / 34 ) 
-03:58:07 [6]: virtual Calamares::JobResult CreateUserJob::exec()
-03:58:07 [6]: virtual void Calamares::JobThread::run()
+04:55:02 [6]: virtual Calamares::JobResult CreateUserJob::exec()
+04:55:03 [6]: virtual void Calamares::JobThread::run()
     Starting job "Definir contraseña para el usuario lunam." ( 21 / 34 ) 
-03:58:08 [6]: virtual void Calamares::JobThread::run()
+04:55:03 [6]: virtual void Calamares::JobThread::run()
     Starting job "Definir contraseña para el usuario root." ( 22 / 34 ) 
-03:58:08 [6]: virtual void Calamares::JobThread::run()
+04:55:03 [6]: virtual void Calamares::JobThread::run()
     Starting job "Hostname: moonos-x8664" ( 23 / 34 ) 
-03:58:08 [6]: virtual void Calamares::JobThread::run()
+04:55:03 [6]: virtual void Calamares::JobThread::run()
     Starting job "displaymanager" ( 24 / 34 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-[PYTHON JOB]: "Using rootMountPoint '/tmp/calamares-root-re64slc_'" 
+[PYTHON JOB]: "Using rootMountPoint '/tmp/calamares-root-16sy3buo'" 
 [PYTHON JOB]: ".. selected DE plasma" 
     WARNING: Unknown GS key autoLoginUser 
 [PYTHON JOB]: "Unsetting autologin." 
-03:58:08 [6]: virtual void Calamares::JobThread::run()
+04:55:03 [6]: virtual void Calamares::JobThread::run()
     Starting job "networkcfg" ( 25 / 34 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-03:58:08 [6]: virtual void Calamares::JobThread::run()
+04:55:03 [6]: virtual void Calamares::JobThread::run()
     Starting job "hwclock" ( 26 / 34 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
 [PYTHON JOB]: "Hwclock set using RTC method." 
-03:58:08 [6]: virtual void Calamares::JobThread::run()
+04:55:04 [6]: virtual void Calamares::JobThread::run()
     Starting job "Running shell processes…" ( 27 / 34 ) 
-03:59:38 [6]: virtual void Calamares::JobThread::run()
+04:57:18 [6]: virtual void Calamares::JobThread::run()
     Starting job "Performing contextual processes' job…" ( 28 / 34 ) 
-03:59:38 [6]: virtual void Calamares::JobThread::run()
+04:57:18 [6]: virtual void Calamares::JobThread::run()
     Starting job "services-systemd" ( 29 / 34 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-03:59:38 [6]: virtual void Calamares::JobThread::run()
+04:57:18 [6]: virtual void Calamares::JobThread::run()
     Starting job "initcpiocfg" ( 30 / 34 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-03:59:38 [6]: virtual void Calamares::JobThread::run()
+04:57:18 [6]: virtual void Calamares::JobThread::run()
     Starting job "Creating initramfs with mkinitcpio…" ( 31 / 34 ) 
-03:59:38 [6]: virtual Calamares::JobResult InitcpioJob::exec()
-03:59:54 [6]: virtual void Calamares::JobThread::run()
+04:57:18 [6]: virtual Calamares::JobResult InitcpioJob::exec()
+04:57:42 [6]: virtual void Calamares::JobThread::run()
     Starting job "grubcfg" ( 32 / 34 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-03:59:54 [6]: virtual void Calamares::JobThread::run()
+04:57:42 [6]: virtual void Calamares::JobThread::run()
     Starting job "bootloader" ( 33 / 34 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
 [PYTHON JOB]: "Bootloader: grub (efi)" 
 [PYTHON JOB]: "install_hybrid_grub: False" 
 [PYTHON JOB]: "UEFI Fallback: True" 
 [PYTHON JOB]: "  .. installing 'bootx64.efi' fallback firmware" 
-03:59:55 [6]: virtual void Calamares::JobThread::run()
+04:57:44 [6]: virtual void Calamares::JobThread::run()
     Starting job "Unmounting file systems…" ( 34 / 34 ) 
-03:59:55 [6]: Calamares::JobResult unmountTargetMounts(const QString&)
---- Líneas de error en el registro: grep -aciE 'installation failed|instalación falló|Boost.Python error|ERROR:' /tmp/moonos-install.log; echo __FIN7610345_$((40+2))__
-[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN7610345_$((40+2))__
+04:57:44 [6]: Calamares::JobResult unmountTargetMounts(const QString&)
+--- Líneas de error en el registro: [liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN1076665_$((40+2))__
 0
 --- Disco al terminar:
-sudo lsblk -f /dev/vda; echo __FIN7610370_$((40+2))__
-[liveuser@moonos ~]$ sudo lsblk -f /dev/vda; echo __FIN7610370_$((40+2))__
+sudo lsblk -f /dev/vda; echo __FIN1076685_$((40+2))__
+[liveuser@moonos ~]$ sudo lsblk -f /dev/vda; echo __FIN1076685_$((40+2))__
 NAME FSTYPE FSVER LABEL UUID                                 FSAVAIL FSUSE% MOUNTPOINTS
 vda                                                                         
 ├─vda1
-│    vfat   FAT32       15DF-413C                                           
+│    vfat   FAT32       E966-DA00                                           
 └─vda2
-     btrfs              45a9c800-b598-4216-84a4-0a076fb524fb
-INSTALACION-OK en 353 s; apagando
+     btrfs              4caff7d0-4d18-4ae3-ad1c-61ed8ee97c99
+INSTALACION-OK en 435 s; apagando
