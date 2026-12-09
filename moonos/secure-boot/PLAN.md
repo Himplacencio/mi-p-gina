@@ -104,6 +104,9 @@ Pruebas reales que faltan (en PCs de verdad, antes de unir a `main`):
    La llave del PC se inscribe en shim con `moonos-secureboot mok` (pantalla azul MokManager al reiniciar),
    sin borrar las llaves de la BIOS. `inscribir` (llaves en el firmware) queda como camino avanzado.
    Esto también acerca a MoonOS a la cadena que acepta EAC (Microsoft UEFI CA → shim), aunque falta la etapa 2.
+4. **9 de diciembre (máquina virtual, todo pasó):** con shim, MoonOS arranca con Secure Boot encendido hasta
+   el escritorio, solo y junto a Windows (simulado), y GRUB abre Windows con Secure Boot. El control (sin
+   firmar) no arranca, como debe ser. Falta lo mismo en **PCs reales** (lista de arriba) antes de unir a main.
 
 ### Etapa 2: kernel de MoonOS para EAC v2 (no empezada)
 
