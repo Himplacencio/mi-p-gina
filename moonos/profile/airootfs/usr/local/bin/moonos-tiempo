@@ -1,0 +1,613 @@
+#!/usr/bin/env python3
+"""Tiempo de uso: cuántas horas usas cada app que elijas, hoy, esta semana y en total.
+
+Tú eliges qué apps contar: las del menú (también las de Flathub), juegos de Steam, archivos AppImage o
+programas sueltos (por ejemplo, uno bajado de GitHub). Cuenta el tiempo que la app está abierta, sin contar
+cuando la pantalla está bloqueada. Todo se guarda solo en este PC (~/.local/share/moonos/tiempo); no manda
+nada a internet.
+
+  moonos-tiempo             abre la ventana
+  moonos-tiempo --vigilar   cuenta en segundo plano (arranca solo al iniciar sesión)
+  moonos-tiempo --resumen   escribe el tiempo de hoy, de la semana y el total
+Pruebas: MOONOS_SHOT=foto.png guarda una captura de la ventana y sale; MOONOS_TIEMPO_DIR cambia la carpeta de
+datos y MOONOS_TIEMPO_CADA los segundos entre revisiones (15).
+"""
+import configparser
+import datetime as dt
+import fcntl
+import json
+import os
+import re
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+DIR = Path(os.environ.get("MOONOS_TIEMPO_DIR") or Path.home() / ".local/share/moonos/tiempo")
+APPS = DIR / "apps.json"
+USO = DIR / "uso.json"
+TOTAL = "_alguna"                                            # en uso.json: tiempo con al menos una app abierta
+CADA = float(os.environ.get("MOONOS_TIEMPO_CADA", "15"))
+DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+INTERPRETES = re.compile(r"^(python[0-9.]*|bash|sh|dash|zsh|perl|ruby|node|java|mono|wine(64)?(-preloader)?)$")
+
+
+# ---------------------------------------------------------------- datos
+def leer_json(ruta, defecto):
+    try:
+        return json.loads(Path(ruta).read_text())
+    except (OSError, ValueError):
+        return defecto
+
+
+def escribir_json(ruta, datos):
+    DIR.mkdir(parents=True, exist_ok=True)
+    tmp = Path(str(ruta) + ".tmp")
+    tmp.write_text(json.dumps(datos, ensure_ascii=False, indent=1))
+    os.replace(tmp, ruta)
+
+
+def config():
+    c = leer_json(APPS, {})
+    c.setdefault("apps", []); c.setdefault("pausado", False)
+    return c
+
+
+def hoy():
+    return dt.date.today()
+
+
+def segundos(uso, app_id, desde=None, hasta=None):
+    total = 0
+    for dia, s in uso.get(app_id, {}).items():
+        try:
+            d = dt.date.fromisoformat(dia)
+        except ValueError:
+            continue
+        if (desde is None or d >= desde) and (hasta is None or d <= hasta):
+            total += s
+    return total
+
+
+def lunes():
+    h = hoy()
+    return h - dt.timedelta(days=h.weekday())
+
+
+def duracion(s):
+    m = int(s // 60)
+    if m < 1:
+        return "0 min" if s < 1 else "menos de 1 min"
+    h, m = divmod(m, 60)
+    return f"{h} h {m} min" if h and m else (f"{h} h" if h else f"{m} min")
+
+
+# ---------------------------------------------------------------- apps del menú
+def carpetas_apps():
+    datos = os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")
+    datos = [os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))] + datos + [
+        str(Path.home() / ".local/share/flatpak/exports/share"), "/var/lib/flatpak/exports/share"]
+    vistas, salida = set(), []
+    for d in datos:
+        p = Path(d) / "applications"
+        if p.is_dir() and p.resolve() not in vistas:
+            vistas.add(p.resolve()); salida.append(p)
+    return salida
+
+
+def leer_desktop(ruta):
+    cp = configparser.ConfigParser(interpolation=None, strict=False)
+    cp.optionxform = str
+    try:
+        cp.read(ruta, encoding="utf-8")
+        e = cp["Desktop Entry"]
+    except (configparser.Error, KeyError, OSError, UnicodeDecodeError):
+        return None
+    if e.get("Type", "Application") != "Application" or e.get("NoDisplay") == "true" or e.get("Hidden") == "true":
+        return None
+    nombre = e.get("Name[es]") or e.get("Name")
+    if not nombre or not e.get("Exec"):
+        return None
+    return {"desktop": Path(ruta).stem, "nombre": nombre, "icono": e.get("Icon", ""), "exec": e.get("Exec", "")}
+
+
+def apps_del_menu():
+    """Las apps del menú (sin repetir), ordenadas por nombre."""
+    vistas = {}
+    for carpeta in carpetas_apps():
+        for f in sorted(carpeta.rglob("*.desktop")):
+            if f.stem in vistas:
+                continue                     # la primera carpeta manda (la del usuario va antes)
+            info = leer_desktop(f)
+            if info:
+                vistas[f.stem] = info
+    return sorted(vistas.values(), key=lambda a: a["nombre"].lower())
+
+
+def app_desde_desktop(info):
+    """Lo que hace falta para reconocer los procesos de una app del menú."""
+    app = {"id": "desktop:" + info["desktop"], "nombre": info["nombre"], "icono": info["icono"],
+           "desktop": info["desktop"], "exes": [], "steam": ""}
+    try:
+        partes = shlex.split(re.sub(r"%[fFuUdDnNickvm]", "", info["exec"]))
+    except ValueError:
+        partes = info["exec"].split()
+    m = re.search(r"steam://rungameid/(\d+)", info["exec"])
+    if m:                                    # juego de Steam: se reconoce por su número (AppId)
+        app["steam"] = m.group(1)
+        return app
+    while partes and (partes[0] == "env" or "=" in partes[0]):
+        partes.pop(0)
+    if partes and partes[0].endswith("flatpak"):
+        return app                           # Flatpak: se reconoce por su grupo («app-flatpak-<id>»)
+    if partes:
+        prog = partes[0]
+        if INTERPRETES.match(os.path.basename(prog)) and len(partes) > 1:
+            prog = partes[1]                 # «python3 /ruta/app.py»: cuenta el script, no Python
+        ruta = shutil.which(prog) or prog
+        app["exes"] = sorted({os.path.realpath(ruta), os.path.basename(ruta)})
+    return app
+
+
+def app_desde_archivo(ruta):
+    ruta = os.path.realpath(ruta)
+    nombre = re.sub(r"(-x86_64|-amd64|-linux)?\.AppImage$", "", os.path.basename(ruta), flags=re.I)
+    return {"id": "archivo:" + ruta, "nombre": nombre.replace("_", " ").replace("-", " ").strip() or ruta,
+            "icono": "application-x-executable", "archivo": ruta, "exes": [ruta], "steam": ""}
+
+
+# ---------------------------------------------------------------- procesos
+def unidad(nombre):
+    """Cómo escribe systemd un nombre en las unidades (cgroups): «-» pasa a «\\x2d»."""
+    return "".join(c if c.isalnum() or c in ":_." else "\\x%02x" % ord(c) for c in nombre)
+
+
+_patrones = {}
+
+
+def patron_unidad(desktop):
+    """Plasma abre cada app en su propia unidad de systemd: «app-<id>@….service» o «app-<id>-….scope»
+    (Flatpak: «app-flatpak-<id>-….scope»). Así se reconoce la app y todo lo que ella abre."""
+    if desktop not in _patrones:
+        ids = "|".join(re.escape(x) for x in {desktop, unidad(desktop)})
+        _patrones[desktop] = re.compile(rf"/app-(?:[^/@]*?-)?(?:{ids})(?:@[^/]*\.service|-[^/-]*\.scope)$", re.M)
+    return _patrones[desktop]
+
+
+def procesos():
+    mio = os.getuid()
+    yo = os.getpid()
+    lista = []
+    for d in os.listdir("/proc"):
+        if not d.isdigit() or int(d) == yo:
+            continue
+        base = f"/proc/{d}"
+        try:
+            if os.stat(base).st_uid != mio:
+                continue
+            argv = Path(base, "cmdline").read_bytes().split(b"\0")
+            argv = [a.decode("utf-8", "replace") for a in argv if a]
+            if not argv:
+                continue                     # hilos del kernel
+            try:
+                exe = os.readlink(base + "/exe").removesuffix(" (deleted)")
+            except OSError:
+                exe = ""
+            cgroup = Path(base, "cgroup").read_text(errors="replace")
+        except OSError:
+            continue
+        lista.append({"pid": int(d), "argv": argv, "exe": exe, "cgroup": cgroup})
+    return lista
+
+
+def entorno(pid):
+    try:
+        datos = Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
+    except OSError:
+        return {}
+    return dict(x.decode("utf-8", "replace").split("=", 1) for x in datos if b"=" in x)
+
+
+def coincide(app, p):
+    if app.get("steam"):
+        return f"AppId={app['steam']}" in p["argv"]          # Steam lanza cada juego con «reaper … AppId=N»
+    d = app.get("desktop")
+    if d and patron_unidad(d).search(p["cgroup"]):
+        return True                                          # abierta desde el menú, el dock o KRunner
+    exes = app.get("exes") or []
+    if not exes:
+        return False
+    cand = [p["exe"], p["argv"][0]]
+    if INTERPRETES.match(os.path.basename(p["exe"] or p["argv"][0])) and len(p["argv"]) > 1:
+        cand.append(p["argv"][1])
+    for c in cand:
+        if not c:
+            continue
+        if c in exes or os.path.basename(c) in exes:
+            return True
+    arch = app.get("archivo", "")
+    if arch.lower().endswith(".appimage") and "/.mount_" in p["exe"]:
+        return entorno(p["pid"]).get("APPIMAGE") == arch     # lo que corre adentro de un AppImage
+    return False
+
+
+def abiertas(apps, lista=None):
+    lista = procesos() if lista is None else lista
+    return {a["id"] for a in apps if any(coincide(a, p) for p in lista)}
+
+
+def pantalla_bloqueada():
+    sesion = os.environ.get("XDG_SESSION_ID")
+    if not sesion or not shutil.which("loginctl"):
+        return False
+    try:
+        r = subprocess.run(["loginctl", "show-session", sesion, "-p", "LockedHint", "--value"],
+                           capture_output=True, text=True, timeout=3)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return r.stdout.strip() == "yes"
+
+
+# ---------------------------------------------------------------- en segundo plano
+def vigilar():
+    DIR.mkdir(parents=True, exist_ok=True)
+    candado = open(DIR / ".vigilando", "w")
+    try:
+        fcntl.flock(candado, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return 0                                             # ya hay otro contando
+
+    pendiente = {}                                           # segundos sin guardar: {id: {día: s}}
+
+    def guardar():
+        if not pendiente:
+            return
+        uso = leer_json(USO, {})                             # se lee de nuevo: la ventana pudo borrar algo
+        for app_id, dias in pendiente.items():
+            for dia, s in dias.items():
+                uso.setdefault(app_id, {})[dia] = round(uso.get(app_id, {}).get(dia, 0) + s, 1)
+        escribir_json(USO, uso)
+        pendiente.clear()
+
+    def salir(*_):
+        guardar(); sys.exit(0)
+
+    signal.signal(signal.SIGTERM, salir); signal.signal(signal.SIGINT, salir)
+    antes = time.monotonic(); guardado = antes
+    while True:
+        time.sleep(CADA)
+        ahora = time.monotonic()
+        paso = min(ahora - antes, CADA * 2)                  # después de suspender no se suma el rato dormido
+        antes = ahora
+        c = config()
+        if c["apps"] and not c["pausado"] and not pantalla_bloqueada():
+            dia = hoy().isoformat()
+            ahora_abiertas = abiertas(c["apps"])
+            if ahora_abiertas:
+                ahora_abiertas.add(TOTAL)                    # el rato con alguna app abierta, sin sumar dos veces
+            for app_id in ahora_abiertas:
+                pendiente.setdefault(app_id, {})
+                pendiente[app_id][dia] = pendiente[app_id].get(dia, 0) + paso
+        if ahora - guardado >= 60 or CADA < 5:
+            guardar(); guardado = ahora
+
+
+def resumen():
+    c, uso = config(), leer_json(USO, {})
+    if not c["apps"]:
+        print("Todavía no eliges apps para contar. Abre «Tiempo de uso» y toca «Agregar app».")
+        return 0
+    print(f"{'App':<28} {'Hoy':>14} {'Esta semana':>14} {'Total':>14}")
+    for a in sorted(c["apps"], key=lambda a: -segundos(uso, a["id"])):
+        print(f"{a['nombre'][:28]:<28} {duracion(segundos(uso, a['id'], hoy())):>14} "
+              f"{duracion(segundos(uso, a['id'], lunes())):>14} {duracion(segundos(uso, a['id'])):>14}")
+    return 0
+
+
+def asegurar_vigilante():
+    """Si nadie está contando (recién instalado, antes de volver a iniciar sesión), empieza a contar."""
+    try:
+        with open(DIR / ".vigilando", "a") as f:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(f, fcntl.LOCK_UN)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        return                                               # ya está contando
+    subprocess.Popen([sys.executable, os.path.abspath(__file__), "--vigilar"], start_new_session=True,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+# ---------------------------------------------------------------- ventana
+STYLE = """
+* { font-family: 'Noto Sans', sans-serif; color: #eeeaff; }
+QLabel#titulo { font-size: 24px; font-weight: 800; }
+QLabel#sub { font-size: 13px; color: #a9a3d6; }
+QLabel#nota { font-size: 11.5px; color: #8f89bd; }
+QLabel#etiqueta { font-size: 11.5px; font-weight: 700; letter-spacing: 1px; color: #8f89bd; }
+QLabel#nombre { font-size: 14px; font-weight: 600; }
+QLabel#horas { font-size: 14px; font-weight: 700; color: #f2efff; }
+QLabel#vacio { font-size: 13.5px; color: #a9a3d6; }
+QFrame#tarjeta { background: rgba(26, 22, 64, 0.78); border: 1px solid rgba(169, 150, 255, 0.22); border-radius: 18px; }
+QPushButton { border: 0; border-radius: 12px; padding: 9px 16px; font-weight: 700; font-size: 13px; }
+QPushButton#principal { background: #a996ff; color: #120e2e; }
+QPushButton#principal:hover { background: #bcadff; }
+QPushButton#secundario { background: rgba(169, 150, 255, 0.14); color: #e4dcff; }
+QPushButton#secundario:hover { background: rgba(169, 150, 255, 0.24); }
+QPushButton#seg { background: transparent; color: #a9a3d6; border-radius: 10px; padding: 7px 18px; }
+QPushButton#seg:checked { background: #a996ff; color: #120e2e; }
+QPushButton#quitar { background: transparent; color: #8f89bd; border-radius: 12px; padding: 0; font-size: 13px; }
+QPushButton#quitar:hover { background: rgba(255, 110, 140, 0.45); color: white; }
+QPushButton#cerrar { background: rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 0; font-size: 15px; color: #cfc8f5; }
+QPushButton#cerrar:hover { background: rgba(255, 110, 140, 0.55); color: white; }
+QLineEdit { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(169, 150, 255, 0.25); border-radius: 10px;
+            padding: 8px 12px; font-size: 13.5px; }
+QListWidget { background: transparent; border: 0; font-size: 13.5px; outline: 0; }
+QListWidget::item { padding: 6px; border-radius: 8px; }
+QListWidget::item:selected { background: rgba(169, 150, 255, 0.28); }
+QListWidget::item:hover { background: rgba(169, 150, 255, 0.12); }
+QScrollArea { background: transparent; border: 0; }
+QScrollBar:vertical { background: transparent; width: 8px; }
+QScrollBar::handle:vertical { background: rgba(169, 150, 255, 0.3); border-radius: 4px; min-height: 30px; }
+QScrollBar::add-line, QScrollBar::sub-line { height: 0; }
+"""
+
+
+def ventana():
+    from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
+    from PyQt6.QtGui import QColor, QFont, QIcon, QLinearGradient, QPainter, QPainterPath, QRadialGradient
+    from PyQt6.QtWidgets import (QApplication, QButtonGroup, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel,
+                                 QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea,
+                                 QVBoxLayout, QWidget)
+
+    def icono(nombre):
+        if nombre and os.path.isabs(nombre) and os.path.exists(nombre):
+            return QIcon(nombre)
+        ic = QIcon.fromTheme(nombre or "")
+        return ic if not ic.isNull() else QIcon.fromTheme("application-x-executable")
+
+    def pintar_vidrio(w, s, r):
+        p = QPainter(w); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        caja = QRectF(w.rect()).adjusted(s, s, -s, -s)
+        for i in range(s, 0, -2):
+            sombra = QPainterPath(); sombra.addRoundedRect(caja.adjusted(-i, -i + 4, i, i + 4), r + i, r + i)
+            p.fillPath(sombra, QColor(0, 0, 0, int(26 * (1 - i / s) ** 2)))
+        forma = QPainterPath(); forma.addRoundedRect(caja, r, r)
+        fondo = QLinearGradient(caja.topLeft(), caja.bottomRight())
+        fondo.setColorAt(0, QColor("#1d1850")); fondo.setColorAt(0.55, QColor("#120f2e")); fondo.setColorAt(1, QColor("#0d0b22"))
+        p.fillPath(forma, fondo)
+        brillo = QRadialGradient(QPointF(caja.center().x(), caja.top() + 90), caja.width() * 0.55)
+        brillo.setColorAt(0, QColor(169, 150, 255, 60)); brillo.setColorAt(1, QColor(169, 150, 255, 0))
+        p.fillPath(forma, brillo)
+        p.setPen(QColor(169, 150, 255, 60)); p.drawPath(forma)
+
+    class Grafico(QWidget):
+        """Barras de lunes a domingo de esta semana (todas las apps juntas). Hoy va destacado."""
+        def __init__(self):
+            super().__init__(); self.valores = [0] * 7; self.setMinimumHeight(150)
+
+        def poner(self, valores):
+            self.valores = valores; self.update()
+
+        def paintEvent(self, _):
+            p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            w, h = self.width(), self.height()
+            arriba, abajo = 22, 24
+            alto = h - arriba - abajo
+            maximo = max(max(self.valores), 3600)
+            ancho = w / 7
+            f = QFont(self.font()); f.setPointSizeF(8.5); p.setFont(f)
+            idx_hoy = hoy().weekday()
+            for i, v in enumerate(self.valores):
+                x = i * ancho + ancho * 0.25; bw = ancho * 0.5
+                bh = max(alto * v / maximo, 4 if v else 2)
+                barra = QPainterPath(); barra.addRoundedRect(QRectF(x, arriba + alto - bh, bw, bh), 6, 6)
+                p.fillPath(barra, QColor("#a996ff") if i == idx_hoy else QColor(169, 150, 255, 90 if v else 40))
+                p.setPen(QColor("#f2efff" if i == idx_hoy else "#8f89bd"))
+                p.drawText(QRectF(i * ancho, h - abajo + 4, ancho, abajo), Qt.AlignmentFlag.AlignHCenter, DIAS[i][:2])
+                if v >= 60:
+                    h_, m_ = divmod(int(v // 60), 60)
+                    p.setPen(QColor("#cfc8f5"))
+                    p.drawText(QRectF(i * ancho, arriba + alto - bh - 18, ancho, 16), Qt.AlignmentFlag.AlignHCenter,
+                               f"{h_}h{m_:02d}" if h_ else f"{m_}m")
+
+    class Elegir(QDialog):
+        """Lista de las apps del menú, con buscador, y la opción de elegir un archivo."""
+        def __init__(self, padre, ya):
+            super().__init__(padre)
+            self.setWindowTitle("Agregar app"); self.resize(460, 560); self.elegida = None
+            self.setStyleSheet("QDialog { background: #15122f; }")
+            v = QVBoxLayout(self); v.setContentsMargins(18, 18, 18, 18); v.setSpacing(10)
+            t = QLabel("¿Qué app quieres contar?"); t.setObjectName("nombre"); v.addWidget(t)
+            self.buscar = QLineEdit(); self.buscar.setPlaceholderText("Buscar… (Steam, Firefox, un juego)")
+            v.addWidget(self.buscar)
+            self.lista = QListWidget(); self.lista.setIconSize(QSize(28, 28)); v.addWidget(self.lista, 1)
+            for info in apps_del_menu():
+                if "desktop:" + info["desktop"] in ya:
+                    continue
+                it = QListWidgetItem(icono(info["icono"]), info["nombre"]); it.setData(Qt.ItemDataRole.UserRole, info)
+                self.lista.addItem(it)
+            self.buscar.textChanged.connect(self.filtrar)
+            self.lista.itemDoubleClicked.connect(lambda _: self.aceptar())
+            nota = QLabel("¿No está en la lista? Elige el archivo: un AppImage o un programa bajado de GitHub.")
+            nota.setObjectName("nota"); nota.setWordWrap(True); v.addWidget(nota)
+            b = QHBoxLayout()
+            archivo = QPushButton("Elegir archivo…"); archivo.setObjectName("secundario"); archivo.clicked.connect(self.archivo)
+            ok = QPushButton("Agregar"); ok.setObjectName("principal"); ok.clicked.connect(self.aceptar)
+            b.addWidget(archivo); b.addStretch(1); b.addWidget(ok); v.addLayout(b)
+            self.buscar.setFocus()
+
+        def filtrar(self, texto):
+            t = texto.lower().strip()
+            for i in range(self.lista.count()):
+                it = self.lista.item(i)
+                it.setHidden(bool(t) and t not in it.text().lower())
+
+        def aceptar(self):
+            it = self.lista.currentItem()
+            if it and not it.isHidden():
+                self.elegida = app_desde_desktop(it.data(Qt.ItemDataRole.UserRole)); self.accept()
+
+        def archivo(self):
+            ruta, _ = QFileDialog.getOpenFileName(self, "Elige el AppImage o el programa", str(Path.home()))
+            if ruta:
+                self.elegida = app_desde_archivo(ruta); self.accept()
+
+    class Ventana(QWidget):
+        SOMBRA, RADIO = 18, 22
+
+        def __init__(self):
+            super().__init__()
+            self.setWindowTitle("Tiempo de uso")
+            self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Window)
+            self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+            self.periodo = "hoy"
+            s = self.SOMBRA
+            raiz = QVBoxLayout(self); raiz.setContentsMargins(s + 24, s + 16, s + 24, s + 20); raiz.setSpacing(0)
+
+            barra = QHBoxLayout()
+            col = QVBoxLayout(); col.setSpacing(2)
+            t = QLabel("Tiempo de uso"); t.setObjectName("titulo")
+            self.sub = QLabel(); self.sub.setObjectName("sub")
+            col.addWidget(t); col.addWidget(self.sub); barra.addLayout(col); barra.addStretch(1)
+            cerrar = QPushButton("✕"); cerrar.setObjectName("cerrar"); cerrar.setFixedSize(28, 28)
+            cerrar.clicked.connect(self.close); barra.addWidget(cerrar, 0, Qt.AlignmentFlag.AlignTop)
+            raiz.addLayout(barra); raiz.addSpacing(16)
+
+            graf = QFrame(); graf.setObjectName("tarjeta")
+            gv = QVBoxLayout(graf); gv.setContentsMargins(18, 14, 18, 10)
+            e = QLabel("ESTA SEMANA"); e.setObjectName("etiqueta"); gv.addWidget(e)
+            self.grafico = Grafico(); gv.addWidget(self.grafico)
+            raiz.addWidget(graf); raiz.addSpacing(14)
+
+            seg = QHBoxLayout(); seg.addStretch(1); self.grupo = QButtonGroup(self)
+            for clave, texto in (("hoy", "Hoy"), ("semana", "Esta semana"), ("total", "Total")):
+                b = QPushButton(texto); b.setObjectName("seg"); b.setCheckable(True); b.setChecked(clave == "hoy")
+                b.clicked.connect(lambda _=False, c=clave: self.cambiar(c)); self.grupo.addButton(b); seg.addWidget(b)
+            seg.addStretch(1); raiz.addLayout(seg); raiz.addSpacing(10)
+
+            lista = QFrame(); lista.setObjectName("tarjeta")
+            lv = QVBoxLayout(lista); lv.setContentsMargins(6, 6, 6, 6)
+            self.scroll = QScrollArea(); self.scroll.setWidgetResizable(True)
+            self.scroll.viewport().setAutoFillBackground(False); self.scroll.setStyleSheet("QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }")
+            self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            lv.addWidget(self.scroll); raiz.addWidget(lista, 1); raiz.addSpacing(14)
+
+            botones = QHBoxLayout(); botones.setSpacing(10)
+            agregar = QPushButton("＋  Agregar app"); agregar.setObjectName("principal"); agregar.clicked.connect(self.agregar)
+            self.pausa = QPushButton(); self.pausa.setObjectName("secundario"); self.pausa.clicked.connect(self.pausar)
+            for b in (agregar, self.pausa, cerrar):
+                b.setCursor(Qt.CursorShape.PointingHandCursor)
+            botones.addWidget(agregar); botones.addWidget(self.pausa); botones.addStretch(1)
+            nota = QLabel("Se guarda solo en este PC"); nota.setObjectName("nota"); botones.addWidget(nota)
+            raiz.addLayout(botones)
+
+            self.resize(620 + 2 * s, 720)
+            self.refrescar()
+            self.reloj = QTimer(self); self.reloj.timeout.connect(self.refrescar); self.reloj.start(30000)
+
+        def cambiar(self, periodo):
+            self.periodo = periodo; self.refrescar()
+
+        def refrescar(self):
+            c, uso = config(), leer_json(USO, {})
+            apps = c["apps"]
+            def dia_total(d):                                # si un juego abre por Steam, no cuenta doble
+                if TOTAL in uso:
+                    return segundos(uso, TOTAL, d, d)
+                return sum(segundos(uso, a["id"], d, d) for a in apps)
+            semana = [dia_total(lunes() + dt.timedelta(days=i)) for i in range(7)]
+            self.grafico.poner(semana)
+            total_hoy = semana[hoy().weekday()]
+            self.sub.setText("Pausado: no se está contando" if c["pausado"] else
+                             (f"Hoy llevas {duracion(total_hoy)} con tus apps abiertas" if apps else "Elige qué apps quieres contar"))
+            self.pausa.setText("▶  Seguir contando" if c["pausado"] else "⏸  Pausar")
+            self.pausa.setVisible(bool(apps))
+
+            desde = {"hoy": hoy(), "semana": lunes(), "total": None}[self.periodo]
+            filas = sorted(((a, segundos(uso, a["id"], desde)) for a in apps), key=lambda x: -x[1])
+            maximo = max([s for _, s in filas] + [1])
+            abiertas_ahora = abiertas(apps) if apps else set()
+            cont = QWidget(); cont.setObjectName("contenido"); cont.setStyleSheet("QWidget#contenido { background: transparent; }")
+            v = QVBoxLayout(cont); v.setContentsMargins(10, 6, 10, 6); v.setSpacing(2)
+            if not apps:
+                vacio = QLabel("Todavía no hay apps.\n\nToca «Agregar app» y elige las que quieras contar:\n"
+                               "juegos, apps del menú, un AppImage o un programa de GitHub.")
+                vacio.setObjectName("vacio"); vacio.setAlignment(Qt.AlignmentFlag.AlignCenter); v.addStretch(1); v.addWidget(vacio)
+            for a, s in filas:
+                fila = QWidget(); h = QHBoxLayout(fila); h.setContentsMargins(4, 8, 4, 8); h.setSpacing(12)
+                ic = QLabel(); ic.setPixmap(icono(a.get("icono")).pixmap(32, 32)); ic.setFixedSize(32, 32); h.addWidget(ic)
+                col = QVBoxLayout(); col.setSpacing(5)
+                n = QLabel(a["nombre"] + ("  ●" if a["id"] in abiertas_ahora else "")); n.setObjectName("nombre")
+                n.setToolTip("Abierta ahora" if a["id"] in abiertas_ahora else a.get("archivo", ""))
+                barra = QFrame(); barra.setFixedHeight(6)
+                ancho = max(int(320 * s / maximo), 6 if s else 0)
+                barra.setFixedWidth(ancho or 6)
+                barra.setStyleSheet(f"background: {'#a996ff' if s else 'rgba(169,150,255,0.15)'}; border-radius: 3px;")
+                col.addWidget(n); col.addWidget(barra); h.addLayout(col); h.addStretch(1)
+                t = QLabel(duracion(s)); t.setObjectName("horas"); t.setMinimumWidth(110)
+                t.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter); h.addWidget(t)
+                q = QPushButton("✕"); q.setObjectName("quitar"); q.setFixedSize(26, 26); q.setToolTip("Dejar de contar esta app")
+                q.setCursor(Qt.CursorShape.PointingHandCursor)
+                q.clicked.connect(lambda _=False, app=a: self.quitar(app)); h.addWidget(q)
+                v.addWidget(fila)
+            v.addStretch(1)
+            self.scroll.setWidget(cont)
+
+        def agregar(self):
+            c = config()
+            d = Elegir(self, {a["id"] for a in c["apps"]})
+            if d.exec() and d.elegida:
+                if d.elegida["id"] not in {a["id"] for a in c["apps"]}:
+                    c["apps"].append(d.elegida); escribir_json(APPS, c)
+                asegurar_vigilante(); self.refrescar()
+
+        def quitar(self, app):
+            r = QMessageBox.question(self, "Dejar de contar",
+                                     f"¿Dejar de contar «{app['nombre']}»?\n\nTambién se borra su historial.")
+            if r != QMessageBox.StandardButton.Yes:
+                return
+            c = config(); c["apps"] = [a for a in c["apps"] if a["id"] != app["id"]]; escribir_json(APPS, c)
+            uso = leer_json(USO, {}); uso.pop(app["id"], None); escribir_json(USO, uso)
+            self.refrescar()
+
+        def pausar(self):
+            c = config(); c["pausado"] = not c["pausado"]; escribir_json(APPS, c); self.refrescar()
+
+        def paintEvent(self, _):
+            pintar_vidrio(self, self.SOMBRA, self.RADIO)
+
+        def mousePressEvent(self, e):
+            if e.button() == Qt.MouseButton.LeftButton and self.windowHandle():
+                self.windowHandle().startSystemMove()
+
+        def keyPressEvent(self, e):
+            if e.key() == Qt.Key.Key_Escape:
+                self.close()
+
+    app = QApplication(sys.argv[:1])
+    app.setApplicationName("Tiempo de uso"); app.setDesktopFileName("moonos-tiempo"); app.setStyleSheet(STYLE)
+    if not os.environ.get("MOONOS_SHOT"):
+        asegurar_vigilante()
+    w = Ventana(); w.show()
+    if os.environ.get("MOONOS_SHOT"):
+        QTimer.singleShot(800, lambda: (w.grab().save(os.environ["MOONOS_SHOT"]), app.quit()))
+    return app.exec()
+
+
+def main():
+    arg = sys.argv[1] if len(sys.argv) > 1 else ""
+    if arg == "--vigilar":
+        return vigilar()
+    if arg == "--resumen":
+        return resumen()
+    if arg in ("-h", "--help", "ayuda"):
+        print(__doc__); return 0
+    return ventana()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
