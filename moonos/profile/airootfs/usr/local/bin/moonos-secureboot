@@ -104,7 +104,9 @@ entrada_nvram() {
     correr efibootmgr -q --create --disk "$disco" --part "$part" --loader "\\EFI\\$ID\\shimx64.efi" --label "$ID"
 }
 
-llave_db() { find /var/lib/sbctl /usr/share/secureboot -path '*keys/db/db.pem' 2>/dev/null | head -1; }
+# sbctl guarda las llaves en /var/lib/sbctl (antes, /usr/share/secureboot). find falla si una de las dos no
+# existe: con «set -e» y «pipefail» eso cortaba el comando sin decir nada, por eso el «|| true».
+llave_db() { { find /var/lib/sbctl /usr/share/secureboot -path '*keys/db/db.pem' 2>/dev/null || true; } | head -1; }
 
 estado() {
     if ! es_uefi; then

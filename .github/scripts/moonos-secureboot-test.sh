@@ -120,7 +120,7 @@ mok-servicio)
     # Deja en el disco un servicio de una sola vez que, al arrancar MoonOS, corre «moonos-secureboot mok»
     # como lo haría una persona (con la contraseña de un solo uso escrita dos veces), guarda lo que pasó y
     # apaga. Así se prueba el comando real, con mokutil escribiendo en la NVRAM del firmware.
-    CLAVE="$3"
+    CLAVE="$4"
     abrir rw
     mount -o subvol=/@ "$RAIZ" /mnt/sb
     cat > /mnt/sb/etc/systemd/system/moonos-prueba-mok.service <<UNIT
