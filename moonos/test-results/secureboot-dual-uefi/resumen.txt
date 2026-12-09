@@ -1,7 +1,18 @@
 ### Secure Boot dual-uefi
 - Instalación con Calamares: ok
 - Control (sin firmar no arranca con Secure Boot): ok
-- moonos-secureboot preparar: fallo
-- Arranque con Secure Boot hasta SDDM: no-probado
-- Windows desde GRUB con Secure Boot: no-aplica
+- moonos-secureboot preparar: ok
+- Arranque con Secure Boot hasta SDDM: ok
+- Windows desde GRUB con Secure Boot: fallo
 
+  ✅ firmado: /boot/efi/EFI/MoonOS/grubx64.efi
+  ✅ firmado: /boot/vmlinuz-linux-zen
+  ✅ shim de Microsoft en EFI/MoonOS
+  ✅ MokManager en EFI/MoonOS
+  ✅ respaldo EFI/BOOT/BOOTX64.EFI = shim
+  ✅ firmado: EFI/BOOT/grubx64.efi (respaldo)
+  ✅ grub.cfg regenerado
+  ✅ el kernel arrancó con Secure Boot encendido
+  ✅ arrancó linux-zen
+  ✅ arrancó la pantalla de inicio (SDDM)
+  ✅ llegó a graphical.target
