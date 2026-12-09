@@ -66,7 +66,8 @@ sed -i -E 's/^pkgname=\((.*) "\$pkgbase-docs"\)/pkgname=(\1)/' "$P"
 # El bloque de MoonOS va justo antes de «pkgname=(».
 awk -v inc="$AQUI/moonos-eac.inc.sh" '/^pkgname=\(/{ while ((getline l < inc) > 0) print l } { print }' "$P" > "$P.nuevo"
 mv "$P.nuevo" "$P"; chown constructor "$P"
-if grep -q '"\$pkgbase-docs"' "$P"; then echo "No se pudo quitar el paquete -docs"; exit 1; fi
+sed -i -E '/^[[:space:]]*"\$pkgbase-docs"[[:space:]]*$/d' "$P"   # si pkgname=( ) ocupa varias líneas
+if grep -q '"\$pkgbase-docs"' "$P"; then echo "No se pudo quitar el paquete -docs:"; grep -n -B3 -A3 'pkgbase-docs' "$P"; exit 1; fi
 grep -n 'pkgbase=\|pkgname=\|_moonos_eac' "$P"
 
 export MOONOS_EAC_LLAVE="$TRABAJO/llaves/db.key" MOONOS_EAC_CERT="$TRABAJO/llaves/db.crt"
