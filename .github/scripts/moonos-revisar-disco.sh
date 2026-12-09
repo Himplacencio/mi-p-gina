@@ -77,8 +77,27 @@ else
     echo "$K" | grep -m1 "Command line"
     echo "$K" | grep -q "Linux version .*zen" && ok "arrancó el kernel linux-zen" || fallo "no arrancó el kernel linux-zen"
     echo "$K" | grep -m1 "Command line" | grep -q "archisobasedir" && fallo "arrancó la ISO, no el disco" || true
-    echo "$T" | grep -q "Reached target .*Graphical" && ok "llegó al modo gráfico (graphical.target)" || fallo "no llegó a graphical.target"
-    echo "$T" | grep -qE "Started .*(Simple Desktop Display Manager|sddm)" && ok "arrancó la pantalla de inicio (SDDM)" || fallo "no arrancó SDDM"
+    # A veces al registro le falta una línea suelta (se vio en la prueba dual-bios: una vez faltó
+    # «Started … SDDM» y otra «Reached target Graphical», con la pantalla de inicio en la captura).
+    # Por eso cada cosa se confirma con más de una señal del registro.
+    S="$(journalctl -D "$J" -b 0 --no-pager -o cat SYSLOG_IDENTIFIER=sddm SYSLOG_IDENTIFIER=sddm-helper SYSLOG_IDENTIFIER=sddm-greeter 2>/dev/null)"
+    U="$(journalctl -D "$J" -b 0 --no-pager -o cat UNIT=graphical.target 2>/dev/null)"
+    if echo "$T" | grep -q "Reached target .*Graphical" || echo "$U" | grep -q "Reached target"; then
+        ok "llegó al modo gráfico (graphical.target)"
+    elif echo "$T" | grep -q "Startup finished in"; then
+        ok "llegó al modo gráfico (systemd terminó de arrancar: «Startup finished»)"
+    else
+        fallo "no llegó a graphical.target"
+    fi
+    if echo "$T" | grep -qE "Started .*(Simple Desktop Display Manager|sddm)"; then
+        ok "arrancó la pantalla de inicio (SDDM)"
+    elif echo "$S" | grep -qiE "Greeter session started successfully|Display server started|Starting sddm-greeter|Adding new display"; then
+        ok "arrancó la pantalla de inicio (SDDM, según sus propios mensajes)"
+    else
+        fallo "no arrancó SDDM"
+    fi
+    echo "--- Revisión del registro (por si le faltan líneas)"
+    journalctl -D "$J" --verify 2>&1 | grep -viE "^PASS" | tail -5 || true
     echo "$T" | grep -qiE "emergency mode|Kernel panic|Failed to mount /sysroot" && fallo "hubo modo de emergencia o pánico del kernel" || true
     echo "--- Errores del primer arranque"
     journalctl -D "$J" -b 0 -p err --no-pager -o short-monotonic 2>/dev/null | tail -20
