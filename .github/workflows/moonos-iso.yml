@@ -476,3 +476,54 @@ jobs:
             git push origin "HEAD:${GITHUB_REF_NAME}" && break
             sleep $((RANDOM % 10 + 3))
           done
+
+  # ISO beta de Secure Boot para voluntarios: solo desde la rama claude/secure-boot y solo si pasaron TODAS las
+  # pruebas (instalación y Secure Boot). Sale como «pre-release», sin marcarla como la última versión, así la
+  # página de MoonOS sigue ofreciendo la ISO normal. Borra las betas de Secure Boot anteriores.
+  beta-secureboot:
+    needs: [build, calamares, secureboot]
+    if: github.ref == 'refs/heads/claude/secure-boot' && !inputs.liviana && inputs.iso_de_ejecucion == '' && needs.build.result == 'success' && needs.calamares.result == 'success' && needs.secureboot.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: moonos-iso
+          path: /tmp/iso
+      - name: Publicar la beta de Secure Boot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp/iso
+          ISO="$(ls *.iso | head -1)"
+          [ -f "$ISO.sha256" ] || sha256sum "$ISO" > "$ISO.sha256"
+          SHA="$(cut -d' ' -f1 "$ISO.sha256")"
+          VER="$(echo "$ISO" | sed -E 's/^moonos-(.*)-x86_64\.iso$/\1/')"
+          if [ "$(stat -c %s "$ISO")" -lt 2000000000 ]; then
+            FILES=("$ISO" "$ISO.sha256"); JOIN=""
+          else
+            split -b 1900M -d -a 1 "$ISO" "$ISO.part"
+            cp "$GITHUB_WORKSPACE/moonos/unir/Unir-MoonOS.bat" .
+            FILES=("$ISO".part* "$ISO.sha256" Unir-MoonOS.bat)
+            PARTES="$(ls "$ISO".part* | paste -sd'+' | sed 's/+/ + /g')"
+            JOIN="$(printf '\n\n**La ISO viene en partes.** Descarga todo en la misma carpeta y únelas:\n- **Windows:** descarga también `Unir-MoonOS.bat` y ábrelo con doble clic.\n- Linux/macOS: `cat %s.part* > %s`\n- Windows a mano: `copy /b %s %s`' "$ISO" "$ISO" "$PARTES" "$ISO")"
+          fi
+          NOTES="🧪 **Beta de Secure Boot, solo para quienes quieran ayudar a probar.** Si solo quieres usar MoonOS, baja la versión normal desde moonoslinux.com.
+
+          Esta ISO trae \`moonos-secureboot\`: deja a MoonOS arrancar con Secure Boot encendido (shim firmado por Microsoft → GRUB → kernel). **No es Fortnite ni el antitrampas**: eso es otra etapa que todavía no empieza.
+
+          - Pasos, avisos y qué contarnos: [guía para voluntarios](https://github.com/$GITHUB_REPOSITORY/blob/claude/secure-boot/moonos/secure-boot/GUIA-VOLUNTARIOS.md)
+          - ⚠️ Respalda tus archivos. Si tienes Windows con **BitLocker**, guarda tu clave de recuperación antes de tocar Secure Boot.
+          - Probada en máquina virtual: instalación (UEFI, BIOS y junto a Windows) y arranque con Secure Boot, también con la pantalla azul de MokManager. Falta en PCs reales: para eso es esta beta.
+          - Cuéntanos cómo te fue en el Discord: https://discord.gg/aM3cs5Bpw
+
+          SHA-256 de la ISO: $SHA$JOIN"
+          for t in $(gh release list -R "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName' | grep '^secureboot-beta-' || true); do
+            gh release delete "$t" -R "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          done
+          gh release create "secureboot-beta-${GITHUB_RUN_NUMBER}" "${FILES[@]}" \
+            -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "MoonOS $VER: beta de Secure Boot (para probar)" --notes "$NOTES"
+          echo "### Publicada la beta de Secure Boot: secureboot-beta-${GITHUB_RUN_NUMBER}" >> "$GITHUB_STEP_SUMMARY"
