@@ -7,6 +7,21 @@
 #   - estilo «MoonOS Dock»: barra arriba (con música), dock de vidrio centrado
 #     y widgets de vidrio en el escritorio
 flag="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-user-setup-done"
+
+# Dispositivos de entrada que KWin conoce (event0, event1…)
+dispositivos_entrada() {
+    busctl --user get-property org.kde.KWin /org/kde/KWin/InputDevice \
+        org.kde.KWin.InputDeviceManager devicesSysNames 2>/dev/null | grep -o '"[^"]*"' | tr -d '"'
+}
+# ¿Es el panel táctil integrado del notebook? Algunos mouse USB o inalámbricos (y receptores de
+# teclado + mouse) se presentan como «panel táctil»: esos NO cuentan.
+panel_integrado() {
+    local p
+    p="$(udevadm info -q property -n "/dev/input/$1" 2>/dev/null)" || return 1
+    grep -qx 'ID_INPUT_TOUCHPAD=1' <<<"$p" || return 1
+    grep -qE '^ID_BUS=(usb|bluetooth)$' <<<"$p" && return 1
+    return 0
+}
 if [[ -e "$flag" ]]; then
     # Ya configurado antes: solo cambiar el dock viejo por el nuevo (una vez), con las mismas apps.
     # (Se activa cuando el dock nuevo esté probado en una máquina virtual: MOONOS_DOCK_NUEVO=1)
@@ -50,6 +65,19 @@ if [[ -e "$flag" ]]; then
         touch "$ia"
         (sleep 25; exec /usr/local/bin/moonos-luna --elegir-ia) >/dev/null 2>&1 &
         disown
+    fi
+    # Arreglo (diciembre de 2026): antes el desplazamiento natural también se ponía en algunos mouse
+    # USB que dicen ser «panel táctil», y la ruedita quedaba invertida. Se les vuelve a poner el
+    # normal, una sola vez. El panel táctil integrado del notebook no se toca.
+    raton="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-raton-arreglado"
+    if [[ ! -e "$raton" ]]; then
+        for dev in $(dispositivos_entrada); do
+            ruta="/org/kde/KWin/InputDevice/$dev"
+            busctl --user get-property org.kde.KWin "$ruta" org.kde.KWin.InputDevice touchpad 2>/dev/null | grep -q true || continue
+            panel_integrado "$dev" && continue
+            busctl --user set-property org.kde.KWin "$ruta" org.kde.KWin.InputDevice naturalScroll b false >/dev/null 2>&1 || true
+        done
+        touch "$raton"
     fi
     exit 0
 fi
@@ -142,15 +170,16 @@ sleep 4
 reparar_dock
 
 # Panel táctil de notebook: desplazamiento natural (mueves los dedos hacia abajo y la página sube,
-# como en el celular). Solo los paneles táctiles; el mouse con ruedita queda como siempre.
+# como en el celular). Solo el panel táctil integrado; el mouse (también USB o inalámbrico, aunque
+# diga ser «panel táctil») queda como siempre.
 # KWin guarda el cambio en kcminputrc, así que se puede quitar en Configuración → Panel táctil.
-for dev in $(busctl --user get-property org.kde.KWin /org/kde/KWin/InputDevice \
-                 org.kde.KWin.InputDeviceManager devicesSysNames 2>/dev/null | grep -o '"[^"]*"' | tr -d '"'); do
+for dev in $(dispositivos_entrada); do
     ruta="/org/kde/KWin/InputDevice/$dev"
-    if busctl --user get-property org.kde.KWin "$ruta" org.kde.KWin.InputDevice touchpad 2>/dev/null | grep -q true; then
-        busctl --user set-property org.kde.KWin "$ruta" org.kde.KWin.InputDevice naturalScroll b true >/dev/null 2>&1 || true
-    fi
+    busctl --user get-property org.kde.KWin "$ruta" org.kde.KWin.InputDevice touchpad 2>/dev/null | grep -q true || continue
+    panel_integrado "$dev" || continue
+    busctl --user set-property org.kde.KWin "$ruta" org.kde.KWin.InputDevice naturalScroll b true >/dev/null 2>&1 || true
 done
+touch "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-raton-arreglado"
 
 mkdir -p "$(dirname "$flag")"
 touch "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-isla-hecha"
