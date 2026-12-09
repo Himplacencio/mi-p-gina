@@ -118,4 +118,10 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - MoonOS Lite (XFCE, para PCs antiguos de 64 bits);
   - tema y página de inicio de MoonOS para Firefox;
   - video comparando FPS en Forza Horizon 5 (Windows vs MoonOS, con el benchmark del juego).
+- **Contador de uso de apps** (pedido por la gente, 9 de diciembre): elegir qué apps contar (también AppImage y
+  programas sueltos de GitHub) y ver horas por día, semana y en total; todo guardado en el PC. Hacerlo después
+  de terminar Secure Boot.
+- **Fortnite / Secure Boot:** a la gente le encantó el video; piden **pruebas reales** cuando esté listo
+  (grabación en un PC de verdad: arranque con Secure Boot y, si algún día funciona, el juego). No mostrar nada
+  como logrado sin esa prueba.
 - **Licencia GPL-3.0 para MoonOS:** se le preguntó al dueño y todavía no confirmó.
