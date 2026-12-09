@@ -1,14 +1,14 @@
 --- Particiones antes
-/dev/nbd1p1 : start=        2048, size=      532480, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=0CEF9AFD-DCD2-42EF-9F57-14BCA54EF48F, name="EFI system partition"
-/dev/nbd1p2 : start=      534528, size=       32768, type=E3C9E316-0B5C-4DB8-817D-F92DF00215AE, uuid=A95C3B06-FF13-4BA4-BD6C-7639B8E097F2, name="Microsoft reserved partition"
-/dev/nbd1p3 : start=      567296, size=   165771231, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=68D2F5DD-720D-40C1-9F4F-EDB328FB81F1, name="Basic data partition"
-/dev/nbd1p4 : start=   166338560, size=     1433567, type=DE94BBA4-06D1-4D40-A16A-BFD50179D6AC, uuid=0ACA65B0-01A5-4AF8-8952-9A5F790A4D61
+/dev/nbd1p1 : start=        2048, size=      532480, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=3BC5724F-1DA1-49CB-A618-FB3753DEEA8F, name="EFI system partition"
+/dev/nbd1p2 : start=      534528, size=       32768, type=E3C9E316-0B5C-4DB8-817D-F92DF00215AE, uuid=DCCD9179-2372-42B6-A79E-8BEBD52865D3, name="Microsoft reserved partition"
+/dev/nbd1p3 : start=      567296, size=   165771231, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=621AE015-7836-4CCE-ABCA-A26FE0CA74C8, name="Basic data partition"
+/dev/nbd1p4 : start=   166338560, size=     1433567, type=DE94BBA4-06D1-4D40-A16A-BFD50179D6AC, uuid=41F180E7-0FAC-4D61-8E41-D30F85D88A97
 --- Particiones después
-/dev/nbd1p1 : start=        2048, size=      532480, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=0CEF9AFD-DCD2-42EF-9F57-14BCA54EF48F, name="EFI system partition"
-/dev/nbd1p2 : start=      534528, size=       32768, type=E3C9E316-0B5C-4DB8-817D-F92DF00215AE, uuid=A95C3B06-FF13-4BA4-BD6C-7639B8E097F2, name="Microsoft reserved partition"
-/dev/nbd1p3 : start=      567296, size=    82885616, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=68D2F5DD-720D-40C1-9F4F-EDB328FB81F1, name="Basic data partition"
-/dev/nbd1p4 : start=   166338560, size=     1433567, type=DE94BBA4-06D1-4D40-A16A-BFD50179D6AC, uuid=0ACA65B0-01A5-4AF8-8952-9A5F790A4D61
-/dev/nbd1p5 : start=    83452913, size=    82885614, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=F791B51E-FC00-4A8B-A631-4CCEC139259D, name="root"
+/dev/nbd1p1 : start=        2048, size=      532480, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=3BC5724F-1DA1-49CB-A618-FB3753DEEA8F, name="EFI system partition"
+/dev/nbd1p2 : start=      534528, size=       32768, type=E3C9E316-0B5C-4DB8-817D-F92DF00215AE, uuid=DCCD9179-2372-42B6-A79E-8BEBD52865D3, name="Microsoft reserved partition"
+/dev/nbd1p3 : start=      567296, size=    82885616, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=621AE015-7836-4CCE-ABCA-A26FE0CA74C8, name="Basic data partition"
+/dev/nbd1p4 : start=   166338560, size=     1433567, type=DE94BBA4-06D1-4D40-A16A-BFD50179D6AC, uuid=41F180E7-0FAC-4D61-8E41-D30F85D88A97
+/dev/nbd1p5 : start=    83452913, size=    82885614, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=7E8C8453-8886-4B4B-AAEB-13D089CCB42C, name="root"
 NAME      SIZE FSTYPE LABEL        PARTTYPENAME
 nbd1       80G                     
 ├─nbd1p1  260M vfat   SYSTEM       EFI System
@@ -26,9 +26,9 @@ You might resize at 1680953344 bytes or 1681 MB (freeing 40757 MB).
 ✅ el gestor de arranque de Windows sigue intacto en la partición EFI
 ✅ MoonOS quedó en /dev/nbd1p5 (39.5G)
 --- Entradas de GRUB
-menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-86d24ee6-0f7c-4cdc-be71-c16dc7f4bc13' 
-submenu 'Advanced options for MoonOS Linux' $menuentry_id_option 'gnulinux-advanced-86d24ee6-0f7c-4cdc-be71-c16dc7f4bc13' 
-menuentry 'Windows Boot Manager (on /dev/vda1)' $menuentry_id_option 'osprober-efi-6E66-C9E8' 
+menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-2c8c6abe-9d17-42ce-8ac0-5eef0f7a80c2' 
+submenu 'Advanced options for MoonOS Linux' $menuentry_id_option 'gnulinux-advanced-2c8c6abe-9d17-42ce-8ac0-5eef0f7a80c2' 
+menuentry 'Windows Boot Manager (on /dev/vda1)' $menuentry_id_option 'osprober-efi-603C-EE59' 
 ✅ GRUB tiene la entrada de Windows (os-prober la encontró)
 
 WINDOWS-OK
