@@ -27,11 +27,16 @@ como() { sudo -u constructor --preserve-env=MOONOS_NVIDIA_SRC,MOONOS_EAC_LLAVE,M
 #        de la misma versión que nvidia-utils. No se usa DKMS: solo se copia su código fuente.
 NVVER="$(pacman -Si nvidia-utils | awk -F': *' '/^Version/{print $2; exit}')"
 echo "nvidia-utils en Arch: $NVVER"
-pacman -S --noconfirm --needed nvidia-open-dkms >/dev/null
-NVSRC_ARCH="$(pacman -Ql nvidia-open-dkms | awk '$2 ~ /^\/usr\/src\/nvidia[^/]*\/$/ {print $2; exit}')"
-[[ -d $NVSRC_ARCH ]] || { echo "nvidia-open-dkms no trae /usr/src/nvidia-*"; pacman -Ql nvidia-open-dkms | head -20; exit 1; }
-echo "Fuente NVIDIA de Arch: $NVSRC_ARCH ($(pacman -Q nvidia-open-dkms))"
-rm -rf "$TRABAJO/nvidia"; cp -a "$NVSRC_ARCH" "$TRABAJO/nvidia"; chown -R constructor "$TRABAJO/nvidia"
+# Solo se descarga (pacman verifica la firma de Arch) y se extrae /usr/src: así no corren los
+# ganchos de DKMS dentro del contenedor.
+pacman -Sw --noconfirm nvidia-open-dkms >/dev/null
+PKGNV="$(ls -t /var/cache/pacman/pkg/nvidia-open-dkms-*.pkg.tar.zst | head -1)"
+echo "Fuente NVIDIA de Arch: ${PKGNV##*/}"
+rm -rf "$TRABAJO/nvidia" "$TRABAJO/nvidia-pkg"; mkdir -p "$TRABAJO/nvidia-pkg"
+bsdtar -xf "$PKGNV" -C "$TRABAJO/nvidia-pkg" usr/src
+NVSRC_ARCH="$(find "$TRABAJO/nvidia-pkg/usr/src" -mindepth 1 -maxdepth 1 -type d -name 'nvidia*' | head -1)"
+[[ -d $NVSRC_ARCH ]] || { echo "nvidia-open-dkms no trae /usr/src/nvidia-*"; exit 1; }
+mv "$NVSRC_ARCH" "$TRABAJO/nvidia"; chown -R constructor "$TRABAJO/nvidia"
 if [[ -f $TRABAJO/nvidia/kernel-open/Makefile ]]; then MOONOS_NVIDIA_SRC="$TRABAJO/nvidia/kernel-open"
 else MOONOS_NVIDIA_SRC="$TRABAJO/nvidia"; fi
 [[ -f $MOONOS_NVIDIA_SRC/Makefile ]] || { echo "No hay Makefile en la fuente NVIDIA"; ls "$TRABAJO/nvidia"; exit 1; }
