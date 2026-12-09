@@ -1,11 +1,25 @@
 servicio de prueba instalado
-ExecStart=/bin/sh -c '{ echo "--- moonos-secureboot mok"; printf "%%s\n%%s\n" "/tmp/vm/sb" "/tmp/vm/sb" | /usr/local/bin/moonos-secureboot mok; echo "salida: $$
+ExecStart=/bin/sh -c '{ echo "--- moonos-secureboot mok"; printf "%%s\n%%s\n" "moonos12" "moonos12" | /usr/local/bin/moonos-secureboot mok; echo "salida: $$?"; 
 --- moonos-secureboot mok
-salida: 1
+Elige una contraseña de un solo uso: la vas a escribir una vez en la pantalla azul al reiniciar.
+Failed to get Subject Key ID
+input password: 
+input password again: 
+
+Ahora reinicia. En la pantalla azul (MokManager): «Enroll MOK» → «Continue» → «Yes» → la contraseña.
+Después enciende Secure Boot en la BIOS si todavía está apagado.
+salida: 0
 --- mokutil --list-new
+        Issuer: CN=Database Key
+        Subject: CN=Database Key
 --- mokutil --sb-state
 SecureBoot disabled
---- moonos-base instalado: moonos-base-2026.12.09.1010-1
+--- moonos-base instalado: moonos-base-2026.12.09.1109-1
 ✅ moonos-secureboot sigue después de la actualización del primer arranque
-MOK-FALLO: mokutil no dejó la llave pendiente
+MOK-PEDIDA-OK
+MokAuth             : blob: 172 bytes
+MokNew              : blob: 1255 bytes
 SecureBootEnable    : bool: off
+  apareció MokManager (con el aviso «Press any key»)
+  consola serie (final): â â                                                                              â â                                                                              â â                                                                              â ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ â ââââââ    â OK â    ââââââ
+MOK-FALLO: no se abrió «Enroll MOK»
