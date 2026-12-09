@@ -44,7 +44,7 @@ _moonos_eac_config() {
 _moonos_eac_build() {
   [[ -d ${MOONOS_NVIDIA_SRC:-} ]] || { echo "MoonOS: falta MOONOS_NVIDIA_SRC"; return 1; }
   echo "MoonOS: compilando los módulos NVIDIA open..."
-  make -C "$MOONOS_NVIDIA_SRC" -j"$(nproc)" SYSSRC="$PWD" SYSOUT="$PWD" modules
+  make -C "$MOONOS_NVIDIA_SRC" -j"$(nproc)" SYSSRC="$PWD" SYSOUT="$PWD"
 }
 
 # Al final de _package(): firma los módulos NVIDIA con la llave de este build y firma vmlinuz
@@ -54,7 +54,7 @@ _moonos_eac_package() {
   kernver="$(<version)"
   modulesdir="$pkgdir/usr/lib/modules/$kernver"
   install -d "$modulesdir/moonos"
-  for m in "$MOONOS_NVIDIA_SRC"/kernel-open/*.ko; do
+  for m in "$MOONOS_NVIDIA_SRC"/*.ko; do
     install -m644 "$m" "$modulesdir/moonos/"
     strip --strip-debug "$modulesdir/moonos/${m##*/}"
     scripts/sign-file sha512 certs/signing_key.pem certs/signing_key.x509 "$modulesdir/moonos/${m##*/}"

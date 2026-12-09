@@ -23,38 +23,18 @@ install -o constructor -m644 "$MOONOS_EAC_CERT" "$TRABAJO/llaves/db.crt"
 chown -R constructor "$TRABAJO"
 como() { sudo -u constructor --preserve-env=MOONOS_NVIDIA_SRC,MOONOS_EAC_LLAVE,MOONOS_EAC_CERT "$@"; }
 
-# --- 1) Fuente de los módulos NVIDIA open: la misma versión que nvidia-utils de Arch ---
+# --- 1) Fuente de los módulos NVIDIA open: la de nvidia-open-dkms de Arch (ya con sus parches),
+#        de la misma versión que nvidia-utils. No se usa DKMS: solo se copia su código fuente.
 NVVER="$(pacman -Si nvidia-utils | awk -F': *' '/^Version/{print $2; exit}')"
 echo "nvidia-utils en Arch: $NVVER"
-cd "$TRABAJO"
-rm -rf nvidia-open
-como git clone -q https://gitlab.archlinux.org/archlinux/packaging/packages/nvidia-open.git
-cd nvidia-open
-ETIQUETA="$(como git tag -l "${NVVER%-*}-*" | sort -V | tail -1)"
-if [[ -n $ETIQUETA ]]; then
-  como git checkout -q "$ETIQUETA"; echo "nvidia-open: etiqueta $ETIQUETA"
-else
-  echo "AVISO: no hay etiqueta de nvidia-open para ${NVVER%-*}; se usa la rama principal"
-fi
-como makepkg --nobuild --nodeps --skippgpcheck --noconfirm
-echo "Contenido de src/:"; ls -la src/
-buscar_nv() { find "$PWD/src" -maxdepth 3 -path '*/kernel-open/Makefile' | head -1; }
-if [[ -z "$(buscar_nv)" ]]; then
-  # Arch usa el instalador .run de NVIDIA y lo extrae recién en build(): se extrae aquí.
-  RUN="$(find "$PWD/src" -maxdepth 1 -name 'NVIDIA-Linux-*.run' | head -1)"
-  [[ -n $RUN ]] || { echo "No hay kernel-open ni instalador .run en src/"; exit 1; }
-  echo "Extrayendo $RUN"
-  como sh "$RUN" --extract-only --target "$PWD/src/nvidia-run" >/dev/null
-  # Parches de Arch para el kernel (si los hay), en el mismo orden que el PKGBUILD.
-  for parche in $(grep -oE '[A-Za-z0-9._+-]+\.patch' PKGBUILD | awk '!v[$0]++'); do
-    [[ -f src/$parche ]] || continue
-    echo "Parche de Arch: $parche"
-    como patch -d "$PWD/src/nvidia-run" -Np1 -i "$PWD/src/$parche"
-  done
-fi
-MOONOS_NVIDIA_SRC="$(dirname "$(buscar_nv)")"
-MOONOS_NVIDIA_SRC="${MOONOS_NVIDIA_SRC%/kernel-open}"
-[[ -f $MOONOS_NVIDIA_SRC/kernel-open/Makefile ]] || { echo "No se encontró kernel-open"; exit 1; }
+pacman -S --noconfirm --needed nvidia-open-dkms >/dev/null
+NVSRC_ARCH="$(pacman -Ql nvidia-open-dkms | awk '$2 ~ /^\/usr\/src\/nvidia[^/]*\/$/ {print $2; exit}')"
+[[ -d $NVSRC_ARCH ]] || { echo "nvidia-open-dkms no trae /usr/src/nvidia-*"; pacman -Ql nvidia-open-dkms | head -20; exit 1; }
+echo "Fuente NVIDIA de Arch: $NVSRC_ARCH ($(pacman -Q nvidia-open-dkms))"
+rm -rf "$TRABAJO/nvidia"; cp -a "$NVSRC_ARCH" "$TRABAJO/nvidia"; chown -R constructor "$TRABAJO/nvidia"
+if [[ -f $TRABAJO/nvidia/kernel-open/Makefile ]]; then MOONOS_NVIDIA_SRC="$TRABAJO/nvidia/kernel-open"
+else MOONOS_NVIDIA_SRC="$TRABAJO/nvidia"; fi
+[[ -f $MOONOS_NVIDIA_SRC/Makefile ]] || { echo "No hay Makefile en la fuente NVIDIA"; ls "$TRABAJO/nvidia"; exit 1; }
 export MOONOS_NVIDIA_SRC
 echo "Fuente NVIDIA: $MOONOS_NVIDIA_SRC"
 
