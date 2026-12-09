@@ -63,8 +63,17 @@ preparar)
     find /mnt/sb/boot/efi/EFI -type f | sed 's|/mnt/sb/boot/efi/||'
     echo "--- moonos-secureboot preparar (dentro del disco)"
     command -v chroot >/dev/null
+    # Desde el chroot, os-prober ve los discos de la máquina de GitHub (encontraba «Ubuntu» en nvme0n1p1) y no
+    # las entradas reales. En un PC de verdad «preparar» corre en el propio sistema y os-prober ve Windows; aquí
+    # se guarda el grub.cfg que dejó el instalador (con Windows) y se vuelve a poner después.
+    cp /mnt/sb/boot/grub/grub.cfg /tmp/grub.cfg.instalador 2>/dev/null || true
     if ! chroot /mnt/sb env MOONOS_SB_SIN_NVRAM=1 MOONOS_SB_ESP=/boot/efi LANG=C.UTF-8 /usr/local/bin/moonos-secureboot preparar; then
         echo "SB-FALLO: moonos-secureboot preparar terminó con error"; exit 1
+    fi
+    if grep -qiE "^menuentry '?\"?Windows" /tmp/grub.cfg.instalador 2>/dev/null \
+       && ! grep -qiE "^menuentry '?\"?Windows" /mnt/sb/boot/grub/grub.cfg; then
+        echo "(os-prober del chroot no vio Windows: se repone el grub.cfg del instalador)"
+        cp /tmp/grub.cfg.instalador /mnt/sb/boot/grub/grub.cfg
     fi
     echo "--- moonos-secureboot estado"
     chroot /mnt/sb env MOONOS_SB_SIN_NVRAM=1 /usr/local/bin/moonos-secureboot estado || true
