@@ -5,25 +5,25 @@ nbd0      40G
 Disklabel type: dos
 /dev/nbd0p1 *     2048 83886079 83884032  40G 83 Linux
 --- GRUB (/boot/grub/grub.cfg)
-menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-4483e0d1-5ea9-4cd9-a5fc-7f1542310de9' {
-	linux	/@/boot/vmlinuz-linux-zen root=UUID=4483e0d1-5ea9-4cd9-a5fc-7f1542310de9 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-2a4476bf-d0dc-4042-a872-57eb4e9b4f7b' {
+	linux	/@/boot/vmlinuz-linux-zen root=UUID=2a4476bf-d0dc-4042-a872-57eb4e9b4f7b rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 	initrd	/@/boot/initramfs-linux-zen.img
-		linux	/@/boot/vmlinuz-linux-zen root=UUID=4483e0d1-5ea9-4cd9-a5fc-7f1542310de9 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+		linux	/@/boot/vmlinuz-linux-zen root=UUID=2a4476bf-d0dc-4042-a872-57eb4e9b4f7b rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 		initrd	/@/boot/initramfs-linux-zen.img
-		linux	/@/boot/vmlinuz-linux-zen root=UUID=4483e0d1-5ea9-4cd9-a5fc-7f1542310de9 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+		linux	/@/boot/vmlinuz-linux-zen root=UUID=2a4476bf-d0dc-4042-a872-57eb4e9b4f7b rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 		initrd	/@/boot/initramfs-linux-zen-fallback.img
 ✅ GRUB carga /boot/vmlinuz-linux-zen con root=UUID
 ✅ GRUB carga initramfs-linux-zen.img
 --- /boot
-total 251888
-drwxr-xr-x 1 root root       152 Dec  9 21:26 .
-dr-xr-xr-x 1 root root       136 Dec  9 20:35 ..
-drwxr-xr-x 1 root root        78 Dec  9 21:26 grub
--rw------- 1 root root 226248133 Dec  9 21:26 initramfs-linux-zen-fallback.img
--rw------- 1 root root  12925387 Dec  9 21:26 initramfs-linux-zen.img
--r--r--r-- 1 root root  18752000 Dec  9 20:42 vmlinuz-linux-zen
+total 255020
+drwxr-xr-x 1 root root       152 Dec  9 23:02 .
+dr-xr-xr-x 1 root root       136 Dec  9 22:12 ..
+drwxr-xr-x 1 root root        78 Dec  9 23:02 grub
+-rw------- 1 root root 226248133 Dec  9 23:02 initramfs-linux-zen-fallback.img
+-rw------- 1 root root  16130507 Dec  9 23:02 initramfs-linux-zen.img
+-r--r--r-- 1 root root  18752000 Dec  9 22:19 vmlinuz-linux-zen
 ✅ el kernel de /boot es idéntico al del paquete (7.3.7-zen1-1-zen)
-✅ initramfs-linux-zen.img existe (13M)
+✅ initramfs-linux-zen.img existe (16M)
 ✅ initramfs-linux-zen-fallback.img existe (216M)
 --- Huecos en /boot (GRUB en btrfs no lee bien los archivos con huecos)
 ✅ vmlinuz-linux-zen no tiene huecos
@@ -36,15 +36,15 @@ drwxr-xr-x 1 root root        78 Dec  9 21:26 grub
 ✅ initramfs-linux-zen-fallback.img está guardado sin comprimir
 --- Registro del primer arranque
 IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
-  0 e55f46c56bdc46848eab431412644fa0 Wed 2026-12-09 21:27:48 UTC Wed 2026-12-09 21:31:30 UTC
+  0 73f3ecd58ed4405da297049655a367b1 Wed 2026-12-09 23:03:32 UTC Wed 2026-12-09 23:07:13 UTC
 Linux version 7.3.7-zen1-1-zen (linux-zen@archlinux) (gcc (GCC) 16.2.1 20260810, GNU ld (GNU Binutils) 2.47) #1 ZEN SMP PREEMPT_DYNAMIC Fri, 04 Dec 2026 16:41:01 +0000
-Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=4483e0d1-5ea9-4cd9-a5fc-7f1542310de9 rw rootflags=subvol=@ quiet nowatchdog loglevel=3
+Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=2a4476bf-d0dc-4042-a872-57eb4e9b4f7b rw rootflags=subvol=@ quiet nowatchdog loglevel=3
 ✅ arrancó el kernel linux-zen
 ✅ llegó al modo gráfico (graphical.target)
 ✅ arrancó la pantalla de inicio (SDDM)
 --- Revisión del registro (por si le faltan líneas)
 --- Errores del primer arranque
-[    1.685141] moonos-x8664 kernel: virt/tdx: TDX not supported by the host platform
-[  223.313905] moonos-x8664 dbus-broker-launch[401]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
+[    1.141358] moonos-x8664 kernel: virt/tdx: TDX not supported by the host platform
+[  221.833114] moonos-x8664 dbus-broker-launch[401]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
 
 REVISION-OK
