@@ -37,7 +37,22 @@ else
   echo "AVISO: no hay etiqueta de nvidia-open para ${NVVER%-*}; se usa la rama principal"
 fi
 como makepkg --nobuild --nodeps --skippgpcheck --noconfirm
-MOONOS_NVIDIA_SRC="$(dirname "$(find "$PWD/src" -path '*/kernel-open/Makefile' | head -1)")"
+echo "Contenido de src/:"; ls -la src/
+buscar_nv() { find "$PWD/src" -maxdepth 3 -path '*/kernel-open/Makefile' | head -1; }
+if [[ -z "$(buscar_nv)" ]]; then
+  # Arch usa el instalador .run de NVIDIA y lo extrae recién en build(): se extrae aquí.
+  RUN="$(find "$PWD/src" -maxdepth 1 -name 'NVIDIA-Linux-*.run' | head -1)"
+  [[ -n $RUN ]] || { echo "No hay kernel-open ni instalador .run en src/"; exit 1; }
+  echo "Extrayendo $RUN"
+  como sh "$RUN" --extract-only --target "$PWD/src/nvidia-run" >/dev/null
+  # Parches de Arch para el kernel (si los hay), en el mismo orden que el PKGBUILD.
+  for parche in $(grep -oE '[A-Za-z0-9._+-]+\.patch' PKGBUILD | awk '!v[$0]++'); do
+    [[ -f src/$parche ]] || continue
+    echo "Parche de Arch: $parche"
+    como patch -d "$PWD/src/nvidia-run" -Np1 -i "$PWD/src/$parche"
+  done
+fi
+MOONOS_NVIDIA_SRC="$(dirname "$(buscar_nv)")"
 MOONOS_NVIDIA_SRC="${MOONOS_NVIDIA_SRC%/kernel-open}"
 [[ -f $MOONOS_NVIDIA_SRC/kernel-open/Makefile ]] || { echo "No se encontró kernel-open"; exit 1; }
 export MOONOS_NVIDIA_SRC
