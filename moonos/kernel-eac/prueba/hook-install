@@ -1,0 +1,8 @@
+#!/bin/bash
+# Hook de mkinitcpio solo para la prueba en la máquina virtual (no va en MoonOS).
+build() {
+    add_module nvidia
+    add_file /tmp/hola/hola.ko /hola.ko
+    add_runscript
+}
+help() { echo "Prueba del kernel EAC de MoonOS"; }

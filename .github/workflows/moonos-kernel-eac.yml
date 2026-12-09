@@ -1,0 +1,109 @@
+name: Kernel EAC de MoonOS (etapa 2, en pruebas)
+
+# Compila «linux-moonos-eac» (linux-zen de Arch endurecido para Easy Anti-Cheat Linux v2, con módulos
+# NVIDIA open firmados) y lo prueba en una máquina virtual con Secure Boot.
+# Solo en la rama claude/secure-boot: todavía NO se publica en el repositorio de MoonOS.
+#
+# Llave de firma: secretos MOONOS_EAC_LLAVE y MOONOS_EAC_CERT (ver moonos/secure-boot/GUIA-LLAVE-EAC.md).
+# Si no existen, se usa una llave de prueba que se crea y se tira en cada ejecución.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/secure-boot]
+    paths:
+      - '.github/workflows/moonos-kernel-eac.yml'
+      - 'moonos/kernel-eac/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moonos-kernel-eac
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Liberar espacio en disco
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
+          sudo docker image prune --all --force
+          df -h / /mnt
+
+      - name: Llave de firma de Secure Boot
+        env:
+          LLAVE: ${{ secrets.MOONOS_EAC_LLAVE }}
+          CERT: ${{ secrets.MOONOS_EAC_CERT }}
+        run: |
+          sudo install -d -m700 /mnt/llaves && sudo chown "$(id -u)" /mnt/llaves
+          if [ -n "$LLAVE" ] && [ -n "$CERT" ]; then
+            printf '%s\n' "$LLAVE" > /mnt/llaves/db.key
+            printf '%s\n' "$CERT" > /mnt/llaves/db.crt
+            echo "Llave: la de MoonOS (secretos del repositorio)" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            openssl req -new -x509 -newkey rsa:2048 -sha256 -days 30 -nodes \
+              -subj "/CN=MoonOS EAC PRUEBA (no usar)/" \
+              -keyout /mnt/llaves/db.key -out /mnt/llaves/db.crt 2>/dev/null
+            echo "Llave: **de prueba** (se crea y se tira en esta ejecución; no hay secretos MOONOS_EAC_*)" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          chmod 600 /mnt/llaves/db.key
+          openssl x509 -in /mnt/llaves/db.crt -noout -subject -enddate
+
+      - name: Compilar linux-moonos-eac dentro de Arch Linux
+        run: |
+          sudo mkdir -p /mnt/kernel
+          sudo docker run --rm \
+            -v "$PWD/moonos/kernel-eac":/s:ro -v /mnt/kernel:/work -v /mnt/llaves:/llaves:ro \
+            -e MOONOS_EAC_LLAVE=/llaves/db.key -e MOONOS_EAC_CERT=/llaves/db.crt \
+            archlinux:latest bash /s/hacer-kernel.sh /work/t /work/paquetes | tee compilar.log
+          grep -q KERNEL-EAC-OK compilar.log
+
+      - name: Armar las imágenes de prueba (UKI firmadas)
+        run: |
+          sudo docker run --rm \
+            -v "$PWD/moonos/kernel-eac":/s:ro -v /mnt/kernel:/work -v /mnt/llaves:/llaves:ro \
+            archlinux:latest bash /s/probar-kernel.sh /work/paquetes /work/prueba /llaves/db.key /llaves/db.crt | tee armar.log
+          grep -q PRUEBA-ARMADA-OK armar.log
+          sudo rm -rf /mnt/llaves /mnt/kernel/t
+          sudo chmod -R a+r /mnt/kernel
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-moonos-eac-paquetes
+          path: /mnt/kernel/paquetes/
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-moonos-eac-prueba
+          path: /mnt/kernel/prueba/
+          retention-days: 14
+
+  probar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-moonos-eac-prueba
+          path: /tmp/prueba
+      - name: Arrancar el kernel con Secure Boot en una máquina virtual
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm || true
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 ovmf dosfstools mtools python3-pip >/dev/null
+          sudo pip install -q --break-system-packages virt-firmware >/dev/null 2>&1 || sudo pip install -q virt-firmware >/dev/null
+          bash moonos/kernel-eac/arrancar-prueba.sh /tmp/prueba /tmp/resultado
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-moonos-eac-resultado
+          path: /tmp/resultado/
+          retention-days: 14

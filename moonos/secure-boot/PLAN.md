@@ -111,20 +111,43 @@ Pruebas reales que faltan (en PCs de verdad, antes de unir a `main`):
    main, que no trae `moonos-secureboot`. Por eso en esta rama el comando va como archivo suelto de la ISO
    (fuera del paquete). **Al unir a main, volver a ponerlo en `hacer-paquete.sh`.** Guía: `GUIA-VOLUNTARIOS.md`.
 
-### Etapa 2: kernel de MoonOS para EAC v2 (no empezada)
+### Etapa 2: kernel de MoonOS para EAC v2 (empezada el 9 de diciembre de 2026)
 
-Para que EAC v2 acepte MoonOS hace falta, como mínimo:
-- Una **CA de Secure Boot de MoonOS**: una sola llave de la distribución, con la llave privada guardada
-  fuera del repositorio (secreto de GitHub o, mejor, una llave de hardware). Las llaves por PC de la
-  etapa 1 **no sirven** para EAC.
-- Un kernel `linux-zen` recompilado por MoonOS (CI) con su llave de firma de módulos, *lockdown*
-  «integrity», kexec apagado, BPF LSM e IOMMU, como entrada aparte del menú (como hace CachyOS).
-- Módulos de NVIDIA **precompilados y firmados** para ese kernel (DKMS no sirve).
-- Cargador firmado con la CA de MoonOS. Probablemente systemd-boot con imagen unificada del kernel
-  (UKI), porque así la línea de comandos del kernel queda firmada y no se puede apagar el *lockdown*
-  editándola; GRUB seguiría para BIOS antigua y como menú normal.
-- Que Epic reconozca la CA de MoonOS (correo a linux-gaming@epicgames.com).
-- A largo plazo: shim de MoonOS firmado por Microsoft (proceso «shim-review»), para no tener que borrar
-  llaves en la BIOS.
+**Fuentes.** La documentación de Epic (dev.epicgames.com) no se pudo leer desde el entorno de trabajo
+(dominio bloqueado): sus requisitos exactos **siguen sin confirmar**. Lo que sí se leyó es el PKGBUILD
+público de CachyOS `linux-cachyos-eac` (github.com/CachyOS/linux-cachyos, carpeta `linux-cachyos-eac`),
+que es la referencia que se sigue aquí.
+
+**Lo que ya está hecho (rama `claude/secure-boot`, sin probar en PCs reales):**
+- `moonos/kernel-eac/hacer-kernel.sh` + `moonos-eac.inc.sh`: toman el PKGBUILD oficial de `linux-zen`
+  de Arch y lo recompilan como `linux-moonos-eac` con:
+  - lockdown «integrity» forzado y temprano, BPF LSM;
+  - solo módulos firmados (`MODULE_SIG_FORCE`), firmados con una llave que se crea en cada compilación
+    y se tira; las llaves MOK no sirven para firmar módulos (`INTEGRITY_MACHINE_KEYRING` apagado);
+  - sin kexec (más estricto que CachyOS, que solo lo apaga por la línea de comandos), sin hibernación,
+    sin `ACPI_TABLE_UPGRADE`; IOMMU encendida por defecto y sin *passthrough*;
+  - módulos NVIDIA open de la misma versión que `nvidia-utils` de Arch, compilados y firmados en la
+    misma compilación (con `depmod.d` para que tengan prioridad sobre los de DKMS, que no cargarían);
+  - `vmlinuz` firmado con la llave de Secure Boot de MoonOS (secretos `MOONOS_EAC_LLAVE` y
+    `MOONOS_EAC_CERT`; ver `GUIA-LLAVE-EAC.md`). Sin esos secretos usa una llave de prueba desechable.
+- `.github/workflows/moonos-kernel-eac.yml`: compila y prueba en una máquina virtual con Secure Boot
+  (`probar-kernel.sh` arma imágenes UKI firmadas; `arrancar-prueba.sh` las arranca):
+  1. con la llave de MoonOS en la base `db`: debe arrancar, con lockdown integrity, sin kexec ni
+     hibernación, BPF LSM, IOMMU, un módulo sin firma **rechazado** y el de NVIDIA firmado **aceptado**;
+  2. solo con las llaves de Microsoft: **no** debe arrancar;
+  3. con una línea de comandos «debilitada» (`lockdown=none module.sig_enforce=0 …`): el lockdown y la
+     firma de módulos deben seguir igual. El LSM y la IOMMU **sí** se pueden cambiar por la línea de
+     comandos: por eso el plan es arrancar con una UKI, que lleva la línea de comandos fija y firmada.
+- `CORREO-EPIC.md`: borrador del correo a Epic, para cuando exista la llave real y la prueba pase.
+
+**Lo que falta:**
+- Que el dueño cree la llave real (`GUIA-LLAVE-EAC.md`).
+- Instalación en los PCs: entrada de arranque aparte (UKI + systemd-boot firmado, o vía shim/GRUB),
+  inscribir el certificado de MoonOS en `db` (con `sbctl` o como MOK) desde `moonos-secureboot`.
+- TPM 2.0 y arranque medido (EAC mediría la línea de comandos): probar con `swtpm` en la máquina virtual.
+- Confirmar los requisitos con Epic (correo a linux-gaming@epicgames.com).
+- Pruebas en PCs reales.
+- A largo plazo: shim de MoonOS firmado por Microsoft (proceso «shim-review»), para no tener que tocar
+  las llaves de la BIOS.
 
 No se usará ningún método para engañar o evadir el antitrampas.

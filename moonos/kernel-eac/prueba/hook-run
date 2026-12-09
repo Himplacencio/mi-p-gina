@@ -1,0 +1,22 @@
+#!/usr/bin/ash
+# Corre dentro del initramfs de prueba, escribe los resultados por la consola serie y apaga.
+run_hook() {
+    mount -t securityfs securityfs /sys/kernel/security 2>/dev/null
+    echo "=== MOONOS-EAC-PRUEBA ==="
+    echo "cmdline: $(cat /proc/cmdline)"
+    echo "kernel: $(uname -r)"
+    echo "lockdown: $(cat /sys/kernel/security/lockdown 2>&1)"
+    echo "lsm: $(cat /sys/kernel/security/lsm 2>&1)"
+    echo "secureboot: $(dmesg | grep -i -m1 'secure boot')"
+    if [ -e /proc/sys/kernel/kexec_load_disabled ]; then echo "kexec: presente"; else echo "kexec: ausente"; fi
+    echo "estados-energia: $(cat /sys/power/state 2>&1)"
+    echo "iommu: $(ls /sys/class/iommu 2>/dev/null | tr '\n' ' ')"
+    echo "iommu-tipo: $(cat /sys/kernel/iommu_groups/0/type 2>&1)"
+    sal="$(insmod /hola.ko 2>&1)"; echo "hola-sin-firma: rc=$? $sal"
+    sal="$(modprobe nvidia 2>&1)"; echo "nvidia-firmado: rc=$? $sal"
+    echo "nvidia-mensajes: $(dmesg | grep -m2 'NVRM' | tr '\n' ' ')"
+    echo "rechazados: $(dmesg | grep -i 'is rejected' | tr '\n' ' ')"
+    echo "=== FIN-MOONOS-EAC-PRUEBA ==="
+    sync
+    poweroff -f
+}
