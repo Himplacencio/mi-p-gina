@@ -19,7 +19,8 @@ _moonos_eac_config() {
     -e MODULE_SIG -e MODULE_SIG_ALL -e MODULE_SIG_FORCE \
     -d INTEGRITY_MACHINE_KEYRING \
     -e SECONDARY_TRUSTED_KEYRING -e SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN \
-    -d KEXEC -d KEXEC_FILE -d CRASH_DUMP \
+    -d KEXEC -d KEXEC_FILE -d KEXEC_SIG -d KEXEC_SIG_FORCE -d KEXEC_BZIMAGE_VERIFY_SIG \
+    -d KEXEC_JUMP -d KEXEC_HANDOVER -d IMA_KEXEC -d CRASH_DUMP -d CRASH_HOTPLUG -d VMCORE_INFO \
     -d HIBERNATION -d ACPI_TABLE_UPGRADE \
     -e IOMMU_SUPPORT -e INTEL_IOMMU -e INTEL_IOMMU_DEFAULT_ON -e AMD_IOMMU \
     -d IOMMU_DEFAULT_PASSTHROUGH -d PCI_ACS_OVERRIDE \
@@ -36,7 +37,7 @@ _moonos_eac_config() {
   done
   grep -q '^CONFIG_LSM=.*bpf' .config || { echo "MoonOS: falta bpf en CONFIG_LSM"; ok=0; }
   grep -q '^CONFIG_EFI_SBAT_FILE=' .config || echo "MoonOS: aviso, este kernel no tiene EFI_SBAT_FILE"
-  (( ok )) || { echo "MoonOS: la configuración no quedó como se pidió"; return 1; }
+  (( ok )) || { echo "MoonOS: la configuración no quedó como se pidió"; grep -E 'KEXEC|KHO|CRASH|LIVEUPDATE' .config; return 1; }
   echo "MoonOS: configuración EAC verificada"
 }
 
