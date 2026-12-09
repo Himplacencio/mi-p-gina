@@ -6,7 +6,7 @@ EFI/MoonOS/grubx64.efi
 --- moonos-secureboot preparar (dentro del disco)
 Partición EFI: /boot/efi
 1) Creando las llaves de este PC…
-Created Owner UUID 98655225-2faf-4472-8f29-a992a9572fdb
+Created Owner UUID 883af788-53cd-499f-8874-b4bc5f1e76ac
 ✓ 
 Secure boot keys created!
 2) Reinstalando GRUB y poniendo shim delante…
@@ -20,6 +20,7 @@ Listo. Falta que el PC confíe en la llave de MoonOS:
   1. Corre «sudo moonos-secureboot mok» y elige una contraseña de un solo uso.
   2. Reinicia: aparece una pantalla azul. Elige «Enroll MOK» → «Continue» → «Yes» y escribe la contraseña.
   3. Entra a la BIOS (puedes usar «moonos-secureboot bios») y enciende Secure Boot.
+(os-prober del chroot no vio Windows: se repone el grub.cfg del instalador)
 --- moonos-secureboot estado
 Secure Boot encendido:          ?
 Modo configuración (sin llaves): ?
@@ -45,6 +46,6 @@ grub.arch,1,Arch Linux,grub,2:2.16-1,https://archlinux.org/packages/core/x86_64/
 grub.moonos,1,MoonOS,grub,2.16,https://moonoslinux.com
 ✅ grub.cfg regenerado
 menuentry 'MoonOS Linux' --class moonos --class gnu-linux --class gnu --class os $menuentr
-menuentry 'Ubuntu 26.04.1 LTS (26.04) (on /dev/nvme0n1p1)' --class ubuntu --class gnu-linu
+menuentry 'Windows Boot Manager (on /dev/vda1)' --class windows --class os $menuentry_id_o
 SB-PREPARAR-OK
 Windows simulado firmado (1 archivos)
