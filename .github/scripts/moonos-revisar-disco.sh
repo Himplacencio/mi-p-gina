@@ -69,7 +69,7 @@ echo "--- Volver atrás (copias del sistema antes de cada actualización)"
 if grep -qE '^[^#]+\s/\.snapshots\s+btrfs\s.*subvol=/?@snapshots' /mnt/r/etc/fstab; then ok "/.snapshots está en fstab (@snapshots)"
 else fallo "falta /.snapshots en fstab"; fi
 grep -q '^TIMELINE_CREATE="no"' /mnt/r/etc/snapper/configs/root 2>/dev/null && ok "snapper configurado" || fallo "snapper sin configurar"
-[[ -e /mnt/r/etc/systemd/system/multi-user.target.wants/grub-btrfsd.service ]] && ok "grub-btrfsd activado" || fallo "grub-btrfsd no activado"
+[[ -L /mnt/r/etc/systemd/system/multi-user.target.wants/grub-btrfsd.service ]] && ok "grub-btrfsd activado" || fallo "grub-btrfsd no activado"
 if lsinitcpio /mnt/r/boot/initramfs-linux-zen.img 2>/dev/null | grep -q 'hooks/grub-btrfs-overlayfs'; then ok "el initramfs trae el arreglo para arrancar copias"
 elif ! command -v lsinitcpio >/dev/null; then echo "(sin lsinitcpio aquí: no se revisa el initramfs)"
 else fallo "el initramfs no trae grub-btrfs-overlayfs"; fi
