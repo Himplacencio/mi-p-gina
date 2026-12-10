@@ -87,7 +87,7 @@ jobs:
           ls -la $M/boot/grub
           if [ -s $M/boot/grub/grub-btrfs.cfg ]; then
             grep -m3 -E 'submenu|menuentry' $M/boot/grub/grub-btrfs.cfg
-            grep -q 'volver atrás' $M/boot/grub/grub-btrfs.cfg && grep -q '@snapshots/' $M/boot/grub/grub-btrfs.cfg \
+            grep -q 'volver atrás' $M/boot/grub/grub.cfg && grep -q '@snapshots/' $M/boot/grub/grub-btrfs.cfg \
               && echo "✅ GRUB tiene el submenú «MoonOS: volver atrás» con las copias" || { echo "❌ submenú"; exit 1; }
           else
             echo "❌ grub-btrfs no generó el submenú"; exit 1

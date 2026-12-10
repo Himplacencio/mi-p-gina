@@ -119,6 +119,9 @@ preparar() {
         poner $g GRUB_BTRFS_SUBMENUNAME "MoonOS: volver atrás"
         poner $g GRUB_BTRFS_LIMIT "10"
         poner $g GRUB_BTRFS_SHOW_SNAPSHOTS_FOUND "false"
+        # en el menú: solo la fecha y qué se hizo (sin la tabla con las rutas)
+        sed -i -E '/^#?\s*GRUB_BTRFS_TITLE_FORMAT=/d' $g
+        echo 'GRUB_BTRFS_TITLE_FORMAT=("date" "description")' >> $g
     fi
     local h=/etc/mkinitcpio.conf.d/moonos-volver.conf nuevo_hook=0
     if [[ -f /usr/lib/initcpio/install/grub-btrfs-overlayfs && ! -f $h ]]; then
