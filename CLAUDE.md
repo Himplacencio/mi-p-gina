@@ -126,4 +126,9 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
 - **Fortnite / Secure Boot:** a la gente le encantó el video; piden **pruebas reales** cuando esté listo
   (grabación en un PC de verdad: arranque con Secure Boot y, si algún día funciona, el juego). No mostrar nada
   como logrado sin esa prueba.
+- **«Volver atrás» (10 de diciembre):** copias del sistema antes de cada actualización (snapper + snap-pac +
+  grub-btrfs, `moonos-copias` y la app `moonos-volver`), arrancables desde GRUB. Prueba: `moonos-volver-prueba.yml`.
+  Falta probar en un PC real arrancar una copia desde el menú de GRUB.
+- **Mouse invertido con RustDesk** (lo reportó un tester): en local ya funciona (se arregló desactivando el panel
+  táctil), pero a través de RustDesk sigue invertido. Falta revisar.
 - **Licencia GPL-3.0 para MoonOS:** se le preguntó al dueño y todavía no confirmó.
