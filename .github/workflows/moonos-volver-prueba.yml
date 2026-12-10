@@ -43,6 +43,9 @@ jobs:
         run: |
           pacstrap -K $M base linux mkinitcpio grub btrfs-progs snapper snap-pac grub-btrfs inotify-tools >/tmp/pacstrap.log 2>&1 \
             || { tail -50 /tmp/pacstrap.log; exit 1; }
+          # la imagen de Docker de Arch no deja instalar algunos archivos de /etc: se copian los de pacman
+          [ -s $M/etc/pacman.conf ] || cp /etc/pacman.conf $M/etc/pacman.conf
+          mkdir -p $M/etc/pacman.d; [ -s $M/etc/pacman.d/mirrorlist ] || cp /etc/pacman.d/mirrorlist $M/etc/pacman.d/
           genfstab -U $M | grep -v '^#' | sed '/^$/d' > $M/etc/fstab
           cat $M/etc/fstab
           install -m755 moonos/profile/airootfs/usr/local/bin/moonos-copias $M/usr/local/bin/moonos-copias
