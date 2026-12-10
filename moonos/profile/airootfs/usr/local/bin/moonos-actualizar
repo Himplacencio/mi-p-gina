@@ -30,6 +30,12 @@ REINICIO = re.compile(r"^(linux|nvidia|mesa|systemd|glibc|plasma-workspace|kwin|
 EN_VIVO = Path("/run/archiso").exists()
 
 
+# Mientras actualiza, el PC no se apaga ni se suspende sin avisar (KDE muestra el motivo si alguien lo intenta)
+INHIBIR = (["systemd-inhibit", "--what=shutdown:sleep", "--who=MoonOS",
+            "--why=Actualizando MoonOS: apagar ahora puede dejar el sistema sin arrancar"]
+           if shutil.which("systemd-inhibit") else [])
+
+
 def leer_conf():
     try:
         return json.loads(CONF.read_text())
@@ -118,8 +124,29 @@ def jugando():
         return False
 
 
+REPARADA = Path("/var/lib/moonos/actualizacion-reparada")
+
+
+def avisar_reparacion():
+    """Si MoonOS terminó solo una actualización que había quedado a medias, lo cuenta una vez."""
+    try:
+        cuando = REPARADA.read_text().strip()
+    except OSError:
+        return
+    if not cuando or leer_conf().get("reparacion_avisada") == cuando:
+        return
+    guardar_conf(reparacion_avisada=cuando)
+    subprocess.run(["notify-send", "-a", "MoonOS", "-i", "system-software-update", "Actualizaciones de MoonOS",
+                    "Una actualización había quedado a medias (se apagó o se colgó el PC). "
+                    "MoonOS la terminó solo y ya está todo bien."], capture_output=True, timeout=30)
+
+
 def revisar_en_segundo_plano():
     """Lo llama el temporizador: avisa (sin actualizar) si hay novedades."""
+    try:
+        avisar_reparacion()
+    except Exception:
+        pass
     if EN_VIVO or leer_conf().get("avisar", True) is False or jugando():
         return 0
     sistema, apps = buscar()
@@ -159,6 +186,8 @@ QLabel#lead { font-size: 14px; color: #c8c2ec; }
 QLabel#muted { font-size: 12px; color: #8f89bd; }
 QLabel#estado { font-size: 21px; font-weight: 800; }
 QLabel#grupo { font-size: 14px; font-weight: 800; color: #f4ecd0; }
+QLabel#aviso { font-size: 13px; font-weight: 700; color: #ffd27a; background: rgba(255,190,90,.10);
+               border: 1px solid rgba(255,190,90,.35); border-radius: 10px; padding: 8px 12px; }
 QLabel#circulo { background: #2a2560; border-radius: 34px; }
 QFrame#card { background: #1a1640; border: 1px solid #2f2a66; border-radius: 16px; }
 QPushButton { background: #221d52; border: 1px solid #39337a; border-radius: 10px; padding: 9px 16px; font-size: 13.5px; }
@@ -218,6 +247,10 @@ class Ventana(QMainWindow):
         self.boton = QPushButton("Actualizar ahora"); self.boton.setObjectName("principal")
         self.boton.clicked.connect(self.al_tocar); cl.addWidget(self.boton, 0, Qt.AlignmentFlag.AlignVCenter)
         v.addWidget(card)
+        # mientras actualiza: que nadie apague el PC a la mitad (eso deja MoonOS sin poder arrancar)
+        self.aviso = QLabel("⚠  No apagues ni reinicies el PC hasta que termine. Si se queda pegado, espera: "
+                            "puede tardar unos minutos.")
+        self.aviso.setObjectName("aviso"); self.aviso.setWordWrap(True); self.aviso.hide(); v.addWidget(self.aviso)
 
         self.titulo_lista = QLabel(""); self.titulo_lista.setObjectName("grupo"); v.addWidget(self.titulo_lista)
         self.lista = QListWidget(); v.addWidget(self.lista, 1)
@@ -287,13 +320,13 @@ class Ventana(QMainWindow):
 
     # -------- actualizar
     def actualizar(self):
-        self.boton.setEnabled(False); self.buscar_btn.setEnabled(False)
+        self.boton.setEnabled(False); self.buscar_btn.setEnabled(False); self.aviso.show()
         self.barra.show(); self.barra.setRange(0, 0)
         self.pasos = []
         if self.sistema:
-            self.pasos.append(("sistema", ["pkexec", "pacman", "-Syu", "--noconfirm", "--noprogressbar"]))
+            self.pasos.append(("sistema", INHIBIR + ["pkexec", "pacman", "-Syu", "--noconfirm", "--noprogressbar"]))
         if self.apps:
-            self.pasos.append(("apps", ["flatpak", "update", "--user", "-y", "--noninteractive"]))
+            self.pasos.append(("apps", INHIBIR + ["flatpak", "update", "--user", "-y", "--noninteractive"]))
         self.errores = []
         self.siguiente()
 
@@ -331,7 +364,7 @@ class Ventana(QMainWindow):
         self.siguiente()
 
     def terminado(self):
-        self.barra.hide(); self.buscar_btn.setEnabled(True); self.boton.setEnabled(True)
+        self.barra.hide(); self.buscar_btn.setEnabled(True); self.boton.setEnabled(True); self.aviso.hide()
         if self.errores:
             que = " y ".join("el sistema" if e == "sistema" else "las apps" for e in self.errores)
             self.poner("!", "No se pudo terminar",

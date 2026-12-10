@@ -1,0 +1,60 @@
+name: Prueba de la reparación de actualizaciones cortadas
+
+# Simula en un Arch Linux de verdad (contenedor) una actualización que se cortó: queda el candado de pacman y
+# el archivo de arranque del kernel borrado o dañado. moonos-reparar-actualizacion tiene que dejarlo bien.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'moonos/profile/airootfs/usr/local/bin/moonos-reparar-actualizacion'
+      - '.github/workflows/moonos-reparar-prueba.yml'
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar un kernel
+        run: |
+          pacman -Syu --noconfirm --noprogressbar linux mkinitcpio
+          ls -la /boot
+      - name: Sin corte no hace nada
+        run: |
+          S=moonos/profile/airootfs/usr/local/bin/moonos-reparar-actualizacion
+          antes="$(stat -c %Y /boot/initramfs-linux.img)"
+          bash "$S" --temprano
+          [ "$(stat -c %Y /boot/initramfs-linux.img)" = "$antes" ] || { echo "❌ sin corte no toca nada"; exit 1; }
+          echo "✅ sin corte no toca nada"
+      - name: Corte con el archivo de arranque borrado
+        run: |
+          S=moonos/profile/airootfs/usr/local/bin/moonos-reparar-actualizacion
+          touch /var/lib/pacman/db.lck; rm -f /boot/initramfs-linux.img
+          bash "$S" --temprano
+          [ ! -e /var/lib/pacman/db.lck ] || { echo "❌ quitó el candado"; exit 1; }
+          echo "✅ quitó el candado"
+          [ -e /var/lib/moonos/actualizacion-cortada ] || { echo "❌ anotó la actualización cortada"; exit 1; }
+          echo "✅ anotó la actualización cortada"
+          lsinitcpio /boot/initramfs-linux.img | grep -q "lib/modules/" || { echo "❌ volvió a crear el initramfs"; exit 1; }
+          echo "✅ volvió a crear el initramfs"
+      - name: Corte con el archivo de arranque dañado (a medio escribir)
+        run: |
+          S=moonos/profile/airootfs/usr/local/bin/moonos-reparar-actualizacion
+          touch /var/lib/pacman/db.lck
+          head -c 300000 /boot/initramfs-linux.img > /tmp/medio && cp /tmp/medio /boot/initramfs-linux.img
+          bash "$S" --temprano
+          lsinitcpio /boot/initramfs-linux.img | grep -q "lib/modules/" || { echo "❌ arregló el initramfs dañado"; exit 1; }
+          echo "✅ arregló el initramfs dañado"
+      - name: Con internet termina la actualización y reinstala lo incompleto
+        run: |
+          S=moonos/profile/airootfs/usr/local/bin/moonos-reparar-actualizacion
+          f="$(pacman -Qlq mkinitcpio | grep -m1 '/usr/share/mkinitcpio/.*\.conf$\|/usr/lib/initcpio/install/base$')"
+          echo "se borra: $f"; rm -f "$f"
+          bash "$S" --red
+          [ -e "$f" ] || { echo "❌ reinstaló el paquete incompleto"; exit 1; }
+          echo "✅ reinstaló el paquete incompleto"
+          [ ! -e /var/lib/moonos/actualizacion-cortada ] && [ -e /var/lib/moonos/actualizacion-reparada ] || { echo "❌ quedó anotada como reparada"; exit 1; }
+          echo "✅ quedó anotada como reparada"
+          if LC_ALL=C pacman -Qk 2>&1 | grep -v " 0 missing files" | grep -i "missing files"; then echo "❌ faltan archivos"; exit 1; fi
+          echo "✅ no faltan archivos"

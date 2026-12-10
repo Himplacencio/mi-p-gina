@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# MoonOS: repara sola una actualización que quedó a medias (se colgó el PC, se cortó la luz, se apagó…).
+#
+#   --temprano  (al arrancar, antes de la pantalla de inicio, sin internet)
+#       · si quedó el candado de pacman (/var/lib/pacman/db.lck), la actualización se cortó: se quita el
+#         candado y se anota para terminarla cuando haya internet;
+#       · revisa que cada kernel tenga su archivo de arranque (initramfs) completo y, si falta o está dañado,
+#         lo vuelve a crear; después regenera el menú de GRUB.
+#   --red       (cuando hay internet, solo si se anotó una actualización cortada)
+#       · termina la actualización que empezaste (pacman -Syu), reinstala los paquetes a los que les faltan
+#         archivos y repite la revisión del arranque.
+#
+# Solo termina una actualización que la persona ya había empezado: nunca actualiza por su cuenta.
+# Lo que hace queda en el registro: journalctl -u moonos-reparar-temprano -u moonos-reparar-actualizacion
+set -uo pipefail
+
+LOCK=/var/lib/pacman/db.lck
+DIR=/var/lib/moonos
+MARCA=$DIR/actualizacion-cortada
+LISTO=$DIR/actualizacion-reparada
+
+decir() { echo "MoonOS: $*"; }
+
+# Kernel más nuevo de cada pkgbase (si la actualización se cortó puede haber dos carpetas del mismo kernel).
+kernels() {
+    local d
+    for d in /usr/lib/modules/*/; do
+        [[ -s $d/pkgbase && -s $d/vmlinuz ]] || continue
+        printf '%s %s\n' "$(<"$d/pkgbase")" "$(basename "$d")"
+    done | sort -k1,1 -k2,2V | awk '{ultimo[$1] = $2} END {for (k in ultimo) print k, ultimo[k]}'
+}
+
+# revisar_arranque [completo]: sin «completo» solo mira que los archivos existan (rápido, en cada arranque);
+# con «completo» abre cada initramfs para ver que traiga los módulos de su kernel (después de un corte).
+revisar_arranque() {
+    local completo="${1:-}" cambio=0 k ver img
+    while read -r k ver; do
+        [[ -n $k ]] || continue
+        # el kernel en /boot (si existe no se toca: puede estar firmado para Secure Boot)
+        if [[ ! -s /boot/vmlinuz-$k ]]; then
+            decir "faltaba /boot/vmlinuz-$k: se copia"
+            install -Dm644 "/usr/lib/modules/$ver/vmlinuz" "/boot/vmlinuz-$k" && cambio=1
+        fi
+        img=/boot/initramfs-$k.img
+        # el initramfs tiene que existir y traer los módulos de esta versión del kernel
+        if [[ ! -s $img ]] || { [[ -n $completo ]] && ! lsinitcpio "$img" 2>/dev/null | grep -q "lib/modules/$ver/"; }; then
+            decir "el archivo de arranque de $k ($ver) falta o está incompleto: se vuelve a crear"
+            [[ -f /etc/mkinitcpio.d/$k.preset ]] && mkinitcpio -p "$k" && cambio=1
+        fi
+    done < <(kernels)
+    if (( cambio )); then
+        # Secure Boot: si sbctl firma archivos, se vuelven a firmar los que cambiaron
+        if command -v sbctl >/dev/null 2>&1 && sbctl list-files >/dev/null 2>&1; then
+            sbctl sign-all || true
+        fi
+        [[ -d /boot/grub ]] && grub-mkconfig -o /boot/grub/grub.cfg
+    fi
+    return 0
+}
+
+temprano() {
+    # al arrancar nadie está usando pacman: si quedó el candado, la actualización se cortó
+    if [[ -e $LOCK ]]; then
+        decir "una actualización quedó a medias: se quita el candado de pacman y se termina cuando haya internet"
+        rm -f "$LOCK"
+        mkdir -p "$DIR"; date -Iseconds > "$MARCA"
+    fi
+    if [[ -e $MARCA ]]; then revisar_arranque completo; else revisar_arranque; fi
+}
+
+con_red() {
+    [[ -e $MARCA ]] || return 0
+    local i ok=0
+    for i in 1 2 3 4 5 6; do   # hasta ~3 minutos esperando internet
+        if pacman -Syu --noconfirm --noprogressbar; then ok=1; break; fi
+        sleep 30
+    done
+    if (( ! ok )); then
+        decir "no se pudo terminar la actualización (¿sin internet?); se intenta en el próximo arranque"
+        return 0
+    fi
+    # paquetes a los que les faltan archivos (por ejemplo, se cortó mientras se copiaban)
+    local rotos
+    rotos="$(LC_ALL=C pacman -Qk 2>/dev/null | sed -nE 's/^([^:]+): [0-9]+ total files, [1-9][0-9]* missing files$/\1/p')"
+    if [[ -n $rotos ]]; then
+        decir "se reinstalan paquetes incompletos: $(echo $rotos)"
+        # shellcheck disable=SC2086
+        pacman -S --noconfirm --noprogressbar $rotos || true
+    fi
+    revisar_arranque completo
+    rm -f "$MARCA"; date -Iseconds > "$LISTO"
+    decir "listo: la actualización que había quedado a medias se terminó"
+}
+
+[[ $EUID -eq 0 ]] || { echo "Hay que correrlo como root" >&2; exit 1; }
+case "${1:-}" in
+    --temprano) temprano ;;
+    --red) con_red ;;
+    *) echo "Uso: moonos-reparar-actualizacion --temprano | --red" >&2; exit 2 ;;
+esac

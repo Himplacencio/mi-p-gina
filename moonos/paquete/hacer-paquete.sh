@@ -43,6 +43,7 @@ incluir=(
   usr/share/sddm/themes/moonos usr/share/wallpapers/MoonOS usr/share/wallpapers/MoonOS-Seda usr/share/wallpapers/MoonOS-Marea
   etc/systemd/user/moonos-actualizar.service etc/systemd/user/moonos-actualizar.timer
   etc/systemd/system/moonos-drivers.service etc/systemd/system/moonos-firewall.service
+  usr/local/bin/moonos-reparar-actualizacion etc/systemd/system/moonos-reparar-temprano.service etc/systemd/system/moonos-reparar-actualizacion.service
   etc/xdg/autostart/moonos-bienvenida.desktop etc/xdg/autostart/moonos-luna-presentacion.desktop etc/xdg/autostart/moonos-luna-saludo.desktop
   etc/xdg/autostart/moonos-user-setup.desktop etc/xdg/autostart/moonos-novedades.desktop
   etc/xdg/fastfetch/config.jsonc etc/xdg/plasma-workspace/env/moonos-vm.sh
@@ -61,6 +62,8 @@ find "$RAIZ" -name __pycache__ -prune -exec rm -rf {} +
 cat > "$TMP/moonos-base.install" <<'INST'
 post_install() {
     systemctl --global enable moonos-actualizar.timer >/dev/null 2>&1 || true
+    # repara sola una actualización que quedó a medias (se colgó el PC, se cortó la luz…)
+    systemctl enable moonos-reparar-temprano.service moonos-reparar-actualizacion.service >/dev/null 2>&1 || true
     /usr/local/bin/moonos-steam-gamemode >/dev/null 2>&1 || true
     # impresoras: el servicio de impresión y la búsqueda de impresoras en la red
     systemctl enable --now cups.socket avahi-daemon.service >/dev/null 2>&1 || true
