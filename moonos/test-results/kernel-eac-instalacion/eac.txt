@@ -65,9 +65,9 @@ Signing /boot/vmlinuz-linux-moonos-eac
 ==> Post processing done
 (5/5) Signing EFI binaries...
 Generating EFI bundles....
+File has already been signed /boot/efi/EFI/MoonOS/grubx64.efi
 File has already been signed /boot/vmlinuz-linux-zen
 File has already been signed /boot/efi/EFI/BOOT/grubx64.efi
-File has already been signed /boot/efi/EFI/MoonOS/grubx64.efi
 2) Haciendo que el PC confíe en el certificado de MoonOS (mok)…
    Elige una contraseña de un solo uso: la vas a escribir una vez en la pantalla azul al reiniciar.
 input password: 
@@ -117,17 +117,17 @@ Kernel para Easy Anti-Cheat:     instalado (7.3.8.zen1-1)
 Si ya inscribiste la llave, enciende Secure Boot en la BIOS. Si no:
 sudo moonos-secureboot mok   (y confírmala en la pantalla azul al reiniciar)
 --- mokutil --list-new
-        Subject: CN=MoonOS EAC PRUEBA (no usar)
+        Subject: CN=MoonOS Secure Boot 2027
         Subject: CN=Database Key
 --- entradas de GRUB
-menuentry 'MoonOS Linux' --class moonos --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-simple-8
+menuentry 'MoonOS Linux' --class moonos --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-simple-9
 menuentry 'MoonOS para juegos con Easy Anti-Cheat (Secure Boot)' --class moonos --class gnu-linux --class os $menuentry_
-entrada-eac: moonos-eac-8cc2d390-347b-44d5-967b-b290523989fc
+entrada-eac: moonos-eac-985f8d9a-4ae6-49de-8b99-94df001c5e98
 --- entrada EAC
-	linux	/@/boot/vmlinuz-linux-moonos-eac root=UUID=8cc2d390-347b-44d5-967b-b290523989fc rw rootflags=subvol=@ quiet nowatchdog loglevel=3 lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 intel_iommu=on module.sig_enforce=1
+	linux	/@/boot/vmlinuz-linux-moonos-eac root=UUID=985f8d9a-4ae6-49de-8b99-94df001c5e98 rw rootflags=subvol=@ quiet nowatchdog loglevel=3 lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 intel_iommu=on module.sig_enforce=1
 	initrd	/@/boot/initramfs-linux-moonos-eac.img
 --- entrada principal
-principal: 	linux	/@/boot/vmlinuz-linux-zen root=UUID=8cc2d390-347b-44d5-967b-b290523989fc rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+principal: 	linux	/@/boot/vmlinuz-linux-zen root=UUID=985f8d9a-4ae6-49de-8b99-94df001c5e98 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 66:GRUB_TOP_LEVEL="/boot/vmlinuz-linux-zen"
 next_entry puesto
 ✅ moonos-secureboot mok terminó bien
