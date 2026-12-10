@@ -129,7 +129,9 @@ leer(1)
 llaves = len(set(re.findall(r"viewkey(\d+)", compacto()))) or 1
 print(f"  llaves pedidas en la pantalla azul: {llaves}")
 buf = b""
-for _ in range(llaves):
+# La consola serie no siempre muestra todas las líneas del menú: se baja de más (el menú de shim no da la
+# vuelta al llegar abajo), así siempre queda en «Continue».
+for _ in range(max(llaves, 6)):
     tecla("down", 0.4)
 tecla("ret", 1.5)
 paso(r"enrollthekey", 8, "no vi «Enroll the key(s)?»", "mok-3-confirmar")
