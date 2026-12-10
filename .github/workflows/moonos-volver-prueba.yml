@@ -58,6 +58,7 @@ jobs:
           grep -q '^TIMELINE_CREATE="no"' $M/etc/snapper/configs/root && grep -q '^NUMBER_LIMIT="10"' $M/etc/snapper/configs/root \
             && ok "configuró snapper (sin copias por hora, 10 como máximo)" || no "configuró snapper"
           grep -q 'grub-btrfs-overlayfs' $M/etc/mkinitcpio.conf.d/moonos-volver.conf && ok "agregó el arreglo para arrancar copias" || no "agregó el arreglo"
+          ls -la $M/etc/systemd/system/*.wants/ $M/usr/lib/systemd/system/grub-btrfsd* || true
           [ -e $M/etc/systemd/system/multi-user.target.wants/grub-btrfsd.service ] && ok "activó grub-btrfsd" || no "activó grub-btrfsd"
           # segunda vez: no rompe nada
           arch-chroot $M /usr/local/bin/moonos-copias preparar --instalando | tee /tmp/p2

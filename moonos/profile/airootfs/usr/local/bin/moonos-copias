@@ -133,7 +133,8 @@ H
 
     local s
     for s in snapper-cleanup.timer grub-btrfsd.service moonos-copias.service; do
-        [[ -e /usr/lib/systemd/system/$s || -e /etc/systemd/system/$s ]] && systemctl enable "$s" >/dev/null 2>&1
+        [[ -e /usr/lib/systemd/system/$s || -e /etc/systemd/system/$s ]] || { decir "aviso: falta $s"; continue; }
+        systemctl enable "$s" 2>&1 | grep -v '^Created symlink' || true
     done
     systemctl disable --now snapper-timeline.timer >/dev/null 2>&1 || true
 
