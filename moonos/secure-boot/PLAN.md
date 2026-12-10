@@ -147,7 +147,7 @@ que es la referencia que se sigue aquí.
 
 **Lo que falta:**
 - Que el dueño cree la llave real (`GUIA-LLAVE-EAC.md`).
-- ~~Instalación en los PCs~~ (hecho el 10 de diciembre, falta probarlo): `sudo moonos-secureboot eac`
+- ~~Instalación en los PCs~~ (hecho y probado en máquina virtual el 10 de diciembre): `sudo moonos-secureboot eac`
   instala `linux-moonos-eac`, inscribe el certificado público de MoonOS (`/usr/share/moonos/secure-boot/
   moonos-eac.crt`, viene en el paquete) en shim como MOK (o en `db` del firmware con `eac firmware`,
   firmado con la KEK del PC usando efitools) y regenera GRUB. El paquete trae `/etc/grub.d/11_moonos_eac`:
@@ -155,7 +155,13 @@ que es la referencia que se sigue aquí.
   `lsm=`, `iommu=`, `lockdown=`… del PC). El kernel de siempre sigue en el menú. `eac quitar` lo deshace.
   Cadena: firmware → shim (Microsoft) → GRUB (llave del PC) → kernel (certificado de MoonOS, verificado
   por shim). Sin `-headers` a propósito (DKMS haría módulos sin firma).
-  Pendiente: prueba en máquina virtual de la instalación completa (instalar → MOK → arrancar la entrada).
+  Prueba en máquina virtual (workflow «moonos-kernel-eac-instalar», 10 de diciembre, con la llave de PRUEBA):
+  instalar con Calamares → `preparar` → `mok` + `eac` → pantalla azul (2 llaves) → arrancar la entrada EAC con
+  Secure Boot encendido y solo las llaves de Microsoft. Resultado: arrancó linux-moonos-eac vía shim, lockdown
+  integrity, BPF LSM, IOMMU (DMA-FQ), sin kexec, 0 módulos rechazados y SDDM. Se arreglaron en el camino: la
+  entrada principal de GRUB podía quedar con el kernel EAC (ahora GRUB_TOP_LEVEL fija linux-zen) y el texto de
+  MokManager con varias llaves («baja hasta Continue»).
+  Falta: probarlo en un PC de verdad y la llave real de MoonOS (GUIA-LLAVE-EAC.md).
 - **NVIDIA:** los módulos van dentro del kernel EAC y deben ser de la misma versión que `nvidia-utils`.
   Cada vez que Arch actualice NVIDIA hay que recompilar y publicar el kernel EAC (`moonos-secureboot
   estado` avisa si no coinciden). Publicarlo en `[moonos]` solo cuando exista la llave real.
