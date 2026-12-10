@@ -1,0 +1,14 @@
+[Unit]
+Description=MoonOS: termina una actualización que quedó a medias (con internet)
+ConditionKernelCommandLine=!archisobasedir
+ConditionPathExists=/var/lib/moonos/actualizacion-cortada
+Wants=network-online.target
+After=network-online.target NetworkManager.service moonos-reparar-temprano.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/moonos-reparar-actualizacion --red
+TimeoutStartSec=1h
+
+[Install]
+WantedBy=multi-user.target

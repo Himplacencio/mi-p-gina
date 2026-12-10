@@ -1,0 +1,13 @@
+[Unit]
+Description=MoonOS: revisa al arrancar si una actualización quedó a medias
+ConditionKernelCommandLine=!archisobasedir
+After=local-fs.target
+Before=display-manager.service systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/moonos-reparar-actualizacion --temprano
+TimeoutStartSec=15min
+
+[Install]
+WantedBy=multi-user.target
