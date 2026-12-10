@@ -81,7 +81,9 @@ jobs:
       - name: GRUB muestra las copias
         run: |
           mkdir -p $M/boot/grub
-          arch-chroot $M grub-mkconfig -o /boot/grub/grub.cfg 2>&1 | tail -8
+          # en un contenedor no hay udev: se crea a mano el enlace /dev/disk/by-uuid que en un PC crea udev
+          U=$(blkid -s UUID -o value $D)
+          arch-chroot $M sh -c "mkdir -p /dev/disk/by-uuid && ln -sf $D /dev/disk/by-uuid/$U && grub-mkconfig -o /boot/grub/grub.cfg" 2>&1 | tail -12
           ls -la $M/boot/grub
           if [ -s $M/boot/grub/grub-btrfs.cfg ]; then
             grep -m3 -E 'submenu|menuentry' $M/boot/grub/grub-btrfs.cfg
