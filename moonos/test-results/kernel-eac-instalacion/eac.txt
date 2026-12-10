@@ -103,9 +103,9 @@ Llaves de MoonOS en este PC:     si
 
 Archivos firmados:
   Verifying file database and EFI images in /boot/efi...
+  ✓ /boot/efi/EFI/BOOT/grubx64.efi is signed
   ✓ /boot/efi/EFI/MoonOS/grubx64.efi is signed
   ✓ /boot/vmlinuz-linux-zen is signed
-  ✓ /boot/efi/EFI/BOOT/grubx64.efi is signed
   ✗ /boot/efi/EFI/MoonOS/mmx64.efi is not signed
   ✗ /boot/efi/EFI/MoonOS/shimx64.efi is not signed
   ✗ /boot/efi/EFI/boot/bootx64.efi is not signed
@@ -120,13 +120,27 @@ sudo moonos-secureboot mok   (y confírmala en la pantalla azul al reiniciar)
         Subject: CN=MoonOS EAC PRUEBA (no usar)
         Subject: CN=Database Key
 --- entradas de GRUB
-menuentry 'MoonOS Linux' --class moonos --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-simple-d
+menuentry 'MoonOS Linux' --class moonos --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-simple-8
 menuentry 'MoonOS para juegos con Easy Anti-Cheat (Secure Boot)' --class moonos --class gnu-linux --class os $menuentry_
-entrada-eac: moonos-eac-advanced-dfbf952b-b197-4523-9359-a2296ecb442b
+entrada-eac: moonos-eac-8263a63f-89a0-412b-a9fa-ce29b1d42fee
+--- entrada EAC
+	linux	/@/boot/vmlinuz-linux-moonos-eac root=UUID=8263a63f-89a0-412b-a9fa-ce29b1d42fee rw rootflags=subvol=@ quiet nowatchdog loglevel=3 lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 intel_iommu=on module.sig_enforce=1
+	initrd	/@/boot/initramfs-linux-moonos-eac.img
+--- entrada principal
+principal: 	linux	/@/boot/vmlinuz-linux-zen root=UUID=8263a63f-89a0-412b-a9fa-ce29b1d42fee rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+66:GRUB_TOP_LEVEL="/boot/vmlinuz-linux-zen"
 next_entry puesto
 ✅ moonos-secureboot mok terminó bien
 ✅ moonos-secureboot eac terminó bien
 ✅ dos llaves pedidas en shim (la del PC y la de MoonOS EAC)
 ✅ GRUB tiene la entrada EAC
-❌ la entrada EAC no lleva la línea de comandos de EAC
-EAC-FALLO: la instalación del kernel EAC no quedó bien
+✅ la entrada EAC lleva la línea de comandos de EAC
+✅ la entrada EAC arranca el kernel EAC
+✅ la entrada principal sigue con linux-zen
+EAC-PEDIDA-OK
+  apareció MokManager (con el aviso «Press any key»)
+  aviso: no vi «View key» (no se vio por la consola serie; se sigue)
+  aviso: no vi «Enroll the key(s)?» (no se vio por la consola serie; se sigue)
+  aviso: no vi «Password» (no se vio por la consola serie; se sigue)
+  aviso: no vi «Reboot» (no se vio por la consola serie; se sigue)
+MOK-INSCRITA-OK: Enroll MOK → Continue → Yes → contraseña → Reboot (lo confirma el arranque con Secure Boot)
