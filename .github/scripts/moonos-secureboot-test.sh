@@ -13,6 +13,11 @@
 #   revisar    <disco.qcow2>                 el último arranque fue con Secure Boot y llegó al escritorio
 #   mok-servicio <disco.qcow2> <dir> <clave> servicio de una vez que corre «moonos-secureboot mok» y apaga
 #   mok-ver    <disco.qcow2>                 qué dejó ese servicio (MOK-PEDIDA-OK si quedó pedida la llave)
+#   actualizar <disco.qcow2> <moonos-secureboot>   pone esa versión del script en el disco (y sbsigntools)
+#   eac-servicio <disco.qcow2> <paquetes> <clave>  servicio de una vez: «moonos-secureboot mok» + «eac» con el
+#                                            paquete del kernel EAC, y deja elegida la entrada EAC de GRUB
+#   eac-ver    <disco.qcow2>                 qué dejó ese servicio (EAC-PEDIDA-OK)
+#   revisar-eac <disco.qcow2>                el último arranque fue con el kernel EAC, Secure Boot y hasta SDDM
 set -uo pipefail
 ACCION="$1"; DISCO="$2"; DIR="${3:-}"
 
@@ -214,6 +219,144 @@ revisar)
     journalctl -D "$J" -b 0 -p err --no-pager -o short-monotonic 2>/dev/null | tail -15
     (( F == 0 )) && echo "SB-ARRANQUE-OK" || { echo "SB-FALLO: el arranque con Secure Boot no quedó bien"; exit 1; }
     ;;
+actualizar)
+    SCRIPT="$3"
+    abrir rw
+    mount -o subvol=/@ "$RAIZ" /mnt/sb
+    install -m755 "$SCRIPT" /mnt/sb/usr/local/bin/moonos-secureboot
+    mount -t proc proc /mnt/sb/proc; mount -t sysfs sys /mnt/sb/sys; mount --bind /dev /mnt/sb/dev
+    mount -t tmpfs tmpfs /mnt/sb/run; cp -L /etc/resolv.conf /mnt/sb/etc/resolv.conf 2>/dev/null || true
+    chroot /mnt/sb pacman -Sy --needed --noconfirm sbsigntools efitools >/dev/null 2>&1 \
+        && echo "sbsigntools y efitools en el disco" || echo "SB-AVISO: no pude instalar sbsigntools/efitools"
+    echo "moonos-secureboot actualizado: $(grep -c 'eac' /mnt/sb/usr/local/bin/moonos-secureboot) líneas con «eac»"
+    ;;
+
+eac-servicio)
+    PAQ="$3"; CLAVE="$4"
+    abrir rw
+    mount -o subvol=/@ "$RAIZ" /mnt/sb
+    K="$(ls "$PAQ"/linux-moonos-eac-[0-9]*.pkg.tar.zst | head -1)"
+    [[ -f "$K" ]] || { echo "EAC-FALLO: no está el paquete del kernel EAC en $PAQ"; exit 1; }
+    bsdtar -tf "$K" | grep -q 'usr/share/moonos/secure-boot/moonos-eac.crt' \
+        || { echo "EAC-FALLO: $(basename "$K") no trae el certificado (es de una compilación vieja)"; exit 1; }
+    cp "$K" /mnt/sb/var/tmp/linux-moonos-eac.pkg.tar.zst
+    cat > /mnt/sb/usr/local/bin/moonos-prueba-eac <<GUION
+#!/bin/bash
+# Prueba: lo que haría una persona dentro de MoonOS (Secure Boot apagado todavía).
+exec > /var/lib/moonos-prueba-eac.txt 2>&1
+echo "--- moonos-secureboot mok"
+printf '%s\n%s\n' '$CLAVE' '$CLAVE' | /usr/local/bin/moonos-secureboot mok; echo "salida-mok: \$?"
+echo "--- moonos-secureboot eac"
+printf '%s\n%s\n' '$CLAVE' '$CLAVE' | MOONOS_EAC_ARCHIVO=/var/tmp/linux-moonos-eac.pkg.tar.zst /usr/local/bin/moonos-secureboot eac; echo "salida-eac: \$?"
+echo "--- moonos-secureboot estado"; /usr/local/bin/moonos-secureboot estado
+echo "--- mokutil --list-new"; mokutil --list-new | grep -E "Subject:"
+echo "--- entradas de GRUB"; grep -E "^menuentry" /boot/grub/grub.cfg | cut -c1-120
+ID="\$(grep -o "moonos-eac-[^']*" /boot/grub/grub.cfg | head -1)"; echo "entrada-eac: \$ID"
+grep -A12 "'\$ID'" /boot/grub/grub.cfg | grep -E "^\s*(linux|initrd)\s"
+# Solo para la prueba: que el próximo arranque elija la entrada EAC (una persona la elige en el menú).
+[ -n "\$ID" ] && grub-editenv /boot/grub/grubenv set next_entry="\$ID" && echo "next_entry puesto"
+sync; systemctl poweroff
+GUION
+    chmod 755 /mnt/sb/usr/local/bin/moonos-prueba-eac
+    # Y otro que, cuando arranque el kernel EAC, anota cómo quedó la seguridad.
+    cat > /mnt/sb/usr/local/bin/moonos-prueba-eac-estado <<'GUION'
+#!/bin/bash
+uname -r | grep -q moonos-eac || exit 0
+mount -t securityfs securityfs /sys/kernel/security 2>/dev/null
+{
+echo "kernel: $(uname -r)"
+echo "cmdline: $(cat /proc/cmdline)"
+echo "lockdown: $(cat /sys/kernel/security/lockdown)"
+echo "lsm: $(cat /sys/kernel/security/lsm)"
+echo "iommu-tipo: $(cat /sys/kernel/iommu_groups/0/type 2>&1)"
+echo "iommu-grupos: $(ls /sys/kernel/iommu_groups | wc -l)"
+echo "secureboot: $(mokutil --sb-state 2>&1 | head -1)"
+echo "mok-inscritas: $(mokutil --list-enrolled 2>/dev/null | grep -c 'Subject:')"
+echo "kexec: $([ -e /proc/sys/kernel/kexec_load_disabled ] && echo presente || echo ausente)"
+echo "modulos-cargados: $(lsmod | tail -n +2 | wc -l)"
+echo "rechazados: $(dmesg | grep -ci 'Key was rejected\|module verification failed')"
+echo "nvidia-override: $(cat /usr/lib/depmod.d/50-linux-moonos-eac.conf 2>/dev/null | wc -l)"
+echo "sddm: $(systemctl is-active sddm)"
+} > /var/lib/moonos-prueba-eac-estado.txt 2>&1
+sync
+GUION
+    chmod 755 /mnt/sb/usr/local/bin/moonos-prueba-eac-estado
+    cat > /mnt/sb/etc/systemd/system/moonos-prueba-eac.service <<'UNIT'
+[Unit]
+Description=Prueba: moonos-secureboot mok + eac
+After=multi-user.target
+ConditionPathExists=!/var/lib/moonos-prueba-eac.txt
+
+[Service]
+Type=oneshot
+TimeoutStartSec=900
+ExecStart=/usr/local/bin/moonos-prueba-eac
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+    cat > /mnt/sb/etc/systemd/system/moonos-prueba-eac-estado.service <<'UNIT'
+[Unit]
+Description=Prueba: estado del kernel EAC
+After=graphical.target sddm.service
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 20
+ExecStart=/usr/local/bin/moonos-prueba-eac-estado
+
+[Install]
+WantedBy=graphical.target
+UNIT
+    mkdir -p /mnt/sb/etc/systemd/system/multi-user.target.wants /mnt/sb/etc/systemd/system/graphical.target.wants
+    ln -sf ../moonos-prueba-eac.service /mnt/sb/etc/systemd/system/multi-user.target.wants/
+    ln -sf ../moonos-prueba-eac-estado.service /mnt/sb/etc/systemd/system/graphical.target.wants/
+    echo "servicios de prueba EAC instalados ($(basename "$K"))"
+    ;;
+
+eac-ver)
+    abrir ro
+    mount -o ro,subvol=/@ "$RAIZ" /mnt/sb
+    F=/mnt/sb/var/lib/moonos-prueba-eac.txt
+    [[ -f "$F" ]] || { echo "EAC-FALLO: el servicio de prueba no corrió (no hay $F)"; exit 1; }
+    cat "$F"
+    R=0
+    grep -q "^salida-mok: 0" "$F" && echo "✅ moonos-secureboot mok terminó bien" || { echo "❌ moonos-secureboot mok falló"; R=1; }
+    grep -q "^salida-eac: 0" "$F" && echo "✅ moonos-secureboot eac terminó bien" || { echo "❌ moonos-secureboot eac falló"; R=1; }
+    N="$(grep -c "Subject:" "$F")"
+    (( N >= 2 )) && echo "✅ dos llaves pedidas en shim (la del PC y la de MoonOS EAC)" || { echo "❌ llaves pedidas en shim: $N (se esperaban 2)"; R=1; }
+    grep -q "^entrada-eac: moonos-eac-" "$F" && echo "✅ GRUB tiene la entrada EAC" || { echo "❌ GRUB no tiene la entrada EAC"; R=1; }
+    grep -E "^\s*linux\s" "$F" | grep -q "lsm=landlock,lockdown,yama,integrity,bpf" && echo "✅ la entrada EAC lleva la línea de comandos de EAC" || { echo "❌ la entrada EAC no lleva la línea de comandos de EAC"; R=1; }
+    (( R == 0 )) && echo "EAC-PEDIDA-OK" || { echo "EAC-FALLO: la instalación del kernel EAC no quedó bien"; exit 1; }
+    ;;
+
+revisar-eac)
+    abrir ro
+    J="$(journal_dir)"
+    [[ -n "$J" ]] || { echo "EAC-FALLO: no hay registro de arranque"; exit 1; }
+    mount -o ro,subvol=/@ "$RAIZ" /mnt/sb 2>/dev/null || true
+    K="$(journalctl -D "$J" -b 0 -k --no-pager -o cat 2>/dev/null)"
+    T="$(journalctl -D "$J" -b 0 --no-pager -o cat 2>/dev/null)"
+    E=/mnt/sb/var/lib/moonos-prueba-eac-estado.txt
+    F=0
+    echo "$K" | grep -m1 "Linux version"
+    echo "$K" | grep -m1 "Command line"
+    echo "$K" | grep -iE "secure ?boot|locked down" | head -4
+    echo "--- Estado anotado por el sistema"; cat "$E" 2>/dev/null || echo "(no hay $E)"
+    v() { sed -n "s/^$1: //p" "$E" 2>/dev/null | head -1; }
+    echo "$K" | grep -q "Linux version .*moonos-eac" && echo "✅ arrancó el kernel linux-moonos-eac (desde GRUB, vía shim)" || { echo "❌ no arrancó el kernel EAC"; F=1; }
+    echo "$K" | grep -qiE "Secure boot enabled" && echo "✅ con Secure Boot encendido" || { echo "❌ el kernel no dice «Secure boot enabled»"; F=1; }
+    [[ "$(v lockdown)" == *"[integrity]"* ]] && echo "✅ lockdown = integrity" || { echo "❌ lockdown: $(v lockdown)"; F=1; }
+    [[ "$(v lsm)" == *bpf* ]] && echo "✅ BPF LSM activo ($(v lsm))" || { echo "❌ falta BPF LSM: $(v lsm)"; F=1; }
+    [[ "$(v iommu-tipo)" == DMA || "$(v iommu-tipo)" == DMA-FQ ]] && echo "✅ IOMMU traduciendo la DMA ($(v iommu-tipo))" || { echo "❌ IOMMU: $(v iommu-tipo)"; F=1; }
+    [[ "$(v kexec)" == ausente ]] && echo "✅ sin kexec" || { echo "❌ kexec: $(v kexec)"; F=1; }
+    [[ "$(v rechazados)" == 0 ]] && echo "✅ ningún módulo rechazado al arrancar ($(v modulos-cargados) cargados)" || { echo "❌ módulos rechazados: $(v rechazados)"; F=1; }
+    echo "$T" | grep -qE "Started .*(Simple Desktop Display Manager|sddm)" && echo "✅ arrancó la pantalla de inicio (SDDM)" || { echo "❌ no arrancó SDDM"; F=1; }
+    echo "--- Errores de este arranque"
+    journalctl -D "$J" -b 0 -p err --no-pager -o short-monotonic 2>/dev/null | tail -15
+    (( F == 0 )) && echo "EAC-ARRANQUE-OK" || { echo "EAC-FALLO: el arranque con el kernel EAC no quedó bien"; exit 1; }
+    ;;
+
 *)
     echo "acción desconocida: $ACCION"; exit 2 ;;
 esac

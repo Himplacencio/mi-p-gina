@@ -1,0 +1,186 @@
+name: Kernel EAC de MoonOS, instalación en máquina virtual (en pruebas)
+
+# Prueba el camino completo de una persona, en una máquina virtual con Secure Boot y solo las llaves de
+# Microsoft (como un PC normal):
+#   1) instala MoonOS con Calamares (ISO de la rama claude/secure-boot);
+#   2) «moonos-secureboot preparar» (shim + GRUB firmado con la llave del PC);
+#   3) dentro de MoonOS, con Secure Boot apagado: «moonos-secureboot mok» y «moonos-secureboot eac»
+#      (instala linux-moonos-eac y pide inscribir en shim el certificado de MoonOS);
+#   4) se enciende Secure Boot: pantalla azul (MokManager) → inscribir las llaves;
+#   5) arranca la entrada «MoonOS para juegos con Easy Anti-Cheat» de GRUB: el kernel EAC tiene que arrancar
+#      con Secure Boot, lockdown, BPF LSM e IOMMU y llegar a la pantalla de inicio.
+# Usa los paquetes de la última compilación buena de «moonos-kernel-eac.yml» (o la que se indique), así no
+# hay que recompilar el kernel (2 h y media) para cada cambio de esta prueba.
+on:
+  workflow_dispatch:
+    inputs:
+      paquetes_de_ejecucion:
+        description: 'ID de la ejecución de moonos-kernel-eac.yml con los paquetes (vacío = la última buena)'
+        required: false
+        default: ''
+      iso_de_ejecucion:
+        description: 'ID de la ejecución de moonos-iso.yml con la ISO (vacío = la última buena de la rama)'
+        required: false
+        default: ''
+  push:
+    branches: [claude/secure-boot]
+    paths:
+      - '.github/workflows/moonos-kernel-eac-instalar.yml'
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: moonos-kernel-eac-instalar
+  cancel-in-progress: true
+
+jobs:
+  instalar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Elegir los paquetes del kernel y la ISO
+        id: elegir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAQ: ${{ inputs.paquetes_de_ejecucion }}
+          ISO: ${{ inputs.iso_de_ejecucion }}
+        run: |
+          R="repos/$GITHUB_REPOSITORY/actions"
+          ultima() {  # $1 = workflow, $2 = artefacto: la ejecución buena más nueva que todavía lo tenga
+            for id in $(gh api "$R/workflows/$1/runs?branch=claude/secure-boot&status=success&per_page=10" --jq '.workflow_runs[].id'); do
+              n="$(gh api "$R/runs/$id/artifacts" --jq ".artifacts[]|select(.name==\"$2\" and .expired==false)|.name")"
+              if [ -n "$n" ]; then echo "$id"; return; fi
+            done
+          }
+          [ -n "$PAQ" ] || PAQ="$(ultima moonos-kernel-eac.yml linux-moonos-eac-paquetes)"
+          [ -n "$ISO" ] || ISO="$(ultima moonos-iso.yml moonos-iso)"
+          [ -n "$PAQ" ] && [ -n "$ISO" ] || { echo "No encontré paquetes ($PAQ) o ISO ($ISO)"; exit 1; }
+          echo "Paquetes del kernel: ejecución $PAQ · ISO: ejecución $ISO" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "paq=$PAQ" >> "$GITHUB_OUTPUT"; echo "iso=$ISO" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-moonos-eac-paquetes
+          path: /tmp/paquetes
+          run-id: ${{ steps.elegir.outputs.paq }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: moonos-iso
+          path: /tmp/iso
+          run-id: ${{ steps.elegir.outputs.iso }}
+          github-token: ${{ github.token }}
+      - name: Instalar MoonOS, el kernel EAC y arrancarlo con Secure Boot
+        id: prueba
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm || true
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf python3-pil python3-pip socat btrfs-progs e2fsprogs \
+            gdisk dosfstools grub-efi-amd64-bin grub-common binutils sbsigntool openssl libarchive-tools >/dev/null
+          sudo pip install -q --break-system-packages virt-firmware >/dev/null 2>&1 || sudo pip install -q virt-firmware >/dev/null
+          ls -lh /tmp/paquetes
+          mkdir -p /tmp/vm/capturas /tmp/vm/sb && cd /tmp/vm
+          ISO="$(ls /tmp/iso/*.iso | head -1)"
+          echo "ISO probada: $(basename "$ISO")" | tee -a "$GITHUB_STEP_SUMMARY"
+          qemu-img create -f qcow2 disco.qcow2 40G
+          T="$GITHUB_WORKSPACE/.github/scripts/moonos-secureboot-test.sh"
+          CODE=/usr/share/OVMF/OVMF_CODE_4M.fd
+          CODESB=/usr/share/OVMF/OVMF_CODE_4M.secboot.fd
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+          NORMAL=(-machine q35 -drive "if=pflash,format=raw,readonly=on,file=$CODE" -drive "if=pflash,format=raw,file=vars.fd")
+          # intel-iommu: EAC pide la IOMMU encendida (necesita kernel-irqchip=split)
+          COMUN=(-enable-kvm -cpu host -smp 4 -m 6144 -device virtio-vga,xres=1920,yres=1080 -display none
+                 -netdev user,id=red -device virtio-net-pci,netdev=red,romfile=
+                 -drive file=disco.qcow2,if=none,id=disco,format=qcow2 -device virtio-blk-pci,drive=disco,bootindex=1
+                 -serial unix:/tmp/vm/serie.sock,server,nowait -monitor unix:/tmp/vm/monitor.sock,server,nowait
+                 -qmp unix:/tmp/vm/qmp.sock,server,nowait -device qemu-xhci -device usb-tablet)
+          shot() { echo "screendump /tmp/vm/capturas/$1.ppm" | sudo socat - UNIX-CONNECT:/tmp/vm/monitor.sock >/dev/null 2>&1; }
+          arrancar() { sudo rm -f serie.sock monitor.sock qmp.sock; sudo qemu-system-x86_64 "$@" "${COMUN[@]}" -daemonize -pidfile qemu.pid; sudo chmod 666 /tmp/vm/*.sock; }
+          apagar() { echo "system_powerdown" | sudo socat - UNIX-CONNECT:/tmp/vm/monitor.sock >/dev/null 2>&1
+                     for i in $(seq 1 60); do sudo kill -0 "$(sudo cat qemu.pid)" 2>/dev/null || return 0; sleep 2; done
+                     sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true; sleep 3; }
+          conSB() { echo -machine q35,smm=on,kernel-irqchip=split -global driver=cfi.pflash01,property=secure,value=on \
+                    -device intel-iommu,intremap=on \
+                    -drive if=pflash,format=raw,readonly=on,file=$CODESB -drive if=pflash,format=raw,file=$1; }
+
+          INST=fallo; PREP=no-probado; PED=no-probado; MOKI=no-probado; ARR=no-probado; CLAVE=moonos12
+          echo "### 1) Instalación con Calamares (firmware sin Secure Boot)"
+          sudo qemu-system-x86_64 "${NORMAL[@]}" "${COMUN[@]}" -drive "file=$ISO,if=none,id=cd,media=cdrom,readonly=on" \
+            -device ide-cd,drive=cd,bootindex=0 -daemonize -pidfile qemu.pid
+          sudo chmod 666 /tmp/vm/*.sock
+          if sudo QMP_SOCK=/tmp/vm/qmp.sock python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-calamares-test.py" uefi serie.sock monitor.sock capturas instalacion.log | tee prueba.txt; then :; fi
+          for i in $(seq 1 60); do sudo kill -0 "$(sudo cat qemu.pid)" 2>/dev/null || break; sleep 2; done
+          sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true; sleep 3
+          grep -q "INSTALACION-OK" prueba.txt && INST=ok
+
+          if [ "$INST" = ok ]; then
+            echo "### 2) moonos-secureboot preparar (con la versión de esta rama)"
+            sudo bash "$T" actualizar disco.qcow2 "$GITHUB_WORKSPACE/moonos/profile/airootfs/usr/local/bin/moonos-secureboot" | tee preparar.txt
+            if sudo bash "$T" preparar disco.qcow2 /tmp/vm/sb | tee -a preparar.txt; then :; fi
+            grep -q "^SB-PREPARAR-OK" preparar.txt && PREP=ok || PREP=fallo
+          fi
+          if [ "$PREP" = ok ]; then
+            echo "### 3) Dentro de MoonOS (Secure Boot apagado): moonos-secureboot mok + eac"
+            PED=fallo
+            sudo bash "$T" eac-servicio disco.qcow2 /tmp/paquetes "$CLAVE" | tee eac.txt
+            sudo virt-fw-vars --input /usr/share/OVMF/OVMF_VARS_4M.ms.fd --output vars-mok.fd --set-false SecureBootEnable >/dev/null
+            sudo chown "$(id -u)" vars-mok.fd
+            arrancar $(conSB /tmp/vm/vars-mok.fd)
+            for i in $(seq 1 450); do sudo kill -0 "$(sudo cat qemu.pid)" 2>/dev/null || break; sleep 2; [ $i = 60 ] && shot eac-0-sistema; done
+            sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true; sleep 3
+            if sudo bash "$T" eac-ver disco.qcow2 | tee -a eac.txt; then :; fi
+            grep -q "^EAC-PEDIDA-OK" eac.txt && PED=ok
+          fi
+          if [ "$PED" = ok ]; then
+            echo "### 4) Secure Boot encendido (solo llaves de Microsoft): pantalla azul → inscribir"
+            sudo virt-fw-vars --input vars-mok.fd --output vars-mok-sb.fd --secure-boot >/dev/null
+            sudo chown "$(id -u)" vars-mok-sb.fd
+            arrancar $(conSB /tmp/vm/vars-mok-sb.fd)
+            if sudo python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-mokmanager.py" serie.sock monitor.sock capturas "$CLAVE" | tee -a eac.txt; then :; fi
+            grep -q "^MOK-INSCRITA-OK" eac.txt && MOKI=ok || MOKI=fallo
+            echo "### 5) Arranque de la entrada EAC de GRUB"
+            for t in 10 30 60 100 140 180 230; do sleep $(( t - ${P:-0} )); P=$t; shot "eac-arranque-${t}s"; done; P=0
+            apagar
+            if sudo bash "$T" revisar-eac disco.qcow2 | tee revision.txt; then :; fi
+            grep -q "^EAC-ARRANQUE-OK" revision.txt && ARR=ok || ARR=fallo
+          fi
+          for f in capturas/*.ppm; do [ -e "$f" ] && sudo python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[1][:-4]+'.png')" "$f" && sudo rm -f "$f"; done
+          { echo "### Kernel EAC: instalación en máquina virtual (llave de prueba, no es un PC real)"
+            echo "- Instalación con Calamares: $INST"
+            echo "- moonos-secureboot preparar: $PREP"
+            echo "- moonos-secureboot mok + eac (kernel instalado, entrada de GRUB, 2 llaves pedidas): $PED"
+            echo "- Pantalla azul (MokManager): llaves inscritas: $MOKI"
+            echo "- Arranque del kernel EAC con Secure Boot hasta SDDM: $ARR"
+            echo; grep -hE "^(✅|❌)" eac.txt revision.txt 2>/dev/null | sed 's/^/  /'; } | tee -a "$GITHUB_STEP_SUMMARY" | tee resumen.txt
+          [ "$INST" = ok ] && [ "$PREP" = ok ] && [ "$PED" = ok ] && [ "$MOKI" = ok ] && [ "$ARR" = ok ]
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kernel-eac-instalacion
+          path: |
+            /tmp/vm/*.txt
+            /tmp/vm/instalacion.log
+            /tmp/vm/capturas/
+          retention-days: 14
+      - name: Guardar los resultados en la rama
+        if: always()
+        run: |
+          [ -d /tmp/vm ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          D=moonos/test-results/kernel-eac-instalacion
+          for i in 1 2 3 4 5; do
+            git fetch -q origin "${GITHUB_REF_NAME}" && git reset -q --hard FETCH_HEAD
+            rm -rf "$D"; mkdir -p "$D"
+            sudo cp /tmp/vm/capturas/*.png "$D/" 2>/dev/null || true
+            sudo cp /tmp/vm/prueba.txt /tmp/vm/preparar.txt /tmp/vm/eac.txt /tmp/vm/revision.txt /tmp/vm/resumen.txt "$D/" 2>/dev/null || true
+            sudo chown -R "$(id -u)" "$D"
+            echo "Ejecución: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID (commit $GITHUB_SHA)" > "$D/LEEME.txt"
+            git add -A "$D"
+            git commit -q -m "Resultados de la prueba de instalación del kernel EAC [skip ci]" || exit 0
+            git push origin "HEAD:${GITHUB_REF_NAME}" && break
+            sleep $((RANDOM % 10 + 3))
+          done

@@ -29,7 +29,8 @@
 #   moonos-secureboot eac quitar  saca ese kernel y su entrada de GRUB (el PC vuelve a como estaba)
 #
 # Variables para las pruebas: MOONOS_SB_SIN_NVRAM=1 (no toca las entradas de arranque del firmware: sirve
-# dentro de un chroot), MOONOS_SB_ESP=/ruta (partición EFI), MOONOS_DRY=1 (solo muestra lo que haría).
+# dentro de un chroot), MOONOS_SB_ESP=/ruta (partición EFI), MOONOS_DRY=1 (solo muestra lo que haría),
+# MOONOS_EAC_ARCHIVO=/ruta/paquete (instala el kernel EAC desde ese archivo).
 set -euo pipefail
 
 ID=MoonOS
@@ -306,11 +307,16 @@ eac() {
     decir "1) Instalando el kernel de MoonOS para Easy Anti-Cheat…"
     # Sin linux-moonos-eac-headers a propósito: con los headers, DKMS compilaría módulos SIN firma que
     # este kernel igual rechazaría.
-    if ! correr pacman -S --needed --noconfirm "$EAC_PAQUETE"; then
+    # MOONOS_EAC_ARCHIVO=/ruta/linux-moonos-eac-….pkg.tar.zst: instala ese archivo (lo usa la prueba en
+    # máquina virtual, antes de que el paquete esté en el repositorio).
+    if [[ -n ${MOONOS_EAC_ARCHIVO:-} ]]; then
+        correr pacman -U --needed --noconfirm "$MOONOS_EAC_ARCHIVO" || morir "no se pudo instalar $MOONOS_EAC_ARCHIVO"
+    elif ! correr pacman -S --needed --noconfirm "$EAC_PAQUETE"; then
         morir "no se pudo instalar $EAC_PAQUETE (¿todavía no está en el repositorio de MoonOS? Corre «sudo pacman -Sy» y prueba otra vez)"
     fi
     [[ -f $EAC_CERT || -n "$DRY" ]] || morir "el paquete no trajo el certificado de MoonOS ($EAC_CERT)"
     if [[ -z "$DRY" ]]; then
+        command -v sbverify >/dev/null || morir "falta sbsigntools: sudo pacman -S sbsigntools"
         sbverify --cert "$EAC_CERT" "$EAC_KERNEL" >/dev/null 2>&1 || morir "el kernel EAC no está firmado con el certificado de MoonOS"
         # Si quedó en la lista de sbctl, su gancho lo volvería a firmar con la llave del PC: se saca.
         sbctl list-files 2>/dev/null | grep -qF "$EAC_KERNEL" && sbctl remove-file "$EAC_KERNEL" >/dev/null 2>&1 || true
@@ -357,6 +363,6 @@ case "${1:-estado}" in
     inscribir) inscribir ;;
     bios) correr systemctl reboot --firmware-setup ;;
     eac) eac "${2:-mok}" ;;
-    -h|--help|ayuda) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//' ;;
+    -h|--help|ayuda) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//' ;;
     *) morir "no conozco «$1». Usa: estado, preparar, mok, inscribir, bios o eac" ;;
 esac
