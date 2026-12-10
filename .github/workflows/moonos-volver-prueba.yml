@@ -66,7 +66,7 @@ jobs:
       - name: El arranque trae el arreglo
         run: |
           arch-chroot $M mkinitcpio -P >/tmp/mk.log 2>&1 || { tail -30 /tmp/mk.log; exit 1; }
-          lsinitcpio $M/boot/initramfs-linux.img | grep -q 'hooks/grub-btrfs-overlayfs' \
+          arch-chroot $M lsinitcpio /boot/initramfs-linux.img | grep -q 'hooks/grub-btrfs-overlayfs' \
             && echo "✅ el initramfs trae grub-btrfs-overlayfs" || { echo "❌ el initramfs no trae el arreglo"; exit 1; }
       - name: pacman guarda copias antes y después
         run: |
