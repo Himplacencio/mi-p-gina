@@ -1,0 +1,142 @@
+name: Prueba de «Volver atrás» y de la revisión de drivers
+
+# En un Arch Linux de verdad (contenedor) con un disco btrfs de prueba armado como el de MoonOS (@, @home…):
+#   · moonos-copias preparar deja listo snapper + grub-btrfs, como al instalar con Calamares;
+#   · pacman guarda copias antes y después de instalar algo (snap-pac);
+#   · el arranque (initramfs) trae el arreglo para arrancar copias y GRUB tiene el submenú;
+#   · moonos-copias restaurar deja el sistema como en la copia.
+# Y moonos-drivers --revisar: quita el driver de NVIDIA en un PC sin NVIDIA (al tercer arranque).
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'moonos/profile/airootfs/usr/local/bin/moonos-copias'
+      - 'moonos/profile/airootfs/usr/local/bin/moonos-drivers'
+      - '.github/workflows/moonos-volver-prueba.yml'
+
+jobs:
+  volver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    container:
+      image: archlinux:latest
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - name: Disco btrfs como el de MoonOS
+        run: |
+          pacman -Syu --noconfirm --noprogressbar arch-install-scripts btrfs-progs util-linux
+          truncate -s 8G /disco.img
+          D=$(losetup -fP --show /disco.img); echo "D=$D" >> $GITHUB_ENV
+          mkfs.btrfs -q "$D"
+          mkdir -p /top && mount "$D" /top
+          for s in @ @home @cache @log; do btrfs subvolume create /top/$s; done
+          umount /top
+          M=/mnt/sys; echo "M=$M" >> $GITHUB_ENV
+          mkdir -p $M && mount -o subvol=/@,noatime,compress=zstd "$D" $M
+          mkdir -p $M/home $M/var/cache $M/var/log
+          mount -o subvol=/@home "$D" $M/home
+          mount -o subvol=/@cache "$D" $M/var/cache
+          mount -o subvol=/@log "$D" $M/var/log
+          findmnt -R $M
+      - name: Instalar un Arch mínimo con lo de «Volver atrás»
+        run: |
+          pacstrap -K $M base linux mkinitcpio grub btrfs-progs snapper snap-pac grub-btrfs inotify-tools >/tmp/pacstrap.log 2>&1 \
+            || { tail -50 /tmp/pacstrap.log; exit 1; }
+          genfstab -U $M | grep -v '^#' | sed '/^$/d' > $M/etc/fstab
+          cat $M/etc/fstab
+          install -m755 moonos/profile/airootfs/usr/local/bin/moonos-copias $M/usr/local/bin/moonos-copias
+          install -m644 moonos/profile/airootfs/etc/systemd/system/moonos-copias.service $M/etc/systemd/system/
+      - name: Preparar (como en el instalador)
+        run: |
+          arch-chroot $M /usr/local/bin/moonos-copias preparar --instalando
+          ok() { echo "✅ $1"; }; no() { echo "❌ $1"; exit 1; }
+          btrfs subvolume list /mnt/sys | grep -q ' path @snapshots$' && ok "creó el subvolumen @snapshots" || no "creó el subvolumen @snapshots"
+          grep -qE '\s/\.snapshots\s+btrfs\s+.*subvol=/@snapshots' $M/etc/fstab && ok "anotó /.snapshots en fstab" || no "anotó /.snapshots en fstab"
+          grep '/.snapshots' $M/etc/fstab
+          findmnt -n $M/.snapshots >/dev/null && ok "montó /.snapshots" || no "montó /.snapshots"
+          grep -q '^TIMELINE_CREATE="no"' $M/etc/snapper/configs/root && grep -q '^NUMBER_LIMIT="10"' $M/etc/snapper/configs/root \
+            && ok "configuró snapper (sin copias por hora, 10 como máximo)" || no "configuró snapper"
+          grep -q 'grub-btrfs-overlayfs' $M/etc/mkinitcpio.conf.d/moonos-volver.conf && ok "agregó el arreglo para arrancar copias" || no "agregó el arreglo"
+          [ -e $M/etc/systemd/system/multi-user.target.wants/grub-btrfsd.service ] && ok "activó grub-btrfsd" || no "activó grub-btrfsd"
+          # segunda vez: no rompe nada
+          arch-chroot $M /usr/local/bin/moonos-copias preparar --instalando | tee /tmp/p2
+          [ "$(grep -c '/.snapshots' $M/etc/fstab)" = 1 ] && ok "se puede repetir sin duplicar nada" || no "se puede repetir"
+      - name: El arranque trae el arreglo
+        run: |
+          arch-chroot $M mkinitcpio -P >/tmp/mk.log 2>&1 || { tail -30 /tmp/mk.log; exit 1; }
+          lsinitcpio $M/boot/initramfs-linux.img | grep -q 'hooks/grub-btrfs-overlayfs' \
+            && echo "✅ el initramfs trae grub-btrfs-overlayfs" || { echo "❌ el initramfs no trae el arreglo"; exit 1; }
+      - name: pacman guarda copias antes y después
+        run: |
+          arch-chroot $M pacman -S --noconfirm --noprogressbar cowsay 2>&1 | tail -8
+          arch-chroot $M snapper --no-dbus -c root list
+          arch-chroot $M snapper --no-dbus -c root list --columns number,type,description | grep -E '\bpre\b.*pacman' \
+            && echo "✅ hay una copia de «antes»" || { echo "❌ no hay copia de «antes»"; exit 1; }
+      - name: GRUB muestra las copias
+        run: |
+          mkdir -p $M/boot/grub
+          arch-chroot $M grub-mkconfig -o /boot/grub/grub.cfg 2>&1 | tail -8
+          ls -la $M/boot/grub
+          if [ -s $M/boot/grub/grub-btrfs.cfg ]; then
+            grep -m3 -E 'submenu|menuentry' $M/boot/grub/grub-btrfs.cfg
+            grep -q 'volver atrás' $M/boot/grub/grub-btrfs.cfg && grep -q '@snapshots/' $M/boot/grub/grub-btrfs.cfg \
+              && echo "✅ GRUB tiene el submenú «MoonOS: volver atrás» con las copias" || { echo "❌ submenú"; exit 1; }
+          else
+            echo "❌ grub-btrfs no generó el submenú"; exit 1
+          fi
+      - name: Volver a la copia de «antes»
+        run: |
+          N=$(arch-chroot $M snapper --no-dbus --csvout -c root list --columns number,type | awk -F, '$2=="pre"{n=$1} END{print n}')
+          echo "copia: $N"
+          # la copia de «antes» se toma con pacman trabajando: trae su candado
+          ls $M/.snapshots/$N/snapshot/var/lib/pacman/db.lck && echo "(la copia trae el candado de pacman, como en un PC de verdad)"
+          arch-chroot $M /usr/local/bin/moonos-copias restaurar "$N"
+          mkdir -p /top && mount -o subvolid=5 "$D" /top
+          ok() { echo "✅ $1"; }; no() { echo "❌ $1"; exit 1; }
+          ls /top
+          ls -d /top/@antes-de-volver-* && ok "guardó el sistema reemplazado" || no "guardó el sistema reemplazado"
+          [ ! -e /top/@/usr/bin/cowsay ] && ok "el sistema nuevo no tiene lo instalado después de la copia" || no "sigue lo instalado después"
+          [ -e /top/@antes-de-volver-*/usr/bin/cowsay ] && ok "el reemplazado sí lo tiene" || no "reemplazado"
+          [ ! -e /top/@/var/lib/pacman/db.lck ] && ok "quitó el candado de pacman de la copia" || no "candado"
+          grep -q "^$N " /top/@/var/lib/moonos/volver-hecho && ok "anotó la vuelta para rehacer GRUB al arrancar" || no "anotó la vuelta"
+          btrfs property get /top/@ ro | grep -q 'ro=false' && ok "el sistema nuevo se puede escribir" || no "solo lectura"
+          [ -e /top/@home ] && ok "/home no se tocó" || no "/home"
+          umount /top
+
+  drivers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PC sin NVIDIA con el driver instalado
+        run: |
+          printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
+          pacman -Syu --noconfirm --noprogressbar nvidia-utils lib32-nvidia-utils nvidia-settings pciutils >/dev/null
+          S=moonos/profile/airootfs/usr/local/bin/moonos-drivers
+          mkdir -p /falso; printf '#!/bin/sh\nexit 0\n' > /falso/lspci; chmod +x /falso/lspci
+          for i in 1 2; do PATH=/falso:$PATH bash "$S" --revisar; done
+          pacman -Q nvidia-utils >/dev/null && echo "✅ 2 arranques sin NVIDIA: todavía no se quita (puede ser una tarjeta desconectada)" \
+            || { echo "❌ se quitó antes de tiempo"; exit 1; }
+          PATH=/falso:$PATH bash "$S" --revisar
+          for p in nvidia-utils lib32-nvidia-utils nvidia-settings; do
+            pacman -Q $p >/dev/null 2>&1 && { echo "❌ quedó $p"; exit 1; }
+          done
+          echo "✅ al tercer arranque sin NVIDIA se quitó su driver"
+      - name: PC con NVIDIA moderna y sin driver
+        run: |
+          S=moonos/profile/airootfs/usr/local/bin/moonos-drivers
+          mkdir -p /var/lib/moonos; touch /var/lib/moonos/drivers-configured
+          printf '#!/bin/sh\necho "01:00.0 VGA compatible controller: NVIDIA Corporation TU106 [GeForce RTX 2060] (rev a1)"\n' > /falso/lspci
+          PATH=/falso:$PATH bash "$S" --revisar
+          [ ! -e /var/lib/moonos/drivers-configured ] && echo "✅ pidió instalar el driver (con internet, en moonos-drivers.service)" \
+            || { echo "❌ no pidió el driver"; exit 1; }
+          touch /var/lib/moonos/drivers-configured
+          PATH=/falso:$PATH bash "$S" --revisar
+          [ -e /var/lib/moonos/drivers-configured ] && echo "✅ no lo vuelve a pedir en cada arranque (por si lo quitaste a mano)" \
+            || { echo "❌ lo pide en cada arranque"; exit 1; }
+      - name: Arrancado desde una copia no toca nada
+        run: |
+          S=moonos/profile/airootfs/usr/local/bin/moonos-drivers
+          grep -q "@snapshots/" "$S" && echo "✅ revisa si se arrancó desde una copia"

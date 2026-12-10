@@ -2,6 +2,9 @@
 # Detecta la tarjeta gráfica y se asegura de que estén sus drivers (MoonOS, Arch Linux).
 #   moonos-drivers            -> modo servicio (primer arranque del sistema instalado)
 #   moonos-drivers --install  -> llamado por el instalador, dentro del sistema nuevo (o a mano)
+#   moonos-drivers --revisar  -> en cada arranque (sin internet): si el PC ya no tiene NVIDIA (se cambió la
+#                                tarjeta, se pasó el disco a otro PC), quita su driver; si tiene una NVIDIA
+#                                nueva y le falta el driver, deja pedida la instalación (moonos-drivers.service)
 #   NVIDIA GTX 16xx / RTX o más nueva -> nvidia-open-dkms (driver de NVIDIA)
 #   NVIDIA más antigua                -> nouveau (driver libre de mesa, ya incluido)
 #   AMD / Intel                       -> mesa + Vulkan (ya incluido)
@@ -13,7 +16,47 @@ tries=60
 [[ "$mode" == "--install" ]] && tries=5
 
 exec > >(tee -a "$LOG") 2>&1
-echo "=== MoonOS drivers: $(date) (modo: $mode)"
+
+NV_PKGS=(nvidia-settings nvidia-open-dkms lib32-nvidia-utils nvidia-utils)
+NV_MODERNA='\b(TU|GA|AD|GB|GH)[0-9]{3}|RTX|GTX 16'
+CUENTA=/var/lib/moonos/arranques-sin-nvidia
+
+# Al arrancar desde una copia de «Volver atrás» (grub-btrfs) no se toca nada: los cambios se perderían igual.
+if [[ "$mode" == "--revisar" ]]; then
+    if grep -q 'archisobasedir=' /proc/cmdline || grep -q '@snapshots/' /proc/cmdline; then exit 0; fi
+    [[ -e /var/lib/pacman/db.lck ]] && { echo "pacman está ocupado: se revisa en el próximo arranque."; exit 0; }
+    nvidia="$(lspci -d 10de::0300; lspci -d 10de::0302)"
+    instalados=()
+    for p in "${NV_PKGS[@]}"; do pacman -Q "$p" &>/dev/null && instalados+=("$p"); done
+    if [[ -z "$nvidia" ]]; then
+        rm -f /var/lib/moonos/nvidia-pedida
+        (( ${#instalados[@]} )) || { rm -f "$CUENTA"; exit 0; }
+        # Se espera a 3 arranques seguidos sin NVIDIA: una tarjeta externa desconectada o apagada un rato
+        # (modo «solo integrada» de algunos notebooks) no debe borrar el driver.
+        n=$(( $(cat "$CUENTA" 2>/dev/null || echo 0) + 1 ))
+        mkdir -p /var/lib/moonos; echo "$n" > "$CUENTA"
+        echo "=== MoonOS drivers: $(date) (revisar) sin tarjeta NVIDIA ($n de 3 arranques)"
+        (( n >= 3 )) || exit 0
+        echo "-> Quitando el driver de NVIDIA, que este PC no usa: ${instalados[*]}"
+        for p in "${instalados[@]}"; do
+            pacman -Q "$p" &>/dev/null || continue
+            pacman -Rns --noconfirm "$p" || echo "No se pudo quitar $p (otro programa lo necesita); se deja."
+        done
+        rm -f "$CUENTA"
+        exit 0
+    fi
+    rm -f "$CUENTA"
+    if grep -qE "$NV_MODERNA" <<<"$nvidia" && ! pacman -Q nvidia-open-dkms nvidia-utils &>/dev/null; then
+        # Solo una vez por tarjeta: si la persona quitó el driver a mano, no se le vuelve a poner en cada arranque.
+        if [[ "$(cat /var/lib/moonos/nvidia-pedida 2>/dev/null)" != "$nvidia" ]]; then
+            echo "=== MoonOS drivers: $(date) (revisar) NVIDIA nueva sin driver: se instalará con internet"
+            mkdir -p /var/lib/moonos; printf '%s' "$nvidia" > /var/lib/moonos/nvidia-pedida
+            rm -f "$FLAG"
+        fi
+    fi
+    exit 0
+fi
+[[ "$mode" == "--revisar" ]] || echo "=== MoonOS drivers: $(date) (modo: $mode)"
 
 if [[ "$mode" != "--install" ]] && grep -q 'archisobasedir=' /proc/cmdline; then
     echo "Sesión Live: no se hace nada."
@@ -39,7 +82,7 @@ pkgs=(mesa lib32-mesa vulkan-icd-loader lib32-vulkan-icd-loader)
 grep -qi 'AMD\|ATI' <<<"$gpus" && pkgs+=(vulkan-radeon lib32-vulkan-radeon)
 grep -qi 'Intel' <<<"$gpus" && pkgs+=(vulkan-intel lib32-vulkan-intel intel-media-driver)
 if grep -qi 'NVIDIA' <<<"$gpus"; then
-    if grep -qE '\b(TU|GA|AD|GB|GH)[0-9]{3}|RTX|GTX 16' <<<"$gpus"; then
+    if grep -qE "$NV_MODERNA" <<<"$gpus"; then
         pkgs+=(linux-zen-headers nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings)
     else
         pkgs+=(vulkan-nouveau lib32-vulkan-nouveau)

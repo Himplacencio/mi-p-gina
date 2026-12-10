@@ -1,0 +1,200 @@
+#!/usr/bin/env bash
+# MoonOS: «Volver atrás». Antes de cada actualización (cada vez que pacman instala, actualiza o quita algo)
+# se guarda una copia instantánea del sistema (btrfs + snapper + snap-pac). Si algo sale mal, en el menú de
+# arranque (GRUB) aparece «MoonOS: volver atrás» con esas copias, y desde ahí se puede arrancar una.
+# Tus archivos (/home) no se tocan nunca: las copias son solo del sistema.
+#
+#   moonos-copias preparar [--instalando]  deja todo listo (lo llaman el instalador y el paquete moonos-base)
+#   moonos-copias estado                   dice si está listo y si arrancaste desde una copia
+#   moonos-copias restaurar <número>       el sistema vuelve a como estaba en esa copia (al reiniciar)
+#   moonos-copias despues                  al arrancar, tras restaurar: rehace el menú de GRUB
+#
+# El sistema que se reemplaza no se borra enseguida: queda como «@antes-de-volver-<fecha>» (solo el último).
+set -uo pipefail
+
+DIR=/var/lib/moonos
+HECHO=$DIR/volver-hecho
+decir() { echo "MoonOS (volver atrás): $*"; }
+falla() { echo "MoonOS (volver atrás): $*" >&2; exit 1; }
+
+# Número de la copia desde la que se arrancó (grub-btrfs pone «rootflags=subvol=@snapshots/N/snapshot»).
+copia_arrancada() { grep -oE 'subvol=/?@snapshots/[0-9]+/snapshot' /proc/cmdline | grep -oE '[0-9]+' | head -1; }
+
+# Disco (partición btrfs) donde está el sistema.
+disco_raiz() {
+    local u
+    u="$(grep -oE '(^| )root=UUID=[^ ]+' /proc/cmdline | head -1 | sed 's/.*root=UUID=//')"
+    if [[ -n $u && -e /dev/disk/by-uuid/$u ]]; then
+        readlink -f "/dev/disk/by-uuid/$u"; return
+    fi
+    findmnt -n -o SOURCE / | sed 's/\[.*//'
+}
+
+con_tope() {   # con_tope <disco> <función>: monta la parte de arriba del disco (donde están @, @home…)
+    local t r
+    t="$(mktemp -d /run/moonos-volver.XXXX)"
+    mount -o subvolid=5 "$1" "$t" || { rmdir "$t"; return 1; }
+    "$2" "$t"; r=$?
+    umount "$t"; rmdir "$t"
+    return $r
+}
+
+poner() {   # poner <archivo> <CLAVE> <valor>: CLAVE="valor" en un archivo de configuración
+    if grep -qE "^#?\s*$2=" "$1"; then
+        sed -i -E "s|^#?\s*$2=.*|$2=\"$3\"|" "$1"
+    else
+        echo "$2=\"$3\"" >> "$1"
+    fi
+}
+
+preparar() {
+    local instalando="${1:-}"
+    [[ $EUID -eq 0 ]] || falla "hay que ser administrador"
+    if [[ -z $instalando ]] && grep -q 'archisobasedir=' /proc/cmdline; then decir "sesión Live: nada que hacer"; return 0; fi
+    [[ -n "$(copia_arrancada)" ]] && { decir "arrancaste desde una copia: se prepara al volver al sistema normal"; return 0; }
+    if [[ -f $DIR/volver-preparado && -f /etc/snapper/configs/root ]] && findmnt -n /.snapshots >/dev/null; then
+        decir "ya estaba listo"; return 0
+    fi
+    command -v snapper >/dev/null && command -v btrfs >/dev/null \
+        || { decir "faltan snapper o btrfs-progs: no se prepara"; return 0; }
+    local tipo raiz dev uuid opts
+    read -r tipo raiz < <(findmnt -n -o FSTYPE,FSROOT /)
+    if [[ $tipo != btrfs || $raiz != /@ ]]; then
+        decir "el sistema no está en btrfs con el subvolumen @ ($tipo $raiz): «Volver atrás» no se usa"
+        return 0
+    fi
+    dev="$(findmnt -n -o SOURCE / | sed 's/\[.*//')"
+    uuid="$(blkid -s UUID -o value "$dev")"
+    [[ -n $uuid ]] || falla "no se encontró el UUID de $dev"
+
+    # 1. Las copias van en un subvolumen propio, @snapshots, al lado de @ (no dentro): así, al volver
+    #    atrás, @ se puede reemplazar entero sin perder las copias.
+    if ! findmnt -n /.snapshots >/dev/null; then
+        if [[ -e /.snapshots ]] && btrfs subvolume show /.snapshots &>/dev/null; then
+            decir "/.snapshots ya es un subvolumen (configurado a mano): se respeta"
+        else
+            [[ -d /.snapshots && -n "$(ls -A /.snapshots 2>/dev/null)" ]] && falla "/.snapshots no está vacío"
+            crear_sub() { [[ -d $1/@snapshots ]] || btrfs subvolume create "$1/@snapshots" >/dev/null; }
+            con_tope "$dev" crear_sub || falla "no se pudo crear @snapshots"
+            mkdir -p /.snapshots
+            if ! grep -qE '^[^#]+\s/\.snapshots\s' /etc/fstab; then
+                opts="$(awk '$2 == "/" && $1 !~ /^#/ {print $4; exit}' /etc/fstab)"
+                opts="$(sed -E 's/(^|,)subvol(id)?=[^,]*//g; s/^,//' <<<"${opts:-noatime,compress=zstd}")"
+                printf '\n# MoonOS: copias del sistema para «Volver atrás»\nUUID=%s /.snapshots btrfs %s,subvol=/@snapshots 0 0\n' \
+                    "$uuid" "${opts:-noatime,compress=zstd}" >> /etc/fstab
+            fi
+            mount -o "subvol=/@snapshots" "$dev" /.snapshots || falla "no se pudo montar /.snapshots"
+        fi
+    fi
+    chmod 750 /.snapshots
+
+    # 2. snapper: solo copias de las actualizaciones (no cada hora), y pocas para no llenar el disco.
+    if [[ ! -f /etc/snapper/configs/root ]]; then
+        mkdir -p /etc/snapper/configs
+        cp /usr/share/snapper/config-templates/default /etc/snapper/configs/root
+        local c=/etc/snapper/configs/root
+        poner $c SUBVOLUME "/"
+        poner $c FSTYPE "btrfs"
+        poner $c ALLOW_GROUPS "wheel"
+        poner $c SYNC_ACL "yes"
+        poner $c TIMELINE_CREATE "no"
+        poner $c TIMELINE_CLEANUP "yes"
+        poner $c NUMBER_CLEANUP "yes"
+        poner $c NUMBER_MIN_AGE "0"
+        poner $c NUMBER_LIMIT "10"
+        poner $c NUMBER_LIMIT_IMPORTANT "4"
+        poner $c FREE_LIMIT "0.25"
+        poner $c EMPTY_PRE_POST_CLEANUP "yes"
+    fi
+    if [[ -f /etc/conf.d/snapper ]]; then
+        grep -qE '^SNAPPER_CONFIGS=.*\broot\b' /etc/conf.d/snapper || poner /etc/conf.d/snapper SNAPPER_CONFIGS "root"
+    else
+        mkdir -p /etc/conf.d; echo 'SNAPPER_CONFIGS="root"' > /etc/conf.d/snapper
+    fi
+
+    # 3. GRUB: el submenú con las copias (grub-btrfs) y el arreglo para arrancarlas (son de solo lectura:
+    #    el sistema arranca con una capa en la memoria encima, así que funciona normal pero no guarda cambios).
+    local g=/etc/default/grub-btrfs/config
+    if [[ -f $g ]]; then
+        poner $g GRUB_BTRFS_SUBMENUNAME "MoonOS: volver atrás"
+        poner $g GRUB_BTRFS_LIMIT "10"
+        poner $g GRUB_BTRFS_SHOW_SNAPSHOTS_FOUND "false"
+    fi
+    local h=/etc/mkinitcpio.conf.d/moonos-volver.conf nuevo_hook=0
+    if [[ -f /usr/lib/initcpio/install/grub-btrfs-overlayfs && ! -f $h ]]; then
+        mkdir -p /etc/mkinitcpio.conf.d
+        cat > $h <<'H'
+# MoonOS «Volver atrás»: las copias del sistema son de solo lectura; al arrancar una, esto pone una capa
+# en la memoria encima para que el escritorio funcione normal (lo que cambies ahí no se guarda).
+HOOKS+=(grub-btrfs-overlayfs)
+H
+        nuevo_hook=1
+    fi
+
+    local s
+    for s in snapper-cleanup.timer grub-btrfsd.service moonos-copias.service; do
+        [[ -e /usr/lib/systemd/system/$s || -e /etc/systemd/system/$s ]] && systemctl enable "$s" >/dev/null 2>&1
+    done
+    systemctl disable --now snapper-timeline.timer >/dev/null 2>&1 || true
+
+    if [[ -z $instalando ]]; then
+        # PC ya instalado: el arranque nuevo (con el arreglo) y el menú de GRUB, ahora.
+        [[ $nuevo_hook == 1 ]] && { mkinitcpio -P || decir "aviso: mkinitcpio falló; se rehace en la próxima actualización del kernel"; }
+        systemctl start grub-btrfsd.service >/dev/null 2>&1 || true
+        grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || decir "aviso: no se pudo rehacer el menú de GRUB"
+    fi
+    mkdir -p "$DIR"; touch "$DIR/volver-preparado"
+    decir "listo"
+}
+
+estado() {
+    local n; n="$(copia_arrancada)"
+    if [[ -n $n ]]; then echo "arrancado-desde-copia $n"; fi
+    if [[ -f /etc/snapper/configs/root ]] && findmnt -n /.snapshots >/dev/null; then echo "listo"; else echo "sin-preparar"; fi
+}
+
+restaurar() {
+    local n="${1:-}"
+    [[ $EUID -eq 0 ]] || falla "hay que ser administrador"
+    [[ $n =~ ^[0-9]+$ ]] || falla "falta el número de la copia"
+    local dev; dev="$(disco_raiz)"
+    [[ -b $dev ]] || falla "no se encontró el disco del sistema"
+    hacer() {
+        local t=$1 fecha viejo
+        [[ -d $t/@ && -d $t/@snapshots/$n/snapshot ]] || { echo "No existe la copia $n" >&2; return 1; }
+        btrfs subvolume show "$t/@snapshots/$n/snapshot" &>/dev/null || { echo "La copia $n está dañada" >&2; return 1; }
+        # Se deja solo el último sistema reemplazado (el de ahora): los anteriores se borran.
+        for viejo in "$t"/@antes-de-volver-*; do
+            [[ -d $viejo ]] || continue
+            btrfs subvolume delete -R "$viejo" >/dev/null 2>&1 || btrfs subvolume delete "$viejo" >/dev/null 2>&1 || true
+        done
+        fecha="$(date +%Y%m%d-%H%M%S)"
+        mv "$t/@" "$t/@antes-de-volver-$fecha" || return 1
+        if ! btrfs subvolume snapshot "$t/@snapshots/$n/snapshot" "$t/@" >/dev/null; then
+            mv "$t/@antes-de-volver-$fecha" "$t/@"; echo "No se pudo copiar la copia $n" >&2; return 1
+        fi
+        # La copia de «antes» se tomó con pacman trabajando: el candado quedó adentro. Se quita para que
+        # la reparación de actualizaciones cortadas no crea que se cortó una (y vuelva a actualizar).
+        rm -f "$t/@/var/lib/pacman/db.lck" "$t/@/var/lib/moonos/actualizacion-cortada"
+        mkdir -p "$t/@/var/lib/moonos"
+        printf '%s %s\n' "$n" "@antes-de-volver-$fecha" > "$t/@$HECHO"
+    }
+    con_tope "$dev" hacer || falla "no se pudo volver a la copia $n"
+    decir "listo: al reiniciar, el sistema queda como en la copia $n"
+}
+
+despues() {
+    [[ -f $HECHO ]] || return 0
+    [[ -n "$(copia_arrancada)" ]] && return 0
+    decir "el sistema volvió a la copia $(cut -d' ' -f1 "$HECHO"): rehaciendo el menú de GRUB"
+    grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || decir "aviso: no se pudo rehacer el menú de GRUB"
+    mv -f "$HECHO" "$DIR/volver-avisar"
+}
+
+case "${1:-}" in
+    preparar) preparar "${2:-}" ;;
+    estado) estado ;;
+    restaurar) restaurar "${2:-}" ;;
+    despues) despues ;;
+    *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

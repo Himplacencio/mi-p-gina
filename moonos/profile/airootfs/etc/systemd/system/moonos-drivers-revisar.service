@@ -1,0 +1,13 @@
+[Unit]
+Description=MoonOS: revisar que el driver de la tarjeta gráfica sea el de este PC
+ConditionKernelCommandLine=!archisobasedir
+After=local-fs.target moonos-reparar-temprano.service
+Before=moonos-drivers.service display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/moonos-drivers --revisar
+TimeoutStartSec=15min
+
+[Install]
+WantedBy=multi-user.target

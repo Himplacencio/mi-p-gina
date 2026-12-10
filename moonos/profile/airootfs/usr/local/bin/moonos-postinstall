@@ -103,6 +103,9 @@ if [[ -f /etc/default/grub ]]; then
     fi
 fi
 
+log "Volver atrás: copias del sistema antes de cada actualización (snapper + grub-btrfs)"
+/usr/local/bin/moonos-copias preparar --instalando || log "aviso: «Volver atrás» no se pudo preparar"
+
 log "Verificando kernel e initramfs antes de configurar GRUB"
 for pkgbase in linux-zen; do
     kernel=""
