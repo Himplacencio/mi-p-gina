@@ -21,10 +21,13 @@ jobs:
           ARCHIVO: ${{ inputs.archivo || 'moonos/marketing/video/voz-actualizar.mp3' }}
         run: |
           python3 - <<'PY'
-          import os
+          import os, subprocess, numpy as np
           from faster_whisper import WhisperModel
+          crudo = subprocess.run(["ffmpeg", "-v", "error", "-i", os.environ["ARCHIVO"], "-ac", "1", "-ar", "16000",
+                                  "-f", "f32le", "-"], capture_output=True, check=True).stdout
+          audio = np.frombuffer(crudo, dtype=np.float32)
           m = WhisperModel("medium", device="cpu", compute_type="int8")
-          segs, _ = m.transcribe(os.environ["ARCHIVO"], language="es", word_timestamps=True)
+          segs, _ = m.transcribe(audio, language="es", word_timestamps=True)
           for s in segs:
               print(f"{s.start:6.2f}-{s.end:6.2f} {s.text}")
               print("   ", " ".join(f"{w.word.strip()}@{w.start:.2f}" for w in s.words))
