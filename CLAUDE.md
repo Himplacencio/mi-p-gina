@@ -90,7 +90,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
 
 - La voz la manda el dueño. Desde diciembre de 2026 la hace con **Google AI Studio** (voz generada
   por Gemini; antes usaba ElevenLabs). Suele llegar en WAV, y ffmpeg la usa igual que un MP3.
-- Los momentos de la voz se miden con `ffmpeg silencedetect` y las escenas se calzan con ellos.
+- Los videos llevan **voz (diálogo)**: así lo pidió el dueño el 10 de diciembre de 2026 (antes había pedido videos sin voz).
+- Los momentos de la voz se miden con `ffmpeg silencedetect`, o palabra por palabra con el workflow «Transcribir una voz», y las escenas se calzan con ellos.
 
 ## Pendiente (al 3 de diciembre de 2026)
 
