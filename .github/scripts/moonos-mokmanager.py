@@ -124,9 +124,14 @@ buf = b""
 tecla("down"); tecla("ret", 1.5)
 paso(r"viewkey", 8, "no vi «View key»", "mok-2-enroll")
 
-# 3) «View key 0» / «Continue» → Continue
+# 3) «View key 0» … «View key N» / «Continue» → Continue (va al final: una línea por cada llave pedida)
+leer(1)
+llaves = len(set(re.findall(r"viewkey(\d+)", compacto()))) or 1
+print(f"  llaves pedidas en la pantalla azul: {llaves}")
 buf = b""
-tecla("down"); tecla("ret", 1.5)
+for _ in range(llaves):
+    tecla("down", 0.4)
+tecla("ret", 1.5)
 paso(r"enrollthekey", 8, "no vi «Enroll the key(s)?»", "mok-3-confirmar")
 
 # 4) «No» / «Yes» → Yes
