@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q faster-whisper
+      - run: sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q faster-whisper
       - env:
           ARCHIVO: ${{ inputs.archivo || 'moonos/marketing/video/voz-actualizar.mp3' }}
         run: |
