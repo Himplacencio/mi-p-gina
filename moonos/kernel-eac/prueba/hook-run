@@ -11,6 +11,8 @@ run_hook() {
     if [ -e /proc/sys/kernel/kexec_load_disabled ]; then echo "kexec: presente"; else echo "kexec: ausente"; fi
     echo "estados-energia: $(cat /sys/power/state 2>&1)"
     echo "iommu: $(ls /sys/class/iommu 2>/dev/null | tr '\n' ' ')"
+    echo "iommu-grupos: $(ls /sys/kernel/iommu_groups 2>/dev/null | wc -l)"
+    echo "iommu-mensajes: $(dmesg | grep -iE 'DMAR|iommu' | head -n 6 | tr '\n' ' ')"
     echo "iommu-tipo: $(cat /sys/kernel/iommu_groups/0/type 2>&1)"
     sal="$(insmod /hola.ko 2>&1)"; echo "hola-sin-firma: rc=$? $sal"
     sal="$(modprobe nvidia 2>&1)"; echo "nvidia-firmado: rc=$? $sal"

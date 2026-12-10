@@ -52,7 +52,11 @@ revisar() {  # revisar <log.txt> <nombre> <estricto:si|no>
   local lsm iom tipo; lsm="$(valor lsm "$L")"; iom="$(valor iommu "$L")"; tipo="$(valor iommu-tipo "$L")"
   if [[ $3 == si ]]; then
     [[ $lsm == *bpf* ]] && ok "$N: BPF LSM activo ($lsm)" || mal "$N: falta BPF LSM ($lsm)"
-    [[ -n ${iom// /} && $tipo != identity* ]] && ok "$N: IOMMU activa ($iom, tipo $tipo)" || mal "$N: IOMMU: «$iom» tipo «$tipo»"
+    # Lo que importa es que la DMA pase traducida por la IOMMU (tipo DMA o DMA-FQ), no en «identity» (passthrough)
+    local grupos; grupos="$(valor iommu-grupos "$L")"
+    if [[ ${grupos:-0} -gt 0 && ( $tipo == DMA || $tipo == DMA-FQ ) ]]; then ok "$N: IOMMU traduciendo la DMA (tipo $tipo, $grupos grupos)"
+    else mal "$N: IOMMU: tipo «$tipo», grupos «$grupos»"; fi
+    info "$N: IOMMU mensajes: $(valor iommu-mensajes "$L")"
   else
     info "$N: LSM = $lsm · IOMMU = «$iom» tipo «$tipo» (la línea de comandos sí puede cambiar esto: por eso va fija y firmada dentro de la UKI)"
   fi
