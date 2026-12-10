@@ -251,8 +251,10 @@ printf '%s\n%s\n' '$CLAVE' '$CLAVE' | MOONOS_EAC_ARCHIVO=/var/tmp/linux-moonos-e
 echo "--- moonos-secureboot estado"; /usr/local/bin/moonos-secureboot estado
 echo "--- mokutil --list-new"; mokutil --list-new | grep -E "Subject:"
 echo "--- entradas de GRUB"; grep -E "^menuentry" /boot/grub/grub.cfg | cut -c1-120
-ID="\$(grep -o "moonos-eac-[^']*" /boot/grub/grub.cfg | head -1)"; echo "entrada-eac: \$ID"
-grep -A12 "'\$ID'" /boot/grub/grub.cfg | grep -E "^\s*(linux|initrd)\s"
+ID="\$(grep "^menuentry 'MoonOS para juegos" /boot/grub/grub.cfg | grep -o "'moonos-eac-[^']*'" | tr -d "'" | head -1)"; echo "entrada-eac: \$ID"
+echo "--- entrada EAC"; sed -n "/^menuentry 'MoonOS para juegos/,/^}/p" /boot/grub/grub.cfg | grep -E "^\s*(linux|initrd)\s"
+echo "--- entrada principal"; sed -n "0,/^menuentry 'MoonOS Linux'/d;/^}/q;p" /boot/grub/grub.cfg | grep -E "^\s*linux\s" | sed 's/^/principal: /'
+grep -n "GRUB_TOP_LEVEL" /etc/default/grub
 # Solo para la prueba: que el próximo arranque elija la entrada EAC (una persona la elige en el menú).
 [ -n "\$ID" ] && grub-editenv /boot/grub/grubenv set next_entry="\$ID" && echo "next_entry puesto"
 sync; systemctl poweroff
@@ -327,6 +329,8 @@ eac-ver)
     (( N >= 2 )) && echo "✅ dos llaves pedidas en shim (la del PC y la de MoonOS EAC)" || { echo "❌ llaves pedidas en shim: $N (se esperaban 2)"; R=1; }
     grep -q "^entrada-eac: moonos-eac-" "$F" && echo "✅ GRUB tiene la entrada EAC" || { echo "❌ GRUB no tiene la entrada EAC"; R=1; }
     grep -E "^\s*linux\s" "$F" | grep -q "lsm=landlock,lockdown,yama,integrity,bpf" && echo "✅ la entrada EAC lleva la línea de comandos de EAC" || { echo "❌ la entrada EAC no lleva la línea de comandos de EAC"; R=1; }
+    grep -E "^\s*linux\s" "$F" | grep -v "^principal:" | grep "lsm=landlock" | grep -q "vmlinuz-linux-moonos-eac" && echo "✅ la entrada EAC arranca el kernel EAC" || { echo "❌ la entrada EAC no arranca el kernel EAC"; R=1; }
+    grep "^principal:" "$F" | grep -q "vmlinuz-linux-zen" && echo "✅ la entrada principal sigue con linux-zen" || { echo "❌ la entrada principal no arranca linux-zen"; R=1; }
     (( R == 0 )) && echo "EAC-PEDIDA-OK" || { echo "EAC-FALLO: la instalación del kernel EAC no quedó bien"; exit 1; }
     ;;
 
