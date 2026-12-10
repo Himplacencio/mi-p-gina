@@ -1,0 +1,13 @@
+[Unit]
+Description=MoonOS: terminar «Volver atrás» (rehacer el menú de arranque)
+ConditionKernelCommandLine=!archisobasedir
+ConditionPathExists=/var/lib/moonos/volver-hecho
+After=local-fs.target
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/moonos-copias despues
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+"""Volver atrás: deja el sistema como estaba antes de una actualización.
+
+MoonOS guarda una copia del sistema antes de cada actualización (moonos-copias, snapper y snap-pac).
+Esta ventana las muestra y deja volver a una. También se puede hacer desde el menú de arranque
+(«MoonOS: volver atrás»): si arrancaste desde una copia, esta ventana se abre sola y pregunta si
+quieres quedarte con ella.
+
+Tus archivos personales (/home) no se tocan: las copias son solo del sistema.
+
+  moonos-volver          la ventana
+  moonos-volver --aviso  al iniciar sesión: solo se abre si arrancaste desde una copia
+Pruebas: MOONOS_DRY=1 usa copias de ejemplo y no cambia nada; MOONOS_SHOT=foto.png guarda una captura
+y sale; MOONOS_DESDE_COPIA=<número> hace como si se hubiera arrancado desde esa copia.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer
+from PyQt6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QRadialGradient
+from PyQt6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMessageBox,
+                             QPushButton, QVBoxLayout, QWidget)
+
+DRY = bool(os.environ.get("MOONOS_DRY"))
+COPIAS = "/usr/local/bin/moonos-copias"
+CONF = Path.home() / ".config/moonos/volver.json"
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+         "noviembre", "diciembre"]
+
+STYLE = """
+* { font-family: 'Noto Sans', sans-serif; color: #eeeaff; }
+QLabel#titulo { font-size: 24px; font-weight: 800; }
+QLabel#sub { font-size: 13px; color: #a9a3d6; }
+QLabel#aviso { background: rgba(255, 196, 0, 0.14); border: 1px solid rgba(255, 196, 0, 0.45); border-radius: 12px;
+               padding: 12px 14px; color: #ffe8a3; font-size: 13px; }
+QLabel#vacio { color: #a9a3d6; font-size: 13px; padding: 30px; }
+QListWidget { background: rgba(26, 22, 64, 0.78); border: 1px solid rgba(169, 150, 255, 0.22); border-radius: 16px;
+              padding: 6px; outline: 0; font-size: 14px; }
+QListWidget::item { padding: 12px 12px; border-radius: 10px; margin: 2px 0; }
+QListWidget::item:hover { background: rgba(169, 150, 255, 0.10); }
+QListWidget::item:selected { background: rgba(169, 150, 255, 0.28); color: white; }
+QPushButton { border: 0; border-radius: 12px; padding: 10px 18px; font-weight: 700; font-size: 13px; }
+QPushButton#principal { background: #a996ff; color: #120e2e; }
+QPushButton#principal:hover { background: #bcadff; }
+QPushButton#principal:disabled { background: rgba(169, 150, 255, 0.25); color: rgba(18, 14, 46, 0.6); }
+QPushButton#secundario { background: rgba(169, 150, 255, 0.14); color: #e4dcff; }
+QPushButton#secundario:hover { background: rgba(169, 150, 255, 0.24); }
+QPushButton#cerrar { background: rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 0; font-size: 15px;
+                     color: #cfc8f5; }
+QPushButton#cerrar:hover { background: rgba(255, 110, 140, 0.55); color: white; }
+"""
+
+
+def ejecutar(*args, timeout=15):
+    try:
+        r = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        return r.returncode, r.stdout
+    except (OSError, subprocess.SubprocessError):
+        return 1, ""
+
+
+def copia_arrancada():
+    if os.environ.get("MOONOS_DESDE_COPIA"):
+        return int(os.environ["MOONOS_DESDE_COPIA"])
+    try:
+        m = re.search(r"subvol=/?@snapshots/(\d+)/snapshot", Path("/proc/cmdline").read_text())
+    except OSError:
+        return None
+    return int(m.group(1)) if m else None
+
+
+def ejemplo():
+    return [
+        {"number": 31, "type": "pre", "date": "2026-12-09 21:14:05", "description": "pacman -Syu",
+         "userdata": {"important": "yes"}},
+        {"number": 27, "type": "pre", "date": "2026-12-06 18:40:51", "description": "pacman -S obs-studio"},
+        {"number": 22, "type": "pre", "date": "2026-12-02 10:02:17", "description": "pacman -Syu"},
+        {"number": 18, "type": "pre", "date": "2026-11-28 23:55:40", "description": "pacman -Rns lutris"},
+    ]
+
+
+def leer_copias():
+    """Copias a las que se puede volver, de la más nueva a la más vieja."""
+    if DRY:
+        return ejemplo()
+    r, out = ejecutar("snapper", "--jsonout", "-c", "root", "list")
+    try:
+        lista = json.loads(out).get("root", []) if r == 0 else []
+    except ValueError:
+        lista = []
+    # las de «antes» (pre) y las sueltas; las de «después» (post) son casi iguales al sistema de ahora
+    lista = [c for c in lista if c.get("number", 0) > 0 and c.get("type") in ("pre", "single")]
+    return sorted(lista, key=lambda c: c["number"], reverse=True)
+
+
+def fecha_bonita(texto):
+    try:
+        d = datetime.strptime(texto[:19], "%Y-%m-%d %H:%M:%S")
+    except (TypeError, ValueError):
+        return texto or "—"
+    hoy = datetime.now().date()
+    dia = ("Hoy" if d.date() == hoy else "Ayer" if (hoy - d.date()).days == 1
+           else f"{d.day} de {MESES[d.month - 1]}" + (f" de {d.year}" if d.year != hoy.year else ""))
+    return f"{dia}, {d:%H:%M}"
+
+
+def que_hizo(c):
+    """Lo que se hizo justo después de la copia, en palabras simples."""
+    d = (c.get("description") or "").strip()
+    if c.get("type") == "single":
+        return d or "Copia guardada a mano"
+    partes = d.split()
+    if len(partes) >= 2 and partes[0] in ("pacman", "/usr/bin/pacman"):
+        orden = partes[1]
+        resto = " ".join(p for p in partes[2:] if not p.startswith("-"))
+        if re.match(r"-S[a-z]*u", orden) and not resto:
+            return "Antes de actualizar el sistema"
+        if orden.startswith("-R"):
+            return f"Antes de quitar {resto}" if resto else "Antes de quitar programas"
+        if orden.startswith(("-S", "-U")):
+            return f"Antes de instalar {resto}" if resto else "Antes de instalar programas"
+    return "Antes de un cambio del sistema" + (f" ({d})" if d else "")
+
+
+class Ventana(QWidget):
+    SOMBRA = 18
+    RADIO = 22
+
+    def __init__(self, aviso=False):
+        super().__init__()
+        self.setWindowTitle("Volver atrás")
+        self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Window)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.copias = leer_copias()
+        self.desde = copia_arrancada()
+
+        raiz = QVBoxLayout(self)
+        s = self.SOMBRA
+        raiz.setContentsMargins(s + 26, s + 18, s + 26, s + 24)
+        raiz.setSpacing(0)
+
+        barra = QHBoxLayout()
+        titulo = QLabel("↶  Volver atrás"); titulo.setObjectName("titulo")
+        barra.addWidget(titulo); barra.addStretch(1)
+        cerrar = QPushButton("✕"); cerrar.setObjectName("cerrar"); cerrar.setFixedSize(28, 28)
+        cerrar.setCursor(Qt.CursorShape.PointingHandCursor); cerrar.clicked.connect(self.close)
+        barra.addWidget(cerrar, 0, Qt.AlignmentFlag.AlignTop); raiz.addLayout(barra)
+
+        sub = QLabel("MoonOS guarda una copia del sistema antes de cada actualización. Si algo dejó de "
+                     "funcionar, vuelve a como estaba antes. Tus archivos, fotos y juegos no se tocan.")
+        sub.setObjectName("sub"); sub.setWordWrap(True)
+        raiz.addSpacing(6); raiz.addWidget(sub); raiz.addSpacing(14)
+
+        self.principal = QPushButton("Volver a esta copia"); self.principal.setObjectName("principal")
+        otro = QPushButton("Cerrar"); otro.setObjectName("secundario"); otro.clicked.connect(self.close)
+
+        if self.desde is not None:
+            c = next((x for x in self.copias if x["number"] == self.desde), {"number": self.desde})
+            aviso_txt = QLabel(f"Estás usando la copia del sistema de: <b>{fecha_bonita(c.get('date'))}</b>.<br>"
+                               "Lo que cambies ahora no se guarda. Si todo funciona bien, quédate con ella: "
+                               "el sistema queda así para siempre. Si no, reinicia y entra a MoonOS normal.")
+            aviso_txt.setObjectName("aviso"); aviso_txt.setWordWrap(True); aviso_txt.setTextFormat(Qt.TextFormat.RichText)
+            raiz.addWidget(aviso_txt); raiz.addSpacing(14)
+            self.principal.setText("Quedarme con esta copia")
+            self.principal.clicked.connect(lambda: self.volver(c))
+            otro.setText("Más tarde")
+            self.lista = None
+        else:
+            self.lista = QListWidget()
+            for c in self.copias:
+                it = QListWidgetItem(f"{fecha_bonita(c.get('date'))}\n{que_hizo(c)}")
+                it.setData(Qt.ItemDataRole.UserRole, c["number"])
+                self.lista.addItem(it)
+            if self.copias:
+                self.lista.setCurrentRow(0)
+                self.lista.setMinimumHeight(300)
+                self.lista.itemDoubleClicked.connect(lambda _: self.volver(self.elegida()))
+                raiz.addWidget(self.lista)
+            else:
+                vacio = QLabel("Todavía no hay copias. Se guarda la primera la próxima vez que actualices.")
+                vacio.setObjectName("vacio"); vacio.setWordWrap(True); vacio.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                raiz.addWidget(vacio)
+                self.principal.setEnabled(False)
+            self.principal.clicked.connect(lambda: self.volver(self.elegida()))
+            raiz.addSpacing(10)
+            pie = QLabel("También puedes volver desde el menú de arranque: «MoonOS: volver atrás».")
+            pie.setObjectName("sub"); pie.setWordWrap(True)
+            raiz.addWidget(pie)
+
+        raiz.addSpacing(16)
+        botones = QHBoxLayout(); botones.setSpacing(10); botones.addStretch(1)
+        for b in (otro, self.principal):
+            b.setCursor(Qt.CursorShape.PointingHandCursor); botones.addWidget(b)
+        raiz.addLayout(botones)
+        self.resize(600 + 2 * s, self.sizeHint().height())
+
+    def elegida(self):
+        it = self.lista.currentItem() if self.lista else None
+        if not it:
+            return None
+        n = it.data(Qt.ItemDataRole.UserRole)
+        return next((c for c in self.copias if c["number"] == n), None)
+
+    def volver(self, c):
+        if not c:
+            return
+        cuando = fecha_bonita(c.get("date"))
+        si = QMessageBox.question(
+            self, "Volver atrás",
+            f"El sistema va a quedar como estaba el {cuando}.\n\n"
+            "Lo que se instaló o actualizó después se deshace (tus archivos no se tocan). "
+            "El cambio se hace al reiniciar.\n\n¿Seguir?")
+        if si != QMessageBox.StandardButton.Yes:
+            return
+        if DRY:
+            print(f"[prueba] pkexec {COPIAS} restaurar {c['number']}")
+            ok = True
+        else:
+            r, _ = ejecutar("pkexec", COPIAS, "restaurar", str(c["number"]), timeout=600)
+            ok = r == 0
+        if not ok:
+            QMessageBox.warning(self, "Volver atrás", "No se pudo volver a esa copia. No se cambió nada.\n"
+                                "Si necesitas ayuda, entra al Discord de MoonOS.")
+            return
+        r = QMessageBox.question(self, "Volver atrás", "Listo. ¿Reiniciar ahora para terminar?")
+        if r == QMessageBox.StandardButton.Yes and not DRY:
+            subprocess.Popen(["systemctl", "reboot"])
+        self.close()
+
+    def paintEvent(self, _):
+        p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        s, r = self.SOMBRA, self.RADIO
+        caja = QRectF(self.rect()).adjusted(s, s, -s, -s)
+        for i in range(s, 0, -2):
+            sombra = QPainterPath(); sombra.addRoundedRect(caja.adjusted(-i, -i + 4, i, i + 4), r + i, r + i)
+            p.fillPath(sombra, QColor(0, 0, 0, int(26 * (1 - i / s) ** 2)))
+        forma = QPainterPath(); forma.addRoundedRect(caja, r, r)
+        fondo = QLinearGradient(caja.topLeft(), caja.bottomRight())
+        fondo.setColorAt(0, QColor("#1d1850")); fondo.setColorAt(0.55, QColor("#120f2e")); fondo.setColorAt(1, QColor("#0d0b22"))
+        p.fillPath(forma, fondo)
+        brillo = QRadialGradient(QPointF(caja.center().x(), caja.top() + 80), caja.width() * 0.55)
+        brillo.setColorAt(0, QColor(169, 150, 255, 60)); brillo.setColorAt(1, QColor(169, 150, 255, 0))
+        p.fillPath(forma, brillo)
+        p.setPen(QColor(169, 150, 255, 60)); p.drawPath(forma)
+
+    def mousePressEvent(self, e):
+        if e.button() == Qt.MouseButton.LeftButton and self.windowHandle():
+            self.windowHandle().startSystemMove()
+
+    def keyPressEvent(self, e):
+        if e.key() == Qt.Key.Key_Escape:
+            self.close()
+
+
+def avisar_si_volvio():
+    """Una vez, después de volver atrás: un aviso de que salió bien."""
+    marca = Path("/var/lib/moonos/volver-avisar")
+    if not marca.exists():
+        return
+    try:
+        visto = json.loads(CONF.read_text()).get("avisado")
+    except (OSError, ValueError):
+        visto = None
+    sello = str(int(marca.stat().st_mtime))
+    if visto == sello:
+        return
+    subprocess.Popen(["notify-send", "-a", "MoonOS", "-i", "moonos", "Volviste atrás",
+                      "El sistema quedó como estaba en la copia que elegiste. Tus archivos siguen igual."])
+    CONF.parent.mkdir(parents=True, exist_ok=True)
+    CONF.write_text(json.dumps({"avisado": sello}))
+
+
+def main():
+    aviso = "--aviso" in sys.argv
+    if aviso:
+        avisar_si_volvio()
+        if copia_arrancada() is None:
+            return 0
+    app = QApplication(sys.argv[:1])
+    app.setApplicationName("Volver atrás")
+    app.setDesktopFileName("moonos-volver")
+    app.setStyleSheet(STYLE)
+    w = Ventana(aviso); w.show()
+    if os.environ.get("MOONOS_SHOT"):
+        QTimer.singleShot(800, lambda: (w.grab().save(os.environ["MOONOS_SHOT"]), app.quit()))
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

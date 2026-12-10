@@ -44,6 +44,8 @@ incluir=(
   etc/systemd/user/moonos-actualizar.service etc/systemd/user/moonos-actualizar.timer
   etc/systemd/system/moonos-drivers.service etc/systemd/system/moonos-firewall.service
   usr/local/bin/moonos-reparar-actualizacion etc/systemd/system/moonos-reparar-temprano.service etc/systemd/system/moonos-reparar-actualizacion.service
+  etc/systemd/system/moonos-drivers-revisar.service
+  usr/local/bin/moonos-copias usr/local/bin/moonos-volver etc/systemd/system/moonos-copias.service usr/share/applications/moonos-volver.desktop etc/xdg/autostart/moonos-volver.desktop
   etc/xdg/autostart/moonos-bienvenida.desktop etc/xdg/autostart/moonos-luna-presentacion.desktop etc/xdg/autostart/moonos-luna-saludo.desktop
   etc/xdg/autostart/moonos-user-setup.desktop etc/xdg/autostart/moonos-novedades.desktop
   etc/xdg/fastfetch/config.jsonc etc/xdg/plasma-workspace/env/moonos-vm.sh
@@ -64,6 +66,10 @@ post_install() {
     systemctl --global enable moonos-actualizar.timer >/dev/null 2>&1 || true
     # repara sola una actualización que quedó a medias (se colgó el PC, se cortó la luz…)
     systemctl enable moonos-reparar-temprano.service moonos-reparar-actualizacion.service >/dev/null 2>&1 || true
+    # si se cambió la tarjeta gráfica: quita el driver de NVIDIA que no se usa (o pide el que falta)
+    systemctl enable moonos-drivers-revisar.service >/dev/null 2>&1 || true
+    # «Volver atrás»: una copia del sistema antes de cada actualización, para arrancarla desde GRUB
+    /usr/local/bin/moonos-copias preparar || true
     /usr/local/bin/moonos-steam-gamemode >/dev/null 2>&1 || true
     # impresoras: el servicio de impresión y la búsqueda de impresoras en la red
     systemctl enable --now cups.socket avahi-daemon.service >/dev/null 2>&1 || true
@@ -81,7 +87,7 @@ pkgdesc="Lo propio de MoonOS: Bienvenida, Luna, Tienda, Actualizaciones, diseño
 arch=(any)
 url="https://moonoslinux.com/"
 license=(GPL-3.0-or-later)
-depends=(python python-pyqt6 python-pyqt6-webengine qt6-multimedia qt6-multimedia-ffmpeg python-mutagen flatpak pacman-contrib fakeroot libnotify krename
+depends=(snapper snap-pac grub-btrfs inotify-tools python python-pyqt6 python-pyqt6-webengine qt6-multimedia qt6-multimedia-ffmpeg python-mutagen flatpak pacman-contrib fakeroot libnotify krename
          cups cups-filters print-manager system-config-printer hplip avahi nss-mdns plasma-systemmonitor
          llama-cpp ggml-vulkan gpu-screen-recorder layer-shell-qt)
 install=moonos-base.install

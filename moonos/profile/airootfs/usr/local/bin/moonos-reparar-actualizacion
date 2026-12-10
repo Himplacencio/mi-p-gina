@@ -93,6 +93,10 @@ con_red() {
 }
 
 [[ $EUID -eq 0 ]] || { echo "Hay que correrlo como root" >&2; exit 1; }
+# Arrancado desde una copia de «Volver atrás»: la copia de «antes» se tomó con pacman trabajando y trae su
+# candado, pero no es una actualización cortada (y lo que se haga aquí se pierde al reiniciar).
+if grep -qE 'subvol=/?@snapshots/' /proc/cmdline 2>/dev/null; then decir "arrancado desde una copia: no se revisa"; exit 0; fi
+
 case "${1:-}" in
     --temprano) temprano ;;
     --red) con_red ;;
