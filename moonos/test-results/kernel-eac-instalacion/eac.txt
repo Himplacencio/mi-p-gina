@@ -65,9 +65,9 @@ Signing /boot/vmlinuz-linux-moonos-eac
 ==> Post processing done
 (5/5) Signing EFI binaries...
 Generating EFI bundles....
-File has already been signed /boot/efi/EFI/BOOT/grubx64.efi
 File has already been signed /boot/efi/EFI/MoonOS/grubx64.efi
 File has already been signed /boot/vmlinuz-linux-zen
+File has already been signed /boot/efi/EFI/BOOT/grubx64.efi
 2) Haciendo que el PC confíe en el certificado de MoonOS (mok)…
    Elige una contraseña de un solo uso: la vas a escribir una vez en la pantalla azul al reiniciar.
 input password: 
@@ -89,7 +89,7 @@ Adding boot menu entry for EFI BootNext: UEFI Misc Device (Boot0002)
 hecho
 
 Listo. Al reiniciar:
-  1. En la pantalla azul (MokManager): «Enroll MOK» → «Continue» → «Yes» → la contraseña.
+  1. En la pantalla azul (MokManager): «Enroll MOK» → baja hasta «Continue» → «Yes» → la contraseña.
   2. En el menú de GRUB elige «MoonOS para juegos con Easy Anti-Cheat (Secure Boot)».
   Secure Boot tiene que estar encendido en la BIOS. El kernel de siempre sigue en el menú, como antes.
 
@@ -103,9 +103,9 @@ Llaves de MoonOS en este PC:     si
 
 Archivos firmados:
   Verifying file database and EFI images in /boot/efi...
-  ✓ /boot/efi/EFI/BOOT/grubx64.efi is signed
   ✓ /boot/efi/EFI/MoonOS/grubx64.efi is signed
   ✓ /boot/vmlinuz-linux-zen is signed
+  ✓ /boot/efi/EFI/BOOT/grubx64.efi is signed
   ✗ /boot/efi/EFI/MoonOS/mmx64.efi is not signed
   ✗ /boot/efi/EFI/MoonOS/shimx64.efi is not signed
   ✗ /boot/efi/EFI/boot/bootx64.efi is not signed
@@ -120,14 +120,14 @@ sudo moonos-secureboot mok   (y confírmala en la pantalla azul al reiniciar)
         Subject: CN=MoonOS EAC PRUEBA (no usar)
         Subject: CN=Database Key
 --- entradas de GRUB
-menuentry 'MoonOS Linux' --class moonos --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-simple-8
+menuentry 'MoonOS Linux' --class moonos --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-simple-b
 menuentry 'MoonOS para juegos con Easy Anti-Cheat (Secure Boot)' --class moonos --class gnu-linux --class os $menuentry_
-entrada-eac: moonos-eac-8263a63f-89a0-412b-a9fa-ce29b1d42fee
+entrada-eac: moonos-eac-bbb7c723-c483-43f1-b480-1869c5e9e900
 --- entrada EAC
-	linux	/@/boot/vmlinuz-linux-moonos-eac root=UUID=8263a63f-89a0-412b-a9fa-ce29b1d42fee rw rootflags=subvol=@ quiet nowatchdog loglevel=3 lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 intel_iommu=on module.sig_enforce=1
+	linux	/@/boot/vmlinuz-linux-moonos-eac root=UUID=bbb7c723-c483-43f1-b480-1869c5e9e900 rw rootflags=subvol=@ quiet nowatchdog loglevel=3 lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 intel_iommu=on module.sig_enforce=1
 	initrd	/@/boot/initramfs-linux-moonos-eac.img
 --- entrada principal
-principal: 	linux	/@/boot/vmlinuz-linux-zen root=UUID=8263a63f-89a0-412b-a9fa-ce29b1d42fee rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+principal: 	linux	/@/boot/vmlinuz-linux-zen root=UUID=bbb7c723-c483-43f1-b480-1869c5e9e900 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 66:GRUB_TOP_LEVEL="/boot/vmlinuz-linux-zen"
 next_entry puesto
 ✅ moonos-secureboot mok terminó bien
@@ -140,6 +140,7 @@ next_entry puesto
 EAC-PEDIDA-OK
   apareció MokManager (con el aviso «Press any key»)
   aviso: no vi «View key» (no se vio por la consola serie; se sigue)
+  llaves pedidas en la pantalla azul: 1
   aviso: no vi «Enroll the key(s)?» (no se vio por la consola serie; se sigue)
   aviso: no vi «Password» (no se vio por la consola serie; se sigue)
   aviso: no vi «Reboot» (no se vio por la consola serie; se sigue)
