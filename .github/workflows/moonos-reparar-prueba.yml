@@ -56,5 +56,5 @@ jobs:
           echo "✅ reinstaló el paquete incompleto"
           [ ! -e /var/lib/moonos/actualizacion-cortada ] && [ -e /var/lib/moonos/actualizacion-reparada ] || { echo "❌ quedó anotada como reparada"; exit 1; }
           echo "✅ quedó anotada como reparada"
-          if LC_ALL=C pacman -Qk 2>&1 | grep -v " 0 missing files" | grep -i "missing files"; then echo "❌ faltan archivos"; exit 1; fi
+          if LC_ALL=C pacman -Qk 2>&1 | grep -v " 0 missing files" | grep -iE "[0-9]+ missing files?"; then echo "❌ faltan archivos"; exit 1; fi
           echo "✅ no faltan archivos"

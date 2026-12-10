@@ -81,7 +81,7 @@ con_red() {
     fi
     # paquetes a los que les faltan archivos (por ejemplo, se cortó mientras se copiaban)
     local rotos
-    rotos="$(LC_ALL=C pacman -Qk 2>/dev/null | sed -nE 's/^([^:]+): [0-9]+ total files, [1-9][0-9]* missing files$/\1/p')"
+    rotos="$(LC_ALL=C pacman -Qk 2>/dev/null | sed -nE 's/^([^:]+): [0-9]+ total files, [1-9][0-9]* missing files?$/\1/p')"
     if [[ -n $rotos ]]; then
         decir "se reinstalan paquetes incompletos: $(echo $rotos)"
         # shellcheck disable=SC2086
