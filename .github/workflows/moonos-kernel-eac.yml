@@ -53,6 +53,14 @@ jobs:
           fi
           chmod 600 /mnt/llaves/db.key
           openssl x509 -in /mnt/llaves/db.crt -noout -subject -enddate
+          # la llave y el certificado tienen que ser pareja (si no, la firma no serviría)
+          a="$(openssl pkey -in /mnt/llaves/db.key -pubout 2>/dev/null | sha256sum)"
+          b="$(openssl x509 -in /mnt/llaves/db.crt -noout -pubkey 2>/dev/null | sha256sum)"
+          if [ -z "$a" ] || [ "$a" != "$b" ]; then
+            echo "::error::MOONOS_EAC_LLAVE y MOONOS_EAC_CERT no son pareja (o uno está mal copiado): hay que subir los dos de la misma llave"
+            exit 1
+          fi
+          echo "La llave y el certificado son pareja ✓" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Compilar linux-moonos-eac dentro de Arch Linux
         run: |
