@@ -73,32 +73,32 @@ else
     journalctl -D "$J" --list-boots --no-pager 2>/dev/null | tail -5
     K="$(journalctl -D "$J" -b 0 -k --no-pager -o cat 2>/dev/null)"
     T="$(journalctl -D "$J" -b 0 --no-pager -o cat 2>/dev/null)"
-    echo "$K" | grep -m1 "Linux version"
-    echo "$K" | grep -m1 "Command line"
-    echo "$K" | grep -q "Linux version .*zen" && ok "arrancó el kernel linux-zen" || fallo "no arrancó el kernel linux-zen"
-    echo "$K" | grep -m1 "Command line" | grep -q "archisobasedir" && fallo "arrancó la ISO, no el disco" || true
+    grep -m1 "Linux version" <<<"$K"
+    grep -m1 "Command line" <<<"$K"
+    grep -q "Linux version .*zen" <<<"$K" && ok "arrancó el kernel linux-zen" || fallo "no arrancó el kernel linux-zen"
+    grep -m1 "Command line" <<<"$K" | grep -q "archisobasedir" && fallo "arrancó la ISO, no el disco" || true
     # A veces al registro le falta una línea suelta (se vio en la prueba dual-bios: una vez faltó
     # «Started … SDDM» y otra «Reached target Graphical», con la pantalla de inicio en la captura).
     # Por eso cada cosa se confirma con más de una señal del registro.
     S="$(journalctl -D "$J" -b 0 --no-pager -o cat SYSLOG_IDENTIFIER=sddm SYSLOG_IDENTIFIER=sddm-helper SYSLOG_IDENTIFIER=sddm-greeter 2>/dev/null)"
     U="$(journalctl -D "$J" -b 0 --no-pager -o cat UNIT=graphical.target 2>/dev/null)"
-    if echo "$T" | grep -q "Reached target .*Graphical" || echo "$U" | grep -q "Reached target"; then
+    if grep -q "Reached target .*Graphical" <<<"$T" || grep -q "Reached target" <<<"$U"; then
         ok "llegó al modo gráfico (graphical.target)"
-    elif echo "$T" | grep -q "Startup finished in"; then
+    elif grep -q "Startup finished in" <<<"$T"; then
         ok "llegó al modo gráfico (systemd terminó de arrancar: «Startup finished»)"
     else
         fallo "no llegó a graphical.target"
     fi
-    if echo "$T" | grep -qE "Started .*(Simple Desktop Display Manager|sddm)"; then
+    if grep -qE "Started .*(Simple Desktop Display Manager|sddm)" <<<"$T"; then
         ok "arrancó la pantalla de inicio (SDDM)"
-    elif echo "$S" | grep -qiE "Greeter session started successfully|Display server started|Starting sddm-greeter|Adding new display"; then
+    elif grep -qiE "Greeter session started successfully|Display server started|Starting sddm-greeter|Adding new display" <<<"$S"; then
         ok "arrancó la pantalla de inicio (SDDM, según sus propios mensajes)"
     else
         fallo "no arrancó SDDM"
     fi
     echo "--- Revisión del registro (por si le faltan líneas)"
     journalctl -D "$J" --verify 2>&1 | grep -viE "^PASS" | tail -5 || true
-    echo "$T" | grep -qiE "emergency mode|Kernel panic|Failed to mount /sysroot" && fallo "hubo modo de emergencia o pánico del kernel" || true
+    grep -qiE "emergency mode|Kernel panic|Failed to mount /sysroot" <<<"$T" && fallo "hubo modo de emergencia o pánico del kernel" || true
     echo "--- Errores del primer arranque"
     journalctl -D "$J" -b 0 -p err --no-pager -o short-monotonic 2>/dev/null | tail -20
 fi
