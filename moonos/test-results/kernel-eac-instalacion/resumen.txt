@@ -3,7 +3,7 @@
 - moonos-secureboot preparar: ok
 - moonos-secureboot mok + eac (kernel instalado, entrada de GRUB, 2 llaves pedidas): ok
 - Pantalla azul (MokManager): llaves inscritas: ok
-- Arranque del kernel EAC con Secure Boot hasta SDDM: fallo
+- Arranque del kernel EAC con Secure Boot hasta SDDM: ok
 
   ✅ moonos-secureboot mok terminó bien
   ✅ moonos-secureboot eac terminó bien
@@ -12,11 +12,11 @@
   ✅ la entrada EAC lleva la línea de comandos de EAC
   ✅ la entrada EAC arranca el kernel EAC
   ✅ la entrada principal sigue con linux-zen
-  ❌ no arrancó el kernel EAC
-  ❌ el kernel no dice «Secure boot enabled»
-  ❌ lockdown: 
-  ❌ falta BPF LSM: 
-  ❌ IOMMU: 
-  ❌ kexec: 
-  ❌ módulos rechazados: 
+  ✅ arrancó el kernel linux-moonos-eac (desde GRUB, vía shim)
+  ✅ con Secure Boot encendido
+  ✅ lockdown = integrity
+  ✅ BPF LSM activo (lockdown,capability,landlock,yama,bpf)
+  ✅ IOMMU traduciendo la DMA (DMA-FQ)
+  ✅ sin kexec
+  ✅ ningún módulo rechazado al arrancar (69 cargados)
   ✅ arrancó la pantalla de inicio (SDDM)
