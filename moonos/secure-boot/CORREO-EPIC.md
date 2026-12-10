@@ -24,16 +24,22 @@ What we have built so far (source code is public on GitHub: Himplacencio/mi-p-gi
   - kexec and hibernation disabled in the kernel configuration, `ACPI_TABLE_UPGRADE` disabled;
   - BPF LSM enabled, IOMMU enabled by default (no passthrough);
   - NVIDIA open kernel modules prebuilt and signed in the same build (no DKMS).
-- The kernel image is signed with a single MoonOS distribution certificate (attached, public part only),
-  booted as a signed Unified Kernel Image so the command line is fixed.
-- Automated tests in a virtual machine with Secure Boot check that unsigned modules are rejected,
-  lockdown cannot be lowered from the command line, and the image does not boot without our certificate
-  in the db.
+- The kernel image is signed with a single MoonOS distribution certificate (attached, public part only).
+  Boot chain on an installed PC: Microsoft-signed shim → GRUB (signed with a per-PC key enrolled as MOK)
+  → `linux-moonos-eac` (verified by shim against our certificate, enrolled as MOK or in the db).
+  It has its own GRUB entry with `lockdown=integrity`, the BPF LSM and IOMMU enabled; the command line can
+  still be edited in GRUB, but lockdown and module signature enforcement are built into the kernel
+  configuration and cannot be turned off from it.
+- Automated tests in a virtual machine with Secure Boot (only Microsoft keys, as on a normal PC) install
+  MoonOS, enroll the keys in MokManager and boot this entry. They check Secure Boot, lockdown (integrity),
+  the BPF LSM, the IOMMU, no kexec, that unsigned modules are rejected, that lockdown cannot be lowered from
+  the command line, and that the kernel does not boot without our certificate.
+- We have not tested it on many real PCs yet; we will share results as we get them.
 
 Could you tell us:
 1. What is needed for this certificate to be recognized by Easy Anti-Cheat Linux v2?
-2. Whether there are requirements we are missing (TPM measured boot, specific command line, bootloader,
-   key storage, etc.)?
+2. Whether there are requirements we are missing (TPM measured boot, a fixed command line or a Unified
+   Kernel Image instead of GRUB, specific bootloader, key storage, etc.)?
 
 Thank you for your time.
 
