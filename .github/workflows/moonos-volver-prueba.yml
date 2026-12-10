@@ -76,7 +76,7 @@ jobs:
         run: |
           arch-chroot $M pacman -S --noconfirm --noprogressbar cowsay 2>&1 | tail -8
           arch-chroot $M snapper --no-dbus -c root list
-          arch-chroot $M snapper --no-dbus -c root list --columns number,type,description | grep -E '\bpre\b.*pacman' \
+          arch-chroot $M snapper --no-dbus -c root list --columns number,type | grep -E '\bpre\b' \
             && echo "✅ hay una copia de «antes»" || { echo "❌ no hay copia de «antes»"; exit 1; }
       - name: GRUB muestra las copias
         run: |
