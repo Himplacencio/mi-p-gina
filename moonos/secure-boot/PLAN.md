@@ -138,6 +138,11 @@ que es la referencia que se sigue aquí.
   3. con una línea de comandos «debilitada» (`lockdown=none module.sig_enforce=0 …`): el lockdown y la
      firma de módulos deben seguir igual. El LSM y la IOMMU **sí** se pueden cambiar por la línea de
      comandos: por eso el plan es arrancar con una UKI, que lleva la línea de comandos fija y firmada.
+- **Resultado (10 de diciembre de 2026, solo máquina virtual, llave de prueba):** la prueba pasó entera
+  (kernel 7.3.8-zen1 + NVIDIA open firmados). Prueba 1: todo ✅, IOMMU traduciendo la DMA (tipo DMA-FQ).
+  Prueba 2: no arranca, como debe ser. Prueba 3: lockdown y firma de módulos siguen igual; el LSM BPF y
+  la IOMMU se apagaron con la línea de comandos debilitada, como se esperaba. **No es prueba de que EAC
+  lo acepte:** eso solo se sabe con Epic y en un PC real.
 - `CORREO-EPIC.md`: borrador del correo a Epic, para cuando exista la llave real y la prueba pase.
 
 **Lo que falta:**
