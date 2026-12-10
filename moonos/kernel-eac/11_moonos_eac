@@ -1,0 +1,66 @@
+#! /bin/sh
+# MoonOS: entrada de GRUB para el kernel «linux-moonos-eac» (Easy Anti-Cheat Linux v2).
+# Va con su propia línea de comandos: la de siempre del PC (GRUB_CMDLINE_LINUX y _DEFAULT) sin nada que
+# afloje la seguridad, más lo que pide EAC (lockdown, BPF LSM, IOMMU y solo módulos firmados).
+# El lockdown y la firma de módulos ya vienen forzados dentro del kernel; el LSM y la IOMMU no, por eso
+# se ponen aquí. Lo instala el paquete linux-moonos-eac; grub-mkconfig lo corre solo.
+set -e
+
+prefix="/usr"
+exec_prefix="/usr"
+datarootdir="/usr/share"
+. "${pkgdatadir:-/usr/share/grub}/grub-mkconfig_lib"
+
+KERNEL=/boot/vmlinuz-linux-moonos-eac
+INITRD=/boot/initramfs-linux-moonos-eac.img
+[ -f "$KERNEL" ] && [ -f "$INITRD" ] || exit 0
+
+EAC_ARGS="lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 intel_iommu=on module.sig_enforce=1"
+
+# Quita de la línea de comandos lo que apagaría alguna protección (o la duplicaría).
+limpiar() {
+    for a in $1; do
+        case "$a" in
+            lockdown=*|lsm=*|security=*|iommu=*|iommu.passthrough=*|intel_iommu=*|amd_iommu=*|\
+            module.sig_enforce=*|module_blacklist=*|efi=*|nokaslr|mitigations=off|init=*) ;;
+            rootflags=subvol=*) if [ "x${EXTRA}" = "x" ]; then printf '%s ' "$a"; fi ;;
+            *) printf '%s ' "$a" ;;
+        esac
+    done
+}
+
+GRUB_DEVICE="${GRUB_DEVICE:-$(${grub_probe} --target=device /)}"
+GRUB_DEVICE_UUID="${GRUB_DEVICE_UUID:-$(${grub_probe} --device ${GRUB_DEVICE} --target=fs_uuid 2>/dev/null || true)}"
+GRUB_FS="${GRUB_FS:-$(${grub_probe} --device ${GRUB_DEVICE} --target=fs 2>/dev/null || echo unknown)}"
+if [ "x${GRUB_DEVICE_UUID}" = "x" ]; then
+    LINUX_ROOT_DEVICE="${GRUB_DEVICE}"
+else
+    LINUX_ROOT_DEVICE="UUID=${GRUB_DEVICE_UUID}"
+fi
+EXTRA=""
+if [ "x${GRUB_FS}" = "xbtrfs" ]; then
+    subvol="$(make_system_path_relative_to_its_root /)"
+    subvol="${subvol#/}"
+    [ "x${subvol}" != "x" ] && EXTRA="rootflags=subvol=${subvol}"
+fi
+ARGS="root=${LINUX_ROOT_DEVICE} rw ${EXTRA} $(limpiar "${GRUB_CMDLINE_LINUX} ${GRUB_CMDLINE_LINUX_DEFAULT}")${EAC_ARGS}"
+
+# Microcódigo de Intel/AMD, si está instalado (va antes del initramfs).
+INITRDS=""
+for u in intel-ucode.img amd-ucode.img; do
+    [ -f "/boot/$u" ] && INITRDS="$INITRDS $(make_system_path_relative_to_its_root "/boot/$u")"
+done
+INITRDS="$INITRDS $(make_system_path_relative_to_its_root "$INITRD")"
+
+gettext_printf "Found linux image: %s\n" "$KERNEL" >&2
+boot_device_id="$(grub_get_device_id "$(${grub_probe} --target=device /boot)" 2>/dev/null || true)"
+echo "menuentry 'MoonOS para juegos con Easy Anti-Cheat (Secure Boot)' --class moonos --class gnu-linux --class os \$menuentry_id_option 'moonos-eac-${boot_device_id}' {"
+echo "	load_video"
+echo "	set gfxpayload=keep"
+echo "	insmod gzio"
+prepare_grub_to_access_device "$(${grub_probe} --target=device /boot)" | sed 's/^/	/'
+echo "	echo	'Cargando el kernel de MoonOS para Easy Anti-Cheat...'"
+echo "	linux	$(make_system_path_relative_to_its_root "$KERNEL") ${ARGS}"
+echo "	echo	'Cargando el disco de arranque inicial...'"
+echo "	initrd	${INITRDS# }"
+echo "}"

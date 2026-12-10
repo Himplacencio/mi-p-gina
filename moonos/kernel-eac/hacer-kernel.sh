@@ -20,8 +20,9 @@ mkdir -p "$TRABAJO" "$SALIDA"
 install -d -o constructor -m700 "$TRABAJO/llaves"
 install -o constructor -m600 "$MOONOS_EAC_LLAVE" "$TRABAJO/llaves/db.key"
 install -o constructor -m644 "$MOONOS_EAC_CERT" "$TRABAJO/llaves/db.crt"
+install -o constructor -m755 "$AQUI/11_moonos_eac" "$TRABAJO/llaves/11_moonos_eac"
 chown -R constructor "$TRABAJO"
-como() { sudo -u constructor --preserve-env=MOONOS_NVIDIA_SRC,MOONOS_EAC_LLAVE,MOONOS_EAC_CERT "$@"; }
+como() { sudo -u constructor --preserve-env=MOONOS_NVIDIA_SRC,MOONOS_EAC_LLAVE,MOONOS_EAC_CERT,MOONOS_EAC_GRUB "$@"; }
 
 # --- 1) Fuente de los módulos NVIDIA open: la de nvidia-open-dkms de Arch (ya con sus parches),
 #        de la misma versión que nvidia-utils. No se usa DKMS: solo se copia su código fuente.
@@ -72,7 +73,7 @@ sed -i -E '/^[[:space:]]*"\$pkgbase-docs"[[:space:]]*$/d' "$P"   # si pkgname=( 
 if grep -q '"\$pkgbase-docs"' "$P"; then echo "No se pudo quitar el paquete -docs:"; grep -n -B3 -A3 'pkgbase-docs' "$P"; exit 1; fi
 grep -n 'pkgbase=\|pkgname=\|_moonos_eac' "$P"
 
-export MOONOS_EAC_LLAVE="$TRABAJO/llaves/db.key" MOONOS_EAC_CERT="$TRABAJO/llaves/db.crt"
+export MOONOS_EAC_LLAVE="$TRABAJO/llaves/db.key" MOONOS_EAC_CERT="$TRABAJO/llaves/db.crt" MOONOS_EAC_GRUB="$TRABAJO/llaves/11_moonos_eac"
 como makepkg --syncdeps --noconfirm --skippgpcheck
 
 # --- 3) Revisiones finales ---
@@ -80,5 +81,12 @@ for f in linux-moonos-eac-*.pkg.tar.zst; do
   if bsdtar -tf "$f" | grep -q 'signing_key.pem'; then echo "¡$f trae la llave privada de módulos!"; exit 1; fi
   cp "$f" "$SALIDA/"
 done
+P_KERNEL="$(ls linux-moonos-eac-[0-9]*.pkg.tar.zst | head -1)"
+for x in etc/grub.d/11_moonos_eac usr/share/moonos/secure-boot/moonos-eac.crt; do
+  bsdtar -tf "$P_KERNEL" | grep -qx "$x" || { echo "Al paquete $P_KERNEL le falta $x"; exit 1; }
+done
+if bsdtar -xOf "$P_KERNEL" usr/share/moonos/secure-boot/moonos-eac.crt | grep -q 'PRIVATE KEY'; then
+  echo "¡El certificado del paquete trae una llave privada!"; exit 1
+fi
 ls -lh "$SALIDA"
 echo "KERNEL-EAC-OK"

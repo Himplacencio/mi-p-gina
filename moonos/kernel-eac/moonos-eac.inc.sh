@@ -77,6 +77,12 @@ _moonos_eac_package() {
   mv "$modulesdir/vmlinuz.firmado" "$modulesdir/vmlinuz"
   sbverify --cert "$MOONOS_EAC_CERT" "$modulesdir/vmlinuz"
 
+  # Entrada de GRUB con la línea de comandos de EAC y el certificado PÚBLICO de MoonOS (el que el PC
+  # tiene que conocer: «moonos-secureboot eac» lo inscribe en shim o en el firmware).
+  [[ -s ${MOONOS_EAC_GRUB:-} ]] || { echo "MoonOS: falta MOONOS_EAC_GRUB"; return 1; }
+  install -Dm755 "$MOONOS_EAC_GRUB" "$pkgdir/etc/grub.d/11_moonos_eac"
+  install -Dm644 "$MOONOS_EAC_CERT" "$pkgdir/usr/share/moonos/secure-boot/moonos-eac.crt"
+
   if find "$pkgdir" -name 'signing_key.pem' | grep -q .; then
     echo "MoonOS: ¡la llave privada de módulos quedó en el paquete!"; return 1
   fi

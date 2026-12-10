@@ -22,12 +22,20 @@
 #   moonos-secureboot mok         inscribe la llave de MoonOS en shim (recomendado; se confirma al reiniciar)
 #   moonos-secureboot inscribir   guarda las llaves en el firmware (el PC debe estar en «modo configuración»)
 #   moonos-secureboot bios        reinicia directo a la configuración del firmware (BIOS/UEFI)
+#   moonos-secureboot eac [mok|firmware]
+#                                 instala el kernel «linux-moonos-eac» (para Easy Anti-Cheat) con su propia
+#                                 entrada en GRUB y hace que el PC confíe en el certificado de MoonOS
+#                                 (en shim, recomendado, o en el firmware). Antes hay que correr «preparar».
+#   moonos-secureboot eac quitar  saca ese kernel y su entrada de GRUB (el PC vuelve a como estaba)
 #
 # Variables para las pruebas: MOONOS_SB_SIN_NVRAM=1 (no toca las entradas de arranque del firmware: sirve
 # dentro de un chroot), MOONOS_SB_ESP=/ruta (partición EFI), MOONOS_DRY=1 (solo muestra lo que haría).
 set -euo pipefail
 
 ID=MoonOS
+EAC_PAQUETE=linux-moonos-eac
+EAC_KERNEL=/boot/vmlinuz-linux-moonos-eac
+EAC_CERT=/usr/share/moonos/secure-boot/moonos-eac.crt
 SHIM=/usr/share/shim-signed
 ESP="${MOONOS_SB_ESP:-}"
 DRY="${MOONOS_DRY:-}"
@@ -123,6 +131,11 @@ estado() {
     decir "Archivos firmados:"
     sbctl verify 2>/dev/null | sed 's/^/  /' || true
     decir ""
+    if pacman -Q "$EAC_PAQUETE" >/dev/null 2>&1; then
+        decir "Kernel para Easy Anti-Cheat:     instalado ($(pacman -Q "$EAC_PAQUETE" | cut -d' ' -f2))"
+        eac_revisar_nvidia || true
+        decir ""
+    fi
     if [[ "$inst" != si ]]; then
         decir "Siguiente paso: sudo moonos-secureboot preparar"
     elif [[ "$setup" == si ]]; then
@@ -185,6 +198,7 @@ preparar() {
     decir "3) Firmando GRUB y el kernel…"
     local f
     for f in "$esp/EFI/$ID/grubx64.efi" /boot/vmlinuz-*; do
+        [[ $f == "$EAC_KERNEL" ]] && continue   # ese ya viene firmado por MoonOS: no se toca
         [[ -f "$f" ]] && correr sbctl sign -s "$f"
     done
     [[ -n "$nuestro" ]] && correr sbctl sign -s "$esp/EFI/BOOT/grubx64.efi"
@@ -228,12 +242,121 @@ mok() {
     decir "Después enciende Secure Boot en la BIOS si todavía está apagado."
 }
 
+# Los módulos NVIDIA del kernel EAC vienen compilados y firmados dentro del paquete: tienen que ser de la
+# misma versión que nvidia-utils, o el driver no arranca (en ese caso el kernel de siempre sigue andando).
+eac_revisar_nvidia() {
+    pacman -Q nvidia-utils >/dev/null 2>&1 || return 0
+    local kver mod utils
+    kver="$(pacman -Ql "$EAC_PAQUETE" 2>/dev/null | sed -nE 's#.*/usr/lib/modules/([^/]+)/moonos/nvidia\.ko.*#\1#p' | head -1)"
+    [[ -n "$kver" ]] || return 0
+    mod="$(modinfo -k "$kver" -F version nvidia 2>/dev/null | head -1)"
+    utils="$(pacman -Q nvidia-utils | cut -d' ' -f2)"; utils="${utils%-*}"
+    if [[ -n "$mod" && "$mod" != "$utils" ]]; then
+        decir "   ¡Ojo! El driver NVIDIA del kernel EAC es la versión $mod y nvidia-utils es la $utils."
+        decir "   Hasta que llegue la actualización del kernel EAC, juega con el kernel de siempre."
+        return 1
+    fi
+    [[ -n "$mod" ]] && decir "   Driver NVIDIA del kernel EAC: $mod (igual que nvidia-utils)"
+    return 0
+}
+
+eac_confiar_mok() {
+    command -v mokutil >/dev/null || morir "falta mokutil: sudo pacman -S mokutil"
+    [[ -f $EAC_CERT ]] || { decir "  (prueba) mokutil --import <certificado de MoonOS>"; EAC_REINICIO_MOK=1; return 0; }
+    local der; der="$(mktemp --suffix=.der)"
+    openssl x509 -in "$EAC_CERT" -outform DER -out "$der"
+    if mokutil --test-key "$der" 2>&1 | grep -qi 'already'; then
+        decir "   El certificado de MoonOS ya está inscrito en shim (o esperando confirmación)."
+        return 0
+    fi
+    decir "   Elige una contraseña de un solo uso: la vas a escribir una vez en la pantalla azul al reiniciar."
+    correr mokutil --import "$der"
+    EAC_REINICIO_MOK=1
+}
+
+# Agrega el certificado de MoonOS a la base «db» del firmware, firmado con la llave KEK de ESTE PC. Solo
+# funciona si las llaves del PC ya están en el firmware («moonos-secureboot inscribir»).
+eac_confiar_firmware() {
+    command -v efi-updatevar >/dev/null || morir "falta efitools: sudo pacman -S efitools"
+    local kek=/var/lib/sbctl/keys/KEK t
+    [[ -f $kek/KEK.key ]] || kek=/usr/share/secureboot/keys/KEK
+    [[ -f $kek/KEK.key && -f $kek/KEK.pem ]] || morir "no encontré la llave KEK de este PC: usa «sudo moonos-secureboot eac mok»"
+    t="$(mktemp -d)"
+    correr cert-to-efi-sig-list -g "$(uuidgen)" "$EAC_CERT" "$t/moonos.esl"
+    correr sign-efi-sig-list -a -k "$kek/KEK.key" -c "$kek/KEK.pem" db "$t/moonos.esl" "$t/moonos.auth"
+    chattr -i /sys/firmware/efi/efivars/db-* 2>/dev/null || true
+    if ! correr efi-updatevar -a -f "$t/moonos.auth" db; then
+        rm -rf "$t"
+        morir "el firmware no aceptó el certificado (¿las llaves de este PC no están en el firmware?). Usa «sudo moonos-secureboot eac mok»"
+    fi
+    rm -rf "$t"
+    decir "   Certificado de MoonOS agregado a la base de Secure Boot del firmware."
+}
+
+eac() {
+    es_uefi || { decir "Este PC arranca en modo BIOS antiguo (Legacy): Easy Anti-Cheat para Linux necesita UEFI con Secure Boot."; return 0; }
+    [[ $EUID -eq 0 || -n "$DRY" ]] || morir "hay que correrlo como administrador: sudo moonos-secureboot eac"
+    local modo="${1:-mok}"
+    if [[ $modo == quitar ]]; then eac_quitar; return; fi
+    [[ $modo == mok || $modo == firmware ]] || morir "no conozco «$modo». Usa: eac, eac mok, eac firmware o eac quitar"
+    local esp; esp="$(buscar_esp)"
+    [[ "$(json installed)" == si && -f "$esp/EFI/$ID/shimx64.efi" ]] || [[ -n "$DRY" ]] \
+        || morir "primero corre «sudo moonos-secureboot preparar» (pone shim y firma GRUB)"
+
+    decir "1) Instalando el kernel de MoonOS para Easy Anti-Cheat…"
+    # Sin linux-moonos-eac-headers a propósito: con los headers, DKMS compilaría módulos SIN firma que
+    # este kernel igual rechazaría.
+    if ! correr pacman -S --needed --noconfirm "$EAC_PAQUETE"; then
+        morir "no se pudo instalar $EAC_PAQUETE (¿todavía no está en el repositorio de MoonOS? Corre «sudo pacman -Sy» y prueba otra vez)"
+    fi
+    [[ -f $EAC_CERT || -n "$DRY" ]] || morir "el paquete no trajo el certificado de MoonOS ($EAC_CERT)"
+    if [[ -z "$DRY" ]]; then
+        sbverify --cert "$EAC_CERT" "$EAC_KERNEL" >/dev/null 2>&1 || morir "el kernel EAC no está firmado con el certificado de MoonOS"
+        # Si quedó en la lista de sbctl, su gancho lo volvería a firmar con la llave del PC: se saca.
+        sbctl list-files 2>/dev/null | grep -qF "$EAC_KERNEL" && sbctl remove-file "$EAC_KERNEL" >/dev/null 2>&1 || true
+    fi
+    eac_revisar_nvidia || true
+
+    decir "2) Haciendo que el PC confíe en el certificado de MoonOS ($modo)…"
+    EAC_REINICIO_MOK=""
+    if [[ $modo == firmware ]]; then eac_confiar_firmware; else eac_confiar_mok; fi
+
+    decir "3) Agregando la entrada «MoonOS para juegos con Easy Anti-Cheat» a GRUB…"
+    correr grub-mkconfig -o /boot/grub/grub.cfg
+
+    decir ""
+    decir "Listo. Al reiniciar:"
+    if [[ -n $EAC_REINICIO_MOK ]]; then
+        decir "  1. En la pantalla azul (MokManager): «Enroll MOK» → «Continue» → «Yes» → la contraseña."
+        decir "  2. En el menú de GRUB elige «MoonOS para juegos con Easy Anti-Cheat (Secure Boot)»."
+    else
+        decir "  En el menú de GRUB elige «MoonOS para juegos con Easy Anti-Cheat (Secure Boot)»."
+    fi
+    decir "  Secure Boot tiene que estar encendido en la BIOS. El kernel de siempre sigue en el menú, como antes."
+    decir ""
+    decir "Importante: Easy Anti-Cheat solo acepta el kernel cuando Epic reconoce el certificado de la"
+    decir "distribución. Todavía no ha reconocido el de MoonOS, así que los juegos con EAC pueden seguir sin abrir."
+}
+
+eac_quitar() {
+    decir "Quitando el kernel para Easy Anti-Cheat…"
+    if pacman -Q "$EAC_PAQUETE" >/dev/null 2>&1; then
+        correr pacman -R --noconfirm "$EAC_PAQUETE"
+    else
+        decir "   (No estaba instalado.)"
+    fi
+    correr grub-mkconfig -o /boot/grub/grub.cfg
+    decir "Listo. El certificado de MoonOS sigue inscrito: no molesta, y sirve si vuelves a instalarlo."
+    decir "Para borrarlo de shim: sudo mokutil --delete <certificado .der> (se confirma en la pantalla azul)."
+}
+
 case "${1:-estado}" in
     estado) estado ;;
     preparar) preparar ;;
     mok) mok ;;
     inscribir) inscribir ;;
     bios) correr systemctl reboot --firmware-setup ;;
+    eac) eac "${2:-mok}" ;;
     -h|--help|ayuda) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//' ;;
-    *) morir "no conozco «$1». Usa: estado, preparar, mok, inscribir o bios" ;;
+    *) morir "no conozco «$1». Usa: estado, preparar, mok, inscribir, bios o eac" ;;
 esac
