@@ -14,8 +14,8 @@
 #   mok-servicio <disco.qcow2> <dir> <clave> servicio de una vez que corre «moonos-secureboot mok» y apaga
 #   mok-ver    <disco.qcow2>                 qué dejó ese servicio (MOK-PEDIDA-OK si quedó pedida la llave)
 #   actualizar <disco.qcow2> <moonos-secureboot>   pone esa versión del script en el disco (y sbsigntools)
-#   eac-servicio <disco.qcow2> <paquetes> <clave>  servicio de una vez: «moonos-secureboot mok» + «eac» con el
-#                                            paquete del kernel EAC, y deja elegida la entrada EAC de GRUB
+#   eac-servicio <disco.qcow2> <paquetes> <clave>  servicio de una vez: «moonos-secureboot eac» con los paquetes
+#                                            del kernel EAC y del GRUB firmado por MoonOS (sin llaves del PC)
 #   eac-ver    <disco.qcow2>                 qué dejó ese servicio (EAC-PEDIDA-OK)
 #   revisar-eac <disco.qcow2>                el último arranque fue con el kernel EAC, Secure Boot y hasta SDDM
 set -uo pipefail
@@ -240,14 +240,18 @@ eac-servicio)
     bsdtar -tf "$K" | grep -q 'usr/share/moonos/secure-boot/moonos-eac.crt' \
         || { echo "EAC-FALLO: $(basename "$K") no trae el certificado (es de una compilación vieja)"; exit 1; }
     cp "$K" /mnt/sb/var/tmp/linux-moonos-eac.pkg.tar.zst
+    G="$(ls "$PAQ"/moonos-grub-firmado-*.pkg.tar.zst 2>/dev/null | head -1)"
+    [[ -f "$G" ]] || { echo "EAC-FALLO: no está el paquete moonos-grub-firmado en $PAQ"; exit 1; }
+    cp "$G" /mnt/sb/var/tmp/moonos-grub-firmado.pkg.tar.zst
     cat > /mnt/sb/usr/local/bin/moonos-prueba-eac <<GUION
 #!/bin/bash
 # Prueba: lo que haría una persona dentro de MoonOS (Secure Boot apagado todavía).
 exec > /var/lib/moonos-prueba-eac.txt 2>&1
-echo "--- moonos-secureboot mok"
-printf '%s\n%s\n' '$CLAVE' '$CLAVE' | /usr/local/bin/moonos-secureboot mok; echo "salida-mok: \$?"
-echo "--- moonos-secureboot eac"
-printf '%s\n%s\n' '$CLAVE' '$CLAVE' | MOONOS_EAC_ARCHIVO=/var/tmp/linux-moonos-eac.pkg.tar.zst /usr/local/bin/moonos-secureboot eac; echo "salida-eac: \$?"
+echo "--- moonos-secureboot eac (sin «preparar» ni «mok»: solo la llave de MoonOS)"
+printf '%s\n%s\n' '$CLAVE' '$CLAVE' | MOONOS_EAC_ARCHIVO="/var/tmp/linux-moonos-eac.pkg.tar.zst /var/tmp/moonos-grub-firmado.pkg.tar.zst" /usr/local/bin/moonos-secureboot eac; echo "salida-eac: \$?"
+echo "--- partición EFI"; for d in /boot/efi/EFI/MoonOS /efi/EFI/MoonOS; do [ -d "\$d" ] && ls "\$d" && sed 's/^/stub: /' "\$d/grub.cfg" && sbverify --cert /usr/share/moonos/secure-boot/moonos-eac.crt "\$d/grubx64.efi" 2>&1 | sed 's/^/grub-firma: /'; done
+echo "--- llaves de sbctl"; [ -d /var/lib/sbctl/keys ] && ls /var/lib/sbctl/keys | sed "s/^/sbctl: /"
+grep -n "GRUB_DEFAULT\|GRUB_TOP_LEVEL" /etc/default/grub | sed 's/^/default: /' 
 echo "--- moonos-secureboot estado"; /usr/local/bin/moonos-secureboot estado
 echo "--- mokutil --list-new"; mokutil --list-new | grep -E "Subject:"
 echo "--- entradas de GRUB"; grep -E "^menuentry" /boot/grub/grub.cfg | cut -c1-120
@@ -255,8 +259,6 @@ ID="\$(grep "^menuentry 'MoonOS para juegos" /boot/grub/grub.cfg | grep -o "'moo
 echo "--- entrada EAC"; sed -n "/^menuentry 'MoonOS para juegos/,/^}/p" /boot/grub/grub.cfg | grep -E "^\s*(linux|initrd)\s"
 echo "--- entrada principal"; sed -n "0,/^menuentry 'MoonOS Linux'/d;/^}/q;p" /boot/grub/grub.cfg | grep -E "^\s*linux\s" | sed 's/^/principal: /'
 grep -n "GRUB_TOP_LEVEL" /etc/default/grub
-# Solo para la prueba: que el próximo arranque elija la entrada EAC (una persona la elige en el menú).
-[ -n "\$ID" ] && grub-editenv /boot/grub/grubenv set next_entry="\$ID" && echo "next_entry puesto"
 sync; systemctl poweroff
 GUION
     chmod 755 /mnt/sb/usr/local/bin/moonos-prueba-eac
@@ -323,10 +325,13 @@ eac-ver)
     [[ -f "$F" ]] || { echo "EAC-FALLO: el servicio de prueba no corrió (no hay $F)"; exit 1; }
     cat "$F"
     R=0
-    grep -q "^salida-mok: 0" "$F" && echo "✅ moonos-secureboot mok terminó bien" || { echo "❌ moonos-secureboot mok falló"; R=1; }
     grep -q "^salida-eac: 0" "$F" && echo "✅ moonos-secureboot eac terminó bien" || { echo "❌ moonos-secureboot eac falló"; R=1; }
     N="$(grep -c "Subject:" "$F")"
-    (( N >= 2 )) && echo "✅ dos llaves pedidas en shim (la del PC y la de MoonOS EAC)" || { echo "❌ llaves pedidas en shim: $N (se esperaban 2)"; R=1; }
+    (( N == 1 )) && echo "✅ una sola llave pedida en shim (la de MoonOS)" || { echo "❌ llaves pedidas en shim: $N (se esperaba 1, la de MoonOS)"; R=1; }
+    grep -q "^grub-firma: Signature verification OK" "$F" && echo "✅ el GRUB de la partición EFI está firmado por MoonOS" || { echo "❌ el GRUB de la partición EFI no está firmado por MoonOS"; R=1; }
+    grep -q "^stub: configfile" "$F" && echo "✅ grub.cfg junto a GRUB apunta al disco de MoonOS" || { echo "❌ falta el grub.cfg junto a GRUB"; R=1; }
+    grep -q "^sbctl: " "$F" && { echo "❌ quedaron llaves creadas en el PC (sbctl)"; R=1; } || echo "✅ sin llaves creadas en el PC"
+    grep "^default: " "$F" | grep -q 'GRUB_DEFAULT="moonos-eac-' && echo "✅ la entrada EAC queda elegida por defecto" || { echo "❌ la entrada EAC no queda por defecto"; R=1; }
     grep -q "^entrada-eac: moonos-eac-" "$F" && echo "✅ GRUB tiene la entrada EAC" || { echo "❌ GRUB no tiene la entrada EAC"; R=1; }
     grep -E "^\s*linux\s" "$F" | grep -q "lsm=landlock,lockdown,yama,integrity,bpf" && echo "✅ la entrada EAC lleva la línea de comandos de EAC" || { echo "❌ la entrada EAC no lleva la línea de comandos de EAC"; R=1; }
     grep -E "^\s*linux\s" "$F" | grep -v "^principal:" | grep "lsm=landlock" | grep -q "vmlinuz-linux-moonos-eac" && echo "✅ la entrada EAC arranca el kernel EAC" || { echo "❌ la entrada EAC no arranca el kernel EAC"; R=1; }
@@ -354,6 +359,7 @@ revisar-eac)
     [[ "$(v lsm)" == *bpf* ]] && echo "✅ BPF LSM activo ($(v lsm))" || { echo "❌ falta BPF LSM: $(v lsm)"; F=1; }
     [[ "$(v iommu-tipo)" == DMA || "$(v iommu-tipo)" == DMA-FQ ]] && echo "✅ IOMMU traduciendo la DMA ($(v iommu-tipo))" || { echo "❌ IOMMU: $(v iommu-tipo)"; F=1; }
     [[ "$(v kexec)" == ausente ]] && echo "✅ sin kexec" || { echo "❌ kexec: $(v kexec)"; F=1; }
+    [[ "$(v mok-inscritas)" == 1 ]] && echo "✅ en shim solo está la llave de MoonOS" || { echo "❌ llaves inscritas en shim: $(v mok-inscritas) (se esperaba 1)"; F=1; }
     [[ "$(v rechazados)" == 0 ]] && echo "✅ ningún módulo rechazado al arrancar ($(v modulos-cargados) cargados)" || { echo "❌ módulos rechazados: $(v rechazados)"; F=1; }
     echo "$T" | grep -qE "Started .*(Simple Desktop Display Manager|sddm)" && echo "✅ arrancó la pantalla de inicio (SDDM)" || { echo "❌ no arrancó SDDM"; F=1; }
     echo "--- Errores de este arranque"

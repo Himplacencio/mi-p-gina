@@ -148,28 +148,19 @@ footer p { margin: 4px 0; }
         <h3>En la BIOS: TPM e IOMMU encendidos, Secure Boot apagado por ahora</h3>
         <p>Para entrar a la BIOS desde MoonOS:</p>
         <div class="term"><button class="copiar">Copiar</button><pre>sudo moonos-secureboot bios</pre></div>
-        <p>Enciende <b>TPM</b> e <b>IOMMU</b>. Deja <b>Secure Boot apagado</b> hasta el paso 7. No borres las llaves de la BIOS: con las de fábrica basta.</p>
-      </li>
-      <li>
-        <h3>Prepara el arranque</h3>
-        <p>Abre la Terminal y escribe:</p>
-        <div class="term"><button class="copiar">Copiar</button><pre>sudo moonos-secureboot preparar</pre></div>
-        <p>Pone shim delante de GRUB y deja todo listo para Secure Boot.</p>
-      </li>
-      <li>
-        <h3>Inscribe la llave</h3>
-        <div class="term"><button class="copiar">Copiar</button><pre>sudo moonos-secureboot mok</pre></div>
-        <p>Te pide inventar una <b>contraseña de un solo uso</b> (dos veces). Anótala: la vas a escribir una sola vez al reiniciar. No uses una contraseña que uses en otro lado.</p>
+        <p>Enciende <b>TPM</b> e <b>IOMMU</b>. Deja <b>Secure Boot apagado</b> hasta el paso 5. No borres las llaves de la BIOS: con las de fábrica basta.</p>
       </li>
       <li>
         <h3>Instala el kernel para el antitrampas</h3>
+        <p>Abre la Terminal y escribe:</p>
         <div class="term"><button class="copiar">Copiar</button><pre>sudo moonos-secureboot eac</pre></div>
-        <p>Instala <code>linux-moonos-eac</code> y agrega su entrada al menú de arranque. Si te pide otra contraseña, puede ser la misma del paso anterior.</p>
+        <p>Instala el kernel <code>linux-moonos-eac</code> y el arranque firmado por MoonOS, y deja la entrada del antitrampas elegida en el menú.</p>
+        <p>Te pide inventar una <b>contraseña de un solo uso</b> (dos veces). Anótala: la vas a escribir una sola vez al reiniciar. No uses una contraseña que uses en otro lado.</p>
       </li>
       <li>
         <h3>Reinicia y confirma en la pantalla azul</h3>
         <p>Aparece una pantalla azul que dice «Press any key to perform MOK management». Tienes <b>10 segundos</b> para tocar una tecla. Después:</p>
-        <p><b>Enroll MOK</b> → <b>Continue</b> → <b>Yes</b> → escribe la contraseña → <b>Reboot</b>.</p>
+        <p><b>Enroll MOK</b> → <b>Continue</b> → <b>Yes</b> → escribe la contraseña → <b>Reboot</b>. Si también aparece <b>Delete MOK</b>, hazlo igual: borra una llave vieja de tu PC que el antitrampas no acepta.</p>
         <div class="nota ojo">¿No apareció la pantalla azul, o no sale «Enroll MOK»? Mira <a href="#problemas">Si algo sale mal</a>.</div>
       </li>
       <li>
@@ -177,8 +168,9 @@ footer p { margin: 4px 0; }
         <p>Entra otra vez a la BIOS, enciende <b>Secure Boot</b>, guarda y sal.</p>
       </li>
       <li>
-        <h3>Elige la entrada del antitrampas</h3>
-        <p>En el menú de arranque elige <b>«MoonOS para juegos con Easy Anti-Cheat (Secure Boot)»</b>.</p>
+        <h3>Arranca MoonOS</h3>
+        <p>En el menú de arranque ya viene elegida <b>«MoonOS para juegos con Easy Anti-Cheat (Secure Boot)»</b>.
+          El kernel de siempre sigue en el menú, pero con Secure Boot encendido solo arranca el del antitrampas.</p>
       </li>
       <li>
         <h3>Revisa que todo esté bien</h3>
@@ -204,7 +196,7 @@ none <span class="r">[integrity]</span> confidentiality
     <details>
       <summary>Sale «Verification failed: (0x1A) Security Violation»</summary>
       <div>
-        <p>La llave no quedó inscrita. Entra a la BIOS y <b>apaga Secure Boot</b>; MoonOS arranca normal. Luego repite los pasos 4 y 5,
+        <p>La llave no quedó inscrita. Entra a la BIOS y <b>apaga Secure Boot</b>; MoonOS arranca normal. Luego repite los pasos 3 y 4,
           y revisa que el pedido quedó guardado (ojo: sin <code>sudo</code> no muestra nada):</p>
         <div class="term"><button class="copiar">Copiar</button><pre>sudo mokutil --list-new</pre></div>
         <p>Si aparece «MoonOS Secure Boot», reinicia y esta vez toca una tecla en la pantalla azul.</p>
@@ -213,7 +205,7 @@ none <span class="r">[integrity]</span> confidentiality
     <details>
       <summary>No aparece la pantalla azul</summary>
       <div>
-        <p>Pasa cuando el PC arranca por otra entrada vieja, o cuando se pasan los 10 segundos. Repite los pasos 4 y 5 y, al reiniciar,
+        <p>Pasa cuando el PC arranca por otra entrada vieja, o cuando se pasan los 10 segundos. Repite los pasos 3 y 4 y, al reiniciar,
           abre el <b>menú de arranque</b> del PC y elige <b>«MoonOS»</b>. En HP: <b>Esc</b> y luego <b>F9</b>. En otras marcas suele ser
           F12, F11 o F8.</p>
       </div>
@@ -221,7 +213,7 @@ none <span class="r">[integrity]</span> confidentiality
     <details>
       <summary>El juego dice que el sistema no cumple los requisitos</summary>
       <div>
-        <p>Mientras Epic no apruebe MoonOS, es lo esperado. Si ya lo aprobó, revisa el paso 9 y que estés en la entrada del antitrampas.
+        <p>Mientras Epic no apruebe MoonOS, es lo esperado. Si ya lo aprobó, revisa el paso 7 y que estés en la entrada del antitrampas.
           Este comando muestra todo lo que falta:</p>
         <div class="term"><button class="copiar">Copiar</button><pre>sudo moonos-secureboot estado</pre></div>
         <p>Easy Anti-Cheat no banea por esto: el juego solo muestra un error al abrirse.</p>
@@ -232,22 +224,22 @@ none <span class="r">[integrity]</span> confidentiality
       <div>
         <p>Quita el kernel del antitrampas y su entrada del menú:</p>
         <div class="term"><button class="copiar">Copiar</button><pre>sudo moonos-secureboot eac quitar</pre></div>
-        <p>Para sacar también las llaves de MoonOS de shim: <code>sudo mokutil --reset</code>, reinicia y confírmalo en la pantalla azul.
-          Si quieres, apaga Secure Boot en la BIOS.</p>
+        <p>Con Secure Boot encendido, el kernel de siempre no arranca: apaga Secure Boot en la BIOS. Para sacar también la llave de MoonOS de shim: <code>sudo mokutil --reset</code>, reinicia y confírmalo en la pantalla azul.
+</p>
       </div>
     </details>
     <p style="color:var(--ink-soft)">¿Sigue sin funcionar? Pregunta en el <a href="https://discord.gg/aM3cs5Bpw">Discord</a> con una foto de la pantalla
-      y el resultado del paso 9. No mandes datos personales.</p>
+      y el resultado del paso 7. No mandes datos personales.</p>
   </section>
 
   <div class="en" lang="en">
     <h2>In English (summary)</h2>
     <p>MoonOS is an Arch-based gaming distribution. For Easy Anti-Cheat it ships a separate kernel, <code>linux-moonos-eac</code>:</p>
     <ul>
-      <li>Signed with the MoonOS distribution key (shared by every install, not generated on the user's machine), booted through Microsoft-signed shim.</li>
+      <li>Boot chain: Microsoft-signed shim → GRUB signed by MoonOS → kernel signed by MoonOS. The only MOK key enrolled is the MoonOS distribution key (shared by every install); no keys are generated on the user's machine.</li>
       <li>Lockdown <code>integrity</code>, kexec disabled, BPF LSM active, IOMMU on. NVIDIA modules are prebuilt and signed by MoonOS (no DKMS).</li>
       <li>Requires UEFI Secure Boot, TPM 2.0 and IOMMU enabled in the firmware.</li>
-      <li>Setup: <code>sudo moonos-secureboot preparar</code>, <code>sudo moonos-secureboot mok</code>, <code>sudo moonos-secureboot eac</code>, enroll in MokManager, enable Secure Boot, boot the «Easy Anti-Cheat» entry.</li>
+      <li>Setup: <code>sudo moonos-secureboot eac</code>, enroll the MoonOS key in MokManager, enable Secure Boot.</li>
     </ul>
     <p>Status: tested on real hardware; waiting for Epic Games to recognize the MoonOS key.</p>
   </div>

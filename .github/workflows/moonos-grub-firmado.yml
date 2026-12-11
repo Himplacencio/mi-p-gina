@@ -1,0 +1,60 @@
+name: GRUB firmado por MoonOS (Secure Boot, en pruebas)
+
+# Arma «moonos-grub-firmado»: GRUB igual para todos los PCs, firmado con la llave de Secure Boot de MoonOS
+# (secretos MOONOS_EAC_LLAVE y MOONOS_EAC_CERT, los mismos del kernel linux-moonos-eac). Con él,
+# «moonos-secureboot eac» no necesita ninguna llave creada en el PC. Tarda unos minutos (no recompila el kernel).
+# Solo en la rama claude/secure-boot: todavía NO se publica en el repositorio de MoonOS.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/secure-boot]
+    paths:
+      - '.github/workflows/moonos-grub-firmado.yml'
+      - 'moonos/grub-firmado/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moonos-grub-firmado
+  cancel-in-progress: true
+
+jobs:
+  armar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Llave de firma de Secure Boot
+        env:
+          LLAVE: ${{ secrets.MOONOS_EAC_LLAVE }}
+          CERT: ${{ secrets.MOONOS_EAC_CERT }}
+        run: |
+          install -d -m700 /tmp/llaves
+          if [ -n "$LLAVE" ] && [ -n "$CERT" ]; then
+            printf '%s\n' "$LLAVE" > /tmp/llaves/db.key
+            printf '%s\n' "$CERT" > /tmp/llaves/db.crt
+            echo "Llave: la de MoonOS (secretos del repositorio)" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            openssl req -new -x509 -newkey rsa:2048 -sha256 -days 30 -nodes \
+              -subj "/CN=MoonOS EAC PRUEBA (no usar)/" -keyout /tmp/llaves/db.key -out /tmp/llaves/db.crt 2>/dev/null
+            echo "Llave: **de prueba** (no hay secretos MOONOS_EAC_*)" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          chmod 600 /tmp/llaves/db.key
+          a="$(openssl pkey -in /tmp/llaves/db.key -pubout 2>/dev/null | sha256sum)"
+          b="$(openssl x509 -in /tmp/llaves/db.crt -noout -pubkey 2>/dev/null | sha256sum)"
+          [ -n "$a" ] && [ "$a" = "$b" ] || { echo "::error::la llave y el certificado no son pareja"; exit 1; }
+          openssl x509 -in /tmp/llaves/db.crt -noout -subject -enddate
+      - name: Armar y firmar GRUB dentro de Arch Linux
+        run: |
+          mkdir -p /tmp/salida
+          sudo docker run --rm -v "$PWD/moonos/grub-firmado":/s:ro -v /tmp/llaves:/llaves:ro -v /tmp/salida:/salida \
+            archlinux:latest bash /s/hacer-grub.sh /llaves/db.key /llaves/db.crt /salida | tee armar.log
+          grep -q "^GRUB-FIRMADO-OK" armar.log
+          rm -rf /tmp/llaves
+          ls /tmp/salida | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moonos-grub-firmado
+          path: /tmp/salida/
+          retention-days: 30

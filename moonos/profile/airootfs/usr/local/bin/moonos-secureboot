@@ -23,9 +23,11 @@
 #   moonos-secureboot inscribir   guarda las llaves en el firmware (el PC debe estar en «modo configuración»)
 #   moonos-secureboot bios        reinicia directo a la configuración del firmware (BIOS/UEFI)
 #   moonos-secureboot eac [mok|firmware]
-#                                 instala el kernel «linux-moonos-eac» (para Easy Anti-Cheat) con su propia
-#                                 entrada en GRUB y hace que el PC confíe en el certificado de MoonOS
-#                                 (en shim, recomendado, o en el firmware). Antes hay que correr «preparar».
+#                                 instala el kernel «linux-moonos-eac» (para Easy Anti-Cheat) y el GRUB
+#                                 firmado por MoonOS, y hace que el PC confíe SOLO en la llave de MoonOS
+#                                 (en shim, recomendado, o en el firmware). No necesita «preparar» ni «mok»:
+#                                 Easy Anti-Cheat pide que no haya llaves creadas en el PC. Con Secure Boot
+#                                 encendido arranca el kernel EAC; el de siempre, con Secure Boot apagado.
 #   moonos-secureboot eac quitar  saca ese kernel y su entrada de GRUB (el PC vuelve a como estaba)
 #
 # Variables para las pruebas: MOONOS_SB_SIN_NVRAM=1 (no toca las entradas de arranque del firmware: sirve
@@ -37,6 +39,8 @@ ID=MoonOS
 EAC_PAQUETE=linux-moonos-eac
 EAC_KERNEL=/boot/vmlinuz-linux-moonos-eac
 EAC_CERT=/usr/share/moonos/secure-boot/moonos-eac.crt
+EAC_GRUB_PAQUETE=moonos-grub-firmado
+EAC_GRUB=/usr/share/moonos/secure-boot/grubx64.efi
 SHIM=/usr/share/shim-signed
 ESP="${MOONOS_SB_ESP:-}"
 DRY="${MOONOS_DRY:-}"
@@ -297,18 +301,32 @@ eac_confiar_firmware() {
 # GRUB también arma entradas comunes para cada /boot/vmlinuz-*; sin esto la entrada principal «MoonOS Linux»
 # podría arrancar el kernel EAC (sin su línea de comandos). Se fija linux-zen como principal (GRUB_TOP_LEVEL).
 EAC_MARCA="# moonos-secureboot eac: kernel principal"
+EAC_MARCA_FIN="# moonos-secureboot eac: fin"
 eac_grub_principal() {
-    local def=/etc/default/grub
-    [[ -f /boot/vmlinuz-linux-zen && -f $def ]] || return 0
-    grep -q '^GRUB_TOP_LEVEL=' "$def" && return 0
-    if [[ -n "$DRY" ]]; then decir "  (prueba) GRUB_TOP_LEVEL=/boot/vmlinuz-linux-zen en $def"; return 0; fi
-    printf '\n%s\nGRUB_TOP_LEVEL="/boot/vmlinuz-linux-zen"\n' "$EAC_MARCA" >> "$def"
+    # El menú de GRUB queda con el kernel de siempre arriba (GRUB_TOP_LEVEL) pero con la entrada EAC elegida
+    # por defecto (GRUB_DEFAULT): con Secure Boot encendido es la única que arranca.
+    local def=/etc/default/grub id=""
+    [[ -f $def ]] || return 0
+    if [[ -n "$DRY" ]]; then decir "  (prueba) GRUB_TOP_LEVEL=linux-zen y GRUB_DEFAULT=entrada EAC en $def"; return 0; fi
+    eac_grub_principal_quitar
+    {
+        echo "$EAC_MARCA"
+        [[ -f /boot/vmlinuz-linux-zen ]] && ! grep -q '^GRUB_TOP_LEVEL=' "$def" && echo 'GRUB_TOP_LEVEL="/boot/vmlinuz-linux-zen"'
+        echo "$EAC_MARCA_FIN"
+    } >> "$def"
+    grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || true
+    id="$(grep "^menuentry 'MoonOS para juegos" /boot/grub/grub.cfg | grep -o "'moonos-eac-[^']*'" | tr -d "'" | head -1)"
+    [[ -n $id ]] && sed -i "/^$EAC_MARCA_FIN\$/i GRUB_DEFAULT=\"$id\"" "$def"
 }
 eac_grub_principal_quitar() {
     local def=/etc/default/grub
     [[ -f $def ]] && grep -qF "$EAC_MARCA" "$def" || return 0
-    if [[ -n "$DRY" ]]; then decir "  (prueba) se quita GRUB_TOP_LEVEL de $def"; return 0; fi
-    sed -i "/^$EAC_MARCA\$/{N;/\nGRUB_TOP_LEVEL=/d}" "$def"
+    if [[ -n "$DRY" ]]; then decir "  (prueba) se quitan las líneas de moonos-secureboot de $def"; return 0; fi
+    if grep -qxF "$EAC_MARCA_FIN" "$def"; then
+        sed -i "/^$EAC_MARCA\$/,/^$EAC_MARCA_FIN\$/d" "$def"
+    else   # versión anterior: la marca y una línea GRUB_TOP_LEVEL
+        sed -i "/^$EAC_MARCA\$/{N;/\nGRUB_TOP_LEVEL=/d}" "$def"
+    fi
 }
 
 eac() {
@@ -317,51 +335,104 @@ eac() {
     local modo="${1:-mok}"
     if [[ $modo == quitar ]]; then eac_quitar; return; fi
     [[ $modo == mok || $modo == firmware ]] || morir "no conozco «$modo». Usa: eac, eac mok, eac firmware o eac quitar"
+    [[ -f "$SHIM/shimx64.efi" && -f "$SHIM/mmx64.efi" ]] || [[ -n "$DRY" ]] || morir "falta shim: sudo pacman -S shim-signed"
     local esp; esp="$(buscar_esp)"
-    [[ "$(json installed)" == si && -f "$esp/EFI/$ID/shimx64.efi" ]] || [[ -n "$DRY" ]] \
-        || morir "primero corre «sudo moonos-secureboot preparar» (pone shim y firma GRUB)"
 
-    decir "1) Instalando el kernel de MoonOS para Easy Anti-Cheat…"
+    decir "1) Instalando el kernel de MoonOS para Easy Anti-Cheat y el GRUB firmado por MoonOS…"
     # Sin linux-moonos-eac-headers a propósito: con los headers, DKMS compilaría módulos SIN firma que
     # este kernel igual rechazaría.
-    # MOONOS_EAC_ARCHIVO=/ruta/linux-moonos-eac-….pkg.tar.zst: instala ese archivo (lo usa la prueba en
-    # máquina virtual, antes de que el paquete esté en el repositorio).
+    # MOONOS_EAC_ARCHIVO="/ruta/a.pkg.tar.zst /ruta/b.pkg.tar.zst": instala esos archivos (lo usa la prueba en
+    # máquina virtual, antes de que los paquetes estén en el repositorio).
     if [[ -n ${MOONOS_EAC_ARCHIVO:-} ]]; then
-        correr pacman -U --needed --noconfirm "$MOONOS_EAC_ARCHIVO" || morir "no se pudo instalar $MOONOS_EAC_ARCHIVO"
-    elif ! correr pacman -S --needed --noconfirm "$EAC_PAQUETE"; then
+        # shellcheck disable=SC2086
+        correr pacman -U --needed --noconfirm $MOONOS_EAC_ARCHIVO || morir "no se pudo instalar $MOONOS_EAC_ARCHIVO"
+    elif ! correr pacman -S --needed --noconfirm "$EAC_PAQUETE" "$EAC_GRUB_PAQUETE"; then
         morir "no se pudo instalar $EAC_PAQUETE (¿todavía no está en el repositorio de MoonOS? Corre «sudo pacman -Sy» y prueba otra vez)"
     fi
-    [[ -f $EAC_CERT || -n "$DRY" ]] || morir "el paquete no trajo el certificado de MoonOS ($EAC_CERT)"
     if [[ -z "$DRY" ]]; then
+        [[ -f $EAC_CERT ]] || morir "el paquete no trajo el certificado de MoonOS ($EAC_CERT)"
+        [[ -f $EAC_GRUB ]] || morir "falta el GRUB firmado por MoonOS ($EAC_GRUB): sudo pacman -S $EAC_GRUB_PAQUETE"
         command -v sbverify >/dev/null || morir "falta sbsigntools: sudo pacman -S sbsigntools"
         sbverify --cert "$EAC_CERT" "$EAC_KERNEL" >/dev/null 2>&1 || morir "el kernel EAC no está firmado con el certificado de MoonOS"
-        # Si quedó en la lista de sbctl, su gancho lo volvería a firmar con la llave del PC: se saca.
-        sbctl list-files 2>/dev/null | grep -qF "$EAC_KERNEL" && sbctl remove-file "$EAC_KERNEL" >/dev/null 2>&1 || true
+        sbverify --cert "$EAC_CERT" "$EAC_GRUB" >/dev/null 2>&1 || morir "el GRUB no está firmado con el certificado de MoonOS"
+        # Si quedaron en la lista de sbctl, su gancho los volvería a firmar con la llave del PC: se sacan.
+        if command -v sbctl >/dev/null; then
+            local f
+            for f in "$EAC_KERNEL" "$esp/EFI/$ID/grubx64.efi" "$esp/EFI/BOOT/grubx64.efi"; do
+                sbctl list-files 2>/dev/null | grep -qF "$f" && sbctl remove-file "$f" >/dev/null 2>&1 || true
+            done
+        fi
     fi
     eac_revisar_nvidia || true
 
-    decir "2) Haciendo que el PC confíe en el certificado de MoonOS ($modo)…"
+    decir "2) Poniendo shim y el GRUB de MoonOS en la partición EFI…"
+    eac_arranque "$esp"
+
+    decir "3) Haciendo que el PC confíe en la llave de MoonOS ($modo)…"
     EAC_REINICIO_MOK=""
     if [[ $modo == firmware ]]; then eac_confiar_firmware; else eac_confiar_mok; fi
+    eac_quitar_llave_pc
 
-    decir "3) Agregando la entrada «MoonOS para juegos con Easy Anti-Cheat» a GRUB…"
+    decir "4) Agregando «MoonOS para juegos con Easy Anti-Cheat» a GRUB (y dejándola primera)…"
     eac_grub_principal
     correr grub-mkconfig -o /boot/grub/grub.cfg
 
     decir ""
     decir "Listo. Al reiniciar:"
     if [[ -n $EAC_REINICIO_MOK ]]; then
-        decir "  1. En la pantalla azul (MokManager): «Enroll MOK» → baja hasta «Continue» → «Yes» → la contraseña."
-        decir "  2. En el menú de GRUB elige «MoonOS para juegos con Easy Anti-Cheat (Secure Boot)»."
+        decir "  1. En la pantalla azul (MokManager) confirma lo pedido con la contraseña:"
+        decir "     «Enroll MOK» → «Continue» → «Yes» (y «Delete MOK» si aparece) → la contraseña → «Reboot»."
+        decir "  2. Entra a la BIOS y enciende Secure Boot."
     else
-        decir "  En el menú de GRUB elige «MoonOS para juegos con Easy Anti-Cheat (Secure Boot)»."
+        decir "  Entra a la BIOS y enciende Secure Boot."
     fi
-    decir "  Secure Boot tiene que estar encendido en la BIOS. El kernel de siempre sigue en el menú, como antes."
+    decir "  Con Secure Boot encendido arranca «MoonOS para juegos con Easy Anti-Cheat». El kernel de siempre"
+    decir "  sigue en el menú, pero solo arranca con Secure Boot apagado."
     decir ""
     decir "Importante: Easy Anti-Cheat solo acepta el kernel cuando Epic reconoce el certificado de la"
     decir "distribución. Todavía no ha reconocido el de MoonOS, así que los juegos con EAC pueden seguir sin abrir."
 }
 
+# shim (firmado por Microsoft) → GRUB firmado por MoonOS → kernel EAC. El grub.cfg que queda junto a GRUB
+# en la partición EFI busca el disco de MoonOS y abre /boot/grub/grub.cfg (el de siempre).
+eac_arranque() {
+    local esp="$1" uuid rel cfg d
+    local respaldo="$esp/EFI/BOOT/BOOTX64.EFI" nuestro=""
+    respaldo_es_nuestro "$respaldo" "$esp" && nuestro=1
+    if [[ -n "$DRY" ]]; then
+        decir "  (prueba) shimx64.efi, mmx64.efi, grubx64.efi de MoonOS y grub.cfg en $esp/EFI/$ID"; return 0
+    fi
+    uuid="$(grub-probe --target=fs_uuid /boot/grub)" || morir "no pude saber en qué disco está /boot/grub"
+    rel="$(grub-mkrelpath /boot/grub)" || morir "no pude saber la ruta de /boot/grub"
+    cfg="search --no-floppy --fs-uuid --set=root $uuid
+set prefix=(\$root)'$rel'
+configfile \$prefix/grub.cfg"
+    for d in "$esp/EFI/$ID" ${nuestro:+"$esp/EFI/BOOT"}; do
+        mkdir -p "$d"
+        cp "$SHIM/mmx64.efi" "$EAC_GRUB" "$d/"
+        printf '%s\n' "$cfg" > "$d/grub.cfg"
+    done
+    cp "$SHIM/shimx64.efi" "$esp/EFI/$ID/"
+    [[ -n "$nuestro" ]] && cp "$SHIM/shimx64.efi" "$respaldo"
+    [[ -z "$nuestro" && -f "$respaldo" ]] && decir "   (La copia de respaldo EFI/BOOT/BOOTX64.EFI no es de MoonOS: no se toca.)"
+    [[ -z "${MOONOS_SB_SIN_NVRAM:-}" ]] && entrada_nvram "$esp"
+    return 0
+}
+
+# Easy Anti-Cheat pide que todas las llaves inscritas en shim sean de la distribución. Si este PC inscribió
+# antes su propia llave («moonos-secureboot mok»), se pide borrarla (se confirma en la pantalla azul).
+eac_quitar_llave_pc() {
+    local pem der; pem="$(llave_db)"
+    [[ -n "$pem" ]] || return 0
+    command -v mokutil >/dev/null || return 0
+    der="$(mktemp --suffix=.der)"
+    openssl x509 -in "$pem" -outform DER -out "$der" 2>/dev/null || return 0
+    if mokutil --test-key "$der" 2>&1 | grep -qi 'already enrolled'; then
+        decir "   Este PC tiene inscrita su propia llave (de «moonos-secureboot mok»): Easy Anti-Cheat no la acepta."
+        decir "   Se pide borrarla. Usa la misma contraseña de un solo uso."
+        correr mokutil --delete "$der" && EAC_REINICIO_MOK=1
+    fi
+}
 eac_quitar() {
     decir "Quitando el kernel para Easy Anti-Cheat…"
     if pacman -Q "$EAC_PAQUETE" >/dev/null 2>&1; then
@@ -371,7 +442,9 @@ eac_quitar() {
     fi
     eac_grub_principal_quitar
     correr grub-mkconfig -o /boot/grub/grub.cfg
-    decir "Listo. El certificado de MoonOS sigue inscrito: no molesta, y sirve si vuelves a instalarlo."
+    decir "Listo. El GRUB firmado por MoonOS y su certificado siguen: no molestan, y sirven si vuelves a instalarlo."
+    decir "Con Secure Boot encendido, el kernel de siempre no arranca: apágalo en la BIOS, o usa"
+    decir "«sudo moonos-secureboot preparar» y «sudo moonos-secureboot mok» (llave propia del PC)."
     decir "Para borrarlo de shim: sudo mokutil --delete <certificado .der> (se confirma en la pantalla azul)."
 }
 

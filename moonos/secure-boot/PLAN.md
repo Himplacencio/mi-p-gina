@@ -200,7 +200,9 @@ Lo que se aprendió (falta arreglarlo en `moonos-secureboot`):
 IOMMU), pasos con `moonos-secureboot`, cómo revisar el resultado, problemas frecuentes y un resumen en inglés para
 Epic. Lleva `noindex` y solo vive en esta rama: se publica cuando Epic apruebe MoonOS.
 
-Ojo antes de pedir la aprobación: hoy `preparar` firma GRUB con una llave **propia de cada PC** («Database Key», de
-sbctl) y esa llave queda inscrita en MOK junto a la de MoonOS. Epic pide que todas las llaves MOK sean conocidas y
-que no sean llaves generadas en el PC. Para el kernel EAC habría que firmar GRUB con la llave de MoonOS (o con un
-GRUB firmado en el repositorio) y no inscribir la llave del PC. Cuando se cambie, ajustar los pasos 3 a 5 de la página.
+Arreglado el 11 de diciembre (falta probarlo en la VM y en el PC real): `moonos-secureboot eac` ya no usa llaves
+del PC. Instala `moonos-grub-firmado` (GRUB igual para todos, firmado con la llave de MoonOS, workflow
+`moonos-grub-firmado.yml`), pone shim + ese GRUB + un `grub.cfg` que busca el disco de MoonOS, pide inscribir solo
+la llave de MoonOS y, si el PC ya tenía su propia llave en shim, pide borrarla. La entrada EAC queda por defecto
+(GRUB_DEFAULT): con Secure Boot encendido el kernel de siempre ya no arranca (se usa con Secure Boot apagado).
+`preparar` + `mok` siguen para quien quiera Secure Boot con el kernel de siempre (no sirve para EAC).
