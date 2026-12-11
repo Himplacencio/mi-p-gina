@@ -3,10 +3,11 @@ name: Kernel EAC de MoonOS, instalación en máquina virtual (en pruebas)
 # Prueba el camino completo de una persona, en una máquina virtual con Secure Boot y solo las llaves de
 # Microsoft (como un PC normal):
 #   1) instala MoonOS con Calamares (ISO de la rama claude/secure-boot);
-#   2) «moonos-secureboot preparar» (shim + GRUB firmado con la llave del PC);
-#   3) dentro de MoonOS, con Secure Boot apagado: «moonos-secureboot mok» y «moonos-secureboot eac»
-#      (instala linux-moonos-eac y pide inscribir en shim el certificado de MoonOS);
-#   4) se enciende Secure Boot: pantalla azul (MokManager) → inscribir las llaves;
+#   2) pone en el disco la versión de moonos-secureboot de esta rama;
+#   3) dentro de MoonOS, con Secure Boot apagado: solo «moonos-secureboot eac» (instala linux-moonos-eac y el
+#      GRUB firmado por MoonOS, pone shim y pide inscribir en shim el certificado de MoonOS). Sin «preparar»
+#      ni «mok»: Easy Anti-Cheat pide que no haya llaves creadas en el PC;
+#   4) se enciende Secure Boot: pantalla azul (MokManager) → inscribir la llave de MoonOS;
 #   5) arranca la entrada «MoonOS para juegos con Easy Anti-Cheat» de GRUB: el kernel EAC tiene que arrancar
 #      con Secure Boot, lockdown, BPF LSM e IOMMU y llegar a la pantalla de inicio.
 # Usa los paquetes de la última compilación buena de «moonos-kernel-eac.yml» (o la que se indique), así no
@@ -57,6 +58,9 @@ jobs:
           }
           [ -n "$PAQ" ] || PAQ="$(ultima moonos-kernel-eac.yml linux-moonos-eac-paquetes)"
           [ -n "$ISO" ] || ISO="$(ultima moonos-iso.yml moonos-iso)"
+          GRUBR="$(ultima moonos-grub-firmado.yml moonos-grub-firmado)"
+          [ -n "$GRUBR" ] || { echo "No encontré el GRUB firmado (moonos-grub-firmado.yml)"; exit 1; }
+          echo "grub=$GRUBR" >> "$GITHUB_OUTPUT"
           [ -n "$PAQ" ] && [ -n "$ISO" ] || { echo "No encontré paquetes ($PAQ) o ISO ($ISO)"; exit 1; }
           echo "Paquetes del kernel: ejecución $PAQ · ISO: ejecución $ISO" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "paq=$PAQ" >> "$GITHUB_OUTPUT"; echo "iso=$ISO" >> "$GITHUB_OUTPUT"
@@ -65,6 +69,12 @@ jobs:
           name: linux-moonos-eac-paquetes
           path: /tmp/paquetes
           run-id: ${{ steps.elegir.outputs.paq }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: moonos-grub-firmado
+          path: /tmp/paquetes
+          run-id: ${{ steps.elegir.outputs.grub }}
           github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4
         with:
@@ -117,13 +127,11 @@ jobs:
           grep -q "INSTALACION-OK" prueba.txt && INST=ok
 
           if [ "$INST" = ok ]; then
-            echo "### 2) moonos-secureboot preparar (con la versión de esta rama)"
-            sudo bash "$T" actualizar disco.qcow2 "$GITHUB_WORKSPACE/moonos/profile/airootfs/usr/local/bin/moonos-secureboot" | tee preparar.txt
-            if sudo bash "$T" preparar disco.qcow2 /tmp/vm/sb | tee -a preparar.txt; then :; fi
-            grep -q "^SB-PREPARAR-OK" preparar.txt && PREP=ok || PREP=fallo
+            echo "### 2) La versión de moonos-secureboot de esta rama (sin «preparar»: nada de llaves del PC)"
+            if sudo bash "$T" actualizar disco.qcow2 "$GITHUB_WORKSPACE/moonos/profile/airootfs/usr/local/bin/moonos-secureboot" | tee preparar.txt; then PREP=ok; else PREP=fallo; fi
           fi
           if [ "$PREP" = ok ]; then
-            echo "### 3) Dentro de MoonOS (Secure Boot apagado): moonos-secureboot mok + eac"
+            echo "### 3) Dentro de MoonOS (Secure Boot apagado): moonos-secureboot eac"
             PED=fallo
             sudo bash "$T" eac-servicio disco.qcow2 /tmp/paquetes "$CLAVE" | tee eac.txt
             sudo virt-fw-vars --input /usr/share/OVMF/OVMF_VARS_4M.ms.fd --output vars-mok.fd --set-false SecureBootEnable >/dev/null
@@ -150,9 +158,9 @@ jobs:
           for f in capturas/*.ppm; do [ -e "$f" ] && sudo python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[1][:-4]+'.png')" "$f" && sudo rm -f "$f"; done
           { echo "### Kernel EAC: instalación en máquina virtual (llave de prueba, no es un PC real)"
             echo "- Instalación con Calamares: $INST"
-            echo "- moonos-secureboot preparar: $PREP"
-            echo "- moonos-secureboot mok + eac (kernel instalado, entrada de GRUB, 2 llaves pedidas): $PED"
-            echo "- Pantalla azul (MokManager): llaves inscritas: $MOKI"
+            echo "- moonos-secureboot de esta rama en el disco: $PREP"
+            echo "- moonos-secureboot eac (kernel y GRUB de MoonOS, entrada EAC por defecto, 1 llave pedida): $PED"
+            echo "- Pantalla azul (MokManager): llave de MoonOS inscrita: $MOKI"
             echo "- Arranque del kernel EAC con Secure Boot hasta SDDM: $ARR"
             echo; grep -hE "^(✅|❌)" eac.txt revision.txt 2>/dev/null | sed 's/^/  /'; } | tee -a "$GITHUB_STEP_SUMMARY" | tee resumen.txt
           [ "$INST" = ok ] && [ "$PREP" = ok ] && [ "$PED" = ok ] && [ "$MOKI" = ok ] && [ "$ARR" = ok ]
