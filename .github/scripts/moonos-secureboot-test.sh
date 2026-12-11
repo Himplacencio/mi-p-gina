@@ -276,6 +276,7 @@ echo "iommu-tipo: $(cat /sys/kernel/iommu_groups/0/type 2>&1)"
 echo "iommu-grupos: $(ls /sys/kernel/iommu_groups | wc -l)"
 echo "secureboot: $(mokutil --sb-state 2>&1 | head -1)"
 echo "mok-inscritas: $(mokutil --list-enrolled 2>/dev/null | grep -c 'Subject:')"
+echo "mok-sujetos: $(mokutil --list-enrolled 2>/dev/null | sed -n 's/^ *Subject: //p' | tr '\n' '|')"
 echo "kexec: $([ -e /proc/sys/kernel/kexec_load_disabled ] && echo presente || echo ausente)"
 echo "modulos-cargados: $(lsmod | tail -n +2 | wc -l)"
 echo "rechazados: $(dmesg | grep -ci 'Key was rejected\|module verification failed')"
@@ -359,7 +360,13 @@ revisar-eac)
     [[ "$(v lsm)" == *bpf* ]] && echo "✅ BPF LSM activo ($(v lsm))" || { echo "❌ falta BPF LSM: $(v lsm)"; F=1; }
     [[ "$(v iommu-tipo)" == DMA || "$(v iommu-tipo)" == DMA-FQ ]] && echo "✅ IOMMU traduciendo la DMA ($(v iommu-tipo))" || { echo "❌ IOMMU: $(v iommu-tipo)"; F=1; }
     [[ "$(v kexec)" == ausente ]] && echo "✅ sin kexec" || { echo "❌ kexec: $(v kexec)"; F=1; }
-    [[ "$(v mok-inscritas)" == 1 ]] && echo "✅ en shim solo está la llave de MoonOS" || { echo "❌ llaves inscritas en shim: $(v mok-inscritas) (se esperaba 1)"; F=1; }
+    # shim muestra también su propio certificado (el de la distribución que lo firmó, p. ej. Fedora) en la
+    # lista: ese es conocido. Lo que no puede haber es otra llave, como una creada en el PC.
+    echo "llaves en shim: $(v mok-sujetos)"
+    SUJ="$(v mok-sujetos | tr '|' '\n' | sed '/^$/d')"
+    grep -q "MoonOS Secure Boot" <<<"$SUJ" && echo "✅ la llave de MoonOS está inscrita en shim" || { echo "❌ la llave de MoonOS no está en shim"; F=1; }
+    OTRAS="$(grep -viE 'MoonOS Secure Boot|Fedora|Red Hat|Microsoft|Canonical|Debian|SUSE' <<<"$SUJ" || true)"
+    [[ -z "$OTRAS" ]] && echo "✅ ninguna otra llave en shim (solo MoonOS y el certificado propio de shim)" || { echo "❌ hay otras llaves en shim: $OTRAS"; F=1; }
     [[ "$(v rechazados)" == 0 ]] && echo "✅ ningún módulo rechazado al arrancar ($(v modulos-cargados) cargados)" || { echo "❌ módulos rechazados: $(v rechazados)"; F=1; }
     echo "$T" | grep -qE "Started .*(Simple Desktop Display Manager|sddm)" && echo "✅ arrancó la pantalla de inicio (SDDM)" || { echo "❌ no arrancó SDDM"; F=1; }
     echo "--- Errores de este arranque"
