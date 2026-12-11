@@ -2,14 +2,14 @@ Menú de arranque (uefi), intento 1
   menú visto por la serie: b'MoonOS Live'
 La ISO arrancó por su menú
 --- Sesión en vivo:
-systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN0757612_$((40+2))__
-[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN0757612_$((40+2))__
+systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN9368324_$((40+2))__
+[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN9368324_$((40+2))__
 active
-PLASMA-SI
+PLASMA-NO
 VIVO-OK: la sesión en vivo llegó al escritorio
 --- Arranque en vivo:
-[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN0784400_$((40+2))__
-initrd=\arch\boot\x86_64\initramfs-linux-zen.img cow_spacesize=50% archisobasedir=arch archisosearchuuid=2026-12-11-16-56-29-00 moonos.demo=instalador console=tty0 console=ttyS0,115200
+[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN9395070_$((40+2))__
+initrd=\arch\boot\x86_64\initramfs-linux-zen.img cow_spacesize=50% archisobasedir=arch archisosearchuuid=2026-12-11-19-30-06-00 moonos.demo=instalador console=tty0 console=ttyS0,115200
 7.3.8-zen1-1-zen
 FIRMWARE=UEFI
   intento 1: el instalador todavía no se abrió
@@ -20,13 +20,13 @@ FIRMWARE=UEFI
 Instalador abierto: False
 No encontré la ventana de Calamares en KWin; clic en el centro de la pantalla
 Esperando que Calamares monte el disco de destino…
-[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN1522160_$((40+2))__
+[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN0135995_$((40+2))__
 calamares: error while loading shared libraries: libkpmcore.so.13: cannot open shared object file: No such file or directory
 --- Diagnóstico de Calamares:
-ps -eo pid,ppid,stat,wchan:28,etime,cmd | grep -iE 'calam|sudo|polkit|moonos-install' | grep -v grep; for P in $(pgrep -x calamares); do echo PID=$P; sudo cat /proc/$P/wchan; echo; sudo cat /proc/$P/stack 2>&1 | head -12; sudo ls -l /proc/$P/task | wc -l; sudo cat /proc/$P/environ | tr '\0' '\n' | grep -E 'WAYLAND|DISPLAY|XDG_RUNTIME|DBUS|QT_' ; done; sudo tail -40 /root/.cache/calamares/session.log ~/.cache/calamares/session.log 2>&1; pacman -Q calamares kpmcore qt6-base kcoreaddons 2>&1; ls -la /tmp/moonos-install.log; echo '--- espacio:'; df -h / /run/archiso/cowspace /tmp /run/user/1000 2>&1; sudo du -xsh /var/log /var/lib /var/cache /root /home /tmp 2>/dev/null; echo '--- ventanas (KWin):'; printf '%s\n' 'for (const w of workspace.windowList()) print("VENTANA", w.caption, "|", w.resourceClass, "| min", w.minimized, "| oculta", w.hidden, "| geo", w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height, "| op", w.opacity);' > /tmp/v.js; Q=$(command -v qdbus6 || command -v qdbus); echo qdbus=$Q; $Q org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/v.js ventanas; $Q org.kde.KWin /Scripting org.kde.kwin.Scripting.start; sleep 2; journalctl --user -b --no-pager -o cat | grep -a VENTANA | tail -20; sudo journalctl -b --no-pager -o cat | grep -a VENTANA | tail -20; echo '--- cuándo:'; sudo journalctl -b --no-pager -o short-precise | grep -aiE 'segfault|no space|calamares -D6|plasmashell.*(abort|crash)' | tail -12; grep -aiE 'qpa|qt\.|xcb|wayland|display' /tmp/moonos-install.log | head -20; sudo journalctl -b --no-pager -o cat | grep -iE 'calamares|coredump|segfault|kwin_wayland.*(error|warn)' | tail -20; echo __FIN1522174_$((40+2))__
-[liveuser@moonos ~]$ <or|warn)' | tail -20; echo __FIN1522174_$((40+2))__
-    748       1 Ssl  -                                  12:57 /usr/lib/polkit-1/polkitd --no-debug --log-level=notice
-   1309    1164 Ssl  -                                  12:38 /usr/lib/polkit-kde-authentication-agent-1
+ps -eo pid,ppid,stat,wchan:28,etime,cmd | grep -iE 'calam|sudo|polkit|moonos-install' | grep -v grep; for P in $(pgrep -x calamares); do echo PID=$P; sudo cat /proc/$P/wchan; echo; sudo cat /proc/$P/stack 2>&1 | head -12; sudo ls -l /proc/$P/task | wc -l; sudo cat /proc/$P/environ | tr '\0' '\n' | grep -E 'WAYLAND|DISPLAY|XDG_RUNTIME|DBUS|QT_' ; done; sudo tail -40 /root/.cache/calamares/session.log ~/.cache/calamares/session.log 2>&1; pacman -Q calamares kpmcore qt6-base kcoreaddons 2>&1; ls -la /tmp/moonos-install.log; echo '--- espacio:'; df -h / /run/archiso/cowspace /tmp /run/user/1000 2>&1; sudo du -xsh /var/log /var/lib /var/cache /root /home /tmp 2>/dev/null; echo '--- ventanas (KWin):'; printf '%s\n' 'for (const w of workspace.windowList()) print("VENTANA", w.caption, "|", w.resourceClass, "| min", w.minimized, "| oculta", w.hidden, "| geo", w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height, "| op", w.opacity);' > /tmp/v.js; Q=$(command -v qdbus6 || command -v qdbus); echo qdbus=$Q; $Q org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/v.js ventanas; $Q org.kde.KWin /Scripting org.kde.kwin.Scripting.start; sleep 2; journalctl --user -b --no-pager -o cat | grep -a VENTANA | tail -20; sudo journalctl -b --no-pager -o cat | grep -a VENTANA | tail -20; echo '--- cuándo:'; sudo journalctl -b --no-pager -o short-precise | grep -aiE 'segfault|no space|calamares -D6|plasmashell.*(abort|crash)' | tail -12; grep -aiE 'qpa|qt\.|xcb|wayland|display' /tmp/moonos-install.log | head -20; sudo journalctl -b --no-pager -o cat | grep -iE 'calamares|coredump|segfault|kwin_wayland.*(error|warn)' | tail -20; echo __FIN0136014_$((40+2))__
+[liveuser@moonos ~]$ <or|warn)' | tail -20; echo __FIN0136014_$((40+2))__
+    747       1 Ssl  -                                  13:01 /usr/lib/polkit-1/polkitd --no-debug --log-level=notice
+   1315    1166 Ssl  -                                  12:35 /usr/lib/polkit-kde-authentication-agent-1
 tail: opción utilizada en un contexto inválido -- 4
 advertencia: database file for 'moonos' does not exist (use '-Sy' to download)
 advertencia: database file for 'core' does not exist (use '-Sy' to download)
@@ -36,7 +36,7 @@ calamares 3.4.2-2.2
 kpmcore 26.12.0-1
 qt6-base 6.12.1-1
 kcoreaddons 6.32.0-1
--rw-r--r-- 1 liveuser liveuser 125 dic 11 17:39 /tmp/moonos-install.log
+-rw-r--r-- 1 liveuser liveuser 125 dic 11 20:04 /tmp/moonos-install.log
 --- espacio:
 S.ficheros     Tamaño Usados  Disp Uso% Montado en
 airootfs         2.9G    81M  2.9G   3% /
@@ -52,18 +52,18 @@ tmpfs            591M    84K  591M   1% /run/user/1000
 --- ventanas (KWin):
 qdbus=/usr/bin/qdbus6
 1
-VENTANA Bienvenida a MoonOS | moonos-bienvenida | min true | oculta false | geo 460 196 1000 688 | op 1
 VENTANA  | plasmashell | min false | oculta false | geo 0 0 1920 1080 | op 1
+VENTANA Bienvenida a MoonOS | moonos-bienvenida | min true | oculta false | geo 460 196 1000 688 | op 1
 VENTANA  | plasmashell | min false | oculta false | geo 0 0 1920 28 | op 1
 VENTANA  | plasmashell | min false | oculta false | geo 704 994 512 86 | op 1
 VENTANA  | krunner | min false | oculta false | geo 678.5 388 563 76 | op 1
-VENTANA Bienvenida a MoonOS | moonos-bienvenida | min true | oculta false | geo 460 196 1000 688 | op 1
 VENTANA  | plasmashell | min false | oculta false | geo 0 0 1920 1080 | op 1
+VENTANA Bienvenida a MoonOS | moonos-bienvenida | min true | oculta false | geo 460 196 1000 688 | op 1
 VENTANA  | plasmashell | min false | oculta false | geo 0 0 1920 28 | op 1
 VENTANA  | plasmashell | min false | oculta false | geo 704 994 512 86 | op 1
 VENTANA  | krunner | min false | oculta false | geo 678.5 388 563 76 | op 1
 --- cuándo:
-dic 11 17:39:45.547546 moonos sudo[1741]: liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/calamares -D6
+dic 11 20:04:19.489710 moonos sudo[1878]: liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/calamares -D6
 Created symlink '/etc/systemd/system/sysinit.target.wants/systemd-coredumpd.service' → '/usr/lib/systemd/system/systemd-coredumpd.service'.
 SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=systemd-coredumpd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
 SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=systemd-coredump-register comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
