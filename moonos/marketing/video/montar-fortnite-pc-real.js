@@ -2,7 +2,7 @@
 // Download5.
 //
 // Estilo nuevo (no el de tipografía en blanco y negro de los videos anteriores): grabación casera de una prueba, con
-// marco de cámara («REC»), las fotos REALES que sacó el dueño con el celular a su notebook HP (menú de arranque,
+// las fotos REALES que sacó el dueño con el celular a su notebook HP (menú de arranque,
 // pantalla azul de shim, el error del primer intento) y los resultados reales de la Terminal (11 de diciembre de 2026):
 //   SecureBoot enabled / 7.3.8-zen1-1-moonos-eac / [integrity] / 7 módulos NVIDIA.
 // Honesto: Fortnite todavía no funciona; solo falta que Epic Games apruebe el certificado de MoonOS.
@@ -41,15 +41,6 @@ const HTML = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 *{box-sizing:border-box;margin:0}
 html,body{width:${W}px;height:${H}px;background:#04060a;overflow:hidden;font-family:Inter,sans-serif;color:#eef3ff}
 .capa{position:absolute;inset:0;opacity:0}
-/* marco de cámara */
-#rec{position:absolute;inset:0;pointer-events:none;z-index:20}
-#rec .esq{position:absolute;width:90px;height:90px;border:5px solid rgba(255,255,255,.85)}
-#rec .a{left:50px;top:50px;border-right:0;border-bottom:0}#rec .b{right:50px;top:50px;border-left:0;border-bottom:0}
-#rec .c{left:50px;bottom:50px;border-right:0;border-top:0}#rec .d{right:50px;bottom:50px;border-left:0;border-top:0}
-#rec .txt{position:absolute;left:84px;top:82px;font:700 34px "JetBrains Mono",monospace;letter-spacing:.06em;display:flex;align-items:center;gap:16px;text-shadow:0 2px 8px #000}
-#rec .pto{width:24px;height:24px;border-radius:50%;background:#ff3b3b;box-shadow:0 0 18px #ff3b3b}
-#rec .hora{position:absolute;right:84px;top:86px;font:600 30px "JetBrains Mono",monospace;text-shadow:0 2px 8px #000}
-#rec .pie{position:absolute;left:84px;bottom:84px;font:600 26px "JetBrains Mono",monospace;color:rgba(255,255,255,.8);text-shadow:0 2px 8px #000}
 /* fotos reales */
 .foto{position:absolute;inset:0;overflow:hidden}
 .foto img{position:absolute;left:50%;top:50%;height:100%;transform-origin:50% 50%}
@@ -106,8 +97,6 @@ html,body{width:${W}px;height:${H}px;background:#04060a;overflow:hidden;font-fam
 <div id="fin" class="capa"><div class="marca">Moon<span>OS</span></div>
   <div class="sig">Solo falta que <b style="color:#fff">Epic Games</b> lo apruebe.<br>Síguenos para saber qué responde.</div>
   <div class="disc">Fortnite todavía no funciona en MoonOS: falta la aprobación de Epic Games.<br>Fortnite es una marca de Epic Games. MoonOS no está afiliado a Epic Games.</div></div>
-<div id="rec"><div class="esq a"></div><div class="esq b"></div><div class="esq c"></div><div class="esq d"></div>
-  <div class="txt"><div class="pto"></div>REC</div><div class="hora" id="hora"></div><div class="pie">PRUEBA · PC REAL · 11/12/2026</div></div>
 <canvas id="ruido" width="${W / 3}" height="${H / 3}" style="width:${W}px;height:${H}px"></canvas>
 <div id="flash"></div>
 <script>
@@ -130,10 +119,6 @@ function fotoMov(id, t, a, b, z0, z1, dx) {   // la foto se acerca despacio (com
 }
 function pintar(t) {
   ruido(Math.round(t * FPS));
-  const s = Math.floor(t), fr = Math.floor((t - s) * 30);
-  $('hora').textContent = '00:00:' + String(s).padStart(2, '0') + ':' + String(fr).padStart(2, '0');
-  document.querySelector('#rec .pto').style.opacity = Math.floor(t * 1.6) % 2 ? .25 : 1;
-  $('rec').style.opacity = t < G.fin ? 1 : 1 - pr(t, G.fin, G.fin + .3);
 
   // título
   const pt = escena('sTitulo', t, G.titulo, G.drop, 0);
