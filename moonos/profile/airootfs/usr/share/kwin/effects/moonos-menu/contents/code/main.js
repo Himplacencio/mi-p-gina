@@ -7,9 +7,10 @@
 "use strict";
 
 var menuMoonOS = {
-    abrir: 240,     // milisegundos
-    cerrar: 150,
-    desde: 0.92,    // tamaño al empezar a aparecer
+    abrir: 380,     // milisegundos
+    cerrar: 180,
+    desde: 0.86,    // tamaño al empezar a aparecer
+    baja: 28,       // píxeles que baja mientras aparece (viene desde la barra de arriba)
 
     esMenu: function (w) {
         if (!w || w.deleted && w.skipsCloseAnimation) return false;
@@ -25,11 +26,12 @@ var menuMoonOS = {
         w.setData(Effect.WindowForceBackgroundContrastRole, true);
         w.moonosEntrada = animate({
             window: w,
-            curve: QEasingCurve.OutCubic,
+            curve: QEasingCurve.OutBack,
             duration: animationTime(menuMoonOS.abrir),
             animations: [
                 { type: Effect.Scale, from: menuMoonOS.desde, to: 1.0 },
-                { type: Effect.Opacity, from: 0.0, to: 1.0 }
+                { type: Effect.Translation, from: { value1: 0, value2: -menuMoonOS.baja }, to: { value1: 0, value2: 0 } },
+                { type: Effect.Opacity, from: 0.0, to: 1.0, curve: QEasingCurve.OutCubic }
             ]
         });
     },
@@ -44,7 +46,8 @@ var menuMoonOS = {
             curve: QEasingCurve.InCubic,
             duration: animationTime(menuMoonOS.cerrar),
             animations: [
-                { type: Effect.Scale, to: 0.96 },
+                { type: Effect.Scale, to: 0.94 },
+                { type: Effect.Translation, to: { value1: 0, value2: -12 } },
                 { type: Effect.Opacity, to: 0.0 }
             ]
         });
