@@ -1,24 +1,16 @@
 servicios de prueba EAC instalados (linux-moonos-eac-7.3.8.zen1-1-x86_64.pkg.tar.zst)
---- moonos-secureboot mok
-Elige una contraseña de un solo uso: la vas a escribir una vez en la pantalla azul al reiniciar.
-Failed to get Subject Key ID
-input password: 
-input password again: 
-
-Ahora reinicia. En la pantalla azul (MokManager): «Enroll MOK» → «Continue» → «Yes» → la contraseña.
-Después enciende Secure Boot en la BIOS si todavía está apagado.
-salida-mok: 0
---- moonos-secureboot eac
-1) Instalando el kernel de MoonOS para Easy Anti-Cheat…
+--- moonos-secureboot eac (sin «preparar» ni «mok»: solo la llave de MoonOS)
+1) Instalando el kernel de MoonOS para Easy Anti-Cheat y el GRUB firmado por MoonOS…
 cargando los paquetes...
 resolviendo dependencias...
 buscando conflictos entre paquetes...
 
-Paquete (1)       Versión nueva  Diferencia neta
+Paquete (2)          Versión nueva  Diferencia neta
 
-linux-moonos-eac  7.3.8.zen1-1        193.47 MiB
+linux-moonos-eac     7.3.8.zen1-1        193.47 MiB
+moonos-grub-firmado  2.16-1                1.52 MiB
 
-Tamaño total de la instalación:  193.47 MiB
+Tamaño total de la instalación:  195.00 MiB
 
 :: ¿Continuar con la instalación? [S/n] 
 comprobando el depósito de claves...
@@ -26,6 +18,8 @@ verificando la integridad de los paquetes...
 cargando los archivos de los paquetes...
 comprobando conflictos entre archivos...
 comprobando el espacio disponible en el disco...
+:: Ejecutando los «hooks» de preinstalación...
+(1/1) Performing snapper pre snapshots for the following configurations...
 :: Procesando los cambios de los paquetes...
 instalando linux-moonos-eac...
 Dependencias opcionales para linux-moonos-eac
@@ -33,11 +27,12 @@ Dependencias opcionales para linux-moonos-eac
     linux-firmware: firmware images needed for some devices [instalado]
     scx-scheds: to use sched-ext schedulers
     wireless-regdb: to set the correct wireless channels of your country
+instalando moonos-grub-firmado...
 :: Ejecutando los «hooks» de posinstalación...
-(1/5) Arming ConditionNeedsUpdate...
-(2/5) Updating module dependencies...
-(3/5) Install DKMS modules
-(4/5) Updating linux initcpios...
+(1/6) Arming ConditionNeedsUpdate...
+(2/6) Updating module dependencies...
+(3/6) Install DKMS modules
+(4/6) Updating linux initcpios...
 ==> Building image from preset: /etc/mkinitcpio.d/linux-moonos-eac.preset: 'default'
 ==> Using default configuration file: '/etc/mkinitcpio.conf'
   -> -k /boot/vmlinuz-linux-moonos-eac -g /boot/initramfs-linux-moonos-eac.img
@@ -60,19 +55,17 @@ Dependencias opcionales para linux-moonos-eac
 ==> Initcpio image generation successful
 ==> Running post hooks
   -> Running post hook: [sbctl]
-Signing /boot/vmlinuz-linux-moonos-eac
-✓ Signed /boot/vmlinuz-linux-moonos-eac
+Secureboot key directory doesn't exist, not signing!
 ==> Post processing done
-(5/5) Signing EFI binaries...
+(5/6) Signing EFI binaries...
 Generating EFI bundles....
-File has already been signed /boot/efi/EFI/MoonOS/grubx64.efi
-File has already been signed /boot/vmlinuz-linux-zen
-File has already been signed /boot/efi/EFI/BOOT/grubx64.efi
-2) Haciendo que el PC confíe en el certificado de MoonOS (mok)…
+(6/6) Performing snapper post snapshots for the following configurations...
+2) Poniendo shim y el GRUB de MoonOS en la partición EFI…
+3) Haciendo que el PC confíe en la llave de MoonOS (mok)…
    Elige una contraseña de un solo uso: la vas a escribir una vez en la pantalla azul al reiniciar.
 input password: 
 input password again: 
-3) Agregando la entrada «MoonOS para juegos con Easy Anti-Cheat» a GRUB…
+4) Agregando «MoonOS para juegos con Easy Anti-Cheat» a GRUB (y dejándola primera)…
 Generando un fichero de configuración de grub...
 Encontrada imagen de linux: /boot/vmlinuz-linux-zen
 Encontrada imagen de memoria inicial: /boot/initramfs-linux-zen.img
@@ -86,53 +79,66 @@ Adding boot menu entry for UEFI Firmware Settings ...
 Adding boot menu entry for EFI BootNext: BootManagerMenuApp (Boot0000)
 Adding boot menu entry for EFI BootNext: EFI Firmware Setup (Boot0001)
 Adding boot menu entry for EFI BootNext: UEFI Misc Device (Boot0002)
+Adding boot menu entry for EFI BootNext: MoonOS (Boot0003)
+Detecting snapshots ...
+No snapshots found.
+If you think an error has occurred, please file a bug report at "https://github.com/Antynea/grub-btrfs"
+Unmount /tmp/grub-btrfs.5UNRt2yXLC .. Success
 hecho
 
 Listo. Al reiniciar:
-  1. En la pantalla azul (MokManager): «Enroll MOK» → baja hasta «Continue» → «Yes» → la contraseña.
-  2. En el menú de GRUB elige «MoonOS para juegos con Easy Anti-Cheat (Secure Boot)».
-  Secure Boot tiene que estar encendido en la BIOS. El kernel de siempre sigue en el menú, como antes.
+  1. En la pantalla azul (MokManager) confirma lo pedido con la contraseña:
+     «Enroll MOK» → «Continue» → «Yes» (y «Delete MOK» si aparece) → la contraseña → «Reboot».
+  2. Entra a la BIOS y enciende Secure Boot.
+  Con Secure Boot encendido arranca «MoonOS para juegos con Easy Anti-Cheat». El kernel de siempre
+  sigue en el menú, pero solo arranca con Secure Boot apagado.
 
 Importante: Easy Anti-Cheat solo acepta el kernel cuando Epic reconoce el certificado de la
 distribución. Todavía no ha reconocido el de MoonOS, así que los juegos con EAC pueden seguir sin abrir.
 salida-eac: 0
+--- partición EFI
+grub.cfg
+grubx64.efi
+mmx64.efi
+shimx64.efi
+stub: search --no-floppy --fs-uuid --set=root 6961bba1-cb1d-4373-900a-42fe7b99107a
+stub: set prefix=($root)'/@/boot/grub'
+stub: configfile $prefix/grub.cfg
+grub-firma: Signature verification OK
+--- llaves de sbctl
+default: 3:GRUB_DEFAULT=0
+default: 53:# setting 'GRUB_DEFAULT=saved' above.
+default: 65:GRUB_TOP_LEVEL="/boot/vmlinuz-linux-zen"
+default: 66:GRUB_DEFAULT="moonos-eac-6961bba1-cb1d-4373-900a-42fe7b99107a"
 --- moonos-secureboot estado
 Secure Boot encendido:          no
 Modo configuración (sin llaves): no
-Llaves de MoonOS en este PC:     si
+Llaves de MoonOS en este PC:     no
 
 Archivos firmados:
   Verifying file database and EFI images in /boot/efi...
-  ✓ /boot/efi/EFI/BOOT/grubx64.efi is signed
-  ✓ /boot/efi/EFI/MoonOS/grubx64.efi is signed
-  ✓ /boot/vmlinuz-linux-zen is signed
-  ✗ /boot/efi/EFI/MoonOS/mmx64.efi is not signed
-  ✗ /boot/efi/EFI/MoonOS/shimx64.efi is not signed
-  ✗ /boot/efi/EFI/boot/bootx64.efi is not signed
-  ✓ /boot/efi/EFI/boot/grubx64.efi is signed
-  ✗ /boot/efi/EFI/boot/mmx64.efi is not signed
 
 Kernel para Easy Anti-Cheat:     instalado (7.3.8.zen1-1)
 
-Si ya inscribiste la llave, enciende Secure Boot en la BIOS. Si no:
-sudo moonos-secureboot mok   (y confírmala en la pantalla azul al reiniciar)
+Siguiente paso: sudo moonos-secureboot preparar
 --- mokutil --list-new
         Subject: CN=MoonOS Secure Boot 2027
-        Subject: CN=Database Key
 --- entradas de GRUB
-menuentry 'MoonOS Linux' --class moonos --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-simple-9
+menuentry 'MoonOS Linux' --class moonos --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-simple-6
 menuentry 'MoonOS para juegos con Easy Anti-Cheat (Secure Boot)' --class moonos --class gnu-linux --class os $menuentry_
-entrada-eac: moonos-eac-985f8d9a-4ae6-49de-8b99-94df001c5e98
+entrada-eac: moonos-eac-6961bba1-cb1d-4373-900a-42fe7b99107a
 --- entrada EAC
-	linux	/@/boot/vmlinuz-linux-moonos-eac root=UUID=985f8d9a-4ae6-49de-8b99-94df001c5e98 rw rootflags=subvol=@ quiet nowatchdog loglevel=3 lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 intel_iommu=on module.sig_enforce=1
+	linux	/@/boot/vmlinuz-linux-moonos-eac root=UUID=6961bba1-cb1d-4373-900a-42fe7b99107a rw rootflags=subvol=@ quiet nowatchdog loglevel=3 lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 intel_iommu=on module.sig_enforce=1
 	initrd	/@/boot/initramfs-linux-moonos-eac.img
 --- entrada principal
-principal: 	linux	/@/boot/vmlinuz-linux-zen root=UUID=985f8d9a-4ae6-49de-8b99-94df001c5e98 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
-66:GRUB_TOP_LEVEL="/boot/vmlinuz-linux-zen"
-next_entry puesto
-✅ moonos-secureboot mok terminó bien
+principal: 	linux	/@/boot/vmlinuz-linux-zen root=UUID=6961bba1-cb1d-4373-900a-42fe7b99107a rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+65:GRUB_TOP_LEVEL="/boot/vmlinuz-linux-zen"
 ✅ moonos-secureboot eac terminó bien
-✅ dos llaves pedidas en shim (la del PC y la de MoonOS EAC)
+✅ una sola llave pedida en shim (la de MoonOS)
+✅ el GRUB de la partición EFI está firmado por MoonOS
+✅ grub.cfg junto a GRUB apunta al disco de MoonOS
+✅ sin llaves creadas en el PC
+✅ la entrada EAC queda elegida por defecto
 ✅ GRUB tiene la entrada EAC
 ✅ la entrada EAC lleva la línea de comandos de EAC
 ✅ la entrada EAC arranca el kernel EAC

@@ -1,13 +1,16 @@
 ### Kernel EAC: instalación en máquina virtual (llave de prueba, no es un PC real)
 - Instalación con Calamares: ok
-- moonos-secureboot preparar: ok
-- moonos-secureboot mok + eac (kernel instalado, entrada de GRUB, 2 llaves pedidas): ok
-- Pantalla azul (MokManager): llaves inscritas: ok
-- Arranque del kernel EAC con Secure Boot hasta SDDM: ok
+- moonos-secureboot de esta rama en el disco: ok
+- moonos-secureboot eac (kernel y GRUB de MoonOS, entrada EAC por defecto, 1 llave pedida): ok
+- Pantalla azul (MokManager): llave de MoonOS inscrita: ok
+- Arranque del kernel EAC con Secure Boot hasta SDDM: fallo
 
-  ✅ moonos-secureboot mok terminó bien
   ✅ moonos-secureboot eac terminó bien
-  ✅ dos llaves pedidas en shim (la del PC y la de MoonOS EAC)
+  ✅ una sola llave pedida en shim (la de MoonOS)
+  ✅ el GRUB de la partición EFI está firmado por MoonOS
+  ✅ grub.cfg junto a GRUB apunta al disco de MoonOS
+  ✅ sin llaves creadas en el PC
+  ✅ la entrada EAC queda elegida por defecto
   ✅ GRUB tiene la entrada EAC
   ✅ la entrada EAC lleva la línea de comandos de EAC
   ✅ la entrada EAC arranca el kernel EAC
@@ -18,5 +21,6 @@
   ✅ BPF LSM activo (lockdown,capability,landlock,yama,bpf)
   ✅ IOMMU traduciendo la DMA (DMA-FQ)
   ✅ sin kexec
+  ❌ llaves inscritas en shim: 2 (se esperaba 1)
   ✅ ningún módulo rechazado al arrancar (69 cargados)
   ✅ arrancó la pantalla de inicio (SDDM)
