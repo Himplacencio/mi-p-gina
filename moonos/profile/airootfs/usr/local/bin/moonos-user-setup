@@ -173,6 +173,13 @@ panels().forEach(function (p) {
 sleep 3
 reparar_dock
 
+# Solo para grabar videos de prueba: «moonos.demo=lento» hace las animaciones de KWin 4 veces más lentas,
+# para poder ver la del menú en la grabación de la máquina virtual (que graba pocos cuadros por segundo).
+if grep -q 'moonos.demo=lento' /proc/cmdline 2>/dev/null; then
+    kwriteconfig6 --file kwinrc --group KDE --key AnimationDurationFactor 4 >/dev/null 2>&1
+    qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+fi
+
 # Fondo: la luna animada si se pidió en el arranque (videos de demostración); si no, la fija
 if grep -qE 'moonos.demo=(musica|luna|recorrido)' /proc/cmdline 2>/dev/null; then
     plasma_js "desktops().forEach(function (d) { d.wallpaperPlugin = 'org.moonos.lunaanimada'; d.currentConfigGroup = ['Wallpaper', 'org.moonos.lunaanimada', 'General']; });"
