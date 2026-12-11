@@ -46,8 +46,26 @@ def marco():
         f'<g id="right"><rect x="{2*R}" y="{R}" width="{R}" height="{R}" fill="url(#lado)"/>'
         f'<rect x="{N-1}" y="{R}" width="1" height="{R}" fill="#fff" fill-opacity="{BORDE:.2f}"/></g>',
         f'<rect id="center" x="{R}" y="{R}" width="{R}" height="{R}" fill="url(#lado)"/>',
+    ] + mascara() + [
         # sin esto Plasma repite (en vez de estirar) los bordes, y el degradado se ve en escalones
         '<rect id="hint-stretch-borders" x="0" y="0" width="1" height="1" fill="none"/>',
+    ]
+
+
+def mascara():
+    """Piezas mask-*: dónde desenfoca KWin. Tapan todo el menú (con las esquinas redondas), para que el
+    desenfoque llegue hasta el borde y no quede una franja sin desenfocar alrededor."""
+    m = 'fill="#000"'
+    return [
+        f'<path id="mask-topleft" d="M0,{R} A{R},{R} 0 0 1 {R},0 L{R},{R} Z" {m}/>',
+        f'<path id="mask-topright" d="M{2*R},0 A{R},{R} 0 0 1 {N},{R} L{2*R},{R} Z" {m}/>',
+        f'<path id="mask-bottomleft" d="M0,{2*R} L{R},{2*R} L{R},{N} A{R},{R} 0 0 1 0,{2*R} Z" {m}/>',
+        f'<path id="mask-bottomright" d="M{2*R},{2*R} L{N},{2*R} A{R},{R} 0 0 1 {2*R},{N} Z" {m}/>',
+        f'<rect id="mask-top" x="{R}" y="0" width="{R}" height="{R}" {m}/>',
+        f'<rect id="mask-bottom" x="{R}" y="{2*R}" width="{R}" height="{R}" {m}/>',
+        f'<rect id="mask-left" x="0" y="{R}" width="{R}" height="{R}" {m}/>',
+        f'<rect id="mask-right" x="{2*R}" y="{R}" width="{R}" height="{R}" {m}/>',
+        f'<rect id="mask-center" x="{R}" y="{R}" width="{R}" height="{R}" {m}/>',
     ]
 
 
