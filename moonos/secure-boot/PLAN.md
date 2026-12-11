@@ -172,3 +172,24 @@ que es la referencia que se sigue aquí.
   las llaves de la BIOS.
 
 No se usará ningún método para engañar o evadir el antitrampas.
+
+## Primera prueba en un PC real (11 de diciembre de 2026)
+
+Notebook HP del dueño, sin Windows, con NVIDIA, llave real de MoonOS (run 48636934399):
+
+- `preparar` + `mok` + `eac` (con `MOONOS_EAC_ARCHIVO`), Enroll MOK de las dos llaves («MoonOS Secure Boot 2027» y
+  la «Database Key» del PC), y luego Secure Boot encendido en la BIOS.
+- Con el kernel normal: `SecureBoot enabled`, `7.3.8-zen1-1-zen`, lockdown `[none]`.
+- Con la entrada EAC: `SecureBoot enabled`, `7.3.8-zen1-1-moonos-eac`, lockdown `[integrity]` y el driver NVIDIA
+  firmado cargado (7 módulos en `lsmod`).
+
+Lo que se aprendió (falta arreglarlo en `moonos-secureboot`):
+
+- La primera vez no salió «Enroll MOK»: el pedido se perdió (el HP tenía varias entradas de arranque viejas y
+  arrancaba por otra, o pasaron los 10 segundos). Al encender Secure Boot salió «Verification failed: (0x1A)
+  Security Violation». Se arregló repitiendo `mok` y `eac` con Secure Boot apagado y arrancando «MoonOS» desde
+  el menú de arranque del HP (Esc → F9).
+- `mokutil --list-new` sin sudo no muestra nada aunque haya pedido (MokNew): el script debería revisarlo con sudo
+  y decirlo.
+- Idea: dejar una copia de los certificados (.der) en la partición EFI para poder usar «Enroll key from disk»
+  si se pasa el tiempo de la pantalla azul.
