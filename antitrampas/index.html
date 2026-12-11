@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Borrador: quitar «noindex» cuando Epic Games apruebe MoonOS y la página se publique. -->
+<meta name="robots" content="noindex">
+<title>Juegos con Easy Anti-Cheat en MoonOS</title>
+<meta name="description" content="Cómo preparar MoonOS para juegos con Easy Anti-Cheat: Secure Boot, TPM 2.0, IOMMU y el kernel firmado por MoonOS.">
+<link rel="icon" href="../moonos/web/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Misma paleta que index.html: cielo de noche. Una sola columna de lectura, pasos numerados y bloques de Terminal copiables. */
+:root {
+  --sky: #0c0a22; --sky-2: #141134; --card: #1a1640; --card-2: #221d52; --line: #312b68;
+  --ink: #eeeaff; --ink-soft: #b4aedb; --ink-faint: #8a84b8;
+  --lavender: #a996ff; --lavender-deep: #7c63ff; --moonlight: #f4ecd0;
+  --good: #7be3b0; --progress: #ffb36b; --bad: #ff8a8a;
+  --font-display: "Unbounded", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radius: 14px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--sky); color: var(--ink); font-family: var(--font-body); line-height: 1.65; -webkit-font-smoothing: antialiased;
+  background-image: radial-gradient(900px 420px at 80% -120px, rgba(124, 99, 255, .22), transparent 70%); background-repeat: no-repeat; }
+a { color: var(--lavender); }
+:focus-visible { outline: 2px solid var(--lavender); outline-offset: 3px; border-radius: 4px; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; margin: 0; }
+code { font-family: var(--font-mono); font-size: .9em; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+.wrap { max-width: 820px; margin: 0 auto; padding: 0 22px; }
+header.top { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-family: var(--font-display); font-weight: 700; }
+.brand img { width: 30px; height: 30px; }
+.top nav a { color: var(--ink-soft); text-decoration: none; font-weight: 600; font-size: .95rem; margin-left: 18px; }
+.eyebrow { font-family: var(--font-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--lavender); }
+.hero { padding: 36px 0 10px; }
+.hero h1 { font-size: clamp(2rem, 1.3rem + 2.6vw, 3rem); margin: 10px 0 14px; }
+.lead { color: var(--ink-soft); font-size: 1.08rem; max-width: 62ch; margin: 0; }
+.estado { margin: 28px 0 8px; display: flex; gap: 14px; align-items: flex-start; padding: 18px 20px; border-radius: var(--radius);
+  background: rgba(255, 179, 107, .08); border: 1px solid rgba(255, 179, 107, .35); }
+.estado .punto { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--progress); margin-top: 7px; box-shadow: 0 0 0 5px rgba(255, 179, 107, .15); }
+.estado b { color: var(--progress); }
+.estado p { margin: 0; }
+section { padding: 34px 0 6px; }
+section > h2 { font-size: 1.45rem; margin-bottom: 14px; }
+.reqs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.reqs li { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+.reqs h3 { font-size: .98rem; margin-bottom: 6px; }
+.reqs p { margin: 0; color: var(--ink-soft); font-size: .95rem; }
+.ok { color: var(--good); }
+.cadena { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 14px; padding: 0; list-style: none; font-family: var(--font-mono); font-size: .85rem; }
+.cadena li { background: var(--card-2); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; }
+.cadena li.flecha { background: none; border: 0; padding: 0; color: var(--ink-faint); }
+.cadena li.moon { border-color: var(--lavender-deep); color: var(--ink); background: rgba(124, 99, 255, .18); }
+ol.pasos { counter-reset: paso; list-style: none; margin: 0; padding: 0; }
+ol.pasos > li { counter-increment: paso; position: relative; padding: 0 0 26px 58px; }
+ol.pasos > li::before { content: counter(paso); position: absolute; left: 0; top: -2px; width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: .95rem; color: var(--sky); background: var(--lavender); }
+ol.pasos > li::after { content: ""; position: absolute; left: 18px; top: 42px; bottom: 6px; width: 2px; background: var(--line); }
+ol.pasos > li:last-child::after { display: none; }
+ol.pasos h3 { font-size: 1.05rem; margin: 4px 0 6px; }
+ol.pasos p { margin: 6px 0; color: var(--ink-soft); }
+ol.pasos p b, ol.pasos li li b { color: var(--ink); }
+ol.pasos ul { margin: 6px 0; padding-left: 20px; color: var(--ink-soft); }
+.term { position: relative; margin: 10px 0; background: #0a0820; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-family: var(--font-mono); font-size: .9rem; overflow-x: auto; }
+.term pre { margin: 0; white-space: pre; }
+.term .c { color: var(--ink-faint); }
+.term .r { color: var(--good); }
+.copiar { position: absolute; top: 8px; right: 8px; font: 600 .78rem var(--font-body); color: var(--ink-soft); background: var(--card-2); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+.copiar:hover { color: var(--ink); }
+.nota { border-left: 3px solid var(--lavender-deep); background: var(--sky-2); padding: 10px 14px; border-radius: 0 10px 10px 0; margin: 10px 0; color: var(--ink-soft); }
+.nota.ojo { border-left-color: var(--progress); }
+details { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin: 10px 0; }
+summary { cursor: pointer; padding: 15px 18px; font-weight: 700; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--lavender); font-family: var(--font-mono); }
+details[open] summary::after { content: "−"; }
+details > div { padding: 0 18px 14px; color: var(--ink-soft); }
+details > div p { margin: 6px 0; }
+.en { margin-top: 20px; background: var(--sky-2); border: 1px dashed var(--line); border-radius: var(--radius); padding: 18px 20px; color: var(--ink-soft); }
+.en h2 { font-size: 1.1rem; color: var(--ink); margin-bottom: 8px; }
+.en ul { margin: 6px 0; padding-left: 20px; }
+footer { margin-top: 40px; padding: 26px 0 40px; border-top: 1px solid var(--line); color: var(--ink-faint); font-size: .85rem; }
+footer p { margin: 4px 0; }
+@media (max-width: 560px) { .top nav a:not(:last-child) { display: none; } ol.pasos > li { padding-left: 50px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../"><img src="../moonos/web/logo.png" alt="">MoonOS</a>
+    <nav><a href="#pasos">Pasos</a><a href="#problemas">Problemas</a><a href="https://discord.gg/aM3cs5Bpw">Discord</a></nav>
+  </header>
+
+  <div class="hero">
+    <span class="eyebrow">Easy Anti-Cheat · Secure Boot</span>
+    <h1>Juegos con antitrampas en MoonOS</h1>
+    <p class="lead">Algunos juegos, como Fortnite, usan <b>Easy Anti-Cheat</b> y en Linux exigen arrancar con Secure Boot y con un
+      kernel firmado por la distribución. MoonOS tiene un kernel aparte para eso. Aquí está cómo prepararlo, paso a paso.</p>
+  </div>
+
+  <div class="estado" role="note">
+    <span class="punto" aria-hidden="true"></span>
+    <p><b>Todavía no funciona: falta que Epic Games apruebe MoonOS.</b> Ya lo probamos en un PC real y arranca con
+      Secure Boot y el kernel para el antitrampas, pero los juegos con Easy Anti-Cheat no van a abrir hasta que Epic
+      reconozca la llave de MoonOS. Puedes preparar tu PC desde ya; te avisaremos en el
+      <a href="https://discord.gg/aM3cs5Bpw">Discord</a> cuando lo aprueben.</p>
+  </div>
+
+  <section>
+    <h2>Qué necesita tu PC</h2>
+    <ul class="reqs">
+      <li><h3>UEFI con Secure Boot</h3><p>Casi todos los PCs desde 2012. En modo BIOS antiguo (Legacy) no se puede.</p></li>
+      <li><h3>TPM 2.0</h3><p>En la BIOS puede llamarse TPM, fTPM (AMD) o PTT (Intel). Tiene que estar encendido.</p></li>
+      <li><h3>IOMMU</h3><p>En la BIOS: VT-d (Intel) o AMD-Vi / IOMMU (AMD). Tiene que estar encendido.</p></li>
+      <li><h3>Tarjeta de video</h3><p>AMD o Intel, o NVIDIA desde la serie GTX 16 / RTX 20. El driver de NVIDIA ya viene firmado dentro del kernel.</p></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Cómo funciona</h2>
+    <p class="lead" style="font-size:1rem">Se agrega una entrada nueva al menú de arranque, «MoonOS para juegos con Easy Anti-Cheat».
+      Usa el kernel <code>linux-moonos-eac</code>, firmado con <b>la llave de MoonOS</b> (la misma para todos: no es una
+      llave que se genere en tu PC) y con el modo de protección que pide el antitrampas. El kernel de siempre
+      sigue en el menú: si no vas a jugar, puedes seguir usándolo.</p>
+    <ul class="cadena" aria-label="Orden del arranque">
+      <li>BIOS (Secure Boot)</li><li class="flecha">→</li><li>shim (firmado por Microsoft)</li><li class="flecha">→</li>
+      <li>GRUB</li><li class="flecha">→</li><li class="moon">kernel firmado por MoonOS</li>
+    </ul>
+  </section>
+
+  <section id="pasos">
+    <h2>Pasos</h2>
+    <ol class="pasos">
+      <li>
+        <h3>Antes de empezar</h3>
+        <ul>
+          <li><b>Actualiza MoonOS</b> (con Luna o con <code>sudo pacman -Syu</code>).</li>
+          <li>Si tienes <b>Windows con BitLocker</b> en el mismo PC, guarda tu clave de recuperación: al cambiar Secure Boot, Windows puede pedirla.</li>
+        </ul>
+      </li>
+      <li>
+        <h3>En la BIOS: TPM e IOMMU encendidos, Secure Boot apagado por ahora</h3>
+        <p>Para entrar a la BIOS desde MoonOS:</p>
+        <div class="term"><button class="copiar">Copiar</button><pre>sudo moonos-secureboot bios</pre></div>
+        <p>Enciende <b>TPM</b> e <b>IOMMU</b>. Deja <b>Secure Boot apagado</b> hasta el paso 7. No borres las llaves de la BIOS: con las de fábrica basta.</p>
+      </li>
+      <li>
+        <h3>Prepara el arranque</h3>
+        <p>Abre la Terminal y escribe:</p>
+        <div class="term"><button class="copiar">Copiar</button><pre>sudo moonos-secureboot preparar</pre></div>
+        <p>Pone shim delante de GRUB y deja todo listo para Secure Boot.</p>
+      </li>
+      <li>
+        <h3>Inscribe la llave</h3>
+        <div class="term"><button class="copiar">Copiar</button><pre>sudo moonos-secureboot mok</pre></div>
+        <p>Te pide inventar una <b>contraseña de un solo uso</b> (dos veces). Anótala: la vas a escribir una sola vez al reiniciar. No uses una contraseña que uses en otro lado.</p>
+      </li>
+      <li>
+        <h3>Instala el kernel para el antitrampas</h3>
+        <div class="term"><button class="copiar">Copiar</button><pre>sudo moonos-secureboot eac</pre></div>
+        <p>Instala <code>linux-moonos-eac</code> y agrega su entrada al menú de arranque. Si te pide otra contraseña, puede ser la misma del paso anterior.</p>
+      </li>
+      <li>
+        <h3>Reinicia y confirma en la pantalla azul</h3>
+        <p>Aparece una pantalla azul que dice «Press any key to perform MOK management». Tienes <b>10 segundos</b> para tocar una tecla. Después:</p>
+        <p><b>Enroll MOK</b> → <b>Continue</b> → <b>Yes</b> → escribe la contraseña → <b>Reboot</b>.</p>
+        <div class="nota ojo">¿No apareció la pantalla azul, o no sale «Enroll MOK»? Mira <a href="#problemas">Si algo sale mal</a>.</div>
+      </li>
+      <li>
+        <h3>Enciende Secure Boot</h3>
+        <p>Entra otra vez a la BIOS, enciende <b>Secure Boot</b>, guarda y sal.</p>
+      </li>
+      <li>
+        <h3>Elige la entrada del antitrampas</h3>
+        <p>En el menú de arranque elige <b>«MoonOS para juegos con Easy Anti-Cheat (Secure Boot)»</b>.</p>
+      </li>
+      <li>
+        <h3>Revisa que todo esté bien</h3>
+        <p>Abre la Terminal y copia esto:</p>
+        <div class="term"><button class="copiar">Copiar</button><pre>mokutil --sb-state
+uname -r
+cat /sys/kernel/security/lockdown
+cat /sys/class/tpm/tpm0/tpm_version_major
+ls /sys/class/iommu</pre></div>
+        <p>Debería salir, en orden:</p>
+        <div class="term"><pre><span class="r">SecureBoot enabled</span>
+<span class="r">…-moonos-eac</span>          <span class="c"># el kernel para el antitrampas</span>
+none <span class="r">[integrity]</span> confidentiality
+<span class="r">2</span>                     <span class="c"># TPM 2.0</span>
+<span class="r">dmar0</span> o <span class="r">ivhd0</span>       <span class="c"># IOMMU encendido (Intel o AMD)</span></pre></div>
+        <p>Si todo coincide, tu PC está listo para cuando Epic apruebe MoonOS.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section id="problemas">
+    <h2>Si algo sale mal</h2>
+    <details>
+      <summary>Sale «Verification failed: (0x1A) Security Violation»</summary>
+      <div>
+        <p>La llave no quedó inscrita. Entra a la BIOS y <b>apaga Secure Boot</b>; MoonOS arranca normal. Luego repite los pasos 4 y 5,
+          y revisa que el pedido quedó guardado (ojo: sin <code>sudo</code> no muestra nada):</p>
+        <div class="term"><button class="copiar">Copiar</button><pre>sudo mokutil --list-new</pre></div>
+        <p>Si aparece «MoonOS Secure Boot», reinicia y esta vez toca una tecla en la pantalla azul.</p>
+      </div>
+    </details>
+    <details>
+      <summary>No aparece la pantalla azul</summary>
+      <div>
+        <p>Pasa cuando el PC arranca por otra entrada vieja, o cuando se pasan los 10 segundos. Repite los pasos 4 y 5 y, al reiniciar,
+          abre el <b>menú de arranque</b> del PC y elige <b>«MoonOS»</b>. En HP: <b>Esc</b> y luego <b>F9</b>. En otras marcas suele ser
+          F12, F11 o F8.</p>
+      </div>
+    </details>
+    <details>
+      <summary>El juego dice que el sistema no cumple los requisitos</summary>
+      <div>
+        <p>Mientras Epic no apruebe MoonOS, es lo esperado. Si ya lo aprobó, revisa el paso 9 y que estés en la entrada del antitrampas.
+          Este comando muestra todo lo que falta:</p>
+        <div class="term"><button class="copiar">Copiar</button><pre>sudo moonos-secureboot estado</pre></div>
+        <p>Easy Anti-Cheat no banea por esto: el juego solo muestra un error al abrirse.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Quiero dejar todo como estaba</summary>
+      <div>
+        <p>Quita el kernel del antitrampas y su entrada del menú:</p>
+        <div class="term"><button class="copiar">Copiar</button><pre>sudo moonos-secureboot eac quitar</pre></div>
+        <p>Para sacar también las llaves de MoonOS de shim: <code>sudo mokutil --reset</code>, reinicia y confírmalo en la pantalla azul.
+          Si quieres, apaga Secure Boot en la BIOS.</p>
+      </div>
+    </details>
+    <p style="color:var(--ink-soft)">¿Sigue sin funcionar? Pregunta en el <a href="https://discord.gg/aM3cs5Bpw">Discord</a> con una foto de la pantalla
+      y el resultado del paso 9. No mandes datos personales.</p>
+  </section>
+
+  <div class="en" lang="en">
+    <h2>In English (summary)</h2>
+    <p>MoonOS is an Arch-based gaming distribution. For Easy Anti-Cheat it ships a separate kernel, <code>linux-moonos-eac</code>:</p>
+    <ul>
+      <li>Signed with the MoonOS distribution key (shared by every install, not generated on the user's machine), booted through Microsoft-signed shim.</li>
+      <li>Lockdown <code>integrity</code>, kexec disabled, BPF LSM active, IOMMU on. NVIDIA modules are prebuilt and signed by MoonOS (no DKMS).</li>
+      <li>Requires UEFI Secure Boot, TPM 2.0 and IOMMU enabled in the firmware.</li>
+      <li>Setup: <code>sudo moonos-secureboot preparar</code>, <code>sudo moonos-secureboot mok</code>, <code>sudo moonos-secureboot eac</code>, enroll in MokManager, enable Secure Boot, boot the «Easy Anti-Cheat» entry.</li>
+    </ul>
+    <p>Status: tested on real hardware; waiting for Epic Games to recognize the MoonOS key.</p>
+  </div>
+
+  <footer>
+    <p>Easy Anti-Cheat y Fortnite son marcas de Epic Games. MoonOS no está afiliado a Epic Games.</p>
+    <p>MoonOS no usa ningún método para engañar o evadir el antitrampas.</p>
+    <p><a href="../">moonoslinux.com</a></p>
+  </footer>
+</div>
+<script>
+// Botón «Copiar» de cada bloque de Terminal
+document.querySelectorAll('.copiar').forEach(b => b.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(b.nextElementSibling.textContent); b.textContent = 'Copiado'; }
+  catch { b.textContent = 'Selecciónalo'; }
+  setTimeout(() => (b.textContent = 'Copiar'), 1600);
+}));
+</script>
+</body>
+</html>

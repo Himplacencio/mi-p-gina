@@ -193,3 +193,14 @@ Lo que se aprendió (falta arreglarlo en `moonos-secureboot`):
   y decirlo.
 - Idea: dejar una copia de los certificados (.der) en la partición EFI para poder usar «Enroll key from disk»
   si se pasa el tiempo de la pantalla azul.
+
+## Página de instrucciones (borrador, 11 de diciembre de 2026)
+
+`antitrampas/index.html` (moonoslinux.com/antitrampas cuando se publique): requisitos (UEFI con Secure Boot, TPM 2.0,
+IOMMU), pasos con `moonos-secureboot`, cómo revisar el resultado, problemas frecuentes y un resumen en inglés para
+Epic. Lleva `noindex` y solo vive en esta rama: se publica cuando Epic apruebe MoonOS.
+
+Ojo antes de pedir la aprobación: hoy `preparar` firma GRUB con una llave **propia de cada PC** («Database Key», de
+sbctl) y esa llave queda inscrita en MOK junto a la de MoonOS. Epic pide que todas las llaves MOK sean conocidas y
+que no sean llaves generadas en el PC. Para el kernel EAC habría que firmar GRUB con la llave de MoonOS (o con un
+GRUB firmado en el repositorio) y no inscribir la llave del PC. Cuando se cambie, ajustar los pasos 3 a 5 de la página.
