@@ -22,6 +22,40 @@ panel_integrado() {
     grep -qE '^ID_BUS=(usb|bluetooth)$' <<<"$p" && return 1
     return 0
 }
+# Barras de vidrio claro (tipo macOS): tema de Plasma «MoonOS Vidrio» = Breeze oscuro con
+# el fondo de las barras cambiado por /usr/share/moonos/vidrio/panel-background.svg y el de los menús
+# (menú de inicio, calendario, volumen…) por el vidrio esmerilado de dialog-background.svg.
+armar_vidrio() {
+    local vidrio="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/desktoptheme/moonos-vidrio" d
+    # Breeze oscuro en Plasma 6 casi no trae dibujos propios (los toma de «default»), así que se
+    # copia «default» completo y encima los colores de breeze-dark.
+    [[ -d /usr/share/plasma/desktoptheme/default ]] || return 1
+    rm -rf "$vidrio"; mkdir -p "$(dirname "$vidrio")"
+    cp -r /usr/share/plasma/desktoptheme/default "$vidrio"
+    [[ -f /usr/share/plasma/desktoptheme/breeze-dark/colors ]] && cp /usr/share/plasma/desktoptheme/breeze-dark/colors "$vidrio/colors"
+    for d in widgets translucent/widgets opaque/widgets; do
+        mkdir -p "$vidrio/$d"
+        rm -f "$vidrio/$d"/panel-background.svg*
+        cp /usr/share/moonos/vidrio/panel-background.svg "$vidrio/$d/panel-background.svg"
+    done
+    # menús de vidrio esmerilado (sin efectos de escritorio, «opaque», queda el fondo normal de Breeze)
+    if [[ -f /usr/share/moonos/vidrio/dialog-background.svg ]]; then
+        for d in dialogs translucent/dialogs; do
+            mkdir -p "$vidrio/$d"
+            rm -f "$vidrio/$d"/background.svg*
+            cp /usr/share/moonos/vidrio/dialog-background.svg "$vidrio/$d/background.svg"
+        done
+    fi
+    rm -f "$vidrio"/metadata.*
+    cat > "$vidrio/metadata.json" <<'JSON'
+{ "KPlugin": { "Id": "moonos-vidrio", "Name": "MoonOS Vidrio", "Description": "Barras y menús de vidrio de MoonOS",
+  "Authors": [{ "Name": "MoonOS" }], "License": "GPL-2.0-or-later", "Version": "2.0" },
+  "X-Plasma-API-Minimum-Version": "6.0" }
+JSON
+    rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}"/plasma-svgelements* "${XDG_CACHE_HOME:-$HOME/.cache}"/ksvg-elements* 2>/dev/null
+    plasma-apply-desktoptheme moonos-vidrio >/dev/null 2>&1 || true
+}
+
 if [[ -e "$flag" ]]; then
     # Ya configurado antes: solo cambiar el dock viejo por el nuevo (una vez), con las mismas apps.
     # (Se activa cuando el dock nuevo esté probado en una máquina virtual: MOONOS_DOCK_NUEVO=1)
@@ -55,6 +89,13 @@ if [[ -e "$flag" ]]; then
         sleep 3
         busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \
             "$(cat /usr/share/moonos/estilos/dock-esquivar.js)" >/dev/null 2>&1 && touch "$esquiva"
+    fi
+    # Menús de vidrio esmerilado (diciembre de 2026): se rehace el tema «MoonOS Vidrio» una vez, solo si
+    # lo está usando (si eligió otro tema, no se toca)
+    menus="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-menus-vidrio-hecho"
+    if [[ ! -e "$menus" ]]; then
+        tema="$(kreadconfig6 --file plasmarc --group Theme --key name 2>/dev/null)"
+        if [[ "$tema" == moonos-vidrio ]]; then armar_vidrio && touch "$menus"; else touch "$menus"; fi
     fi
     # Si eligió Eclipse (la IA), su nombre y su logo en el menú y el dock
     [[ -x /usr/local/bin/moonos-luna ]] && /usr/local/bin/moonos-luna --marca >/dev/null 2>&1
@@ -98,29 +139,7 @@ plasma_js() {
     busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$1" >/dev/null 2>&1 || true
 }
 
-# Barras de vidrio claro (tipo macOS): tema de Plasma «MoonOS Vidrio» = Breeze oscuro con
-# el fondo de las barras cambiado por /usr/share/moonos/vidrio/panel-background.svg
-vidrio="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/desktoptheme/moonos-vidrio"
-# Breeze oscuro en Plasma 6 casi no trae dibujos propios (los toma de «default»), así que se
-# copia «default» completo y encima los colores de breeze-dark.
-if [[ -d /usr/share/plasma/desktoptheme/default ]]; then
-    rm -rf "$vidrio"; mkdir -p "$(dirname "$vidrio")"
-    cp -r /usr/share/plasma/desktoptheme/default "$vidrio"
-    [[ -f /usr/share/plasma/desktoptheme/breeze-dark/colors ]] && cp /usr/share/plasma/desktoptheme/breeze-dark/colors "$vidrio/colors"
-    for d in widgets translucent/widgets opaque/widgets; do
-        mkdir -p "$vidrio/$d"
-        rm -f "$vidrio/$d"/panel-background.svg*
-        cp /usr/share/moonos/vidrio/panel-background.svg "$vidrio/$d/panel-background.svg"
-    done
-    rm -f "$vidrio"/metadata.*
-    cat > "$vidrio/metadata.json" <<'JSON'
-{ "KPlugin": { "Id": "moonos-vidrio", "Name": "MoonOS Vidrio", "Description": "Barras de vidrio claro de MoonOS",
-  "Authors": [{ "Name": "MoonOS" }], "License": "GPL-2.0-or-later", "Version": "1.0" },
-  "X-Plasma-API-Minimum-Version": "6.0" }
-JSON
-    rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}"/plasma-svgelements* "${XDG_CACHE_HOME:-$HOME/.cache}"/ksvg-elements* 2>/dev/null
-    plasma-apply-desktoptheme moonos-vidrio >/dev/null 2>&1 || true
-fi
+armar_vidrio
 
 # Estilo de inicio: el que se eligió en el instalador («Tu estilo»: /etc/moonos/estilo). Si no se
 # eligió, MoonOS Dock (tipo Mac). En «Hazlo tuyo» se puede cambiar cuando se quiera.
