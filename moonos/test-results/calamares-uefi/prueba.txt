@@ -2,72 +2,116 @@ Menú de arranque (uefi), intento 1
   menú visto por la serie: b'MoonOS Live'
 La ISO arrancó por su menú
 --- Sesión en vivo:
-systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN9678241_$((40+2))__
-[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN9678241_$((40+2))__
+systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN5753618_$((40+2))__
+[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN5753618_$((40+2))__
 active
 PLASMA-NO
 VIVO-OK: la sesión en vivo llegó al escritorio
 --- Arranque en vivo:
-[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN9704962_$((40+2))__
-initrd=\arch\boot\x86_64\initramfs-linux-zen.img cow_spacesize=50% archisobasedir=arch archisosearchuuid=2026-12-11-19-33-01-00 moonos.demo=instalador console=tty0 console=ttyS0,115200
+[liveuser@moonos ~]$ cat /pro<| echo FIRMWARE=BIOS; echo __FIN5780352_$((40+2))__
+initrd=\arch\boot\x86_64\initramfs-linux-zen.img cow_spacesize=50% archisobasedir=arch archisosearchuuid=2026-12-11-20-52-30-00 moonos.demo=instalador console=tty0 console=ttyS0,115200
 7.3.8-zen1-1-zen
 FIRMWARE=UEFI
   intento 1: el instalador todavía no se abrió
-  intento 2: el instalador todavía no se abrió
-  intento 3: el instalador todavía no se abrió
-  intento 4: el instalador todavía no se abrió
-  intento 5: el instalador todavía no se abrió
-Instalador abierto: False
-No encontré la ventana de Calamares en KWin; clic en el centro de la pantalla
+Instalador abierto: True
+Calamares en x=444 y=215 ancho=1032
 Esperando que Calamares monte el disco de destino…
-[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN0444619_$((40+2))__
-calamares: error while loading shared libraries: libkpmcore.so.13: cannot open shared object file: No such file or directory
---- Diagnóstico de Calamares:
-[liveuser@moonos ~]$ <or|warn)' | tail -20; echo __FIN0444634_$((40+2))__
-    748       1 Ssl  -                                  12:59 /usr/lib/polkit-1/polkitd --no-debug --log-level=notice
-   1323    1170 Ssl  -                                  12:34 /usr/lib/polkit-kde-authentication-agent-1
-tail: opción utilizada en un contexto inválido -- 4
+Calamares está instalando
+--- Registro de Calamares (resumen):
+[liveuser@moonos ~]$ <stall.log | tail -60; echo __FIN6432846_$((40+2))__
+15:57:38 [6]: bool SetKeyboardLayoutJob::writeX11Data(const QString&) const
+15:57:38 [6]: virtual void Calamares::JobThread::run()
+    Starting job "localecfg" ( 17 / 34 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+[PYTHON JOB]: "/tmp/calamares-root-lq6ni9nl/etc/locale.gen done" 
+[PYTHON JOB]: "/tmp/calamares-root-lq6ni9nl/etc/locale.conf done" 
+[PYTHON JOB]: "/tmp/calamares-root-lq6ni9nl/etc/default done" 
+15:57:46 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Configuring <pre>sudo</pre> users…" ( 18 / 34 ) 
+15:57:46 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Preparing groups…" ( 19 / 34 ) 
+15:57:46 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Crear usuario lunam" ( 20 / 34 ) 
+15:57:46 [6]: virtual Calamares::JobResult CreateUserJob::exec()
+15:57:46 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Definir contraseña para el usuario lunam." ( 21 / 34 ) 
+15:57:46 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Definir contraseña para el usuario root." ( 22 / 34 ) 
+15:57:46 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Hostname: moonos-x8664" ( 23 / 34 ) 
+15:57:46 [6]: virtual void Calamares::JobThread::run()
+    Starting job "displaymanager" ( 24 / 34 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+[PYTHON JOB]: "Using rootMountPoint '/tmp/calamares-root-lq6ni9nl'" 
+[PYTHON JOB]: ".. selected DE plasma" 
+    WARNING: Unknown GS key autoLoginUser 
+[PYTHON JOB]: "Unsetting autologin." 
+15:57:47 [6]: virtual void Calamares::JobThread::run()
+    Starting job "networkcfg" ( 25 / 34 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+15:57:47 [6]: virtual void Calamares::JobThread::run()
+    Starting job "hwclock" ( 26 / 34 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+[PYTHON JOB]: "Hwclock set using RTC method." 
+15:57:47 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Running shell processes…" ( 27 / 34 ) 
+15:59:53 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Performing contextual processes' job…" ( 28 / 34 ) 
+15:59:53 [6]: virtual void Calamares::JobThread::run()
+    Starting job "services-systemd" ( 29 / 34 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+15:59:53 [6]: virtual void Calamares::JobThread::run()
+    Starting job "initcpiocfg" ( 30 / 34 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+15:59:53 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Creating initramfs with mkinitcpio…" ( 31 / 34 ) 
+15:59:53 [6]: virtual Calamares::JobResult InitcpioJob::exec()
+16:00:17 [6]: virtual void Calamares::JobThread::run()
+    Starting job "grubcfg" ( 32 / 34 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+16:00:17 [6]: virtual void Calamares::JobThread::run()
+    Starting job "bootloader" ( 33 / 34 ) 
+[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
+[PYTHON JOB]: "Bootloader: grub (efi)" 
+[PYTHON JOB]: "install_hybrid_grub: False" 
+[PYTHON JOB]: "UEFI Fallback: True" 
+[PYTHON JOB]: "  .. installing 'bootx64.efi' fallback firmware" 
+16:00:19 [6]: virtual void Calamares::JobThread::run()
+    Starting job "Unmounting file systems…" ( 34 / 34 ) 
+16:00:19 [6]: Calamares::JobResult unmountTargetMounts(const QString&)
+--- Líneas de error en el registro: [liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN6433024_$((40+2))__
+0
+--- Disco al terminar:
+sudo lsblk -f /dev/vda; echo __FIN6433048_$((40+2))__
+[liveuser@moonos ~]$ sudo lsblk -f /dev/vda; echo __FIN6433048_$((40+2))__
+NAME FSTYPE FSVER LABEL UUID                                 FSAVAIL FSUSE% MOUNTPOINTS
+vda                                                                         
+├─vda1
+│    vfat   FAT32       09A2-5C0F                                           
+└─vda2
+     ext4   1.0         79f5b6df-fe12-4b56-bdcb-630350db642a
+--- Calamares y los sistemas de archivos:
+pacman -Q calamares kpmcore btrfs-progs 2>&1; command -v mkfs.btrfs btrfs; mkfs.btrfs --version 2>&1 | head -2; sudo grep -ahiE 'btrfs|ext4|defaultFileSystem|filesystem type|FileSystem::|not supported|unsupported|fsType' /root/.cache/calamares/session.log ~/.cache/calamares/session.log 2>/dev/null | head -60; echo __FIN6433645_$((40+2))__
+[liveuser@moonos ~]$ </dev/null | head -60; echo __FIN6433645_$((40+2))__
 advertencia: database file for 'moonos' does not exist (use '-Sy' to download)
 advertencia: database file for 'core' does not exist (use '-Sy' to download)
 advertencia: database file for 'extra' does not exist (use '-Sy' to download)
 advertencia: database file for 'multilib' does not exist (use '-Sy' to download)
 calamares 3.4.2-2.2
 kpmcore 26.12.0-1
-qt6-base 6.12.1-1
-kcoreaddons 6.32.0-1
--rw-r--r-- 1 liveuser liveuser 125 dic 11 20:09 /tmp/moonos-install.log
---- espacio:
-S.ficheros     Tamaño Usados  Disp Uso% Montado en
-airootfs         2.9G    81M  2.9G   3% /
-cowspace         2.9G    81M  2.9G   3% /run/archiso/cowspace
-tmpfs            2.9G    44K  2.9G   1% /tmp
-tmpfs            591M    88K  591M   1% /run/user/1000
-17M	/var/log
-46M	/var/lib
-265K	/var/cache
-2.1M	/root
-46M	/home
-44K	/tmp
---- ventanas (KWin):
-qdbus=/usr/bin/qdbus6
-1
-VENTANA  | plasmashell | min false | oculta false | geo 0 0 1920 1080 | op 1
-VENTANA Bienvenida a MoonOS | moonos-bienvenida | min true | oculta false | geo 460 196 1000 688 | op 1
-VENTANA  | plasmashell | min false | oculta false | geo 0 0 1920 28 | op 1
-VENTANA  | plasmashell | min false | oculta false | geo 704 994 512 86 | op 1
-VENTANA  | krunner | min false | oculta false | geo 664.5 388 591 104 | op 1
-VENTANA  | plasmashell | min false | oculta false | geo 0 0 1920 1080 | op 1
-VENTANA Bienvenida a MoonOS | moonos-bienvenida | min true | oculta false | geo 460 196 1000 688 | op 1
-VENTANA  | plasmashell | min false | oculta false | geo 0 0 1920 28 | op 1
-VENTANA  | plasmashell | min false | oculta false | geo 704 994 512 86 | op 1
-VENTANA  | krunner | min false | oculta false | geo 664.5 388 591 104 | op 1
---- cuándo:
-dic 11 20:09:29.171700 moonos sudo[1899]: liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/calamares -D6
-Created symlink '/etc/systemd/system/sysinit.target.wants/systemd-coredumpd.service' → '/usr/lib/systemd/system/systemd-coredumpd.service'.
-SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=systemd-coredumpd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
-SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=systemd-coredump-register comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
-liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/sed -i -E 's#source: "[^"]*airootfs\\.sfs"#source: "/run/archiso/bootmnt/arch/x86_64/airootfs.sfs"#; s#source: "[^"]*vmlinuz[^"]*"#source: "/run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux-zen"#' /etc/calamares/modules/unpackfs.conf
-liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/sed -i -E 's/^initialPartitioningChoice:.*/initialPartitioningChoice: erase/' /etc/calamares/modules/partition.conf
-liveuser : PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/calamares -D6
-liveuser : TTY=ttyS0 ; PWD=/home/liveuser ; USER=root ; COMMAND=/usr/bin/tail -40 /root/.cache/calamares/session.log /home/liveuser/.cache/calamares/session.log
-RESULTADO: Calamares no empezó a instalar
+btrfs-progs 7.3-1
+/usr/bin/mkfs.btrfs
+/usr/bin/btrfs
+mkfs.btrfs, part of btrfs-progs v7.3
+-EXPERIMENTAL -INJECT -STATIC +LZO +ZSTD +UDEV +FSVERITY +ZONED CRYPTO=libgcrypt
+2026-12-11 - 21:50:45 [2]: void Config::fillConfigurationFSTypes(const QVariantMap&)
+2026-12-11 - 21:50:45 [2]:     WARNING: Partition-module setting *defaultFileSystemType* is bad ( "btrfs" ) using ext4 instead 
+2026-12-11 - 21:50:45 [2]: void Config::fillConfigurationFSTypes(const QVariantMap&)
+     fs: :   "ext4" 
+     fsName :   "ext4" 
+     fs: :   "ext4" 
+     fsName :   "ext4" 
+     fs: :   "ext4" 
+     fsName :   "ext4" 
+2026-12-11 - 15:52:30 [6]:     .. Running QList("mount", "-t", "ext4", "-o", "defaults,noatime", "/dev/vda2", "/tmp/calamares-root-lq6ni9nl/")
+INSTALACION-OK en 476 s; apagando
