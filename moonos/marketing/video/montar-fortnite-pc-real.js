@@ -20,13 +20,13 @@ const BOCETOS = args[0] === '--bocetos';
 const [AUDIO, FOTOS, SALIDA] = BOCETOS ? [null, args[1], args[2]] : args;
 if (!SALIDA) { console.error('Uso: node montar-fortnite-pc-real.js <audio> <carpeta-fotos> <salida.mp4>'); process.exit(2); }
 const foto = f => 'data:image/jpeg;base64,' + fs.readFileSync(path.join(FOTOS, f)).toString('base64');
-const W = 1080, H = 1920, FPS = +(process.env.FPS || 30), DUR = 26.0;
+const W = 1080, H = 1920, FPS = +(process.env.FPS || 30), DUR = 22.4;
 const AZUL = '#2f8cff', VERDE = '#3ddc84';
 
-// Golpes de la música (Download5): intro tranquila hasta 4.55 y después golpes cada ~0.7 s
+// Golpes de la música (Download10): pulsos cada 0.8 s, entra fuerte en 5.77, cambia en 12.17 y baja desde 19.4
 const G = {
-  titulo: 0.6, drop: 4.55, hp: 4.55, mok: 6.25, error: 7.55, arreglo: 9.9,
-  term: 11.3, lineas: [11.3, 12.0, 12.7, 15.0], funciona: 15.7, instalado: 17.35, lista: 19.45, fin: 23.15,
+  titulo: 0.97, drop: 5.77, hp: 5.77, mok: 6.97, error: 8.17, arreglo: 9.77,
+  term: 10.57, lineas: [10.57, 11.37, 12.17, 12.97], funciona: 13.77, instalado: 15.37, lista: 16.97, fin: 19.37,
 };
 const LINEAS = [
   ['$ mokutil --sb-state', 'SecureBoot enabled', 'Secure Boot encendido'],
