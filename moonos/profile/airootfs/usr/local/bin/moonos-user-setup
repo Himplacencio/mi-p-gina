@@ -46,6 +46,14 @@ armar_vidrio() {
             cp /usr/share/moonos/vidrio/dialog-background.svg "$vidrio/$d/background.svg"
         done
     fi
+    # la franja de arriba (nombre y buscador) y la de abajo del menú: vidrio con una línea fina
+    if [[ -f /usr/share/moonos/vidrio/plasmoidheading.svg ]]; then
+        for d in widgets translucent/widgets; do
+            mkdir -p "$vidrio/$d"
+            rm -f "$vidrio/$d"/plasmoidheading.svg*
+            cp /usr/share/moonos/vidrio/plasmoidheading.svg "$vidrio/$d/plasmoidheading.svg"
+        done
+    fi
     rm -f "$vidrio"/metadata.*
     cat > "$vidrio/metadata.json" <<'JSON'
 { "KPlugin": { "Id": "moonos-vidrio", "Name": "MoonOS Vidrio", "Description": "Barras y menús de vidrio de MoonOS",
