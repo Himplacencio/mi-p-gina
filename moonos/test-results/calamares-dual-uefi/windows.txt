@@ -1,0 +1,30 @@
+--- Particiones antes
+/dev/nbd1p1 : start=        2048, size=      532480, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=843D0B8A-E542-4304-AFB3-33BF1C90FDE9, name="EFI system partition"
+/dev/nbd1p2 : start=      534528, size=       32768, type=E3C9E316-0B5C-4DB8-817D-F92DF00215AE, uuid=E4ACDF41-6018-47B8-9949-1FC977A4BE65, name="Microsoft reserved partition"
+/dev/nbd1p3 : start=      567296, size=   165771231, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=245EFDE5-2526-490C-BECF-E4326B9F8CAE, name="Basic data partition"
+/dev/nbd1p4 : start=   166338560, size=     1433567, type=DE94BBA4-06D1-4D40-A16A-BFD50179D6AC, uuid=BF323E13-35C3-4082-AE67-97E005074EA3
+--- Particiones después
+/dev/nbd1p1 : start=        2048, size=      532480, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=843D0B8A-E542-4304-AFB3-33BF1C90FDE9, name="EFI system partition"
+/dev/nbd1p2 : start=      534528, size=       32768, type=E3C9E316-0B5C-4DB8-817D-F92DF00215AE, uuid=E4ACDF41-6018-47B8-9949-1FC977A4BE65, name="Microsoft reserved partition"
+/dev/nbd1p3 : start=      567296, size=    82885616, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=245EFDE5-2526-490C-BECF-E4326B9F8CAE, name="Basic data partition"
+/dev/nbd1p4 : start=   166338560, size=     1433567, type=DE94BBA4-06D1-4D40-A16A-BFD50179D6AC, uuid=BF323E13-35C3-4082-AE67-97E005074EA3
+/dev/nbd1p5 : start=    83452913, size=    82885614, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=59570596-746F-4B49-8D6E-5AE139E69D57, name="root"
+NAME      SIZE FSTYPE LABEL        PARTTYPENAME
+nbd1       80G                     
+├─nbd1p1  260M vfat   SYSTEM       EFI System
+├─nbd1p2   16M                     Microsoft reserved
+├─nbd1p3 39.5G ntfs   Windows      Microsoft basic data
+├─nbd1p4  700M ntfs   Recuperacion Windows recovery environment
+└─nbd1p5 39.5G ext4                Linux filesystem
+✅ partición 1 de Windows en su lugar (start=2048 type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B )
+✅ partición 2 de Windows en su lugar (start=534528 type=E3C9E316-0B5C-4DB8-817D-F92DF00215AE )
+✅ partición 3 de Windows en su lugar (start=567296 type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7 )
+✅ partición 4 de Windows en su lugar (start=166338560 type=DE94BBA4-06D1-4D40-A16A-BFD50179D6AC )
+✅ los 7 archivos de Windows están idénticos
+Current volume size: 42437431808 bytes (42438 MB)
+You might resize at 1680953344 bytes or 1681 MB (freeing 40757 MB).
+✅ el gestor de arranque de Windows sigue intacto en la partición EFI
+❌ no se encontró la partición de MoonOS
+
+WINDOWS-FALLO: no se encontró la partición de MoonOS
+WINDOWS-ARRANCO-OK: GRUB arrancó Windows (entrada n.º 3 del menú)
