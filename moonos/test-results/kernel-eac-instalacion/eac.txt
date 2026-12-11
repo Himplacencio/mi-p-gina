@@ -83,7 +83,7 @@ Adding boot menu entry for EFI BootNext: MoonOS (Boot0003)
 Detecting snapshots ...
 No snapshots found.
 If you think an error has occurred, please file a bug report at "https://github.com/Antynea/grub-btrfs"
-Unmount /tmp/grub-btrfs.5UNRt2yXLC .. Success
+Unmount /tmp/grub-btrfs.Wry51otLqb .. Success
 hecho
 
 Listo. Al reiniciar:
@@ -101,7 +101,7 @@ grub.cfg
 grubx64.efi
 mmx64.efi
 shimx64.efi
-stub: search --no-floppy --fs-uuid --set=root 6961bba1-cb1d-4373-900a-42fe7b99107a
+stub: search --no-floppy --fs-uuid --set=root 69298a3d-9ddb-4edc-b1fc-4c74fc086fde
 stub: set prefix=($root)'/@/boot/grub'
 stub: configfile $prefix/grub.cfg
 grub-firma: Signature verification OK
@@ -109,7 +109,7 @@ grub-firma: Signature verification OK
 default: 3:GRUB_DEFAULT=0
 default: 53:# setting 'GRUB_DEFAULT=saved' above.
 default: 65:GRUB_TOP_LEVEL="/boot/vmlinuz-linux-zen"
-default: 66:GRUB_DEFAULT="moonos-eac-6961bba1-cb1d-4373-900a-42fe7b99107a"
+default: 66:GRUB_DEFAULT="moonos-eac-69298a3d-9ddb-4edc-b1fc-4c74fc086fde"
 --- moonos-secureboot estado
 Secure Boot encendido:          no
 Modo configuración (sin llaves): no
@@ -126,12 +126,12 @@ Siguiente paso: sudo moonos-secureboot preparar
 --- entradas de GRUB
 menuentry 'MoonOS Linux' --class moonos --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-simple-6
 menuentry 'MoonOS para juegos con Easy Anti-Cheat (Secure Boot)' --class moonos --class gnu-linux --class os $menuentry_
-entrada-eac: moonos-eac-6961bba1-cb1d-4373-900a-42fe7b99107a
+entrada-eac: moonos-eac-69298a3d-9ddb-4edc-b1fc-4c74fc086fde
 --- entrada EAC
-	linux	/@/boot/vmlinuz-linux-moonos-eac root=UUID=6961bba1-cb1d-4373-900a-42fe7b99107a rw rootflags=subvol=@ quiet nowatchdog loglevel=3 lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 intel_iommu=on module.sig_enforce=1
+	linux	/@/boot/vmlinuz-linux-moonos-eac root=UUID=69298a3d-9ddb-4edc-b1fc-4c74fc086fde rw rootflags=subvol=@ quiet nowatchdog loglevel=3 lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 intel_iommu=on module.sig_enforce=1
 	initrd	/@/boot/initramfs-linux-moonos-eac.img
 --- entrada principal
-principal: 	linux	/@/boot/vmlinuz-linux-zen root=UUID=6961bba1-cb1d-4373-900a-42fe7b99107a rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+principal: 	linux	/@/boot/vmlinuz-linux-zen root=UUID=69298a3d-9ddb-4edc-b1fc-4c74fc086fde rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 65:GRUB_TOP_LEVEL="/boot/vmlinuz-linux-zen"
 ✅ moonos-secureboot eac terminó bien
 ✅ una sola llave pedida en shim (la de MoonOS)

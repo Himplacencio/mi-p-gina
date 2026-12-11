@@ -3,7 +3,7 @@
 - moonos-secureboot de esta rama en el disco: ok
 - moonos-secureboot eac (kernel y GRUB de MoonOS, entrada EAC por defecto, 1 llave pedida): ok
 - Pantalla azul (MokManager): llave de MoonOS inscrita: ok
-- Arranque del kernel EAC con Secure Boot hasta SDDM: fallo
+- Arranque del kernel EAC con Secure Boot hasta SDDM: ok
 
   ✅ moonos-secureboot eac terminó bien
   ✅ una sola llave pedida en shim (la de MoonOS)
@@ -21,6 +21,7 @@
   ✅ BPF LSM activo (lockdown,capability,landlock,yama,bpf)
   ✅ IOMMU traduciendo la DMA (DMA-FQ)
   ✅ sin kexec
-  ❌ llaves inscritas en shim: 2 (se esperaba 1)
-  ✅ ningún módulo rechazado al arrancar (69 cargados)
+  ✅ la llave de MoonOS está inscrita en shim
+  ✅ ninguna otra llave en shim (solo MoonOS y el certificado propio de shim)
+  ✅ ningún módulo rechazado al arrancar (73 cargados)
   ✅ arrancó la pantalla de inicio (SDDM)
