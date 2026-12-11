@@ -1,0 +1,34 @@
+name: Transcribir una voz (para calzar videos)
+
+# Escribe en el registro lo que dice una voz, con el segundo de cada palabra.
+on:
+  workflow_dispatch:
+    inputs:
+      archivo:
+        description: 'Ruta del audio en el repositorio'
+        default: 'moonos/marketing/video/voz-actualizar.mp3'
+  push:
+    paths: ['.github/workflows/transcribir-voz.yml']
+
+jobs:
+  transcribir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q faster-whisper
+      - env:
+          ARCHIVO: ${{ inputs.archivo || 'moonos/marketing/video/voz-actualizar.mp3' }}
+        run: |
+          python3 - <<'PY'
+          import os, subprocess, numpy as np
+          from faster_whisper import WhisperModel
+          crudo = subprocess.run(["ffmpeg", "-v", "error", "-i", os.environ["ARCHIVO"], "-ac", "1", "-ar", "16000",
+                                  "-f", "f32le", "-"], capture_output=True, check=True).stdout
+          audio = np.frombuffer(crudo, dtype=np.float32)
+          m = WhisperModel("medium", device="cpu", compute_type="int8")
+          segs, _ = m.transcribe(audio, language="es", word_timestamps=True)
+          for s in segs:
+              print(f"{s.start:6.2f}-{s.end:6.2f} {s.text}")
+              print("   ", " ".join(f"{w.word.strip()}@{w.start:.2f}" for w in s.words))
+          PY

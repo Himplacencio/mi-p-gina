@@ -590,6 +590,9 @@ def ventana():
 
     app = QApplication(sys.argv[:1])
     app.setApplicationName("Tiempo de uso"); app.setDesktopFileName("moonos-tiempo"); app.setStyleSheet(STYLE)
+    if QIcon.themeName() in ("", "hicolor") and os.path.isdir("/usr/share/icons/breeze-dark"):
+        QIcon.setThemeSearchPaths(QIcon.themeSearchPaths() + ["/usr/share/icons"])
+        QIcon.setThemeName("breeze-dark")                    # fuera de Plasma (capturas), con los íconos de Breeze
     if not os.environ.get("MOONOS_SHOT"):
         asegurar_vigilante()
     w = Ventana(); w.show()

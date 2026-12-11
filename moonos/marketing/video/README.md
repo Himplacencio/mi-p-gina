@@ -63,3 +63,18 @@ pantalla, cajas «Tu nuevo / Linux / para jugar», 13 acercamientos rápidos a M
 «Descárgalo gratis en moonoslinux.com». Los cortes están en los golpes de la canción (medidos con
 librosa). Los pasos están al inicio de `montar-notebook.js`. El archivo del repositorio va sin
 sonido: en TikTok se elige el sonido original para que quede sincronizado.
+
+## Video: cómo actualizar MoonOS con Luna (`moonos-actualizar-luna-tiktok.mp4`, vertical, con voz)
+
+Voz `voz-actualizar.mp3` (37 s). Las palabras entran justo cuando la voz las dice: los segundos salen del
+workflow «Transcribir una voz» (`.github/workflows/transcribir-voz.yml`, faster-whisper; se lee en el registro).
+Las ventanas son capturas reales de las apps (en modo Live, Actualizaciones no actualiza, por eso no sirve la VM):
+
+    export QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR=2 MOONOS_DRY=1 PATH=../../profile/airootfs/usr/local/bin:$PATH
+    B=../../profile/airootfs/usr/local/bin
+    MOONOS_SHOT=/tmp/c/luna.png MOONOS_SHOT_TEXTO="actualiza el sistema" MOONOS_SHOT_MS=2500 python3 $B/moonos-luna
+    MOONOS_NOVEDADES=../../profile/airootfs/usr/share/moonos/novedades.json MOONOS_SHOT=/tmp/c/novedades.png python3 $B/moonos-novedades
+    python3 capturas-actualizar.py $B/moonos-actualizar /tmp/c/act
+    node montar-actualizar.js /tmp/c voz-actualizar.mp3 ../moonos-actualizar-luna-tiktok.mp4
+
+Actualizaciones usa datos de ejemplo (`MOONOS_DRY=1`) y el video lo dice debajo de la ventana.

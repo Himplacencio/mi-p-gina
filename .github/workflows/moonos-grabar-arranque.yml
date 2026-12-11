@@ -10,7 +10,7 @@ on:
         description: 'Cuántos segundos grabar desde que se enciende'
         default: '42'
       modo:
-        description: 'arranque (encendido completo), terminal (fastfetch y free -h) musica (barra y widget de música) recorrido (Bienvenida, Tienda, dock y menú) luna (el asistente de voz) diseno (escritorio de vidrio, menú y Luna) o novedades (Luna conversa, Turbo y color) o instalador (el instalador paso a paso) o dock (el mouse pasa por el dock) o actualizar (Luna abre Actualizaciones) o presentacion (recorrido por el MoonOS por defecto: Bienvenida, explorador, menú, Luna, Tienda, terminal y bloqueo) o notebook (toma por toma para el video de la notebook) o rediseno (estilo macOS: isla, su panel, dock y ventanas) o cerca (bloqueo, Clima, Música con letra, explorador, dock y Acerca de, para tomas cercanas) o general (saludo, dock, Launchpad, buscador, ventanas, genio, barra de juego, Eclipse, Música, Hazlo tuyo y bloqueo)'
+        description: 'arranque (encendido completo), terminal (fastfetch y free -h) musica (barra y widget de música) recorrido (Bienvenida, Tienda, dock y menú) luna (el asistente de voz) diseno (escritorio de vidrio, menú y Luna) o novedades (Luna conversa, Turbo y color) o instalador (el instalador paso a paso) o dock (el mouse pasa por el dock) o actualizar (Luna abre Actualizaciones) o presentacion (recorrido por el MoonOS por defecto: Bienvenida, explorador, menú, Luna, Tienda, terminal y bloqueo) o notebook (toma por toma para el video de la notebook) o rediseno (estilo macOS: isla, su panel, dock y ventanas) o cerca (bloqueo, Clima, Música con letra, explorador, dock y Acerca de, para tomas cercanas) o general (saludo, dock, Launchpad, buscador, ventanas, genio, barra de juego, Eclipse, Música, Hazlo tuyo y bloqueo) o menu (el menú de inicio se abre y se cierra con las animaciones 4 veces más lentas, para revisarlas)'
         default: 'arranque'
       resolucion:
         description: 'Resolución de la VM: 1920x1080 (normal) o 3840x2160 (4K con escala 200 %, para acercamientos nítidos; el archivo sale como <modo>-4k.mp4)'
@@ -66,7 +66,7 @@ jobs:
           qemu-img create -f qcow2 /tmp/disco.qcow2 40G   # disco vacío (para grabar el instalador)
           ISO="$(ls /tmp/iso/*.iso)"
           EXTRA=""
-          case "${{ inputs.modo }}" in musica|recorrido|luna|novedades|instalador) EXTRA="moonos.demo=${{ inputs.modo }}";; esac
+          case "${{ inputs.modo }}" in musica|recorrido|luna|novedades|instalador) EXTRA="moonos.demo=${{ inputs.modo }}";; menu) EXTRA="moonos.demo=lento";; esac
           LABEL="$(xorriso -indev "$ISO" -pvd_info 2>/dev/null | sed -n 's/^Volume Id *: *//p')"
           mkdir -p /tmp/rec
           xorriso -osirrox on -indev "$ISO" \

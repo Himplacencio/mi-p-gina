@@ -26,6 +26,7 @@ file_permissions=(
   ["/usr/local/bin/moonos-reparar-actualizacion"]="0:0:755"
   ["/usr/local/bin/moonos-copias"]="0:0:755"
   ["/usr/local/bin/moonos-volver"]="0:0:755"
+  ["/usr/lib/systemd/user-environment-generators/60-moonos-demo-lento"]="0:0:755"
   ["/usr/local/bin/moonos-firewall"]="0:0:755"
   ["/usr/local/bin/moonos-gamemode"]="0:0:755"
   ["/usr/local/bin/moonos-gamemode-config"]="0:0:755"

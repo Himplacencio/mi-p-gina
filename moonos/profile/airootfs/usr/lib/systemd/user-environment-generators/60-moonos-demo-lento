@@ -1,0 +1,6 @@
+#!/bin/sh
+# Solo para grabar videos de prueba en la máquina virtual (arranque con «moonos.demo=lento»):
+# sin tarjeta gráfica de verdad KWin apaga las animaciones, y así no se puede revisar la del menú.
+# Con esta variable KWin las deja encendidas. En un PC normal no hace nada.
+grep -q 'moonos.demo=lento' /proc/cmdline 2>/dev/null && echo KWIN_EFFECTS_FORCE_ANIMATIONS=1
+exit 0

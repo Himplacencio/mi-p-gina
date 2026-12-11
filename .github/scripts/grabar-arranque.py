@@ -158,6 +158,12 @@ elif mode == "diseno":
     a, t = type_text("que hora es\n", 105.5)
     actions += a + [(t + 6.0, "esc")]
     total = max(total, t + 10.0)
+elif mode == "menu":
+    # Para revisar la animación del menú: arranca con «moonos.demo=lento» (las animaciones de KWin duran 4 veces
+    # más), cierra la Bienvenida y abre y cierra el menú de inicio dos veces.
+    rec_from = 80.0
+    actions = [(84.0, "alt-f4"), (90.0, "meta_l"), (95.0, "esc"), (100.0, "meta_l"), (105.0, "esc")]
+    total = max(total, 110.0)
 elif mode == "novedades":
     # Lo que pidió la gente: Luna conversa, Turbo MoonOS y el color que tiñe todo (arranca con moonos.demo=novedades)
     rec_from = 80.0
