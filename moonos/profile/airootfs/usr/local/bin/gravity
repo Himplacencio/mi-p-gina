@@ -42,9 +42,16 @@ def avisar(titulo, texto, urgente=False):
                     *(["-u", "critical"] if urgente else []), titulo, texto], check=False)
 
 
+_APP = None
+
+
 def _app():
+    # Se guarda en una variable global: si no, Python la borra al tiro y la ventana de la pregunta se cae
+    # con «QWidget: Must construct a QApplication before a QWidget» (así fallaba al abrir un .exe la primera vez).
+    global _APP
     from PyQt6.QtWidgets import QApplication
-    return QApplication.instance() or QApplication(sys.argv[:1])
+    _APP = QApplication.instance() or QApplication(sys.argv[:1])
+    return _APP
 
 
 def preguntar(titulo, texto):
