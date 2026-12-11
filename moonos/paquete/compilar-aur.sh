@@ -27,7 +27,23 @@ for p in "$@"; do
         # repositorio de MoonOS (2.1 salió sin el módulo). Después de compilar se comprueba que esté.
         perl -0pi -e 's/(_skip_modules=\()([^)]*)/my ($i, $l) = ($1, $2); $l =~ s#\bpackagechooserq?\b##g; "$i$l"/ge;
                       s/(SKIP_MODULES=["\x27])([^"\x27]*)/my ($i, $l) = ($1, $2); $l =~ s#\bpackagechooserq?\b##g; "$i$l"/ge' "$dir/PKGBUILD"
-        sed -i -E 's/^pkgrel=([0-9]+)$/pkgrel=\1.2/' "$dir/PKGBUILD"
+        # «.3»: arreglo para kpmcore 26.12 (calamares-kpmcore.pl). Sin él, Calamares no reconocía «btrfs»
+        # en partition.conf e instalaba en ext4. Se aplica en prepare(), después del prepare() del AUR.
+        sed -i -E 's/^pkgrel=([0-9]+)$/pkgrel=\1.3/' "$dir/PKGBUILD"
+        install -o compila -m 644 "$(dirname "$(readlink -f "$0")")/calamares-kpmcore.pl" "$dir/moonos-kpmcore.pl"
+        sed -i -E 's/^prepare\(\)/_prepare_aur()/' "$dir/PKGBUILD"
+        cat >> "$dir/PKGBUILD" <<'FIN'
+
+prepare() {
+    if declare -F _prepare_aur >/dev/null; then _prepare_aur; fi
+    cd "$srcdir"
+    grep -rlE '(typeForName|nameForType)\(' --include=*.cpp --include=*.h . | xargs -r perl -pi "$startdir/moonos-kpmcore.pl"
+    if grep -rnE '(typeForName|nameForType)\([^;]*("C"|fsLanguage)' --include=*.cpp --include=*.h .; then
+        echo "Quedaron nombres de sistemas de archivos sin arreglar para kpmcore 26.12" >&2; return 1
+    fi
+    grep -q 'typeForUntranslatedName' -r --include=PartUtils.cpp . || { echo "No se aplicó el arreglo de kpmcore" >&2; return 1; }
+}
+FIN
         sed -n '/_skip_modules=(/,/)/p; /SKIP_MODULES/p; /^pkgrel/p' "$dir/PKGBUILD"
     fi
     info="$(cd "$dir" && runuser -u compila -- makepkg --printsrcinfo)"
