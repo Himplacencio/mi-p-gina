@@ -200,9 +200,11 @@ Lo que se aprendió (falta arreglarlo en `moonos-secureboot`):
 IOMMU), pasos con `moonos-secureboot`, cómo revisar el resultado, problemas frecuentes y un resumen en inglés para
 Epic. Lleva `noindex` y solo vive en esta rama: se publica cuando Epic apruebe MoonOS.
 
-Arreglado el 11 de diciembre (falta probarlo en la VM y en el PC real): `moonos-secureboot eac` ya no usa llaves
+Arreglado el 11 de diciembre (prueba en VM ✅, run 48865995950; falta el PC real): `moonos-secureboot eac` ya no usa llaves
 del PC. Instala `moonos-grub-firmado` (GRUB igual para todos, firmado con la llave de MoonOS, workflow
 `moonos-grub-firmado.yml`), pone shim + ese GRUB + un `grub.cfg` que busca el disco de MoonOS, pide inscribir solo
 la llave de MoonOS y, si el PC ya tenía su propia llave en shim, pide borrarla. La entrada EAC queda por defecto
 (GRUB_DEFAULT): con Secure Boot encendido el kernel de siempre ya no arranca (se usa con Secure Boot apagado).
 `preparar` + `mok` siguen para quien quiera Secure Boot con el kernel de siempre (no sirve para EAC).
+En shim quedan dos certificados: el de MoonOS y el propio de shim («Fedora Secure Boot CA», porque el shim-signed
+es el de Fedora firmado por Microsoft). Ese segundo es conocido por Epic; no es una llave creada en el PC.
