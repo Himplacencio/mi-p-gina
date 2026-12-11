@@ -394,6 +394,11 @@ print("--- Registro de Calamares (resumen):\n" + cola.strip())
 fallos = comando("grep -aciE 'installation failed|instalación falló|Boost.Python error|ERROR:' /tmp/moonos-install.log", 30) or "?"
 print(f"--- Líneas de error en el registro: {fallos.strip()}")
 print("--- Disco al terminar:\n" + (comando("sudo lsblk -f /dev/vda", 30) or "").strip())
+# qué sistema de archivos eligió Calamares y por qué (con kpmcore 26.12 salió ext4 en vez de btrfs)
+print("--- Calamares y los sistemas de archivos:\n" + (comando(
+    "pacman -Q calamares kpmcore btrfs-progs 2>&1; command -v mkfs.btrfs btrfs; mkfs.btrfs --version 2>&1 | head -2; "
+    "sudo grep -ahiE 'btrfs|ext4|defaultFileSystem|filesystem type|FileSystem::|not supported|unsupported|fsType' "
+    "/root/.cache/calamares/session.log ~/.cache/calamares/session.log 2>/dev/null | head -60", 60) or "").strip())
 if not termino:
     print("RESULTADO: la instalación no terminó en 60 minutos"); sys.exit(1)
 print(f"INSTALACION-OK en {int(time.time() - t0)} s; apagando")
