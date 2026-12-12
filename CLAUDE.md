@@ -43,8 +43,11 @@ de CachyOS: su política no permite redistribuirlos).
   1. construye la ISO;
   2. la prueba en una máquina virtual (`.github/scripts/moonos-vm-test.py`);
   3. guarda los resultados en `moonos/test-results/`;
-  4. publica en GitHub Releases (en dos partes + `Unir-MoonOS.bat`), solo desde `main` y si la prueba
-     pasó.
+  4. instala con Calamares en 4 máquinas virtuales (UEFI, BIOS y junto a Windows en las dos);
+  5. publica en GitHub Releases (en dos partes + `Unir-MoonOS.bat`), solo desde `main` y solo si pasaron
+     todas las pruebas, también las del instalador (trabajo `publicar`).
+- Calamares se compila con `moonos/paquete/compilar-aur.sh`, que le aplica `calamares-kpmcore.pl`: sin
+  eso, con kpmcore 26.12 instala en ext4 en vez de btrfs.
 - `.github/workflows/moonos-instalacion.yml`: después de cada ISO, instala en un disco virtual (UEFI
   y BIOS) y arranca el sistema instalado.
 - `.github/workflows/moonos-repo.yml`: arma el paquete `moonos-base` (`moonos/paquete/hacer-paquete.sh`)
