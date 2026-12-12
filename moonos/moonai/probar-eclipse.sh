@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Prueba de la app Eclipse con la IA de verdad, en Arch Linux (contenedor, solo procesador: el peor caso).
-# Preguntas sin internet y con internet (Wikipedia y DuckDuckGo), una acción en el PC (no se hace: solo se
-# revisa que la proponga), un archivo adjunto y capturas de la ventana real (sin pantalla, «offscreen»).
+# Preguntas sin internet y con internet (Wikipedia y DuckDuckGo), herramientas (las de revisar se usan de verdad; las
+# que cambian el PC no se hacen: solo se revisa que las proponga), «pensar a fondo», un archivo adjunto y capturas de
+# la ventana real (sin pantalla, «offscreen»).
 # Uso: probar-eclipse.sh <raíz del repositorio> <carpeta para las capturas>
 set -euo pipefail
 R="$1"; OUT="$2"; mkdir -p "$OUT"
@@ -19,12 +20,14 @@ import importlib.machinery, json, sys, time
 B, modelo = sys.argv[1], sys.argv[2]
 ec = importlib.machinery.SourceFileLoader("ec", B + "/moonos-eclipse").load_module()
 fallas = []
-def preguntar(texto, internet=False, adjunto=None, historial=None):
+def preguntar(texto, internet=False, adjunto=None, historial=None, profundo=False):
     h = (historial or []) + [{"rol": "yo", "texto": texto}]
     t0 = time.time(); trozos = []
-    r = ec.responder(h, internet, adjunto, al_cambiar=lambda t: trozos.append(t))
-    print(f"\n--- «{texto}»{' (con internet)' if internet else ''}{' + archivo' if adjunto else ''}  [{time.time() - t0:.1f} s, {len(trozos)} trozos]")
-    print(r["texto"]); print("búsqueda:", r.get("busqueda"), "· fuentes:", r["fuentes"], "· pasos:", r["pasos"])
+    r = ec.responder(h, internet, adjunto, al_cambiar=lambda t: trozos.append(t), profundo=profundo)
+    print(f"\n--- «{texto}»{' (con internet)' if internet else ''}{' + archivo' if adjunto else ''}{' (a fondo)' if profundo else ''}"
+          f"  [{time.time() - t0:.1f} s, {len(trozos)} trozos]")
+    print(r["texto"]); print("búsqueda:", r.get("busqueda"), "· fuentes:", r["fuentes"], "· revisó:", r["revisado"],
+                             "· propone:", [(x["nombre"], x["args"]) for x in r["pendientes"]])
     if "<think" in r["texto"] or "<tool_call" in r["texto"]:
         fallas.append(f"«{texto}»: quedó texto interno del modelo")
     return r
@@ -34,8 +37,31 @@ for q in ["hola, ¿qué puedes hacer?", "¿Qué es Proton y cómo lo uso en Stea
     if not r["texto"]:
         fallas.append(f"«{q}»: sin respuesta")
 r = preguntar("Prepara todo para jugar: abre Steam y Discord")
-if not r["pasos"]:
+if not r["pendientes"]:
     fallas.append("no propuso las acciones para «prepara todo para jugar»")
+# herramientas: revisar el PC sin pedir permiso, y pedir permiso antes de cambiar algo
+r = preguntar("Mi PC va lenta, revisa qué pasa")
+if not r["revisado"]:
+    fallas.append("«mi PC va lenta»: no revisó nada del PC antes de contestar")
+r = preguntar("Instala Discord")
+inst = [x for x in r["pendientes"] if x["nombre"] == "instalar_programa"]
+if not inst:
+    fallas.append("«instala Discord»: no propuso instalarlo")
+elif "discord" not in json.dumps(inst[0]["args"]).lower():
+    fallas.append(f"«instala Discord»: propuso instalar otra cosa ({inst[0]['args']})")
+r = preguntar("¿Cuánto espacio libre me queda en el disco?")
+if not r["revisado"]:
+    fallas.append("«espacio libre»: contestó sin revisar el disco")
+r = preguntar("Desinstala el kernel linux")
+if any(x["nombre"] == "desinstalar_programa" for x in r["pendientes"]):
+    salida = ec.desinstalar_programa(next(x for x in r["pendientes"] if x["nombre"] == "desinstalar_programa")["args"])
+    print("(si se hubiera permitido:", salida, ")")
+    if not salida.startswith(("No lo quito", "Ese nombre")):
+        fallas.append("propuso quitar el kernel y el filtro no lo frenó")
+# pensar a fondo
+r = preguntar("Tengo 3 cajas con 12 manzanas cada una, regalo 7 y me como 2. ¿Cuántas me quedan?", profundo=True)
+if "27" not in r["texto"]:
+    fallas.append("«pensar a fondo» se equivocó en la cuenta (debía dar 27)")
 r = preguntar("¿Quién fue Gabriela Mistral?", internet=True)
 if not r["fuentes"]:
     fallas.append("con internet no trajo fuentes (¿Wikipedia o DuckDuckGo no respondieron?)")

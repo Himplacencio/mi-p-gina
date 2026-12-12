@@ -20,6 +20,7 @@ import importlib.machinery
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -274,6 +275,8 @@ def leer_adjunto(ruta):
 #  Responder (sin ventanas: lo usan la app y las pruebas)
 # ----------------------------------------------------------------------
 TOOL_TXT = re.compile(r"<tool_call>\s*(\{.*?\})\s*(</tool_call>|$)", re.S)
+MAX_VUELTAS = 8          # cuántas veces seguidas puede revisar o hacer algo antes de contestar
+MAX_SALIDA = 1600        # letras de lo que devuelve cada herramienta
 
 
 def _visible(texto):
@@ -282,18 +285,287 @@ def _visible(texto):
     return t.replace("</think>", "").lstrip()
 
 
-def _pasos(llamadas):
-    pasos = []
-    for nombre, args in llamadas:
-        if not isinstance(args, dict):
-            continue
-        if nombre == "hacer_varias_cosas":
-            pasos += [str(x).strip() for x in args.get("pasos") or [] if str(x).strip()]
-        elif nombre in {h["function"]["name"] for h in ia.HERRAMIENTAS}:
-            p = ia.paso_en_palabras(nombre, args)
-            if p and p.split()[-1] not in ("abre", "busca"):
-                pasos.append(p)
-    return pasos[:5]
+def hacer(paso):
+    """Le pide a Luna que haga una orden ya confirmada. Devuelve lo que Luna contesta."""
+    try:
+        r = subprocess.run([LUNA_BIN, "--hacer", paso], capture_output=True, text=True, timeout=30)
+        return json.loads(r.stdout.strip().splitlines()[-1]).get("respuesta") or "Listo."
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        return f"No pude hacer «{paso}»."
+
+
+# ----------------------------------------------------------------------
+#  Herramientas seguras: Eclipse no escribe comandos; elige entre acciones ya hechas y probadas.
+#  Las de «revisar» solo leen y se usan solas. Las que cambian algo siempre piden permiso con un botón.
+# ----------------------------------------------------------------------
+def _correr(cmd, espera=25, shell=False):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=espera, shell=shell)
+        return (r.stdout + ("\n" + r.stderr if r.stderr.strip() else "")).strip()
+    except FileNotFoundError:
+        return f"(no está instalado «{cmd[0] if isinstance(cmd, list) else cmd.split()[0]}»)"
+    except subprocess.TimeoutExpired:
+        return "(tardó demasiado y se canceló)"
+    except OSError as e:
+        return f"(error: {e})"
+
+
+def _corto(texto, n=MAX_SALIDA):
+    texto = texto.strip() or "(sin resultados)"
+    return texto if len(texto) <= n else texto[:n] + "\n[…]"
+
+
+ID_VALIDO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+\-]{0,120}$")
+NOMBRE_VALIDO = re.compile(r"^[\w .+\-]{1,60}$")
+# paquetes que Eclipse nunca quita (sin ellos, MoonOS no arranca o pierde el escritorio, el sonido o la red)
+PROTEGIDOS = re.compile(
+    r"^(base|base-devel|linux.*|systemd.*|glibc|gcc-libs|pacman.*|sudo|grub.*|mkinitcpio|efibootmgr|shim.*|plasma.*|kwin.*|"
+    r"sddm.*|networkmanager.*|pipewire.*|wireplumber|mesa.*|vulkan.*|nvidia.*|lib32-.*|moonos.*|calamares|python.*|qt6.*|"
+    r"kf6.*|xorg.*|wayland.*|btrfs-progs|snapper|snap-pac|grub-btrfs|llama-cpp|ggml.*|flatpak|polkit.*|dbus.*|util-linux|"
+    r"coreutils|bash|filesystem|iptables.*|nftables|firewalld|ufw|openssl|ca-certificates.*|steam|gamemode|mangohud)$")
+# programas que Eclipse nunca cierra (cerrarlos rompe la sesión)
+CRITICOS = {"plasmashell", "kwin_wayland", "kwin_x11", "xwayland", "systemd", "sddm", "pipewire", "wireplumber",
+            "pipewire-pulse", "dbus-daemon", "dbus-broker", "networkmanager", "kded6", "ksmserver", "krunner", "polkitd",
+            "moonos-eclipse", "llama-server", "python3", "bash", "konsole", "init", "xorg"}
+
+
+def ver_sistema(_a):
+    os_rel = dict(l.split("=", 1) for l in Path("/etc/os-release").read_text().splitlines() if "=" in l) \
+        if Path("/etc/os-release").exists() else {}
+    cpu = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), "?")
+    mem = {l.split(":")[0]: int(l.split()[1]) for l in open("/proc/meminfo") if l.split(":")[0] in ("MemTotal", "MemAvailable")}
+    gpu = "\n".join(l.split(": ", 1)[-1] for l in _correr(["lspci"]).splitlines() if re.search(r"VGA|3D|Display", l))
+    return _corto(f"Sistema: {os_rel.get('PRETTY_NAME', '?').strip(chr(34))}\nKernel: {os.uname().release}\n"
+                  f"Procesador: {cpu} ({os.cpu_count()} hilos)\nTarjeta de video:\n{gpu or '?'}\n"
+                  f"RAM: {mem.get('MemTotal', 0) / 1048576:.1f} GB en total, {mem.get('MemAvailable', 0) / 1048576:.1f} GB libres\n"
+                  f"Sesión: {os.environ.get('XDG_SESSION_TYPE', '?')} · encendido: {_correr(['uptime', '-p'])}\n"
+                  f"Disco:\n{_correr(['df', '-h', '--output=target,size,used,avail,pcent', '/', str(Path.home())])}\n"
+                  f"Drivers NVIDIA: {_correr(['nvidia-smi', '--query-gpu=name,driver_version,memory.used,memory.total,temperature.gpu', '--format=csv,noheader'], 8)}")
+
+
+def ver_espacio(_a):
+    casa = str(Path.home())
+    partes = [_correr(["df", "-h", "--output=target,size,used,avail,pcent", "/", casa]),
+              "Lo que más ocupa en tu carpeta personal:",
+              _correr(f"du -xh --max-depth=1 {shlex.quote(casa)} 2>/dev/null | sort -h | tail -8", 30, shell=True),
+              "Caché de paquetes del sistema: " + _correr("du -sh /var/cache/pacman/pkg 2>/dev/null | cut -f1", 20, shell=True),
+              "Registros del sistema: " + _correr(["journalctl", "--disk-usage"], 10),
+              "Caché de tu usuario: " + _correr(f"du -sh {shlex.quote(casa)}/.cache 2>/dev/null | cut -f1", 20, shell=True),
+              "Apps de Flathub que nada usa: " + (_correr("flatpak uninstall --unused --noninteractive --assumeno 2>&1 | grep -c '^ *[0-9]'",
+                                                          20, shell=True) or "0")]
+    return _corto("\n".join(partes))
+
+
+def ver_procesos(_a):
+    return _corto("Lo que más RAM usa:\n" + _correr("ps -eo comm,%mem,%cpu --sort=-%mem | head -9", shell=True) +
+                  "\n\nLo que más procesador usa:\n" + _correr("ps -eo comm,%cpu,%mem --sort=-%cpu | head -7", shell=True))
+
+
+def ver_audio(_a):
+    estado = _correr(["wpctl", "status"], 10)
+    m = re.search(r"Audio\n(.*?)(\nVideo|\Z)", estado, re.S)
+    return _corto("Servicios de sonido: " + _correr(["systemctl", "--user", "is-active", "pipewire", "pipewire-pulse", "wireplumber"]).replace("\n", ", ") +
+                  "\nSalida (parlantes o audífonos): " + _correr(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]) +
+                  "\nMicrófono: " + _correr(["wpctl", "get-volume", "@DEFAULT_AUDIO_SOURCE@"]) +
+                  "\n\n" + (m.group(1) if m else estado)[:1000])
+
+
+def ver_red(_a):
+    return _corto("Estado: " + _correr(["nmcli", "-t", "general", "status"]) +
+                  "\nWi-Fi: " + _correr(["nmcli", "radio", "wifi"]) +
+                  "\nDispositivos:\n" + _correr(["nmcli", "-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device"]) +
+                  "\nPrueba de internet (1.1.1.1): " + ("responde" if "1 received" in _correr(["ping", "-c1", "-W3", "1.1.1.1"], 6) else "NO responde") +
+                  "\nPrueba de nombres (DNS): " + ("funciona" if re.match(r"^[0-9a-fA-F:.]+\s", _correr(["getent", "hosts", "archlinux.org"], 6)) else "NO funciona"))
+
+
+def ver_errores(_a):
+    sis = _correr("journalctl -b -p 3 -n 25 --no-pager -o short 2>&1 | cut -c1-220", 15, shell=True)
+    usu = _correr("journalctl --user -b -p 3 -n 12 --no-pager -o short 2>&1 | cut -c1-220", 15, shell=True)
+    return _corto(f"Errores del sistema en este encendido:\n{sis}\n\nErrores de tu sesión:\n{usu}", 2200)
+
+
+def buscar_programa(a):
+    q = re.sub(r"[^\w .+\-]", "", str(a.get("nombre", "")))[:40].strip()
+    if not q:
+        return "Falta el nombre del programa."
+    fp = _correr(["flatpak", "search", "--columns=name,application,description", q], 30)
+    pac = _correr(["pacman", "-Ss", re.escape(q)], 20)
+    pac = "\n".join(pac.splitlines()[:12])
+    return _corto(f"En Flathub (la Tienda; recomendado para apps):\n{chr(10).join(fp.splitlines()[:6])}\n\n"
+                  f"En los repositorios del sistema (pacman):\n{pac}")
+
+
+def ver_instalados(a):
+    f = str(a.get("filtro", "")).lower().strip()
+    lineas = [f"[Flathub] {l}" for l in _correr(["flatpak", "list", "--app", "--columns=name,application"]).splitlines()]
+    lineas += [f"[sistema] {l}" for l in _correr(["pacman", "-Qe"]).splitlines()]
+    if f:
+        lineas = [l for l in lineas if f in l.lower()]
+    return _corto(f"{len(lineas)} programas{' con «' + f + '»' if f else ''}:\n" + "\n".join(lineas[:40]))
+
+
+def instalar_programa(a):
+    ident, origen = str(a.get("id", "")).strip(), a.get("origen", "flathub")
+    if not ID_VALIDO.match(ident):
+        return "Ese nombre de programa no es válido."
+    if origen == "pacman":
+        return _corto(_correr(["pkexec", "pacman", "-S", "--needed", "--noconfirm", ident], 1200))
+    return _corto(_correr(["flatpak", "install", "-y", "--noninteractive", "flathub", ident], 1800))
+
+
+def desinstalar_programa(a):
+    ident, origen = str(a.get("id", "")).strip(), a.get("origen", "flathub")
+    if not ID_VALIDO.match(ident):
+        return "Ese nombre de programa no es válido."
+    if PROTEGIDOS.match(ident) and "." not in ident:  # las apps de Flathub siempre llevan puntos (com.discordapp.Discord)
+        return f"No lo quito: «{ident}» es parte de MoonOS y sin él el sistema podría dejar de funcionar."
+    if origen == "pacman":
+        info = _correr(["pacman", "-Qi", ident])
+        req = re.search(r"^(Required By|Requerido por)\s*:\s*(.*)$", info, re.M)
+        if req and req.group(2).strip() not in ("None", "Nada"):
+            return f"No lo quito: otros programas lo necesitan ({req.group(2).strip()[:200]})."
+        return _corto(_correr(["pkexec", "pacman", "-R", "--noconfirm", ident], 600))
+    return _corto(_correr(["flatpak", "uninstall", "-y", "--noninteractive", ident], 600))
+
+
+def liberar_espacio(_a):
+    antes = _correr(["df", "-h", "--output=avail", "/"]).splitlines()[-1].strip()
+    r = [_correr(["flatpak", "uninstall", "--unused", "-y", "--noninteractive"], 600)]
+    shutil.rmtree(Path.home() / ".cache" / "thumbnails", ignore_errors=True)
+    r.append(_correr(["pkexec", "bash", "-c", "paccache -rk1; paccache -ruk0; journalctl --vacuum-size=200M"], 600))
+    despues = _correr(["df", "-h", "--output=avail", "/"]).splitlines()[-1].strip()
+    return _corto(f"Espacio libre antes: {antes} · ahora: {despues}\n" + "\n".join(r))
+
+
+def reiniciar_audio(_a):
+    r = _correr(["systemctl", "--user", "restart", "wireplumber", "pipewire", "pipewire-pulse"], 30)
+    time.sleep(2)
+    return _corto((r or "Reiniciado.") + "\n" + ver_audio({}))
+
+
+def reiniciar_red(_a):
+    r = _correr("nmcli networking off && sleep 2 && nmcli networking on && sleep 6", 30, shell=True)
+    return _corto((r or "Reiniciada.") + "\n" + ver_red({}))
+
+
+def cerrar_programa(a):
+    nombre = str(a.get("nombre", "")).strip().lower()
+    if not NOMBRE_VALIDO.match(nombre or "-"):
+        return "Ese nombre no es válido."
+    if nombre in CRITICOS:
+        return f"No lo cierro: «{nombre}» es parte del escritorio y cerrarlo dejaría la sesión colgada."
+    yo = os.getuid()
+    pids = []
+    for l in _correr(["ps", "-u", str(yo), "-o", "pid=,comm="]).splitlines():
+        pid, _, comm = l.strip().partition(" ")
+        if nombre in comm.strip().lower() and comm.strip().lower() not in CRITICOS and int(pid) != os.getpid():
+            pids.append(int(pid))
+    for pid in pids:
+        try:
+            os.kill(pid, 15)
+        except OSError:
+            pass
+    return f"Cerré {len(pids)} proceso(s) de «{nombre}»." if pids else f"No encontré ningún programa abierto llamado «{nombre}»."
+
+
+def abrir_aplicacion(a):
+    return hacer("abre " + str(a.get("nombre", "")).strip())
+
+
+def orden_del_sistema(a):
+    return hacer(str(a.get("orden", "")).strip())
+
+
+def actualizar_sistema(_a):
+    try:
+        subprocess.Popen(["moonos-actualizar"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return "Abrí la app Actualizar: ahí se ve el avance (antes guarda una copia del sistema con «Volver atrás»)."
+    except OSError:
+        return "No encontré la app Actualizar."
+
+
+def _f(nombre, desc, props=None, req=()):
+    return {"type": "function", "function": {"name": nombre, "description": desc, "parameters": {
+        "type": "object", "properties": props or {}, "required": list(req)}}}
+
+
+ORIGEN = {"type": "string", "enum": ["flathub", "pacman"],
+          "description": "flathub para apps (la Tienda); pacman solo para programas del sistema que no están en Flathub"}
+# nombre: (función, definición, ¿pide permiso?, texto para la persona)
+HERRAMIENTAS = {
+    "ver_sistema": (ver_sistema, _f("ver_sistema", "Revisa el PC: sistema, procesador, tarjeta de video, drivers, RAM y disco."),
+                    False, lambda a: "Revisé tu PC"),
+    "ver_espacio": (ver_espacio, _f("ver_espacio", "Revisa el espacio del disco y qué ocupa más (carpetas, cachés, registros)."),
+                    False, lambda a: "Revisé el espacio del disco"),
+    "ver_procesos": (ver_procesos, _f("ver_procesos", "Revisa qué programas usan más RAM y procesador ahora (para lentitud)."),
+                     False, lambda a: "Revisé qué programas están usando más"),
+    "ver_audio": (ver_audio, _f("ver_audio", "Revisa el sonido: servicios, salida, micrófono y volúmenes."),
+                  False, lambda a: "Revisé el sonido"),
+    "ver_red": (ver_red, _f("ver_red", "Revisa la red: Wi-Fi, cable, conexión a internet y DNS."),
+                False, lambda a: "Revisé la conexión"),
+    "ver_errores": (ver_errores, _f("ver_errores", "Lee los errores recientes del sistema y de la sesión (para fallas)."),
+                    False, lambda a: "Leí los errores del sistema"),
+    "buscar_programa": (buscar_programa, _f("buscar_programa", "Busca un programa en Flathub y en los repositorios, para "
+                                            "saber su id exacto antes de instalarlo.",
+                                            {"nombre": {"type": "string"}}, ["nombre"]),
+                        False, lambda a: f"Busqué «{a.get('nombre', '')}»"),
+    "ver_instalados": (ver_instalados, _f("ver_instalados", "Lista los programas instalados (con un filtro opcional).",
+                                          {"filtro": {"type": "string"}}),
+                       False, lambda a: "Revisé los programas instalados"),
+    "instalar_programa": (instalar_programa, _f("instalar_programa", "Instala un programa. Usa el id exacto que dio buscar_programa.",
+                                                {"id": {"type": "string", "description": "id de Flathub (com.discordapp.Discord) o nombre del paquete"},
+                                                 "origen": ORIGEN}, ["id", "origen"]),
+                          True, lambda a: f"Instalar «{a.get('id', '')}» desde {'Flathub' if a.get('origen') != 'pacman' else 'los repositorios del sistema (se guarda una copia antes)'}"),
+    "desinstalar_programa": (desinstalar_programa, _f("desinstalar_programa", "Desinstala un programa (nunca partes de MoonOS).",
+                                                      {"id": {"type": "string"}, "origen": ORIGEN}, ["id", "origen"]),
+                             True, lambda a: f"Desinstalar «{a.get('id', '')}»"),
+    "liberar_espacio": (liberar_espacio, _f("liberar_espacio", "Libera espacio: paquetes viejos guardados, registros antiguos, "
+                                            "apps de Flathub sin uso y miniaturas. No toca archivos de la persona."),
+                        True, lambda a: "Liberar espacio: borrar paquetes viejos guardados, registros antiguos, apps de Flathub sin uso y miniaturas (tus archivos no se tocan)"),
+    "reiniciar_audio": (reiniciar_audio, _f("reiniciar_audio", "Reinicia el sonido (PipeWire). Arregla sonido o micrófono trabados."),
+                        True, lambda a: "Reiniciar el sonido"),
+    "reiniciar_red": (reiniciar_red, _f("reiniciar_red", "Apaga y prende la red. Arregla conexiones trabadas."),
+                      True, lambda a: "Reiniciar la conexión a internet (se corta unos segundos)"),
+    "cerrar_programa": (cerrar_programa, _f("cerrar_programa", "Cierra un programa abierto que está trabado o usa demasiado.",
+                                            {"nombre": {"type": "string"}}, ["nombre"]),
+                        True, lambda a: f"Cerrar «{a.get('nombre', '')}» (se pierde lo que no esté guardado)"),
+    "abrir_aplicacion": (abrir_aplicacion, _f("abrir_aplicacion", "Abre una app o juego (Steam, Discord, Firefox, OBS…).",
+                                              {"nombre": {"type": "string"}}, ["nombre"]),
+                         True, lambda a: f"Abrir {a.get('nombre', '')}"),
+    "orden_del_sistema": (orden_del_sistema, _f("orden_del_sistema", "Hace una orden de Luna: volumen, música, brillo, captura, "
+                                                "modo oscuro, temporizador, notas, bluetooth, apagar o reiniciar el PC.",
+                                                {"orden": {"type": "string", "description": "en español, corta: «sube el volumen»"}}, ["orden"]),
+                          True, lambda a: str(a.get("orden", "")).strip().capitalize()),
+    "actualizar_sistema": (actualizar_sistema, _f("actualizar_sistema", "Abre la app Actualizar para poner al día MoonOS."),
+                           True, lambda a: "Abrir la app Actualizar"),
+}
+DEFINICIONES = [h[1] for h in HERRAMIENTAS.values()]
+
+INSTRUCCIONES_HERRAMIENTAS = (
+    "Herramientas: tienes herramientas para revisar el PC (las ver_… y buscar_programa) y para arreglar o hacer cosas. "
+    "Trabaja como un técnico: si la persona tiene un problema, primero revisa con las herramientas de ver (no le pidas datos "
+    "que puedes revisar tú), después explica qué encontraste y, si hace falta, usa la herramienta que lo arregla. Las "
+    "herramientas que cambian algo le piden permiso a la persona solas con un botón: no preguntes «¿quieres que…?», solo "
+    "úsalas. Para instalar, primero usa buscar_programa y usa el id exacto que aparezca (prefiere Flathub); nunca inventes "
+    "ids. Después de arreglar algo, revisa si funcionó. Si solo te preguntan algo, contesta con texto sin herramientas.\n")
+
+
+def _sistema_eclipse(internet, profundo):
+    s = ia.sistema(nombre_persona(), "Eclipse", "chat")
+    # las instrucciones de herramientas de Luna se cambian por las de Eclipse
+    i, j = s.find("Herramientas:"), s.find("Datos de MoonOS:")
+    if 0 <= i < j:
+        s = s[:i] + INSTRUCCIONES_HERRAMIENTAS + s[j:]
+    else:
+        s += "\n" + INSTRUCCIONES_HERRAMIENTAS
+    if internet:
+        s += ("\nAhora la persona activó el modo con internet: si el mensaje trae «Información de internet», úsala para "
+              "contestar (es más nueva que lo que sabes) y no inventes datos que no estén ahí ni en lo que sabes. Si las fuentes "
+              "no coinciden, dilo y prefiere los sitios oficiales o más serios. Lo más importante es seguir la conversación: "
+              "si la información de internet habla de otro tema que no es el de la pregunta, ignórala y contesta con lo que sabes.")
+    if profundo:
+        s += "\nLa persona pidió que pienses a fondo: razona paso a paso, revisa tu respuesta antes de darla y sé preciso."
+    return s
 
 
 def consulta_con_contexto(historial):
@@ -323,9 +595,8 @@ def consulta_con_contexto(historial):
     return consulta_limpia(previa)[:80] + " " + consulta_limpia(pregunta)
 
 
-def responder(historial, internet=False, adjunto=None, al_cambiar=None, al_estado=None):
-    """historial: [{"rol": "yo"/"eclipse", "texto": …}], el último es la pregunta.
-       adjunto: (nombre, texto) o None. Devuelve {"texto", "fuentes", "pasos", "busqueda"}. Lanza OSError si la IA falla."""
+def preparar(historial, internet=False, adjunto=None, profundo=False, al_estado=None):
+    """Arma la charla para la IA (y busca en internet si hace falta). Devuelve el «estado» que usa avanzar()."""
     aviso = al_estado or (lambda s: None)
     pregunta = historial[-1]["texto"]
     fuentes, web, busqueda = [], "", ""
@@ -337,14 +608,7 @@ def responder(historial, internet=False, adjunto=None, al_cambiar=None, al_estad
         aviso("Buscando en internet…")
         busqueda = consulta_con_contexto(historial)
         web, fuentes = buscar_web(busqueda)
-    aviso("Pensando…")
-    sis = ia.sistema(nombre_persona(), "Eclipse", "chat")
-    if internet:
-        sis += ("\nAhora la persona activó el modo con internet: si el mensaje trae «Información de internet», úsala para "
-                "contestar (es más nueva que lo que sabes) y no inventes datos que no estén ahí ni en lo que sabes. Si las fuentes "
-                "no coinciden, dilo y prefiere los sitios oficiales o más serios. Lo más importante es seguir la conversación: "
-                "si la información de internet habla de otro tema que no es el de la pregunta, ignórala y contesta con lo que sabes.")
-    msgs = [{"role": "system", "content": sis}]
+    msgs = [{"role": "system", "content": _sistema_eclipse(internet, profundo)}]
     for m in historial[-7:-1]:
         msgs.append({"role": "user" if m["rol"] == "yo" else "assistant", "content": m["texto"][:1200]})
     ultimo = pregunta
@@ -354,14 +618,26 @@ def responder(historial, internet=False, adjunto=None, al_cambiar=None, al_estad
         ultimo += f"\n\nInformación de internet (cada parte dice de qué sitio viene):\n{web}"
     elif internet and vale_buscar(pregunta):
         ultimo += "\n\n(Se buscó en internet y no se encontró nada útil o no hay conexión.)"
-    msgs.append({"role": "user", "content": ultimo + " /no_think"})
-    datos = {"messages": msgs, "tools": ia.HERRAMIENTAS, "tool_choice": "auto", "stream": True, "max_tokens": 900,
-             "temperature": 0.6, "top_p": 0.9, "chat_template_kwargs": {"enable_thinking": False}}
+    msgs.append({"role": "user", "content": ultimo + ("" if profundo else " /no_think")})
+    return {"msgs": msgs, "fuentes": fuentes, "busqueda": busqueda, "profundo": profundo, "vueltas": 0,
+            "revisado": [], "pendientes": []}
+
+
+def _pedir(estado, al_cambiar, aviso, herramientas=True):
+    """Una respuesta de la IA (en vivo). Devuelve (texto crudo, [llamadas])."""
+    profundo = estado["profundo"]
+    datos = {"messages": estado["msgs"], "stream": True,
+             "max_tokens": 4096 if profundo else 1200,
+             # los valores que recomienda Qwen para cada modo
+             "temperature": 0.6 if profundo else 0.7, "top_p": 0.95 if profundo else 0.8, "top_k": 20, "min_p": 0,
+             "chat_template_kwargs": {"enable_thinking": profundo}}
+    if herramientas:
+        datos.update(tools=DEFINICIONES, tool_choice="auto")
     req = urllib.request.Request(ia.URL + "/v1/chat/completions", data=json.dumps(datos).encode(),
                                  headers={"Content-Type": "application/json"})
-    texto, llamadas = "", {}
+    texto, llamadas, pensando = "", {}, False
     ia.tocar()
-    with urllib.request.urlopen(req, timeout=300) as r:
+    with urllib.request.urlopen(req, timeout=600) as r:
         for crudo in r:
             linea = crudo.decode("utf-8", "replace").strip()
             if not linea.startswith("data:"):
@@ -373,38 +649,115 @@ def responder(historial, internet=False, adjunto=None, al_cambiar=None, al_estad
                 delta = json.loads(d)["choices"][0].get("delta") or {}
             except (ValueError, KeyError, IndexError):
                 continue
+            if delta.get("reasoning_content") and not pensando:
+                pensando = True; aviso("Pensando a fondo…")
             if delta.get("content"):
                 texto += delta["content"]
-                if al_cambiar:
-                    al_cambiar(_visible(texto))
+                vis = _visible(texto)
+                if "<think>" in texto and not vis and not pensando:
+                    pensando = True; aviso("Pensando a fondo…")
+                if vis and al_cambiar:
+                    al_cambiar(vis)
             for tc in delta.get("tool_calls") or []:
-                c = llamadas.setdefault(tc.get("index", 0), {"nombre": "", "args": ""})
+                c = llamadas.setdefault(tc.get("index", 0), {"id": "", "nombre": "", "args": ""})
                 f = tc.get("function") or {}
+                c["id"] = tc.get("id") or c["id"]
                 c["nombre"] += f.get("name") or ""
                 c["args"] += f.get("arguments") or ""
-    ia.tocar()
+            ia.tocar()
     lista = []
-    for c in llamadas.values():
+    for i, c in enumerate(llamadas.values()):
         try:
-            lista.append((c["nombre"], json.loads(c["args"] or "{}")))
+            args = json.loads(c["args"] or "{}")
         except ValueError:
-            pass
-    for m in TOOL_TXT.finditer(texto):  # a veces el modelo escribe la herramienta como texto
+            args = {}
+        lista.append({"id": c["id"] or f"llamada{estado['vueltas']}_{i}", "nombre": c["nombre"], "args": args if isinstance(args, dict) else {}})
+    for i, m in enumerate(TOOL_TXT.finditer(texto)):  # a veces el modelo escribe la herramienta como texto
         try:
             j = json.loads(m.group(1))
-            lista.append((j.get("name", ""), j.get("arguments") or {}))
+            lista.append({"id": f"texto{estado['vueltas']}_{i}", "nombre": j.get("name", ""), "args": j.get("arguments") or {}})
         except ValueError:
             pass
-    return {"texto": _visible(texto).strip(), "fuentes": fuentes, "pasos": _pasos(lista), "busqueda": busqueda}
+    return texto, [x for x in lista if x["nombre"] in HERRAMIENTAS]
 
 
-def hacer(paso):
-    """Le pide a Luna que haga una orden ya confirmada. Devuelve lo que Luna contesta."""
-    try:
-        r = subprocess.run([LUNA_BIN, "--hacer", paso], capture_output=True, text=True, timeout=30)
-        return json.loads(r.stdout.strip().splitlines()[-1]).get("respuesta") or "Listo."
-    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
-        return f"No pude hacer «{paso}»."
+def _anotar_llamadas(estado, texto, llamadas):
+    estado["msgs"].append({"role": "assistant", "content": _visible(texto).strip(), "tool_calls": [
+        {"id": x["id"], "type": "function", "function": {"name": x["nombre"], "arguments": json.dumps(x["args"], ensure_ascii=False)}}
+        for x in llamadas]})
+
+
+def _anotar_resultado(estado, llamada, salida):
+    estado["msgs"].append({"role": "tool", "tool_call_id": llamada["id"], "content": salida})
+
+
+def avanzar(estado, al_cambiar=None, al_estado=None):
+    """Sigue la charla: la IA revisa lo que necesite (sin permiso) hasta contestar o hasta proponer algo que cambia el
+       PC. Devuelve {"texto", "fuentes", "busqueda", "revisado", "pendientes"}; si hay pendientes, se espera el permiso
+       (resolver()) y después se llama a avanzar() otra vez."""
+    aviso = al_estado or (lambda s: None)
+    while True:
+        aviso("Pensando a fondo…" if estado["profundo"] else "Pensando…")
+        quedan = estado["vueltas"] < MAX_VUELTAS
+        texto, llamadas = _pedir(estado, al_cambiar, aviso, herramientas=quedan)
+        estado["vueltas"] += 1
+        if not llamadas:
+            estado["msgs"].append({"role": "assistant", "content": _visible(texto).strip()})
+            return {"texto": _visible(texto).strip(), "fuentes": estado["fuentes"], "busqueda": estado["busqueda"],
+                    "revisado": estado["revisado"], "pendientes": []}
+        _anotar_llamadas(estado, texto, llamadas)
+        acciones = [x for x in llamadas if HERRAMIENTAS[x["nombre"]][2]]
+        for x in llamadas:
+            if not HERRAMIENTAS[x["nombre"]][2]:
+                fn, _d, _p, humano = HERRAMIENTAS[x["nombre"]]
+                aviso(humano(x["args"]) + "…")
+                try:
+                    salida = fn(x["args"])
+                except Exception as e:  # una herramienta que falla no debe botar a Eclipse
+                    salida = f"(la revisión falló: {e})"
+                _anotar_resultado(estado, x, salida)
+                estado["revisado"].append(humano(x["args"]))
+        if acciones:
+            for x in acciones:
+                x["texto"] = HERRAMIENTAS[x["nombre"]][3](x["args"])
+            estado["pendientes"] = acciones
+            return {"texto": _visible(texto).strip(), "fuentes": estado["fuentes"], "busqueda": estado["busqueda"],
+                    "revisado": estado["revisado"], "pendientes": acciones}
+
+
+def resolver(estado, permitido, al_estado=None):
+    """Hace (o no, si la persona dijo que no) las acciones pendientes y le cuenta a la IA qué pasó.
+       Devuelve [(texto de la acción, resultado corto)]."""
+    aviso = al_estado or (lambda s: None)
+    hechos = []
+    for x in estado.get("pendientes") or []:
+        if permitido:
+            aviso(x["texto"] + "…")
+            try:
+                salida = HERRAMIENTAS[x["nombre"]][0](x["args"])
+            except Exception as e:
+                salida = f"(falló: {e})"
+        else:
+            salida = "La persona no dio permiso: no se hizo. No lo vuelvas a proponer; ofrécele otra opción o explícale cómo hacerlo a mano."
+        _anotar_resultado(estado, x, salida)
+        hechos.append((x["texto"], salida.splitlines()[0][:160] if salida else ""))
+    estado["pendientes"] = []
+    estado["revisado"] = []
+    return hechos
+
+
+def responder(historial, internet=False, adjunto=None, al_cambiar=None, al_estado=None, profundo=False, permitir=False):
+    """Para pruebas y la terminal: prepara y avanza; con permitir=True hace también las acciones (sin preguntar)."""
+    estado = preparar(historial, internet, adjunto, profundo, al_estado)
+    r = avanzar(estado, al_cambiar, al_estado)
+    hechos, revisado = [], list(r["revisado"])
+    while r["pendientes"] and permitir:
+        hechos += resolver(estado, True, al_estado)
+        r = avanzar(estado, al_cambiar, al_estado)
+        revisado += r["revisado"]
+    r["hechos"], r["revisado"] = hechos, revisado
+    r["pasos"] = [x["texto"] for x in r["pendientes"]]
+    return r
 
 
 # ----------------------------------------------------------------------
@@ -448,29 +801,20 @@ def app():
     ORO, TEXTO, GRIS, FONDO, LADO, BORDE, BURBUJA = "#f5b65b", "#ece9f3", "#8f899e", "#0d0c12", "#13111a", "#252130", "#262035"
 
     class Pensador(QThread):
+        """Corre trabajo(al_cambiar, al_estado) fuera de la ventana (la IA y las herramientas tardan)."""
         cambio = pyqtSignal(str)
         estado = pyqtSignal(str)
         listo = pyqtSignal(dict)
 
-        def __init__(self, historial, internet, adjunto):
-            super().__init__()
-            self.h, self.i, self.a = historial, internet, adjunto
+        def __init__(self, trabajo):
+            super().__init__(); self.trabajo = trabajo
 
         def run(self):
             try:
-                r = responder(self.h, self.i, self.a, self.cambio.emit, self.estado.emit)
+                r = self.trabajo(self.cambio.emit, self.estado.emit)
             except (OSError, ValueError) as e:
                 r = {"error": str(e)}
             self.listo.emit(r)
-
-    class Hacedor(QThread):
-        hecho = pyqtSignal(str)
-
-        def __init__(self, pasos):
-            super().__init__(); self.pasos = pasos
-
-        def run(self):
-            self.hecho.emit("\n".join(f"- {hacer(p)}" for p in self.pasos))
 
     class Entrada(QPlainTextEdit):
         enviar = pyqtSignal()
@@ -524,13 +868,17 @@ def app():
         def agregar(self, w):
             self.extra.addWidget(w)
 
+        def nota(self, texto):
+            n = QLabel(texto); n.setObjectName("chico"); n.setWordWrap(True); n.setTextFormat(Qt.TextFormat.PlainText)
+            self.extra.addWidget(n)
+
     class Ventana(QWidget):
         def __init__(self):
             super().__init__()
             self.setWindowTitle("Eclipse")
             self.setWindowIcon(QIcon(ICONO) if ICONO else QIcon.fromTheme("moonos"))
             self.resize(1120, 740)
-            self.chat = None; self.pensador = None; self.adjunto = None; self.burbuja = None
+            self.chat = None; self.pensador = None; self.adjunto = None; self.burbuja = None; self.estado_ia = None
             raiz = QHBoxLayout(self); raiz.setContentsMargins(0, 0, 0, 0); raiz.setSpacing(0)
 
             # ---- costado
@@ -556,6 +904,12 @@ def app():
             c.addWidget(self.internet)
             self.internet_info = QLabel(); self.internet_info.setObjectName("chico"); self.internet_info.setWordWrap(True)
             c.addWidget(self.internet_info)
+            self.profundo = QCheckBox("Pensar a fondo"); self.profundo.setObjectName("interruptor")
+            self.profundo.setChecked(bool(conf().get("profundo")))
+            self.profundo.setToolTip("Eclipse razona antes de contestar: tarda más, pero se equivoca mucho menos "
+                                     "(matemáticas, problemas, explicaciones difíciles).")
+            self.profundo.toggled.connect(lambda si: guardar_conf(profundo=si))
+            c.addWidget(self.profundo)
             sep = QFrame(); sep.setObjectName("sep"); sep.setFixedHeight(1); c.addWidget(sep)
             m = QLabel("Modelo"); m.setObjectName("chico"); c.addWidget(m)
             self.modelo = QComboBox(); self.modelo.setObjectName("modelo")
@@ -821,11 +1175,21 @@ def app():
             self.entrada.clear()
             historial = [dict(m) for m in self.chat["mensajes"]]
             historial[-1]["texto"] = texto
-            self.burbuja = Mensaje("eclipse", ""); self.col.addWidget(self.burbuja)
+            internet, adjunto, profundo = self.internet.isChecked(), self.adjunto, self.profundo.isChecked()
+            self.quitar_adjunto()
+
+            def trabajo(al_cambiar, al_estado):
+                self.estado_ia = preparar(historial, internet, adjunto, profundo, al_estado)
+                return avanzar(self.estado_ia, al_cambiar, al_estado)
+            self.pensar(trabajo)
+
+        def pensar(self, trabajo):
+            """Nueva respuesta de Eclipse (abajo de lo último) mientras corre el trabajo."""
+            self.burbuja = Mensaje("eclipse", "")
+            self.col.addWidget(self.burbuja)
             self.estado_txt = "Pensando"; self.reloj.start(350); self.animar()
             self.boton.setEnabled(False)
-            self.pensador = Pensador(historial, self.internet.isChecked(), self.adjunto)
-            self.quitar_adjunto()
+            self.pensador = Pensador(trabajo)
             self.pensador.cambio.connect(self.al_cambiar)
             self.pensador.estado.connect(lambda s: setattr(self, "estado_txt", s.rstrip("…")))
             self.pensador.listo.connect(self.al_terminar)
@@ -851,33 +1215,49 @@ def app():
                 self.burbuja.poner(texto)
                 self.chat["mensajes"].append({"rol": "eclipse", "texto": texto})
             else:
-                texto = r["texto"] or ("Esto es lo que haría:" if r["pasos"] else "No supe qué contestar. ¿Me lo dices de otra forma?")
+                pend = r.get("pendientes") or []
+                texto = r["texto"] or ("Para seguir, necesito tu permiso:" if pend else "No supe qué contestar. ¿Me lo dices de otra forma?")
                 self.burbuja.poner(texto)
+                if r.get("hechos"):
+                    hecho = "\n".join(f"✓ {t}" + (f" — {d}" if d else "") for t, d in r["hechos"])
+                    self.burbuja.nota(hecho)
+                    texto = hecho + "\n\n" + texto
+                if r.get("revisado"):
+                    vistos = list(dict.fromkeys(r["revisado"]))
+                    self.burbuja.nota("🔍 " + " · ".join(vistos))
                 if r["fuentes"]:
                     self.burbuja.fuentes(r["fuentes"])
                 self.chat["mensajes"].append({"rol": "eclipse", "texto": texto, "fuentes": r["fuentes"]})
-                if r["pasos"]:
-                    self.tarjeta_accion(self.burbuja, r["pasos"])
+                if pend:
+                    self.tarjeta_accion(self.burbuja, pend)
             guardar_chat(self.chat); self.recargar_lista(); self.entrada.setFocus()
 
-        def tarjeta_accion(self, burbuja, pasos):
+        def tarjeta_accion(self, burbuja, pendientes):
             f = QFrame(); f.setObjectName("accion"); v = QVBoxLayout(f); v.setContentsMargins(16, 12, 16, 12); v.setSpacing(6)
-            v.addWidget(QLabel(f"<b>Eclipse quiere hacer esto en tu PC:</b>"))
-            for p in pasos:
-                lb = QLabel(f"<span style='color:{ORO}'>›</span>  {p[0].upper() + p[1:]}"); v.addWidget(lb)
+            v.addWidget(QLabel("<b>Eclipse quiere hacer esto en tu PC:</b>"))
+            for x in pendientes:
+                lb = QLabel(f"<span style='color:{ORO}'>›</span>  {x['texto']}"); lb.setWordWrap(True); v.addWidget(lb)
             h = QHBoxLayout(); h.setSpacing(8)
             si = QPushButton("Hacerlo"); si.setObjectName("dorado"); no = QPushButton("No, gracias"); no.setObjectName("gris")
             h.addWidget(si); h.addWidget(no); h.addStretch(1); v.addLayout(h)
+            estado = self.estado_ia
 
-            def hacerlo():
-                si.setEnabled(False); no.setEnabled(False); si.setText("Haciéndolo…")
-                self.hacedor = Hacedor(pasos)
-                self.hacedor.hecho.connect(lambda t: (si.setText("Hecho ✓"), burbuja.agregar(QLabel(t)),
-                                                      self.chat["mensajes"].append({"rol": "eclipse", "texto": t}),
-                                                      guardar_chat(self.chat)))
-                self.hacedor.start()
-            si.clicked.connect(hacerlo)
-            no.clicked.connect(lambda: (si.hide(), no.setEnabled(False), no.setText("No se hizo nada")))
+            def decidir(permitido):
+                if self.pensador:
+                    return
+                si.setEnabled(False); no.setEnabled(False)
+                (si if permitido else no).setText("Hecho" if permitido else "No se hizo nada")
+                if not permitido:
+                    si.hide()
+
+                def trabajo(al_cambiar, al_estado):
+                    hechos = resolver(estado, permitido, al_estado)
+                    r = avanzar(estado, al_cambiar, al_estado)
+                    r["hechos"] = hechos if permitido else []
+                    return r
+                self.pensar(trabajo)
+            si.clicked.connect(lambda: decidir(True))
+            no.clicked.connect(lambda: decidir(False))
             burbuja.agregar(f)
 
     a = QApplication.instance() or QApplication(sys.argv[:1])

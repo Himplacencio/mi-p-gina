@@ -17,14 +17,17 @@ def internet(si):
 PREGUNTAS = [("1-inicio.png", None, False), ("2-proton.png", "¿Qué es Proton y cómo lo uso en Steam?", False),
              ("3-juego-lento.png", "Mi juego va lento, ¿qué puedo hacer?", False),
              ("4-con-internet.png", "¿Quién fue Gabriela Mistral?", True),
-             ("5-accion.png", "Prepara todo para jugar: abre Steam y Discord", False)]
+             ("5-accion.png", "Prepara todo para jugar: abre Steam y Discord", False),
+             ("6-revisa-pc.png", "Mi PC va lenta, revisa qué pasa", False),
+             ("7-instalar.png", "Instala Discord", False),
+             ("8-a-fondo.png", "Tengo 3 cajas con 12 manzanas cada una, regalo 7 y me como 2. ¿Cuántas me quedan?", "a fondo")]
 def siguiente(i=0):
     if i >= len(PREGUNTAS):
         a.quit(); return
     nombre, texto, red = PREGUNTAS[i]
     if texto is None:
         foto(nombre); siguiente(i + 1); return
-    v.nuevo(); internet(red); v.entrada.setPlainText(texto); v.enviar()
+    v.nuevo(); internet(red is True); v.profundo.setChecked(red == "a fondo"); v.entrada.setPlainText(texto); v.enviar()
     QTimer.singleShot(500, cuando_termine(lambda: (foto(nombre), siguiente(i + 1))))
 QTimer.singleShot(800, siguiente)
 QTimer.singleShot(840_000, a.quit)

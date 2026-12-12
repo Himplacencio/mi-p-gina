@@ -37,6 +37,8 @@ APAGAR_TRAS = int(os.environ.get("MOONOS_IA_APAGAR", "600"))  # segundos sin uso
 RAM_MINIMA = 6  # GB: con menos, la IA le quitaría demasiada memoria a los juegos
 
 # clave: (nombre, descripción, repositorio, archivo, bytes, sha256)
+# Con sha256 None, el tamaño y la huella se piden al repositorio oficial de Qwen en Hugging Face al descargar
+# (la lista de archivos que publica Qwen) y el archivo se comprueba igual con ellos.
 MODELOS = {
     "rapido": ("Rápida", "Qwen3 1.7B, más veloz · 1,8 GB · usa ~2,5 GB de RAM",
                "Qwen/Qwen3-1.7B-GGUF", "Qwen3-1.7B-Q8_0.gguf", 1834426016,
@@ -44,7 +46,13 @@ MODELOS = {
     "listo": ("Más lista", "Qwen3 4B, responde mejor · 2,5 GB · usa ~5 GB de RAM",
               "Qwen/Qwen3-4B-GGUF", "Qwen3-4B-Q4_K_M.gguf", 2497280256,
               "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"),
+    "avanzada": ("Avanzada", "Qwen3 8B, sigue mejor las instrucciones · 5 GB · usa ~7 GB de RAM o de la tarjeta de video",
+                 "Qwen/Qwen3-8B-GGUF", "Qwen3-8B-Q4_K_M.gguf", 5_030_000_000, None),
+    "experto": ("Experta", "Qwen3 30B-A3B, la más inteligente · 18,6 GB · usa ~20 GB (para PCs con 32 GB de RAM o más)",
+                "Qwen/Qwen3-30B-A3B-GGUF", "Qwen3-30B-A3B-Q4_K_M.gguf", 18_600_000_000, None),
 }
+# memoria de la charla (tokens) para cada modelo: los grandes leen más (charlas largas, herramientas, páginas)
+CONTEXTO = {"rapido": 6144, "listo": 8192, "avanzada": 12288, "experto": 16384}
 
 
 # ----------------------------------------------------------------------
@@ -64,8 +72,32 @@ def motor():
     return shutil.which("llama-server") or ("/usr/bin/llama-server" if Path("/usr/bin/llama-server").exists() else None)
 
 
+def vram_gb():
+    """Memoria de la tarjeta de video (la más grande si hay varias). 0 si no se sabe."""
+    mejor = 0.0
+    try:
+        r = subprocess.run(["nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
+                           capture_output=True, text=True, timeout=5)
+        for l in r.stdout.split():
+            mejor = max(mejor, float(l) / 1024)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    for f in Path("/sys/class/drm").glob("card*/device/mem_info_vram_total"):  # AMD
+        try:
+            mejor = max(mejor, int(f.read_text()) / 1073741824)
+        except (OSError, ValueError):
+            pass
+    return mejor
+
+
 def recomendado():
-    return "listo" if ram_gb() >= 15 else "rapido"
+    """El modelo más inteligente que este PC aguanta sin quitarle demasiada memoria a los juegos."""
+    ram, vram = ram_gb(), vram_gb()
+    if ram >= 31 or (vram >= 20 and ram >= 15):
+        return "experto"   # 30B-A3B: es «de mezcla de expertos», solo usa 3B por palabra: va bien incluso sin tarjeta
+    if vram >= 8 or ram >= 24:
+        return "avanzada"
+    return "listo" if ram >= 15 else "rapido"
 
 
 def ruta(clave):
@@ -90,7 +122,8 @@ def modelo_listo():
 
 
 def estado():
-    return {"motor": bool(motor()), "ram_gb": round(ram_gb(), 1), "ram_suficiente": ram_gb() >= RAM_MINIMA,
+    return {"motor": bool(motor()), "ram_gb": round(ram_gb(), 1), "vram_gb": round(vram_gb(), 1),
+            "ram_suficiente": ram_gb() >= RAM_MINIMA,
             "recomendado": recomendado(), "elegido": elegido(), "usa": modelo_listo(),
             "modelos": {k: {"nombre": m[0], "detalle": m[1], "descargado": ruta(k).exists(), "bytes": m[4]}
                         for k, m in MODELOS.items()},
@@ -103,6 +136,12 @@ def estado():
 def descargar(clave, aviso=print):
     nombre, _, repo, archivo, total, huella = MODELOS[clave]
     DATOS.mkdir(parents=True, exist_ok=True)
+    if huella is None and not ruta(clave).exists():
+        oficial = huella_oficial(repo, archivo)
+        if not oficial:
+            aviso("ERROR No pude leer los datos oficiales del modelo en Hugging Face. Revisa el internet y vuelve a intentarlo.")
+            return False
+        total, huella = oficial
     final, parte = ruta(clave), DATOS / (archivo + ".parte")
     if final.exists():
         aviso("PROGRESO 100"); return True
@@ -141,6 +180,19 @@ def descargar(clave, aviso=print):
     parte.rename(final)
     aviso("PROGRESO 100")
     return True
+
+
+def huella_oficial(repo, archivo):
+    """(bytes, sha256) del archivo según la lista que publica el repositorio oficial en Hugging Face."""
+    try:
+        req = urllib.request.Request(f"https://huggingface.co/api/models/{repo}/tree/main", headers={"User-Agent": "MoonOS"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            for f in json.loads(r.read()):
+                if f.get("path") == archivo and (f.get("lfs") or {}).get("oid"):
+                    return int(f["lfs"].get("size") or f["size"]), f["lfs"]["oid"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
 
 
 def borrar():
@@ -197,12 +249,24 @@ def servidor(espera=180):
     return False
 
 
+def _ayuda_motor():
+    try:
+        return subprocess.run([motor(), "--help"], capture_output=True, text=True, timeout=20).stdout
+    except (OSError, subprocess.SubprocessError, TypeError):
+        return ""
+
+
 def vigilar():
     """Enciende llama-server y lo apaga tras APAGAR_TRAS segundos sin uso."""
     clave = modelo_listo()
     hilos = str(max(2, min(8, (os.cpu_count() or 4) // 2)))
-    cmd = [motor(), "-m", str(ruta(clave)), "--host", "127.0.0.1", "--port", str(PUERTO), "-c", "4096",
-           "-t", hilos, "-ngl", "99", "--jinja", "-np", "1", "--cache-ram", "0"]
+    ngl, extra, v = "99", [], vram_gb()
+    if clave == "experto" and 0 < v < 21 and "--cpu-moe" in _ayuda_motor():
+        extra = ["--cpu-moe"]   # los «expertos» quedan en la RAM y lo demás en la tarjeta: cabe en tarjetas chicas
+    elif clave == "avanzada" and 0 < v < 7:
+        ngl = str(max(0, int(36 * (v - 1.5) / 5.5)))   # solo las capas que caben en la tarjeta; el resto, procesador
+    cmd = [motor(), "-m", str(ruta(clave)), "--host", "127.0.0.1", "--port", str(PUERTO), "-c", str(CONTEXTO.get(clave, 4096)),
+           "-t", hilos, "-ngl", ngl, "--jinja", "-np", "1", "--cache-ram", "0", *extra]
     log = open(CACHE / "motor.log", "w")
     srv = subprocess.Popen(cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL)
     (CACHE / "motor.pid").write_text(str(os.getpid()))
