@@ -199,6 +199,16 @@ def _leer_pagina(url, max_letras=900):
     return " ".join(t.parrafos)[:max_letras]
 
 
+VACIAS = set("para como cual cuál cuando cuándo donde dónde esto esta este eso esos esas estos estas ellos ellas cada "
+             "unos unas sobre entre desde hasta pero porque cómo qué quién quien explícame explica dime puedo hacer "
+             "tiene tienen hace hacen identificar identificarlos funciones función vida cotidiana".split())
+
+
+def raices(texto):
+    """Las palabras importantes de un texto, recortadas a 5 letras (átomo/átomos, partícula/partículas)."""
+    return {w[:5] for w in re.findall(r"\w{4,}", texto.lower()) if w not in VACIAS}
+
+
 def buscar_web(texto):
     """Busca en DuckDuckGo, lee las primeras páginas de los resultados (de distintos sitios) y suma Wikipedia como
        una fuente más. Devuelve (resumen para la IA, [(nombre, enlace), …]). Si no hay internet, ("", [])."""
@@ -230,9 +240,13 @@ def buscar_web(texto):
             break
     try:  # Wikipedia: una fuente más (un artículo), no la única
         base = "https://es.wikipedia.org/w/api.php?"
-        s = _json(base + urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": q, "srlimit": 1,
+        s = _json(base + urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": q, "srlimit": 4,
                                                  "format": "json", "utf8": 1}))
-        titulos = [x["title"] for x in s.get("query", {}).get("search", [])]
+        # solo un artículo que de verdad sea del tema: su título tiene que compartir palabras con la búsqueda
+        # (antes, «funciones de cada uno en la vida cotidiana» traía «Metáfora conceptual»)
+        claves = raices(q)
+        puntos = [(len(raices(x["title"]) & claves), -i, x["title"]) for i, x in enumerate(s.get("query", {}).get("search", []))]
+        titulos = [t for n, _i, t in sorted(puntos, reverse=True) if n > 0][:1]
         if titulos:
             e = _json(base + urllib.parse.urlencode({"action": "query", "prop": "extracts", "exintro": 1, "explaintext": 1,
                                                      "exchars": 900, "titles": titulos[0], "format": "json",
@@ -582,6 +596,10 @@ def _sistema_eclipse(internet, profundo):
     return s
 
 
+REFIERE = re.compile(r"\b(cada un[oa]|es[oa]s?|est[oa]s?|ell[oa]s|aquell|lo anterior|lo mismo|el primero|el segundo|"
+                     r"los dos|las dos|ambos|y (el|la|los|las)\b|y si\b|y cómo|y como|y por qué|también)", re.I)
+
+
 def consulta_con_contexto(historial):
     """Lo que se busca en internet. Si la pregunta sigue una charla («explícame cada uno», «¿y eso cómo se usa?»),
        sola no sirve para buscar: la IA la reescribe con lo que se estaba hablando. Si la IA falla, se junta con la
@@ -602,6 +620,9 @@ def consulta_con_contexto(historial):
             "max_tokens": 30, "temperature": 0.2, "chat_template_kwargs": {"enable_thinking": False}}, 60)
         q = _visible(r["choices"][0]["message"].get("content") or "").strip().strip('"«»').splitlines()[0]
         if 3 <= len(q) <= 120:
+            previa = next((m["texto"] for m in reversed(anteriores) if m["rol"] == "yo"), "")
+            if REFIERE.search(pregunta) and previa and not raices(q) & raices(previa):
+                q = consulta_limpia(previa)[:80] + " " + q  # la IA chica a veces olvida el tema: se lo ponemos
             return q
     except (OSError, ValueError, KeyError, IndexError):
         pass
@@ -632,6 +653,9 @@ def preparar(historial, internet=False, adjunto=None, profundo=False, al_estado=
         ultimo += f"\n\nInformación de internet (cada parte dice de qué sitio viene):\n{web}"
     elif internet and vale_buscar(pregunta):
         ultimo += "\n\n(Se buscó en internet y no se encontró nada útil o no hay conexión.)"
+    previa = next((m["texto"] for m in reversed(historial[:-1]) if m["rol"] == "yo"), "")
+    if previa and REFIERE.search(pregunta):
+        ultimo += f"\n\n(Esta pregunta sigue la charla: se refiere a lo que se habló sobre «{previa[:200]}».)"
     msgs.append({"role": "user", "content": ultimo + ("" if profundo else " /no_think")})
     return {"msgs": msgs, "fuentes": fuentes, "busqueda": busqueda, "profundo": profundo, "vueltas": 0,
             "revisado": [], "pendientes": []}
