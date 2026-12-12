@@ -12,7 +12,7 @@ PERFIL="$HOME/.local/share/moonos/cenit"
 
 ventana() {  # la ventana grande de la clase pedida (Firefox también tiene ventanas ocultas chicas)
     for i in $(seq 40); do
-        for w in $(xdotool search --classname "^${1:-cenit}\$" 2>/dev/null); do
+        for w in $(xdotool search --class "^${1:-Cenit}\$" 2>/dev/null); do
             a=$(xdotool getwindowgeometry "$w" 2>/dev/null | sed -n 's/.*Geometry: \([0-9]*\)x.*/\1/p')
             [ "${a:-0}" -gt 300 ] && { echo "$w"; return; }
         done; sleep 1
@@ -23,7 +23,7 @@ cerrar() { pkill -f "firefox.*moonos/cenit"; for i in $(seq 20); do pgrep -f "fi
 
 cenit > "$OUT/cenit.log" 2>&1 &
 W=$(ventana)
-if [ -n "$W" ]; then ok "la ventana abrió (clase cenit)"; else
+if [ -n "$W" ]; then ok "la ventana abrió (clase Cenit)"; else
     mal "no apareció la ventana"; foto 0-sin-ventana
     { echo "--- ventanas:"; for w in $(xdotool search --name . 2>/dev/null); do echo "$w $(xprop -id "$w" WM_CLASS 2>/dev/null) $(xdotool getwindowgeometry "$w" | tr '\n' ' ') $(xdotool getwindowname "$w")"; done
       echo "--- procesos:"; ps aux | grep -i [f]irefox | cut -c1-200; } >> "$R"
@@ -66,7 +66,7 @@ cerrar; rm -f "$PERFIL/user.js"
 FN=/tmp/firefox-normal; mkdir -p "$FN"
 printf 'user_pref("browser.aboutwelcome.enabled", false);\nuser_pref("startup.homepage_welcome_url", "");\nuser_pref("browser.startup.homepage_override.mstone", "ignore");\nuser_pref("trailhead.firstrun.didSeeAboutWelcome", true);\n' > "$FN/user.js"
 firefox --profile "$FN" --name firefoxnormal --class FirefoxNormal about:home > "$OUT/firefox-normal.log" 2>&1 &
-W=$(ventana firefoxnormal)
+W=$(ventana FirefoxNormal)
 if [ -n "$W" ]; then
     xdotool windowsize "$W" 1280 800 windowmove "$W" 0 0; sleep 10
     T=$(titulo "$W"); echo "título Firefox normal: $T" >> "$R"
