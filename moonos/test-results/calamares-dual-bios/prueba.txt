@@ -2,45 +2,26 @@ Menú de arranque (bios), intento 1
   menú visto por la serie: b'MoonOS Live'
 La ISO arrancó por su menú
 --- Sesión en vivo:
-<<<<<<< HEAD
-systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN0105013_$((40+2))__
-[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN0105013_$((40+2))__
-=======
-systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN4360110_$((40+2))__
-[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN4360110_$((40+2))__
->>>>>>> origin/main
+[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN7444535_$((40+2))__
 active
 PLASMA-SI
 VIVO-OK: la sesión en vivo llegó al escritorio
 --- Arranque en vivo:
-<<<<<<< HEAD
-[liveuser@moonos ~]$ cat /proc/cmdline; uname -r; ls /sys/fir<| echo FIRMWARE=BIOS; echo __FIN0131710_$((40+2))__         
-BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-zen cow_spacesize=50% archisobasedir=arch archisosearchuuid=2026-12-11-22-23-21-00  initrd=/arch/boot/x86_64/initramfs-linux-zen.img console=tty0 console=ttyS0,115200
+[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN7471402_$((40+2))__
+BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-zen cow_spacesize=50% archisobasedir=arch archisosearchuuid=2026-12-12-00-25-07-00  initrd=/arch/boot/x86_64/initramfs-linux-zen.img console=tty0 console=ttyS0,115200
 7.3.8-zen1-1-zen
 FIRMWARE=BIOS
 --- Antes de instalar (lo que ve Calamares):
-[liveuser@moonos ~]$ </vda; sudo os-prober; echo __FIN0131795_$((40+2))__
-=======
-[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN4386885_$((40+2))__
-BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-zen cow_spacesize=50% archisobasedir=arch archisosearchuuid=2026-12-11-20-52-30-00  initrd=/arch/boot/x86_64/initramfs-linux-zen.img console=tty0 console=ttyS0,115200
-7.3.8-zen1-1-zen
-FIRMWARE=BIOS
---- Antes de instalar (lo que ve Calamares):
-[liveuser@moonos ~]$ </vda; sudo os-prober; echo __FIN4387194_$((40+2))__
->>>>>>> origin/main
+sudo lsblk -o NAME,SIZE,FSTYPE,LABEL /dev/vda; sudo os-prober; echo __FIN7471454_$((40+2))__
+[liveuser@moonos ~]$ </vda; sudo os-prober; echo __FIN7471454_$((40+2))__
 NAME    SIZE FSTYPE LABEL
 vda      80G        
 ├─vda1  500M ntfs   Reservado para el sistema
 └─vda2 79.5G ntfs   Windows
 /dev/vda1:Windows 10:Windows:chain
 --- Herramientas para achicar particiones:
-<<<<<<< HEAD
-pacman -Q kpmcore ntfs-3g calamares 2>&1; for c in ntfsresize fatresize sfdisk; do printf '%s: ' $c; command -v $c || echo FALTA; done; sudo ntfsresize --info --force /dev/vda3 2>&1 | head -8; sudo ntfsresize --info --force /dev/vda2 2>&1 | head -8; echo __FIN0133504_$((40+2))__
-[liveuser@moonos ~]$ </vda2 2>&1 | head -8; echo __FIN0133504_$((40+2))__
-=======
-pacman -Q kpmcore ntfs-3g calamares 2>&1; for c in ntfsresize fatresize sfdisk; do printf '%s: ' $c; command -v $c || echo FALTA; done; sudo ntfsresize --info --force /dev/vda3 2>&1 | head -8; sudo ntfsresize --info --force /dev/vda2 2>&1 | head -8; echo __FIN4392867_$((40+2))__
-[liveuser@moonos ~]$ </vda2 2>&1 | head -8; echo __FIN4392867_$((40+2))__
->>>>>>> origin/main
+pacman -Q kpmcore ntfs-3g calamares 2>&1; for c in ntfsresize fatresize sfdisk; do printf '%s: ' $c; command -v $c || echo FALTA; done; sudo ntfsresize --info --force /dev/vda3 2>&1 | head -8; sudo ntfsresize --info --force /dev/vda2 2>&1 | head -8; echo __FIN7472484_$((40+2))__
+[liveuser@moonos ~]$ </vda2 2>&1 | head -8; echo __FIN7472484_$((40+2))__
 advertencia: database file for 'moonos' does not exist (use '-Sy' to download)
 advertencia: database file for 'core' does not exist (use '-Sy' to download)
 advertencia: database file for 'extra' does not exist (use '-Sy' to download)
@@ -64,33 +45,19 @@ Current device size: 85374009344 bytes (85375 MB)
 Checking filesystem consistency ...
   0.00 percent completed100.00 percent completed
 Instalador abierto: True
-Calamares en x=444 y=201 ancho=1032
+Calamares en x=444 y=215 ancho=1032
 --- Calamares: opciones de instalación y particiones que se pueden achicar:
-<<<<<<< HEAD
-[liveuser@moonos ~]$ <stall.log | tail -80; echo __FIN0193607_$((40+2))__
+[liveuser@moonos ~]$ <stall.log | tail -80; echo __FIN7532342_$((40+2))__
     Checking device "/dev/vda1" for fstab (fs= "ntfs" ) 
      Available storage B: 520744960 "(0GiB)" for "/dev/vda1" length: 1024000 sectorsUsed: 6920 fsType: "NTFS" 
-23:02:17 [6]: OsproberEntryList PartUtils::runOsprober(DeviceModel*)
+01:04:35 [6]: OsproberEntryList PartUtils::runOsprober(DeviceModel*)
     os-prober lines after cleanup: 
-23:02:17 [2]: void ChoicePage::updateActionDescriptionsTr()
+01:04:35 [2]: void ChoicePage::updateActionDescriptionsTr()
     WARNING: Invalid osprober count, labels and buttons not updated. 
-23:02:17 [6]: bool ChoicePage::calculateNextEnabled() const
+01:04:35 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-23:02:17 [6]: void ChoicePage::updateDeviceStatePreview()
-23:02:17 [6]: void ChoicePage::setupActions()
-=======
-[liveuser@moonos ~]$ <stall.log | tail -80; echo __FIN4517206_$((40+2))__
-    Checking device "/dev/vda1" for fstab (fs= "ntfs" ) 
-     Available storage B: 520744960 "(0GiB)" for "/dev/vda1" length: 1024000 sectorsUsed: 6920 fsType: "NTFS" 
-21:27:41 [6]: OsproberEntryList PartUtils::runOsprober(DeviceModel*)
-    os-prober lines after cleanup: 
-21:27:41 [2]: void ChoicePage::updateActionDescriptionsTr()
-    WARNING: Invalid osprober count, labels and buttons not updated. 
-21:27:41 [6]: bool ChoicePage::calculateNextEnabled() const
-    No partition selected for alongside or replace 
-21:27:41 [6]: void ChoicePage::updateDeviceStatePreview()
-21:27:41 [6]: void ChoicePage::setupActions()
->>>>>>> origin/main
+01:04:35 [6]: void ChoicePage::updateDeviceStatePreview()
+01:04:35 [6]: void ChoicePage::setupActions()
      Available storage B: 520744960 "(0GiB)" for "/dev/vda1" length: 1024000 sectorsUsed: 6920 fsType: "NTFS" 
     ..  Checking if "/dev/vda1" can be replaced. 
     ..  Partition "/dev/vda2" authorized for resize + autopartition install. 
@@ -98,128 +65,107 @@ Calamares en x=444 y=201 ancho=1032
     ..  Checking if "/dev/vda2" can be replaced. 
     ..  Partition "/dev/vda2" authorized for replace install. 
     .. contains replaceable "/dev/vda2" 
-<<<<<<< HEAD
-23:02:17 [6]: void ChoicePage::updateActionDescriptionsTr()
+01:04:35 [6]: void ChoicePage::updateActionDescriptionsTr()
     Setting texts for 1 non-empty osprober entry 
-23:02:17 [6]: void ChoicePage::continueApplyDeviceChoice()
-23:02:17 [6]: void ChoicePage::applyActionChoice(InstallChoice)
+01:04:35 [6]: void ChoicePage::continueApplyDeviceChoice()
+01:04:35 [6]: void ChoicePage::applyActionChoice(InstallChoice)
     InstallChoice Config::Alongside "alongside" 
-23:02:17 [6]: bool ChoicePage::calculateNextEnabled() const
+01:04:35 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-23:02:17 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
-23:02:17 [6]: bool ChoicePage::calculateNextEnabled() const
+01:04:35 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
+01:04:35 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-23:02:17 [6]: bool ChoicePage::calculateNextEnabled() const
+01:04:35 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-18:03:03 [6]: void ChoicePage::applyActionChoice(InstallChoice)
+19:05:21 [6]: void ChoicePage::applyActionChoice(InstallChoice)
     InstallChoice Config::Alongside "alongside" 
-18:03:03 [6]: bool ChoicePage::calculateNextEnabled() const
+19:05:21 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace 
-18:03:03 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
-18:03:03 [6]: bool ChoicePage::calculateNextEnabled() const
-=======
-21:27:41 [6]: void ChoicePage::updateActionDescriptionsTr()
-    Setting texts for 1 non-empty osprober entry 
-21:27:41 [6]: void ChoicePage::continueApplyDeviceChoice()
-21:27:41 [6]: void ChoicePage::applyActionChoice(InstallChoice)
-    InstallChoice Config::Alongside "alongside" 
-21:27:41 [6]: bool ChoicePage::calculateNextEnabled() const
-    No partition selected for alongside or replace 
-21:27:41 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
-21:27:41 [6]: bool ChoicePage::calculateNextEnabled() const
-    No partition selected for alongside or replace 
-21:27:41 [6]: bool ChoicePage::calculateNextEnabled() const
-    No partition selected for alongside or replace 
-15:28:26 [6]: void ChoicePage::applyActionChoice(InstallChoice)
-    InstallChoice Config::Alongside "alongside" 
-15:28:26 [6]: bool ChoicePage::calculateNextEnabled() const
-    No partition selected for alongside or replace 
-15:28:26 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
-15:28:26 [6]: bool ChoicePage::calculateNextEnabled() const
->>>>>>> origin/main
+19:05:21 [6]: void ChoicePage::updateActionChoicePreview(InstallChoice)
+19:05:21 [6]: bool ChoicePage::calculateNextEnabled() const
     No partition selected for alongside or replace
-  franjas de color encontradas: [(1515, 1920, 548, 576), (1510, 1920, 578, 602), (638, 1472, 638, 652), (715, 1463, 674, 702), (715, 1464, 746, 776), (1602, 1754, 748, 760), (638, 1472, 778, 804), (1601, 1761, 790, 802)]
-  clic en la partición de Windows: (1089, 688)
+  franjas de color encontradas: [(1497, 1920, 600, 656), (0, 434, 642, 654), (638, 1472, 652, 666), (0, 443, 656, 708), (715, 1463, 688, 716), (0, 444, 716, 736), (715, 1464, 760, 790), (638, 1472, 792, 818)]
+  clic en la partición de Windows: (1089, 702)
 Esperando que Calamares monte el disco de destino…
 Calamares está instalando
 --- Registro de Calamares (resumen):
-<<<<<<< HEAD
-[liveuser@moonos ~]$ <stall.log | tail -60; echo __FIN0681592_$((40+2))__
+[liveuser@moonos ~]$ <stall.log | tail -60; echo __FIN7980354_$((40+2))__
     Executing SetKeyboardLayoutJob 
-18:08:35 [6]: bool SetKeyboardLayoutJob::writeVConsoleData(const QString&, const QString&) const
-18:08:35 [6]: QString SetKeyboardLayoutJob::findConvertedKeymap(const QString&) const
-18:08:35 [6]: bool SetKeyboardLayoutJob::writeX11Data(const QString&) const
-18:08:35 [6]: virtual void Calamares::JobThread::run()
+19:10:33 [6]: bool SetKeyboardLayoutJob::writeVConsoleData(const QString&, const QString&) const
+19:10:33 [6]: QString SetKeyboardLayoutJob::findConvertedKeymap(const QString&) const
+19:10:33 [6]: bool SetKeyboardLayoutJob::writeX11Data(const QString&) const
+19:10:33 [6]: virtual void Calamares::JobThread::run()
     Starting job "localecfg" ( 16 / 33 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-[PYTHON JOB]: "/tmp/calamares-root-yorr6lwk/etc/locale.gen done" 
-[PYTHON JOB]: "/tmp/calamares-root-yorr6lwk/etc/locale.conf done" 
-[PYTHON JOB]: "/tmp/calamares-root-yorr6lwk/etc/default done" 
-18:08:40 [6]: virtual void Calamares::JobThread::run()
+[PYTHON JOB]: "/tmp/calamares-root-vag7wa2h/etc/locale.gen done" 
+[PYTHON JOB]: "/tmp/calamares-root-vag7wa2h/etc/locale.conf done" 
+[PYTHON JOB]: "/tmp/calamares-root-vag7wa2h/etc/default done" 
+19:10:37 [6]: virtual void Calamares::JobThread::run()
     Starting job "Configuring <pre>sudo</pre> users…" ( 17 / 33 ) 
-18:08:40 [6]: virtual void Calamares::JobThread::run()
+19:10:37 [6]: virtual void Calamares::JobThread::run()
     Starting job "Preparing groups…" ( 18 / 33 ) 
-18:08:40 [6]: virtual void Calamares::JobThread::run()
+19:10:37 [6]: virtual void Calamares::JobThread::run()
     Starting job "Crear usuario lunam" ( 19 / 33 ) 
-18:08:40 [6]: virtual Calamares::JobResult CreateUserJob::exec()
-18:08:40 [6]: virtual void Calamares::JobThread::run()
+19:10:37 [6]: virtual Calamares::JobResult CreateUserJob::exec()
+19:10:37 [6]: virtual void Calamares::JobThread::run()
     Starting job "Definir contraseña para el usuario lunam." ( 20 / 33 ) 
-18:08:40 [6]: virtual void Calamares::JobThread::run()
+19:10:37 [6]: virtual void Calamares::JobThread::run()
     Starting job "Definir contraseña para el usuario root." ( 21 / 33 ) 
-18:08:40 [6]: virtual void Calamares::JobThread::run()
+19:10:37 [6]: virtual void Calamares::JobThread::run()
     Starting job "Hostname: moonos-x8664" ( 22 / 33 ) 
-18:08:40 [6]: virtual void Calamares::JobThread::run()
+19:10:37 [6]: virtual void Calamares::JobThread::run()
     Starting job "displaymanager" ( 23 / 33 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-[PYTHON JOB]: "Using rootMountPoint '/tmp/calamares-root-yorr6lwk'" 
+[PYTHON JOB]: "Using rootMountPoint '/tmp/calamares-root-vag7wa2h'" 
 [PYTHON JOB]: ".. selected DE plasma" 
     WARNING: Unknown GS key autoLoginUser 
 [PYTHON JOB]: "Unsetting autologin." 
-18:08:41 [6]: virtual void Calamares::JobThread::run()
+19:10:37 [6]: virtual void Calamares::JobThread::run()
     Starting job "networkcfg" ( 24 / 33 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-18:08:41 [6]: virtual void Calamares::JobThread::run()
+19:10:37 [6]: virtual void Calamares::JobThread::run()
     Starting job "hwclock" ( 25 / 33 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
 [PYTHON JOB]: "Hwclock set using RTC method." 
-18:08:41 [6]: virtual void Calamares::JobThread::run()
+19:10:38 [6]: virtual void Calamares::JobThread::run()
     Starting job "Running shell processes…" ( 26 / 33 ) 
-18:10:36 [6]: virtual void Calamares::JobThread::run()
+19:12:24 [6]: virtual void Calamares::JobThread::run()
     Starting job "Performing contextual processes' job…" ( 27 / 33 ) 
-18:10:36 [6]: virtual void Calamares::JobThread::run()
+19:12:24 [6]: virtual void Calamares::JobThread::run()
     Starting job "services-systemd" ( 28 / 33 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-18:10:36 [6]: virtual void Calamares::JobThread::run()
+19:12:24 [6]: virtual void Calamares::JobThread::run()
     Starting job "initcpiocfg" ( 29 / 33 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-18:10:36 [6]: virtual void Calamares::JobThread::run()
+19:12:24 [6]: virtual void Calamares::JobThread::run()
     Starting job "Creating initramfs with mkinitcpio…" ( 30 / 33 ) 
-18:10:36 [6]: virtual Calamares::JobResult InitcpioJob::exec()
-18:10:57 [6]: virtual void Calamares::JobThread::run()
+19:12:24 [6]: virtual Calamares::JobResult InitcpioJob::exec()
+19:12:43 [6]: virtual void Calamares::JobThread::run()
     Starting job "grubcfg" ( 31 / 33 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-18:10:57 [6]: virtual void Calamares::JobThread::run()
+19:12:43 [6]: virtual void Calamares::JobThread::run()
     Starting job "bootloader" ( 32 / 33 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
 [PYTHON JOB]: "Bootloader: grub (bios)" 
-18:10:59 [6]: virtual void Calamares::JobThread::run()
+19:12:45 [6]: virtual void Calamares::JobThread::run()
     Starting job "Unmounting file systems…" ( 33 / 33 ) 
-18:10:59 [6]: Calamares::JobResult unmountTargetMounts(const QString&)
---- Líneas de error en el registro: [liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN0681681_$((40+2))__
+19:12:45 [6]: Calamares::JobResult unmountTargetMounts(const QString&)
+--- Líneas de error en el registro: grep -aciE 'installation failed|instalación falló|Boost.Python error|ERROR:' /tmp/moonos-install.log; echo __FIN7980438_$((40+2))__
+[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN7980438_$((40+2))__
 0
 --- Disco al terminar:
-[liveuser@moonos ~]$ sudo lsblk -f /dev/vda; echo __FIN0681700_$((40+2))__
+[liveuser@moonos ~]$ sudo lsblk -f /dev/vda; echo __FIN7980457_$((40+2))__
 NAME FSTYPE FSVER LABEL                     UUID                                 FSAVAIL FSUSE% MOUNTPOINTS
 vda                                                                                             
 ├─vda1
-│    ntfs         Reservado para el sistema 026221235DE7248F                                    
+│    ntfs         Reservado para el sistema 5E4F266104007CDA                                    
 ├─vda2
-│    ntfs         Windows                   51A09FF21D397304                                    
+│    ntfs         Windows                   4B56969A42C9E2A2                                    
 └─vda3
-     btrfs                                  c44ce528-ff3f-4d73-ba49-205d9f9ce946
+     btrfs                                  5664cd6e-187a-4223-b156-9d63e00507a6
 --- Calamares y los sistemas de archivos:
-pacman -Q calamares kpmcore btrfs-progs 2>&1; command -v mkfs.btrfs btrfs; mkfs.btrfs --version 2>&1 | head -2; sudo grep -ahiE 'btrfs|ext4|defaultFileSystem|filesystem type|FileSystem::|not supported|unsupported|fsType' /root/.cache/calamares/session.log ~/.cache/calamares/session.log 2>/dev/null | head -60; echo __FIN0682132_$((40+2))__
-[liveuser@moonos ~]$ </dev/null | head -60; echo __FIN0682132_$((40+2))__
+pacman -Q calamares kpmcore btrfs-progs 2>&1; command -v mkfs.btrfs btrfs; mkfs.btrfs --version 2>&1 | head -2; sudo grep -ahiE 'btrfs|ext4|defaultFileSystem|filesystem type|FileSystem::|not supported|unsupported|fsType' /root/.cache/calamares/session.log ~/.cache/calamares/session.log 2>/dev/null | head -60; echo __FIN7980863_$((40+2))__
+[liveuser@moonos ~]$ </dev/null | head -60; echo __FIN7980863_$((40+2))__
 advertencia: database file for 'moonos' does not exist (use '-Sy' to download)
 advertencia: database file for 'core' does not exist (use '-Sy' to download)
 advertencia: database file for 'extra' does not exist (use '-Sy' to download)
@@ -231,99 +177,21 @@ btrfs-progs 7.3-1
 /usr/bin/btrfs
 mkfs.btrfs, part of btrfs-progs v7.3
 -EXPERIMENTAL -INJECT -STATIC +LZO +ZSTD +UDEV +FSVERITY +ZONED CRYPTO=libgcrypt
-2026-12-11 - 23:02:15 [2]: void Config::fillConfigurationFSTypes(const QVariantMap&)
+2026-12-12 - 01:04:34 [2]: void Config::fillConfigurationFSTypes(const QVariantMap&)
      Available storage B: 520744960 "(0GiB)" for "/dev/vda1" length: 1024000 sectorsUsed: 6920 fsType: "NTFS" 
      Available storage B: 520744960 "(0GiB)" for "/dev/vda1" length: 1024000 sectorsUsed: 6920 fsType: "NTFS" 
      fs: :   "btrfs" 
      fsName :   "Btrfs" 
      fs: :   "btrfs" 
      fsName :   "Btrfs" 
-2026-12-11 - 18:04:02 [6]:     .. Job 5 "Create new 40709MiB partition on /dev/vda (vda) with file system Btrfs" +wt 0.125 tot.wt 0.625 
-2026-12-11 - 18:04:02 [6]:     .. Job 6 "Set flags on 40709MiB Btrfs partition" +wt 0.125 tot.wt 0.75 
-2026-12-11 - 18:04:04 [6]:     Starting job "Create new 40709MiB partition on /dev/vda (vda) with file system Btrfs" ( 5 / 33 ) 
+2026-12-11 - 19:06:21 [6]:     .. Job 5 "Create new 40709MiB partition on /dev/vda (vda) with file system Btrfs" +wt 0.125 tot.wt 0.625 
+2026-12-11 - 19:06:21 [6]:     .. Job 6 "Set flags on 40709MiB Btrfs partition" +wt 0.125 tot.wt 0.75 
+2026-12-11 - 19:06:22 [6]:     Starting job "Create new 40709MiB partition on /dev/vda (vda) with file system Btrfs" ( 5 / 33 ) 
      fs: :   "btrfs" 
      fsName :   "Btrfs" 
-2026-12-11 - 18:04:06 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "defaults,noatime,compress=zstd", "/dev/vda3", "/tmp/calamares-root-yorr6lwk/") 
-2026-12-11 - 18:04:06 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "subvol=/@,defaults,noatime,compress=zstd", "/dev/vda3", "/tmp/calamares-root-yorr6lwk/") 
-2026-12-11 - 18:04:06 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "subvol=/@home,defaults,noatime,compress=zstd", "/dev/vda3", "/tmp/calamares-root-yorr6lwk/home") 
-2026-12-11 - 18:04:06 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "subvol=/@cache,defaults,noatime,compress=zstd", "/dev/vda3", "/tmp/calamares-root-yorr6lwk/var/cache") 
-2026-12-11 - 18:04:06 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "subvol=/@log,defaults,noatime,compress=zstd", "/dev/vda3", "/tmp/calamares-root-yorr6lwk/var/log")
-INSTALACION-OK en 435 s; apagando
-=======
-[liveuser@moonos ~]$ <stall.log | tail -60; echo __FIN5115779_$((40+2))__
-    Executing SetKeyboardLayoutJob 
-15:35:25 [6]: bool SetKeyboardLayoutJob::writeVConsoleData(const QString&, const QString&) const
-15:35:25 [6]: QString SetKeyboardLayoutJob::findConvertedKeymap(const QString&) const
-15:35:25 [6]: bool SetKeyboardLayoutJob::writeX11Data(const QString&) const
-15:35:25 [6]: virtual void Calamares::JobThread::run()
-    Starting job "localecfg" ( 16 / 33 ) 
-[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-[PYTHON JOB]: "/tmp/calamares-root-27wpdswj/etc/locale.gen done" 
-[PYTHON JOB]: "/tmp/calamares-root-27wpdswj/etc/locale.conf done" 
-[PYTHON JOB]: "/tmp/calamares-root-27wpdswj/etc/default done" 
-15:35:32 [6]: virtual void Calamares::JobThread::run()
-    Starting job "Configuring <pre>sudo</pre> users…" ( 17 / 33 ) 
-15:35:32 [6]: virtual void Calamares::JobThread::run()
-    Starting job "Preparing groups…" ( 18 / 33 ) 
-15:35:32 [6]: virtual void Calamares::JobThread::run()
-    Starting job "Crear usuario lunam" ( 19 / 33 ) 
-15:35:32 [6]: virtual Calamares::JobResult CreateUserJob::exec()
-15:35:32 [6]: virtual void Calamares::JobThread::run()
-    Starting job "Definir contraseña para el usuario lunam." ( 20 / 33 ) 
-15:35:32 [6]: virtual void Calamares::JobThread::run()
-    Starting job "Definir contraseña para el usuario root." ( 21 / 33 ) 
-15:35:32 [6]: virtual void Calamares::JobThread::run()
-    Starting job "Hostname: moonos-x8664" ( 22 / 33 ) 
-15:35:32 [6]: virtual void Calamares::JobThread::run()
-    Starting job "displaymanager" ( 23 / 33 ) 
-[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-[PYTHON JOB]: "Using rootMountPoint '/tmp/calamares-root-27wpdswj'" 
-[PYTHON JOB]: ".. selected DE plasma" 
-    WARNING: Unknown GS key autoLoginUser 
-[PYTHON JOB]: "Unsetting autologin." 
-15:35:32 [6]: virtual void Calamares::JobThread::run()
-    Starting job "networkcfg" ( 24 / 33 ) 
-[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-15:35:32 [6]: virtual void Calamares::JobThread::run()
-    Starting job "hwclock" ( 25 / 33 ) 
-[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-[PYTHON JOB]: "Hwclock set using RTC method." 
-15:35:33 [6]: virtual void Calamares::JobThread::run()
-    Starting job "Running shell processes…" ( 26 / 33 ) 
-15:37:54 [6]: virtual void Calamares::JobThread::run()
-    Starting job "Performing contextual processes' job…" ( 27 / 33 ) 
-15:37:54 [6]: virtual void Calamares::JobThread::run()
-    Starting job "services-systemd" ( 28 / 33 ) 
-[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-15:37:54 [6]: virtual void Calamares::JobThread::run()
-    Starting job "initcpiocfg" ( 29 / 33 ) 
-[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-15:37:54 [6]: virtual void Calamares::JobThread::run()
-    Starting job "Creating initramfs with mkinitcpio…" ( 30 / 33 ) 
-15:37:54 [6]: virtual Calamares::JobResult InitcpioJob::exec()
-15:38:21 [6]: virtual void Calamares::JobThread::run()
-    Starting job "grubcfg" ( 31 / 33 ) 
-[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-15:38:21 [6]: virtual void Calamares::JobThread::run()
-    Starting job "bootloader" ( 32 / 33 ) 
-[PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-[PYTHON JOB]: "Bootloader: grub (bios)" 
-15:38:23 [6]: virtual void Calamares::JobThread::run()
-    Starting job "Unmounting file systems…" ( 33 / 33 ) 
-15:38:23 [6]: Calamares::JobResult unmountTargetMounts(const QString&)
---- Líneas de error en el registro: grep -aciE 'installation failed|instalación falló|Boost.Python error|ERROR:' /tmp/moonos-install.log; echo __FIN5115937_$((40+2))__
-[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN5115937_$((40+2))__
-0
---- Disco al terminar:
-sudo lsblk -f /dev/vda; echo __FIN5115969_$((40+2))__
-[liveuser@moonos ~]$ sudo lsblk -f /dev/vda; echo __FIN5115969_$((40+2))__
-NAME FSTYPE FSVER LABEL                     UUID                                 FSAVAIL FSUSE% MOUNTPOINTS
-vda                                                                                             
-├─vda1
-│    ntfs         Reservado para el sistema 32A49F3800FC6CE8                                    
-├─vda2
-│    ntfs         Windows                   17277F01378E8A5B                                    
-└─vda3
-     ext4   1.0                             31778916-9746-4fa1-9bea-0dc29a949d2f
-INSTALACION-OK en 536 s; apagando
->>>>>>> origin/main
+2026-12-11 - 19:06:25 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "defaults,noatime,compress=zstd", "/dev/vda3", "/tmp/calamares-root-vag7wa2h/") 
+2026-12-11 - 19:06:25 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "subvol=/@,defaults,noatime,compress=zstd", "/dev/vda3", "/tmp/calamares-root-vag7wa2h/") 
+2026-12-11 - 19:06:25 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "subvol=/@home,defaults,noatime,compress=zstd", "/dev/vda3", "/tmp/calamares-root-vag7wa2h/home") 
+2026-12-11 - 19:06:25 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "subvol=/@cache,defaults,noatime,compress=zstd", "/dev/vda3", "/tmp/calamares-root-vag7wa2h/var/cache") 
+2026-12-11 - 19:06:25 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "subvol=/@log,defaults,noatime,compress=zstd", "/dev/vda3", "/tmp/calamares-root-vag7wa2h/var/log")
+INSTALACION-OK en 395 s; apagando
