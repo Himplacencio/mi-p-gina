@@ -23,7 +23,11 @@ cerrar() { pkill -f "firefox.*moonos/cenit"; for i in $(seq 20); do pgrep -f "fi
 
 cenit > "$OUT/cenit.log" 2>&1 &
 W=$(ventana)
-[ -n "$W" ] && ok "la ventana abrió (clase cenit)" || { mal "no apareció la ventana"; cat "$OUT/cenit.log"; exit 1; }
+if [ -n "$W" ]; then ok "la ventana abrió (clase cenit)"; else
+    mal "no apareció la ventana"; foto 0-sin-ventana
+    { echo "--- ventanas:"; for w in $(xdotool search --name . 2>/dev/null); do echo "$w $(xprop -id "$w" WM_CLASS 2>/dev/null) $(xdotool getwindowgeometry "$w" | tr '\n' ' ') $(xdotool getwindowname "$w")"; done
+      echo "--- procesos:"; ps aux | grep -i [f]irefox | cut -c1-200; } >> "$R"
+    exit 1; fi
 xdotool windowsize "$W" 1280 800 windowmove "$W" 0 0 2>/dev/null
 sleep 12
 T=$(titulo "$W"); echo "título: $T" >> "$R"
