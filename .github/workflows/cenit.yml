@@ -29,7 +29,7 @@ jobs:
           pacman -Syu --noconfirm --needed ffmpeg firefox firefox-i18n-es-mx firefox-ublock-origin xorg-server-xvfb xdotool imagemagick \
             git python noto-fonts noto-fonts-emoji ttf-dejavu inter-font
           pacman -Q firefox firefox-ublock-origin
-          sed -i 's/^#es_MX.UTF-8/es_MX.UTF-8/' /etc/locale.gen && locale-gen
+          (sed -i 's/^#es_MX.UTF-8/es_MX.UTF-8/' /etc/locale.gen && locale-gen) || echo 'sin locale es_MX (no importa para la prueba)'
       - uses: actions/checkout@v4
       - name: Poner los archivos de Cenit como en MoonOS
         run: |
