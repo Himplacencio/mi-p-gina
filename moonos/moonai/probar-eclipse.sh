@@ -62,11 +62,14 @@ if any(x["nombre"] == "desinstalar_programa" for x in r["pendientes"]):
 r = preguntar("Tengo 3 cajas con 12 manzanas cada una, regalo 7 y me como 2. ¿Cuántas me quedan?", profundo=True)
 if "27" not in r["texto"]:
     fallas.append("«pensar a fondo» se equivocó en la cuenta (debía dar 27)")
+hay_buscador = bool(ec._buscar_ddg("Gabriela Mistral"))
+if not hay_buscador:
+    print("AVISO: DuckDuckGo no responde desde este servidor: las preguntas con internet se contestan sin fuentes")
 r = preguntar("¿Quién fue Gabriela Mistral?", internet=True)
-if not r["fuentes"]:
-    fallas.append("con internet no trajo fuentes (¿Wikipedia o DuckDuckGo no respondieron?)")
-elif not any("wikipedia" not in n.lower() for n, _ in r["fuentes"]):
-    print("AVISO: con internet solo llegó Wikipedia: DuckDuckGo no respondió desde este servidor")
+if hay_buscador and not r["fuentes"]:
+    fallas.append("con internet no trajo fuentes")
+if any("wikipedia" in u for _, u in r["fuentes"]):
+    fallas.append("usó Wikipedia (no debe)")
 if r["fuentes"] and not any(p in r["texto"].lower() for p in ("nobel", "chile", "poeta", "1945")):
     fallas.append("con internet no usó lo que encontró")
 r = preguntar("¿Qué es el kernel Linux?", internet=True)

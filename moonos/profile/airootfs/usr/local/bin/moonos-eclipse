@@ -4,7 +4,7 @@
 La IA (un modelo Qwen3 que ya usa Luna, ver moonos-ia) funciona dentro del PC. Hay dos modos:
   - Sin internet (el normal): nada de lo que escribes sale del PC.
   - Con internet: antes de contestar, Eclipse busca la pregunta en DuckDuckGo, lee las primeras páginas de
-    distintos sitios y suma Wikipedia como una fuente más (muestra todos los enlaces). Solo la pregunta sale
+    distintos sitios (más páginas con los modelos grandes; sin Wikipedia) y muestra los enlaces. Solo la pregunta sale
     del PC (al buscador y a esas páginas); la IA sigue en el PC.
 Eclipse también puede hacer cosas en el PC (abrir apps, el volumen, rutinas…) a través de Luna, pero
 siempre pide permiso antes con un botón.
@@ -66,7 +66,6 @@ def anotar_error(*info):
 CONF = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "moonos" / "eclipse.json"
 UA = {"User-Agent": "MoonOS-Eclipse/1.0 (+https://moonoslinux.com)"}
 MAX_ADJUNTO = 3500       # letras de un archivo adjunto que se le pasan a la IA (el modelo lee ~4000 palabras en total)
-MAX_WEB = 3600
 
 
 def conf():
@@ -90,7 +89,7 @@ def nombre_persona():
 
 
 # ----------------------------------------------------------------------
-#  Internet: DuckDuckGo, las páginas de sus resultados y Wikipedia (sin cuenta ni llave)
+#  Internet: DuckDuckGo y las páginas de sus resultados (sin cuenta ni llave, sin Wikipedia)
 # ----------------------------------------------------------------------
 RELLENO = re.compile(r"^\s*(oye|eclipse|hola|por favor|dime|explícame|explicame|cuéntame|cuentame|sabes|me puedes decir|"
                      r"qué es|que es|quién es|quien es|quién fue|quien fue|qué son|que son|qué significa|que significa|"
@@ -125,9 +124,9 @@ class _Resultados(html.parser.HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs); clase = a.get("class") or ""
-        if tag == "a" and "result__a" in clase:
+        if tag == "a" and ("result__a" in clase or "result-link" in clase):
             self.items.append({"titulo": "", "url": a.get("href") or "", "resumen": ""}); self._en = "titulo"
-        elif "result__snippet" in clase and self.items:
+        elif ("result__snippet" in clase or "result-snippet" in clase) and self.items:
             self._en = "resumen"
 
     def handle_endtag(self, tag):
@@ -209,59 +208,50 @@ def raices(texto):
     return {w[:5] for w in re.findall(r"\w{4,}", texto.lower()) if w not in VACIAS}
 
 
-def buscar_web(texto):
-    """Busca en DuckDuckGo, lee las primeras páginas de los resultados (de distintos sitios) y suma Wikipedia como
-       una fuente más. Devuelve (resumen para la IA, [(nombre, enlace), …]). Si no hay internet, ("", [])."""
+# cuántas páginas lee cada modelo y cuánto texto de la web le cabe (los grandes tienen más memoria de charla)
+PAGINAS = {"rapido": 3, "listo": 4, "avanzada": 6, "experto": 8}
+TEXTO_WEB = {"rapido": 3600, "listo": 5000, "avanzada": 9000, "experto": 14000}
+
+
+def _buscar_ddg(q):
+    """Resultados de DuckDuckGo: primero la versión HTML y, si no responde, la versión «lite»."""
+    for url, metodo in (("https://html.duckduckgo.com/html/", "POST"), ("https://lite.duckduckgo.com/lite/", "POST")):
+        try:
+            req = urllib.request.Request(url, data=urllib.parse.urlencode({"q": q, "kl": "es-es"}).encode(), method=metodo,
+                                         headers={**UA, "Content-Type": "application/x-www-form-urlencoded"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                res = _Resultados(); res.feed(r.read().decode("utf-8", "replace"))
+            items = [dict(x, url=_real(x["url"])) for x in res.items if x["url"]]
+            if items:
+                return items
+        except (OSError, ValueError):
+            pass
+    return []
+
+
+def buscar_web(texto, modelo=None):
+    """Busca en DuckDuckGo y lee las páginas de los resultados, cada una de un sitio distinto. No usa Wikipedia (la
+       puede editar cualquiera): la respuesta se arma comparando varias páginas. Los modelos grandes leen más
+       páginas. Devuelve (resumen para la IA, [(sitio, enlace), …]). Si no hay internet, ("", [])."""
+    modelo = modelo or ia.elegido()
+    paginas, total = PAGINAS.get(modelo, 3), TEXTO_WEB.get(modelo, 3600)
     q = consulta_limpia(texto) or texto
     partes, fuentes, vistos = [], [], set()
-    try:
-        req = urllib.request.Request("https://html.duckduckgo.com/html/",
-                                     data=urllib.parse.urlencode({"q": q, "kl": "es-es"}).encode(),
-                                     headers={**UA, "Content-Type": "application/x-www-form-urlencoded"})
-        with urllib.request.urlopen(req, timeout=8) as r:
-            res = _Resultados(); res.feed(r.read().decode("utf-8", "replace"))
-        resultados = [dict(x, url=_real(x["url"])) for x in res.items if x["url"]]
-    except (OSError, ValueError):
-        resultados = []
-    leidas = 0
-    for x in resultados[:8]:
+    for x in _buscar_ddg(q)[:paginas * 3]:
         url, sitio = x["url"], _sitio(x["url"])
         if not url.startswith("http") or EVITAR.search(url) or sitio in vistos or "wikipedia.org" in sitio:
             continue
         vistos.add(sitio)
         resumen = re.sub(r"\s+", " ", x["resumen"]).strip()
-        pagina = _leer_pagina(url) if leidas < 3 else ""
-        leidas += bool(pagina)
-        contenido = pagina or resumen
+        contenido = _leer_pagina(url, max(900, total // paginas)) or resumen
         if contenido:
             partes.append(f"[{sitio}] {x['titulo'].strip()}: {contenido}")
             fuentes.append((sitio, url))
-        if len(fuentes) >= 4:
+        if len(fuentes) >= paginas:
             break
-    try:  # Wikipedia: una fuente más (un artículo), no la única
-        base = "https://es.wikipedia.org/w/api.php?"
-        s = _json(base + urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": q, "srlimit": 4,
-                                                 "format": "json", "utf8": 1}))
-        # solo un artículo que de verdad sea del tema: su título tiene que compartir palabras con la búsqueda
-        # (antes, «funciones de cada uno en la vida cotidiana» traía «Metáfora conceptual»)
-        claves = raices(q)
-        puntos = [(len(raices(x["title"]) & claves), -i, x["title"]) for i, x in enumerate(s.get("query", {}).get("search", []))]
-        titulos = [t for n, _i, t in sorted(puntos, reverse=True) if n > 0][:1]
-        if titulos:
-            e = _json(base + urllib.parse.urlencode({"action": "query", "prop": "extracts", "exintro": 1, "explaintext": 1,
-                                                     "exchars": 900, "titles": titulos[0], "format": "json",
-                                                     "utf8": 1, "redirects": 1}))
-            for p in e.get("query", {}).get("pages", {}).values():
-                ext = (p.get("extract") or "").strip()
-                if ext:
-                    partes.append(f"[Wikipedia] {p['title']}: {ext}")
-                    fuentes.append((f"Wikipedia: {p['title']}",
-                                    "https://es.wikipedia.org/wiki/" + urllib.parse.quote(p["title"].replace(" ", "_"))))
-    except (OSError, ValueError):
-        pass
     # cada fuente con su parte del espacio, para que ninguna se coma a las demás
     if partes:
-        cada = MAX_WEB // len(partes)
+        cada = total // len(partes)
         partes = [p[:cada] for p in partes]
     return "\n\n".join(partes), fuentes
 
@@ -589,7 +579,7 @@ def _sistema_eclipse(internet, profundo):
     if internet:
         s += ("\nAhora la persona activó el modo con internet: si el mensaje trae «Información de internet», úsala para "
               "contestar (es más nueva que lo que sabes) y no inventes datos que no estén ahí ni en lo que sabes. Si las fuentes "
-              "no coinciden, dilo y prefiere los sitios oficiales o más serios. Lo más importante es seguir la conversación: "
+              "no coinciden, dilo y prefiere los sitios oficiales o más serios; un dato que aparece en un solo sitio, dilo con cuidado. Lo más importante es seguir la conversación: "
               "si la información de internet habla de otro tema que no es el de la pregunta, ignórala y contesta con lo que sabes.")
     if profundo:
         s += "\nLa persona pidió que pienses a fondo: razona paso a paso, revisa tu respuesta antes de darla y sé preciso."
@@ -1081,7 +1071,7 @@ def app():
         # ---------- ajustes
         def actualizar_internet(self):
             si = self.internet.isChecked()
-            self.internet_info.setText("Busca en la web con DuckDuckGo, lee varias páginas (y Wikipedia) y te "
+            self.internet_info.setText("Busca en la web con DuckDuckGo, lee varias páginas de distintos sitios y te "
                                        "muestra los enlaces. Solo la pregunta sale del PC." if si else
                                        "Todo queda en tu PC: nada de lo que escribes sale del equipo.")
             self.pastilla.setText("●  Con internet" if si else "●  Sin internet")
@@ -1093,7 +1083,7 @@ def app():
             if si and not conf().get("internet_aviso"):
                 r = QMessageBox.question(self, "Usar internet",
                                          "Con internet, Eclipse envía tu pregunta al buscador DuckDuckGo y abre algunas "
-                                         "páginas de los resultados (y Wikipedia) para buscar información nueva. Tus chats y archivos no salen del PC.\n\n¿Lo activo?")
+                                         "páginas de los resultados para buscar información nueva. Tus chats y archivos no salen del PC.\n\n¿Lo activo?")
                 if r != QMessageBox.StandardButton.Yes:
                     self.internet.blockSignals(True); self.internet.setChecked(False); self.internet.blockSignals(False); return
                 guardar_conf(internet_aviso=True)
