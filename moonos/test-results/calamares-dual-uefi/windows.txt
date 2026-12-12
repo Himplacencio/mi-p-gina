@@ -1,4 +1,5 @@
 --- Particiones antes
+<<<<<<< HEAD
 /dev/nbd1p1 : start=        2048, size=      532480, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=38DACBC3-3310-4470-AD59-DF434F2C96FD, name="EFI system partition"
 /dev/nbd1p2 : start=      534528, size=       32768, type=E3C9E316-0B5C-4DB8-817D-F92DF00215AE, uuid=9CEACFFC-BA23-4B0E-8CA9-2B39E01E9680, name="Microsoft reserved partition"
 /dev/nbd1p3 : start=      567296, size=   165771231, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=A55EE1F5-3B3B-4D0F-85F6-1A44A4AD34C3, name="Basic data partition"
@@ -9,13 +10,25 @@
 /dev/nbd1p3 : start=      567296, size=    82885616, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=A55EE1F5-3B3B-4D0F-85F6-1A44A4AD34C3, name="Basic data partition"
 /dev/nbd1p4 : start=   166338560, size=     1433567, type=DE94BBA4-06D1-4D40-A16A-BFD50179D6AC, uuid=6F5BBC28-E7C6-45C8-80BA-0A4D2711B085
 /dev/nbd1p5 : start=    83452913, size=    82885614, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=583BC9CF-BA5E-403E-8C7D-2E8A5F19F22B, name="root"
+=======
+/dev/nbd1p1 : start=        2048, size=      532480, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=DA1E000D-D368-4E02-99FB-6F6AEA2E4F46, name="EFI system partition"
+/dev/nbd1p2 : start=      534528, size=       32768, type=E3C9E316-0B5C-4DB8-817D-F92DF00215AE, uuid=D26956BC-FDDD-4D18-A16F-90760359CACD, name="Microsoft reserved partition"
+/dev/nbd1p3 : start=      567296, size=   165771231, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=8E911092-4816-4632-86FE-A90D5528D701, name="Basic data partition"
+/dev/nbd1p4 : start=   166338560, size=     1433567, type=DE94BBA4-06D1-4D40-A16A-BFD50179D6AC, uuid=D8EB6379-F3F9-4D2B-B43A-4DD56053DDAA
+--- Particiones después
+/dev/nbd1p1 : start=        2048, size=      532480, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=DA1E000D-D368-4E02-99FB-6F6AEA2E4F46, name="EFI system partition"
+/dev/nbd1p2 : start=      534528, size=       32768, type=E3C9E316-0B5C-4DB8-817D-F92DF00215AE, uuid=D26956BC-FDDD-4D18-A16F-90760359CACD, name="Microsoft reserved partition"
+/dev/nbd1p3 : start=      567296, size=    82885616, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=8E911092-4816-4632-86FE-A90D5528D701, name="Basic data partition"
+/dev/nbd1p4 : start=   166338560, size=     1433567, type=DE94BBA4-06D1-4D40-A16A-BFD50179D6AC, uuid=D8EB6379-F3F9-4D2B-B43A-4DD56053DDAA
+/dev/nbd1p5 : start=    83452913, size=    82885614, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=0E60AEBA-136D-4E6F-9029-AB33A0B68780, name="root"
+>>>>>>> origin/main
 NAME      SIZE FSTYPE LABEL        PARTTYPENAME
 nbd1       80G                     
 ├─nbd1p1  260M vfat   SYSTEM       EFI System
 ├─nbd1p2   16M                     Microsoft reserved
 ├─nbd1p3 39.5G ntfs   Windows      Microsoft basic data
 ├─nbd1p4  700M ntfs   Recuperacion Windows recovery environment
-└─nbd1p5 39.5G btrfs               Linux filesystem
+└─nbd1p5 39.5G ext4                Linux filesystem
 ✅ partición 1 de Windows en su lugar (start=2048 type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B )
 ✅ partición 2 de Windows en su lugar (start=534528 type=E3C9E316-0B5C-4DB8-817D-F92DF00215AE )
 ✅ partición 3 de Windows en su lugar (start=567296 type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7 )
@@ -24,6 +37,7 @@ nbd1       80G
 Current volume size: 42437431808 bytes (42438 MB)
 You might resize at 1680953344 bytes or 1681 MB (freeing 40757 MB).
 ✅ el gestor de arranque de Windows sigue intacto en la partición EFI
+<<<<<<< HEAD
 ✅ MoonOS quedó en /dev/nbd1p5 (39.5G)
 --- Entradas de GRUB
 menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-a94bf347-104b-45cf-8ef5-5ec858ca40c8' 
@@ -31,6 +45,9 @@ submenu 'Advanced options for MoonOS Linux' $menuentry_id_option 'gnulinux-advan
 menuentry 'Windows Boot Manager (on /dev/vda1)' $menuentry_id_option 'osprober-efi-0888-1EFE' 
 submenu 'MoonOS: volver atrás' 
 ✅ GRUB tiene la entrada de Windows (os-prober la encontró)
+=======
+❌ no se encontró la partición de MoonOS
+>>>>>>> origin/main
 
-WINDOWS-OK
+WINDOWS-FALLO: no se encontró la partición de MoonOS
 WINDOWS-ARRANCO-OK: GRUB arrancó Windows (entrada n.º 3 del menú)

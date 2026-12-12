@@ -1,9 +1,10 @@
 --- Particiones
 NAME     SIZE FSTYPE LABEL PARTTYPENAME
 nbd0      40G              
-└─nbd0p1  40G btrfs        Linux
+└─nbd0p1  40G ext4         Linux
 Disklabel type: dos
 /dev/nbd0p1 *     2048 83886079 83884032  40G 83 Linux
+<<<<<<< HEAD
 --- GRUB (/boot/grub/grub.cfg)
 menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-b2a7d65c-8cf9-45f0-adcb-b00766487ee3' {
 	linux	/@/boot/vmlinuz-linux-zen root=UUID=b2a7d65c-8cf9-45f0-adcb-b00766487ee3 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
@@ -53,3 +54,6 @@ Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=b2a7d65c-8cf9-45f0-
 [  223.224927] moonos-x8664 dbus-broker-launch[416]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
 
 REVISION-OK
+=======
+REVISION-FALLO: no hay partición btrfs
+>>>>>>> origin/main
