@@ -50,5 +50,5 @@ file_permissions=(
   ["/usr/local/bin/moonos-eclipse"]="0:0:755"
   ["/usr/local/bin/moonos-clima"]="0:0:755"
   ["/usr/local/bin/moonos-musica"]="0:0:755"
-  ["/usr/local/bin/moonbrowser"]="0:0:755"
+  ["/usr/local/bin/cenit"]="0:0:755"
 )

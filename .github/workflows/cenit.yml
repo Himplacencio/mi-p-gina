@@ -1,0 +1,56 @@
+name: Cenit (navegador de MoonOS)
+# Abre Cenit en Arch con una pantalla virtual, saca capturas y guarda los resultados en moonos/test-results/cenit.
+on:
+  push:
+    paths:
+      - 'moonos/profile/airootfs/usr/share/cenit/**'
+      - 'moonos/profile/airootfs/usr/lib/firefox/**'
+      - 'moonos/profile/airootfs/usr/local/bin/cenit'
+      - 'moonos/profile/airootfs/usr/share/applications/cenit.desktop'
+      - '.github/scripts/cenit-prueba.sh'
+      - '.github/workflows/cenit.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    container: archlinux:latest
+    steps:
+      - name: Instalar Firefox y herramientas
+        run: |
+          pacman -Syu --noconfirm --needed firefox firefox-ublock-origin xorg-server-xvfb xdotool imagemagick \
+            git python noto-fonts noto-fonts-emoji ttf-dejavu inter-font
+          pacman -Q firefox firefox-ublock-origin
+      - uses: actions/checkout@v4
+      - name: Poner los archivos de Cenit como en MoonOS
+        run: |
+          A=moonos/profile/airootfs
+          cp -r $A/usr/share/cenit /usr/share/
+          cp $A/usr/lib/firefox/cenit.cfg /usr/lib/firefox/
+          cp $A/usr/lib/firefox/defaults/pref/cenit.js /usr/lib/firefox/defaults/pref/
+          install -m755 $A/usr/local/bin/cenit /usr/local/bin/cenit
+          useradd -m prueba
+      - name: Probar
+        run: |
+          Xvfb :99 -screen 0 1280x800x24 &
+          sleep 2
+          mkdir -p /tmp/cenit && chown prueba /tmp/cenit
+          su prueba -c "DISPLAY=:99 bash .github/scripts/cenit-prueba.sh /tmp/cenit"
+      - name: Guardar resultados en la rama
+        if: always()
+        run: |
+          git config --global --add safe.directory "$PWD"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4; do
+            git fetch -q origin "${GITHUB_REF_NAME}" && git reset -q --hard FETCH_HEAD
+            rm -rf moonos/test-results/cenit; mkdir -p moonos/test-results/cenit
+            cp /tmp/cenit/*.png /tmp/cenit/*.txt /tmp/cenit/*.log moonos/test-results/cenit/ 2>/dev/null || true
+            echo "Ejecución: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID (commit $GITHUB_SHA)" > moonos/test-results/cenit/LEEME.txt
+            git add -A moonos/test-results/cenit
+            git commit -q -m "Resultados de la prueba de Cenit [skip ci]" || exit 0
+            git push origin "HEAD:${GITHUB_REF_NAME}" && break
+            sleep 5
+          done

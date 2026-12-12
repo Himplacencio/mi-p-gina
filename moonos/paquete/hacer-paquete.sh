@@ -24,7 +24,7 @@ incluir=(
   usr/local/bin/moonos-gamemode-config usr/local/bin/moonos-luna usr/local/bin/moonos-novedades usr/local/bin/moonos-postinstall
   usr/local/bin/moonos-steam-gamemode usr/local/bin/moonos-tienda usr/local/bin/moonos-acerca usr/local/bin/moonos-tiempo usr/local/bin/moonos-eclipse usr/local/bin/moonos-clima usr/local/bin/moonos-musica
   usr/share/applications/moonos-acerca.desktop usr/share/applications/moonos-tiempo.desktop usr/share/applications/moonos-eclipse.desktop etc/xdg/autostart/moonos-tiempo.desktop usr/share/applications/moonos-clima.desktop usr/share/applications/moonos-musica.desktop
-  usr/local/bin/moonbrowser usr/share/applications/moonbrowser.desktop usr/share/moonos/browser
+  usr/local/bin/cenit usr/share/applications/cenit.desktop usr/share/cenit usr/lib/firefox/cenit.cfg usr/lib/firefox/defaults/pref/cenit.js usr/share/icons/hicolor/scalable/apps/cenit.svg
   usr/local/bin/moonos-turbo usr/local/bin/moonos-user-setup
   usr/local/bin/moonos-ia usr/local/bin/gravity usr/share/applications/gravity.desktop usr/share/applications/gravity-disco-c.desktop
   usr/share/applications/gravity-configurar.desktop usr/share/desktop-directories/gravity.directory etc/xdg/menus/applications-merged/gravity.menu
@@ -88,7 +88,7 @@ pkgdesc="Lo propio de MoonOS: Bienvenida, Luna, Tienda, Actualizaciones, diseño
 arch=(any)
 url="https://moonoslinux.com/"
 license=(GPL-3.0-or-later)
-depends=(snapper snap-pac grub-btrfs inotify-tools python python-pyqt6 python-pyqt6-webengine qt6-multimedia qt6-multimedia-ffmpeg python-mutagen flatpak pacman-contrib fakeroot libnotify krename
+depends=(snapper snap-pac grub-btrfs inotify-tools python python-pyqt6 firefox firefox-ublock-origin qt6-multimedia qt6-multimedia-ffmpeg python-mutagen flatpak pacman-contrib fakeroot libnotify krename
          cups cups-filters print-manager system-config-printer hplip avahi nss-mdns plasma-systemmonitor
          llama-cpp ggml-vulkan gpu-screen-recorder layer-shell-qt)
 install=moonos-base.install

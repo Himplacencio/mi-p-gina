@@ -1,1 +1,0 @@
-../profile/airootfs/usr/share/moonos/browser/moonbrowser.py

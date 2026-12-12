@@ -1,0 +1,86 @@
+/* Cenit: diseño de MoonOS para la ventana de Firefox (pestañas, barra de dirección y menús).
+   Si una versión nueva de Firefox cambia algo, lo peor que pasa es que esa parte se ve como Firefox normal. */
+
+:root {
+  --mb-acento: #A996FF;
+  --mb-acento-fuerte: #7B66F0;
+  --mb-fondo: #F6F5FC;
+  --mb-barra: rgba(255, 255, 255, .72);
+  --mb-campo: rgba(255, 255, 255, .95);
+  --mb-borde: rgba(40, 30, 90, .10);
+  --mb-texto: #1D1B2C;
+  --mb-suave: #6E6A86;
+  --mb-radio: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mb-fondo: #12111C;
+    --mb-barra: rgba(28, 26, 42, .80);
+    --mb-campo: rgba(255, 255, 255, .07);
+    --mb-borde: rgba(255, 255, 255, .08);
+    --mb-texto: #ECEAF7;
+    --mb-suave: #A3A0BC;
+  }
+}
+
+/* Colores de Firefox reemplazados por los de MoonOS */
+:root:not([lwtheme]), :root[lwtheme] {
+  --toolbar-bgcolor: var(--mb-barra) !important;
+  --toolbar-color: var(--mb-texto) !important;
+  --toolbar-field-background-color: var(--mb-campo) !important;
+  --toolbar-field-focus-background-color: var(--mb-campo) !important;
+  --toolbar-field-color: var(--mb-texto) !important;
+  --toolbar-field-focus-color: var(--mb-texto) !important;
+  --toolbar-field-border-color: var(--mb-borde) !important;
+  --focus-outline-color: var(--mb-acento) !important;
+  --toolbarbutton-icon-fill-attention: var(--mb-acento) !important;
+  --tab-selected-bgcolor: var(--mb-campo) !important;
+  --tab-selected-textcolor: var(--mb-texto) !important;
+  --lwt-accent-color: var(--mb-fondo) !important;
+  --lwt-text-color: var(--mb-texto) !important;
+  --arrowpanel-border-radius: 14px !important;
+  --tab-border-radius: 10px !important;
+  --toolbarbutton-border-radius: 9px !important;
+}
+
+#navigator-toolbox {
+  background: var(--mb-fondo) !important;
+  border-bottom: 1px solid var(--mb-borde) !important;
+}
+#nav-bar { background: transparent !important; border-top: none !important; box-shadow: none !important; padding-block: 3px !important; }
+
+/* Pestañas: redondeadas, la activa con un borde del color de MoonOS */
+.tab-background {
+  border-radius: var(--tab-border-radius) !important;
+  margin-block: 5px !important;
+}
+.tabbrowser-tab[selected] .tab-background {
+  background: var(--mb-campo) !important;
+  box-shadow: 0 0 0 1px var(--mb-borde), 0 2px 10px rgba(60, 40, 160, .10) !important;
+}
+.tabbrowser-tab:not([selected]):hover .tab-background { background: color-mix(in srgb, var(--mb-acento) 12%, transparent) !important; }
+.tabbrowser-tab[selected] .tab-label { font-weight: 600 !important; }
+.tab-throbber[busy]::before { fill: var(--mb-acento) !important; }
+
+/* Barra de dirección: redonda; sin escribir, la dirección va centrada, como en macOS */
+#urlbar-background {
+  border-radius: var(--mb-radio) !important;
+  border: 1px solid var(--mb-borde) !important;
+  box-shadow: none !important;
+}
+#urlbar[focused] > #urlbar-background,
+#urlbar[open] > #urlbar-background {
+  outline: 2px solid var(--mb-acento) !important;
+  outline-offset: -1px !important;
+}
+#urlbar:not([focused]) #urlbar-input { text-align: center !important; }
+#urlbar[open] > .urlbarView { border-radius: 0 0 var(--mb-radio) var(--mb-radio) !important; }
+.urlbarView-row[selected] { background: color-mix(in srgb, var(--mb-acento) 22%, transparent) !important; }
+
+/* Menús y paneles */
+menupopup, panel { --panel-border-radius: 14px !important; }
+menupopup > menuitem, menupopup > menu { border-radius: 8px !important; }
+
+/* Barra de búsqueda dentro de la página y descargas */
+findbar { background: var(--mb-fondo) !important; border-top: 1px solid var(--mb-borde) !important; }
+#downloads-indicator-progress-inner { fill: var(--mb-acento) !important; }

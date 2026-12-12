@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inicio · Cenit</title>
+<!-- Página de inicio y de pestaña nueva de Cenit. No pide nada a internet hasta que la persona busca
+     o abre un acceso: los íconos de los accesos son letras dibujadas aquí mismo. -->
+<style>
+  :root {
+    --acento: #A996FF; --acento-fuerte: #7B66F0;
+    --texto: #1D1B2C; --suave: #5F5B78;
+    --vidrio: rgba(255, 255, 255, .62); --vidrio-borde: rgba(255, 255, 255, .75);
+    --velo: linear-gradient(180deg, rgba(246, 245, 252, .25), rgba(246, 245, 252, .55));
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --texto: #F1EFFA; --suave: #B7B3D1;
+      --vidrio: rgba(24, 22, 38, .55); --vidrio-borde: rgba(255, 255, 255, .10);
+      --velo: linear-gradient(180deg, rgba(10, 9, 20, .45), rgba(10, 9, 20, .70));
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Inter", "Noto Sans", system-ui, sans-serif; color: var(--texto);
+    background: var(--velo), url("fondo.jpg") center / cover fixed, #1b1830;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+    padding: 24px;
+  }
+  .hora { font-size: clamp(56px, 9vw, 96px); font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+  .saludo { font-size: 18px; color: var(--suave); margin-top: 8px; text-align: center; }
+  form {
+    width: min(620px, 100%); display: flex; align-items: center; gap: 10px;
+    background: var(--vidrio); border: 1px solid var(--vidrio-borde); border-radius: 18px;
+    padding: 6px 6px 6px 18px; backdrop-filter: blur(22px) saturate(1.4);
+    box-shadow: 0 12px 40px rgba(40, 20, 120, .18);
+  }
+  form:focus-within { outline: 2px solid var(--acento); }
+  form svg { flex: none; opacity: .6; }
+  input[type=search] {
+    flex: 1; border: 0; background: transparent; color: inherit; font: inherit; font-size: 17px;
+    padding: 12px 0; outline: none;
+  }
+  button.ir {
+    border: 0; border-radius: 13px; padding: 11px 18px; font: inherit; font-weight: 600; color: #fff;
+    background: linear-gradient(180deg, var(--acento), var(--acento-fuerte)); cursor: pointer;
+  }
+  .accesos {
+    display: grid; grid-template-columns: repeat(auto-fill, 96px); justify-content: center; gap: 14px;
+    width: min(760px, 100%);
+  }
+  .acceso {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 14px 6px 10px; border-radius: 16px; text-decoration: none; color: inherit;
+    background: var(--vidrio); border: 1px solid var(--vidrio-borde); backdrop-filter: blur(18px);
+    transition: transform .15s ease;
+  }
+  .acceso:hover { transform: translateY(-3px); }
+  .letra {
+    width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center;
+    font-weight: 800; font-size: 20px; color: #fff;
+  }
+  .nombre { font-size: 13px; max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .quitar {
+    position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border: 0; border-radius: 50%;
+    background: rgba(0, 0, 0, .35); color: #fff; font-size: 13px; line-height: 20px; cursor: pointer; display: none;
+  }
+  .acceso:hover .quitar { display: block; }
+  .agregar .letra { background: transparent; border: 2px dashed var(--suave); color: var(--suave); }
+  dialog {
+    border: 1px solid var(--vidrio-borde); border-radius: 18px; padding: 22px; width: min(380px, 92vw);
+    background: var(--vidrio); color: var(--texto); backdrop-filter: blur(26px);
+  }
+  dialog::backdrop { background: rgba(10, 8, 30, .35); }
+  dialog h2 { margin: 0 0 14px; font-size: 18px; }
+  dialog label { display: block; font-size: 13px; color: var(--suave); margin: 10px 0 4px; }
+  dialog input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--vidrio-borde);
+    background: rgba(127, 127, 127, .12); color: inherit; font: inherit; }
+  dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; margin: 18px 0 0; }
+  dialog menu button { border: 0; border-radius: 10px; padding: 9px 16px; font: inherit; cursor: pointer;
+    background: rgba(127, 127, 127, .18); color: inherit; }
+  dialog menu button.ir { background: linear-gradient(180deg, var(--acento), var(--acento-fuerte)); color: #fff; }
+  footer { position: fixed; bottom: 14px; font-size: 12px; color: var(--suave); }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+  <div>
+    <div class="hora" id="hora">--:--</div>
+    <div class="saludo" id="saludo"></div>
+  </div>
+
+  <form id="buscar" action="https://duckduckgo.com/" method="get" role="search">
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <input type="search" name="q" id="q" placeholder="Busca en la web o escribe una dirección" autocomplete="off" autofocus>
+    <button class="ir" type="submit">Buscar</button>
+  </form>
+
+  <div class="accesos" id="accesos"></div>
+
+  <dialog id="dialogo">
+    <form method="dialog" id="formAcceso" style="all: unset; display: block;">
+      <h2>Agregar un acceso</h2>
+      <label for="nNombre">Nombre</label><input id="nNombre" required maxlength="24" placeholder="Por ejemplo: YouTube">
+      <label for="nDir">Dirección</label><input id="nDir" required placeholder="youtube.com">
+      <menu><button value="no" formnovalidate>Cancelar</button><button class="ir" value="si">Agregar</button></menu>
+    </form>
+  </dialog>
+
+  <footer>Cenit · basado en Firefox · <a href="https://moonoslinux.com">moonoslinux.com</a></footer>
+
+<script>
+  // Hora y saludo
+  const hora = document.getElementById("hora"), saludo = document.getElementById("saludo");
+  function reloj() {
+    const d = new Date();
+    hora.textContent = d.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
+    const h = d.getHours();
+    const parte = h < 6 ? "Buenas noches" : h < 12 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches";
+    saludo.textContent = parte + " · " + d.toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
+  }
+  reloj(); setInterval(reloj, 10000);
+
+  // Buscar: si parece una dirección (moonoslinux.com, localhost:8080) se abre directo; si no, se busca
+  const q = document.getElementById("q");
+  document.getElementById("buscar").addEventListener("submit", e => {
+    const t = q.value.trim();
+    if (!t) { e.preventDefault(); return; }
+    if (/^[a-z]+:\/\//i.test(t)) { e.preventDefault(); location.href = t; return; }
+    if (!/\s/.test(t) && /^(localhost|[\w-]+(\.[\w-]+)+)(:\d+)?(\/.*)?$/i.test(t)) { e.preventDefault(); location.href = "https://" + t; }
+  });
+
+  // Accesos (se guardan en este navegador; se pueden quitar y agregar)
+  const PREDETERMINADOS = [
+    { nombre: "YouTube", dir: "https://www.youtube.com" },
+    { nombre: "Twitch", dir: "https://www.twitch.tv" },
+    { nombre: "Steam", dir: "https://store.steampowered.com" },
+    { nombre: "ProtonDB", dir: "https://www.protondb.com" },
+    { nombre: "Discord", dir: "https://discord.gg/aM3cs5Bpw" },
+    { nombre: "MoonOS", dir: "https://moonoslinux.com" },
+  ];
+  const COLORES = [["#FF8A8A", "#E0475E"], ["#B48CFF", "#7F55EE"], ["#6FB8FF", "#2F6FE0"], ["#5FD6B0", "#1F9C7C"],
+                   ["#FFC46B", "#E08A1F"], ["#8C9DFF", "#5161E0"], ["#FF9BD2", "#D4489A"]];
+  const cont = document.getElementById("accesos");
+  const leer = () => { try { return JSON.parse(localStorage.getItem("accesos")) || PREDETERMINADOS; } catch { return PREDETERMINADOS; } };
+  const guardar = l => localStorage.setItem("accesos", JSON.stringify(l));
+  function color(n) { let s = 0; for (const c of n) s = (s * 31 + c.charCodeAt(0)) >>> 0; return COLORES[s % COLORES.length]; }
+  function dibujar() {
+    cont.textContent = "";
+    leer().forEach((a, i) => {
+      const el = document.createElement("a"); el.className = "acceso"; el.href = a.dir; el.title = a.dir;
+      const [c1, c2] = color(a.nombre);
+      const letra = document.createElement("div"); letra.className = "letra";
+      letra.style.background = `linear-gradient(180deg, ${c1}, ${c2})`; letra.textContent = a.nombre.trim().charAt(0).toUpperCase();
+      const nom = document.createElement("div"); nom.className = "nombre"; nom.textContent = a.nombre;
+      const x = document.createElement("button"); x.className = "quitar"; x.textContent = "×"; x.title = "Quitar";
+      x.addEventListener("click", e => { e.preventDefault(); const l = leer(); l.splice(i, 1); guardar(l); dibujar(); });
+      el.append(letra, nom, x); cont.append(el);
+    });
+    if (leer().length < 12) {
+      const mas = document.createElement("a"); mas.className = "acceso agregar"; mas.href = "#";
+      mas.innerHTML = '<div class="letra">+</div><div class="nombre">Agregar</div>';
+      mas.addEventListener("click", e => { e.preventDefault(); document.getElementById("formAcceso").reset(); dialogo.showModal(); });
+      cont.append(mas);
+    }
+  }
+  const dialogo = document.getElementById("dialogo");
+  dialogo.addEventListener("close", () => {
+    if (dialogo.returnValue !== "si") return;
+    const nombre = document.getElementById("nNombre").value.trim();
+    let dir = document.getElementById("nDir").value.trim();
+    if (!nombre || !dir) return;
+    if (!/^https?:\/\//i.test(dir)) dir = "https://" + dir;
+    try { new URL(dir); } catch { return; }
+    const l = leer(); l.push({ nombre, dir }); guardar(l); dibujar();
+  });
+  dibujar();
+</script>
+</body>
+</html>

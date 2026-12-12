@@ -29,6 +29,9 @@ de CachyOS: su política no permite redistribuirlos).
   - `moonos-bienvenida` y `moonos-tienda` (Flathub)
   - `moonos-luna`: asistente de voz (Vosk + Piper, voz «Sofía»)
   - `moonos-turbo`, `moonos-actualizar`, `moonos-novedades`, `moonos-install` y `moonos-postinstall`
+- **Cenit**, el navegador de MoonOS (desde el 12 de diciembre de 2026): es Firefox con el diseño y los ajustes de MoonOS
+  en un perfil propio (no una copia del código de Firefox). Reemplaza al MoonBrowser viejo de Qt WebEngine, que se borró.
+  Detalles en `moonos/cenit/README.md`; prueba en `.github/workflows/cenit.yml`.
 - Plasmoides propios en `moonos/profile/airootfs/usr/share/plasma/plasmoids/`. Entre ellos
   `org.moonos.dock`, el dock cuyos íconos crecen al pasar el mouse, y `org.moonos.isla`, la «isla»
   del centro de la barra de arriba (música, volumen y batería; el dibujo está en `Isla.qml`).
