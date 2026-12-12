@@ -24,7 +24,7 @@ def preguntar(texto, internet=False, adjunto=None, historial=None):
     t0 = time.time(); trozos = []
     r = ec.responder(h, internet, adjunto, al_cambiar=lambda t: trozos.append(t))
     print(f"\n--- «{texto}»{' (con internet)' if internet else ''}{' + archivo' if adjunto else ''}  [{time.time() - t0:.1f} s, {len(trozos)} trozos]")
-    print(r["texto"]); print("fuentes:", r["fuentes"], "· pasos:", r["pasos"])
+    print(r["texto"]); print("búsqueda:", r.get("busqueda"), "· fuentes:", r["fuentes"], "· pasos:", r["pasos"])
     if "<think" in r["texto"] or "<tool_call" in r["texto"]:
         fallas.append(f"«{texto}»: quedó texto interno del modelo")
     return r
@@ -54,6 +54,16 @@ h = [{"rol": "yo", "texto": "Mi juego favorito es Hollow Knight"}, {"rol": "ecli
 r = preguntar("¿Cuál dije que era mi juego favorito?", historial=h)
 if "hollow" not in r["texto"].lower():
     fallas.append("no recordó lo dicho antes en el mismo chat")
+# lo que encontró una persona: la segunda pregunta, sola, buscaba «vida cotidiana» y salía la antigua Roma
+for red in (True, False):
+    r1 = preguntar("¿Qué es más pequeño que un átomo?", internet=red)
+    h = [{"rol": "yo", "texto": "¿Qué es más pequeño que un átomo?"}, {"rol": "eclipse", "texto": r1["texto"]}]
+    r = preguntar("Explícame las funciones de cada uno y cómo identificarlos en la vida cotidiana", internet=red, historial=h)
+    t = r["texto"].lower()
+    if not any(p in t for p in ("electr", "protón", "proton", "neutr", "quark")):
+        fallas.append(f"la pregunta de seguimiento perdió el tema ({'con' if red else 'sin'} internet)")
+    if any(p in t for p in ("roma", "egip")):
+        fallas.append(f"la pregunta de seguimiento habló de Roma o Egipto ({'con' if red else 'sin'} internet)")
 print("\nFALLAS:", fallas or "ninguna")
 sys.exit(1 if fallas else 0)
 PY

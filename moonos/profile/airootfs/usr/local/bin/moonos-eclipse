@@ -187,7 +187,7 @@ def _leer_pagina(url, max_letras=900):
 def buscar_web(texto):
     """Busca en DuckDuckGo, lee las primeras páginas de los resultados (de distintos sitios) y suma Wikipedia como
        una fuente más. Devuelve (resumen para la IA, [(nombre, enlace), …]). Si no hay internet, ("", [])."""
-    q = consulta_limpia(texto)
+    q = consulta_limpia(texto) or texto
     partes, fuentes, vistos = [], [], set()
     try:
         req = urllib.request.Request("https://html.duckduckgo.com/html/",
@@ -296,25 +296,54 @@ def _pasos(llamadas):
     return pasos[:5]
 
 
+def consulta_con_contexto(historial):
+    """Lo que se busca en internet. Si la pregunta sigue una charla («explícame cada uno», «¿y eso cómo se usa?»),
+       sola no sirve para buscar: la IA la reescribe con lo que se estaba hablando. Si la IA falla, se junta con la
+       pregunta anterior."""
+    pregunta = historial[-1]["texto"]
+    anteriores = [m for m in historial[:-1] if m.get("texto")][-4:]
+    if not anteriores:
+        return consulta_limpia(pregunta)
+    charla = "\n".join(f"{'Persona' if m['rol'] == 'yo' else 'Eclipse'}: {m['texto'][:400]}" for m in anteriores)
+    try:
+        r = ia._http("/v1/chat/completions", {
+            "messages": [{"role": "system", "content":
+                          "Escribes búsquedas para un buscador web. Con la conversación, convierte la última pregunta de la "
+                          "persona en una búsqueda corta (máximo 10 palabras) que se entienda sola: reemplaza «eso», «cada uno», "
+                          "«ellos», etc. por aquello de lo que se habla. Si la pregunta cambia de tema, busca solo el tema nuevo. "
+                          "Responde solo la búsqueda, sin comillas ni explicaciones."},
+                         {"role": "user", "content": f"Conversación:\n{charla}\n\nÚltima pregunta: {pregunta}\n\nBúsqueda: /no_think"}],
+            "max_tokens": 30, "temperature": 0.2, "chat_template_kwargs": {"enable_thinking": False}}, 60)
+        q = _visible(r["choices"][0]["message"].get("content") or "").strip().strip('"«»').splitlines()[0]
+        if 3 <= len(q) <= 120:
+            return q
+    except (OSError, ValueError, KeyError, IndexError):
+        pass
+    previa = next((m["texto"] for m in reversed(anteriores) if m["rol"] == "yo"), "")
+    return consulta_limpia(previa)[:80] + " " + consulta_limpia(pregunta)
+
+
 def responder(historial, internet=False, adjunto=None, al_cambiar=None, al_estado=None):
     """historial: [{"rol": "yo"/"eclipse", "texto": …}], el último es la pregunta.
-       adjunto: (nombre, texto) o None. Devuelve {"texto", "fuentes", "pasos"}. Lanza OSError si la IA falla."""
+       adjunto: (nombre, texto) o None. Devuelve {"texto", "fuentes", "pasos", "busqueda"}. Lanza OSError si la IA falla."""
     aviso = al_estado or (lambda s: None)
     pregunta = historial[-1]["texto"]
-    fuentes, web = [], ""
-    if internet and vale_buscar(pregunta):
-        aviso("Buscando en internet…")
-        web, fuentes = buscar_web(pregunta)
+    fuentes, web, busqueda = [], "", ""
     if not ia.encendido():
         aviso("Encendiendo Eclipse… (la primera respuesta tarda un poco)")
     if not ia.servidor():
         raise OSError("no se pudo encender la IA")
+    if internet and vale_buscar(pregunta):
+        aviso("Buscando en internet…")
+        busqueda = consulta_con_contexto(historial)
+        web, fuentes = buscar_web(busqueda)
     aviso("Pensando…")
     sis = ia.sistema(nombre_persona(), "Eclipse", "chat")
     if internet:
         sis += ("\nAhora la persona activó el modo con internet: si el mensaje trae «Información de internet», úsala para "
                 "contestar (es más nueva que lo que sabes) y no inventes datos que no estén ahí ni en lo que sabes. Si las fuentes "
-                "no coinciden, dilo y prefiere los sitios oficiales o más serios.")
+                "no coinciden, dilo y prefiere los sitios oficiales o más serios. Lo más importante es seguir la conversación: "
+                "si la información de internet habla de otro tema que no es el de la pregunta, ignórala y contesta con lo que sabes.")
     msgs = [{"role": "system", "content": sis}]
     for m in historial[-7:-1]:
         msgs.append({"role": "user" if m["rol"] == "yo" else "assistant", "content": m["texto"][:1200]})
@@ -366,7 +395,7 @@ def responder(historial, internet=False, adjunto=None, al_cambiar=None, al_estad
             lista.append((j.get("name", ""), j.get("arguments") or {}))
         except ValueError:
             pass
-    return {"texto": _visible(texto).strip(), "fuentes": fuentes, "pasos": _pasos(lista)}
+    return {"texto": _visible(texto).strip(), "fuentes": fuentes, "pasos": _pasos(lista), "busqueda": busqueda}
 
 
 def hacer(paso):
