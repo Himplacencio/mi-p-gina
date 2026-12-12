@@ -49,6 +49,20 @@ ICONO = next((p for p in ("/usr/share/pixmaps/moonos-eclipse.png",
 
 DATOS = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "moonos" / "eclipse"
 CHATS = DATOS / "chats"
+ERRORES = DATOS / "errores.txt"
+
+
+def anotar_error(*info):
+    """Guarda el error completo en ~/.local/share/moonos/eclipse/errores.txt (y lo muestra en la terminal)."""
+    import traceback
+    t = "".join(traceback.format_exception(*info)) if info else traceback.format_exc()
+    sys.stderr.write(t)
+    try:
+        DATOS.mkdir(parents=True, exist_ok=True)
+        with open(ERRORES, "a") as f:
+            f.write(time.strftime("--- %Y-%m-%d %H:%M:%S\n") + t)
+    except OSError:
+        pass
 CONF = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "moonos" / "eclipse.json"
 UA = {"User-Agent": "MoonOS-Eclipse/1.0 (+https://moonoslinux.com)"}
 MAX_ADJUNTO = 3500       # letras de un archivo adjunto que se le pasan a la IA (el modelo lee ~4000 palabras en total)
@@ -675,8 +689,12 @@ def _pedir(estado, al_cambiar, aviso, herramientas=True):
     for i, m in enumerate(TOOL_TXT.finditer(texto)):  # a veces el modelo escribe la herramienta como texto
         try:
             j = json.loads(m.group(1))
-            lista.append({"id": f"texto{estado['vueltas']}_{i}", "nombre": j.get("name", ""), "args": j.get("arguments") or {}})
-        except ValueError:
+            args = j.get("arguments") or {}
+            if isinstance(args, str):
+                args = json.loads(args or "{}")
+            lista.append({"id": f"texto{estado['vueltas']}_{i}", "nombre": str(j.get("name", "")),
+                          "args": args if isinstance(args, dict) else {}})
+        except (ValueError, AttributeError):
             pass
     return texto, [x for x in lista if x["nombre"] in HERRAMIENTAS]
 
@@ -812,8 +830,9 @@ def app():
         def run(self):
             try:
                 r = self.trabajo(self.cambio.emit, self.estado.emit)
-            except (OSError, ValueError) as e:
-                r = {"error": str(e)}
+            except Exception as e:  # nunca cerrar la app por un error: se cuenta en el chat y queda anotado
+                anotar_error()
+                r = {"error": f"{type(e).__name__}: {e}"}
             self.listo.emit(r)
 
     class Entrada(QPlainTextEdit):
@@ -878,7 +897,7 @@ def app():
             self.setWindowTitle("Eclipse")
             self.setWindowIcon(QIcon(ICONO) if ICONO else QIcon.fromTheme("moonos"))
             self.resize(1120, 740)
-            self.chat = None; self.pensador = None; self.adjunto = None; self.burbuja = None; self.estado_ia = None
+            self.chat = None; self.pensador = None; self.adjunto = None; self.burbuja = None; self.estado_ia = None; self.hilos = []
             raiz = QHBoxLayout(self); raiz.setContentsMargins(0, 0, 0, 0); raiz.setSpacing(0)
 
             # ---- costado
@@ -1190,6 +1209,8 @@ def app():
             self.estado_txt = "Pensando"; self.reloj.start(350); self.animar()
             self.boton.setEnabled(False)
             self.pensador = Pensador(trabajo)
+            self.hilos.append(self.pensador)  # se guarda hasta que termine de verdad (soltarlo antes cierra la app)
+            self.pensador.finished.connect(lambda h=self.pensador: self.hilos.remove(h) if h in self.hilos else None)
             self.pensador.cambio.connect(self.al_cambiar)
             self.pensador.estado.connect(lambda s: setattr(self, "estado_txt", s.rstrip("…")))
             self.pensador.listo.connect(self.al_terminar)
@@ -1260,6 +1281,7 @@ def app():
             no.clicked.connect(lambda: decidir(False))
             burbuja.agregar(f)
 
+    sys.excepthook = anotar_error  # un error en un botón no cierra la ventana: se anota
     a = QApplication.instance() or QApplication(sys.argv[:1])
     a.setApplicationName("Eclipse"); a.setDesktopFileName("moonos-eclipse")
     fam = "Inter" if "Inter" in QFontDatabase.families() else a.font().family()
