@@ -5,7 +5,13 @@
 set -u
 OUT="$1"; mkdir -p "$OUT"
 PERFIL="$HOME/.local/share/moonos/cenit"
-ventana() { for i in $(seq 40); do w=$(xdotool search --onlyvisible --classname '^cenit$' 2>/dev/null | tail -1); [ -n "$w" ] && { echo "$w"; return; }; sleep 1; done; }
+ventana() {  # la ventana grande de la clase pedida (Firefox también tiene ventanas ocultas chicas)
+    for i in $(seq 40); do
+        for w in $(xdotool search --classname "^${1:-cenit}\$" 2>/dev/null); do
+            a=$(xdotool getwindowgeometry "$w" 2>/dev/null | sed -n 's/.*Geometry: \([0-9]*\)x.*/\1/p')
+            [ "${a:-0}" -gt 300 ] && { echo "$w"; return; }
+        done; sleep 1
+    done; }
 escribir() { xdotool type --delay 70 "$1"; }
 marca() { echo "$(date +%s.%N) $1" >> "$OUT/momentos.txt"; }   # para calzar la voz después
 cerrar() { pkill -f "firefox.*moonos/cenit"; sleep 4; pkill -9 -f "firefox.*moonos/cenit"; }
