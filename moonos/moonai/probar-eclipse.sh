@@ -39,9 +39,12 @@ if not r["pasos"]:
 r = preguntar("¿Quién fue Gabriela Mistral?", internet=True)
 if not r["fuentes"]:
     fallas.append("con internet no trajo fuentes (¿Wikipedia o DuckDuckGo no respondieron?)")
-elif not any(p in r["texto"].lower() for p in ("nobel", "chile", "poeta", "1945")):
+elif not any("wikipedia" not in n.lower() for n, _ in r["fuentes"]):
+    print("AVISO: con internet solo llegó Wikipedia: DuckDuckGo no respondió desde este servidor")
+if r["fuentes"] and not any(p in r["texto"].lower() for p in ("nobel", "chile", "poeta", "1945")):
     fallas.append("con internet no usó lo que encontró")
 r = preguntar("¿Qué es el kernel Linux?", internet=True)
+r = preguntar("¿Cuándo sale el próximo Mundial de fútbol y dónde se juega?", internet=True)
 r = preguntar("Resume este archivo en dos frases", adjunto=("notas.txt",
     "Lista de compras para el asado del sábado: carne, choripanes, pan, ensalada de tomate y bebidas. "
     "Llegan 12 personas a las 13:00. Juan trae el carbón y Ana lleva el postre (un pie de limón)."))
