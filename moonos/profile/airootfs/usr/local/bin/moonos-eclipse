@@ -422,7 +422,15 @@ def ver_instalados(a):
     return _corto(f"{len(lineas)} programas{' con «' + f + '»' if f else ''}:\n" + "\n".join(lineas[:40]))
 
 
+def programa_normal(a):
+    """El modelo a veces escribe «extra/discord» o pone Flathub con un nombre de pacman: se arregla.
+       Las apps de Flathub siempre llevan puntos (com.discordapp.Discord); los paquetes de pacman, no."""
+    ident = str(a.get("id", "")).strip().split("/")[-1]
+    return {**a, "id": ident, "origen": "flathub" if "." in ident else "pacman"}
+
+
 def instalar_programa(a):
+    a = programa_normal(a)
     ident, origen = str(a.get("id", "")).strip(), a.get("origen", "flathub")
     if not ID_VALIDO.match(ident):
         return "Ese nombre de programa no es válido."
@@ -432,6 +440,7 @@ def instalar_programa(a):
 
 
 def desinstalar_programa(a):
+    a = programa_normal(a)
     ident, origen = str(a.get("id", "")).strip(), a.get("origen", "flathub")
     if not ID_VALIDO.match(ident):
         return "Ese nombre de programa no es válido."
@@ -568,14 +577,27 @@ INSTRUCCIONES_HERRAMIENTAS = (
     "ids. Después de arreglar algo, revisa si funcionó. Si solo te preguntan algo, contesta con texto sin herramientas.\n")
 
 
-def _sistema_eclipse(internet, profundo):
+# el modelo más chico (1.7B) se confunde con la lista de herramientas: solo la recibe si la pregunta es sobre el PC
+# (en las pruebas, «explícame cada uno» terminó explicando las herramientas en vez de las partículas del átomo)
+SOBRE_EL_PC = re.compile(r"\b(instal|desinstal|quita|borra|abr[ei]|cierra|lent[oa]|traba|espacio|disco|memoria|ram\b|"
+                         r"proces|sonido|audio|volumen|parlante|micr[oó]fono|red\b|wifi|internet no|conexi[oó]n|error|falla|"
+                         r"actualiz|programa|app|aplicaci|revisa|libera|reinicia|driver|tarjeta|gr[aá]fica|temperatura|pc\b|"
+                         r"computador|equipo|sistema)", re.I)
+
+
+def usa_herramientas(pregunta):
+    return ia.elegido() != "rapido" or bool(SOBRE_EL_PC.search(pregunta))
+
+
+def _sistema_eclipse(internet, profundo, herramientas=True):
     s = ia.sistema(nombre_persona(), "Eclipse", "chat")
-    # las instrucciones de herramientas de Luna se cambian por las de Eclipse
+    # las instrucciones de herramientas de Luna se cambian por las de Eclipse (o se quitan)
+    extra = INSTRUCCIONES_HERRAMIENTAS if herramientas else ""
     i, j = s.find("Herramientas:"), s.find("Datos de MoonOS:")
     if 0 <= i < j:
-        s = s[:i] + INSTRUCCIONES_HERRAMIENTAS + s[j:]
+        s = s[:i] + extra + s[j:]
     else:
-        s += "\n" + INSTRUCCIONES_HERRAMIENTAS
+        s += "\n" + extra
     if internet:
         s += ("\nAhora la persona activó el modo con internet: si el mensaje trae «Información de internet», úsala para "
               "contestar (es más nueva que lo que sabes) y no inventes datos que no estén ahí ni en lo que sabes. Si las fuentes "
@@ -633,7 +655,8 @@ def preparar(historial, internet=False, adjunto=None, profundo=False, al_estado=
         aviso("Buscando en internet…")
         busqueda = consulta_con_contexto(historial)
         web, fuentes = buscar_web(busqueda)
-    msgs = [{"role": "system", "content": _sistema_eclipse(internet, profundo)}]
+    herramientas = usa_herramientas(pregunta)
+    msgs = [{"role": "system", "content": _sistema_eclipse(internet, profundo, herramientas)}]
     for m in historial[-7:-1]:
         msgs.append({"role": "user" if m["rol"] == "yo" else "assistant", "content": m["texto"][:1200]})
     ultimo = pregunta
@@ -647,7 +670,7 @@ def preparar(historial, internet=False, adjunto=None, profundo=False, al_estado=
     if previa and REFIERE.search(pregunta):
         ultimo += f"\n\n(Esta pregunta sigue la charla: se refiere a lo que se habló sobre «{previa[:200]}».)"
     msgs.append({"role": "user", "content": ultimo + ("" if profundo else " /no_think")})
-    return {"msgs": msgs, "fuentes": fuentes, "busqueda": busqueda, "profundo": profundo, "vueltas": 0,
+    return {"msgs": msgs, "fuentes": fuentes, "busqueda": busqueda, "profundo": profundo, "vueltas": 0, "herramientas": herramientas,
             "revisado": [], "pendientes": []}
 
 
@@ -730,7 +753,7 @@ def avanzar(estado, al_cambiar=None, al_estado=None):
     aviso = al_estado or (lambda s: None)
     while True:
         aviso("Pensando a fondo…" if estado["profundo"] else "Pensando…")
-        quedan = estado["vueltas"] < MAX_VUELTAS
+        quedan = estado["vueltas"] < MAX_VUELTAS and estado.get("herramientas", True)
         texto, llamadas = _pedir(estado, al_cambiar, aviso, herramientas=quedan)
         estado["vueltas"] += 1
         if not llamadas:
@@ -751,6 +774,8 @@ def avanzar(estado, al_cambiar=None, al_estado=None):
                 estado["revisado"].append(humano(x["args"]))
         if acciones:
             for x in acciones:
+                if x["nombre"] in ("instalar_programa", "desinstalar_programa"):
+                    x["args"] = programa_normal(x["args"])
                 x["texto"] = HERRAMIENTAS[x["nombre"]][3](x["args"])
             estado["pendientes"] = acciones
             return {"texto": _visible(texto).strip(), "fuentes": estado["fuentes"], "busqueda": estado["busqueda"],
