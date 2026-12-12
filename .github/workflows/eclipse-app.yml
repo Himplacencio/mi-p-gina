@@ -1,0 +1,39 @@
+# Prueba de la app Eclipse (moonos-eclipse) con la IA de verdad, en Arch Linux: respuestas sin internet y con
+# internet, una acción, un archivo adjunto, la memoria del chat y capturas de la ventana. No publica nada.
+name: Eclipse · app con la IA
+
+on:
+  workflow_dispatch:
+    inputs:
+      modelos:
+        description: 'Modelos a probar (rapido, listo o los dos)'
+        default: 'rapido listo'
+  push:
+    branches: ['claude/**']
+    paths:
+      - 'moonos/profile/airootfs/usr/local/bin/moonos-eclipse'
+      - 'moonos/moonai/probar-eclipse.sh'
+      - 'moonos/moonai/capturas-eclipse.py'
+      - '.github/workflows/eclipse-app.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probar Eclipse con la IA en Arch
+        run: |
+          mkdir -p /tmp/capturas
+          sudo docker run --rm -e MODELOS="${{ inputs.modelos || 'rapido listo' }}" -v "$PWD:/r:ro" -v /tmp/capturas:/out \
+            archlinux:latest bash /r/moonos/moonai/probar-eclipse.sh /r /out
+      - name: Guardar las capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eclipse-capturas
+          path: /tmp/capturas
+          retention-days: 14
