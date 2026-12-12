@@ -11,6 +11,7 @@ Uso:
   moonos-luna --ajustes           ventana para configurar a Luna
   moonos-luna --primera-vez       presentación y configuración (tras instalar MoonOS)
   moonos-luna --probar "texto"    muestra qué entendería Luna (no hace nada; para pruebas)
+  moonos-luna --hacer "orden"     hace la orden y dice qué hizo, en JSON (lo usa la app Eclipse)
   moonos-luna --probar-ia "texto" igual, pero con la IA (Eclipse) si está activada
   moonos-luna --elegir-ia         ventana para elegir entre Luna con IA y la Luna de siempre
   moonos-luna --decir "texto"             dice el texto en voz alta (lo usan los temporizadores)
@@ -1218,6 +1219,12 @@ def escuchar_archivo(ruta):
 if len(sys.argv) > 2 and sys.argv[1] == "--probar":
     a = entender(" ".join(sys.argv[2:]))
     print(json.dumps({k: v for k, v in a.items()}, ensure_ascii=False))
+    sys.exit(0)
+if len(sys.argv) > 2 and sys.argv[1] == "--hacer":  # la app Eclipse: hace la orden (ya confirmada) y dice qué hizo
+    a = entender(" ".join(sys.argv[2:]))
+    ejecutar(a)
+    print(json.dumps({"respuesta": a.get("respuesta", ""), "hizo": bool(a.get("run") or a.get("abrir") or a.get("term"))},
+                     ensure_ascii=False))
     sys.exit(0)
 if len(sys.argv) > 2 and sys.argv[1] == "--probar-ia":
     import time as _t

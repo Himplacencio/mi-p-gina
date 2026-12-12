@@ -22,8 +22,8 @@ incluir=(
   usr/local/bin/moonos-actualizar usr/local/bin/moonos-bienvenida usr/local/bin/moonos-branding
   usr/local/bin/moonos-dock-nuevo usr/local/bin/moonos-estilo-mac usr/local/bin/moonos-drivers usr/local/bin/moonos-firewall usr/local/bin/moonos-gamemode
   usr/local/bin/moonos-gamemode-config usr/local/bin/moonos-luna usr/local/bin/moonos-novedades usr/local/bin/moonos-postinstall
-  usr/local/bin/moonos-steam-gamemode usr/local/bin/moonos-tienda usr/local/bin/moonos-acerca usr/local/bin/moonos-tiempo usr/local/bin/moonos-clima usr/local/bin/moonos-musica
-  usr/share/applications/moonos-acerca.desktop usr/share/applications/moonos-tiempo.desktop etc/xdg/autostart/moonos-tiempo.desktop usr/share/applications/moonos-clima.desktop usr/share/applications/moonos-musica.desktop
+  usr/local/bin/moonos-steam-gamemode usr/local/bin/moonos-tienda usr/local/bin/moonos-acerca usr/local/bin/moonos-tiempo usr/local/bin/moonos-eclipse usr/local/bin/moonos-clima usr/local/bin/moonos-musica
+  usr/share/applications/moonos-acerca.desktop usr/share/applications/moonos-tiempo.desktop usr/share/applications/moonos-eclipse.desktop etc/xdg/autostart/moonos-tiempo.desktop usr/share/applications/moonos-clima.desktop usr/share/applications/moonos-musica.desktop
   usr/local/bin/moonbrowser usr/share/applications/moonbrowser.desktop usr/share/moonos/browser
   usr/local/bin/moonos-turbo usr/local/bin/moonos-user-setup
   usr/local/bin/moonos-ia usr/local/bin/gravity usr/share/applications/gravity.desktop usr/share/applications/gravity-disco-c.desktop

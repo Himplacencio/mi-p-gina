@@ -1,0 +1,828 @@
+#!/usr/bin/env python3
+"""Eclipse: la app de chat con la IA de MoonOS.
+
+La IA (un modelo Qwen3 que ya usa Luna, ver moonos-ia) funciona dentro del PC. Hay dos modos:
+  - Sin internet (el normal): nada de lo que escribes sale del PC.
+  - Con internet: antes de contestar, Eclipse busca la pregunta en Wikipedia y DuckDuckGo y usa lo que
+    encuentra (muestra los enlaces). Solo se envía la pregunta a esos buscadores; la IA sigue en el PC.
+Eclipse también puede hacer cosas en el PC (abrir apps, el volumen, rutinas…) a través de Luna, pero
+siempre pide permiso antes con un botón.
+
+Uso:
+  moonos-eclipse                           abre la app
+  moonos-eclipse --preguntar "texto" [--internet]   contesta en la terminal (para pruebas)
+Los chats se guardan en ~/.local/share/moonos/eclipse/chats (solo en este PC).
+"""
+import datetime
+import importlib.machinery
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.parse
+import urllib.request
+import uuid
+from pathlib import Path
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+
+
+def _cargar(nombre):
+    for d in (AQUI, "/usr/local/bin"):
+        p = os.path.join(d, nombre)
+        if os.path.exists(p):
+            return importlib.machinery.SourceFileLoader(nombre.replace("-", "_"), p).load_module()
+    raise SystemExit(f"Falta {nombre}")
+
+
+ia = _cargar("moonos-ia")
+IA_BIN = next((p for p in (os.path.join(AQUI, "moonos-ia"), "/usr/local/bin/moonos-ia") if os.path.exists(p)), "moonos-ia")
+LUNA_BIN = next((p for p in (os.path.join(AQUI, "moonos-luna"), "/usr/local/bin/moonos-luna") if os.path.exists(p)), "moonos-luna")
+ICONO = next((p for p in ("/usr/share/pixmaps/moonos-eclipse.png",
+                          os.path.join(AQUI, "../../share/pixmaps/moonos-eclipse.png")) if os.path.exists(p)), "")
+
+DATOS = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "moonos" / "eclipse"
+CHATS = DATOS / "chats"
+CONF = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "moonos" / "eclipse.json"
+UA = {"User-Agent": "MoonOS-Eclipse/1.0 (+https://moonoslinux.com)"}
+MAX_ADJUNTO = 3500       # letras de un archivo adjunto que se le pasan a la IA (el modelo lee ~4000 palabras en total)
+MAX_WEB = 3000
+
+
+def conf():
+    try:
+        return json.loads(CONF.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def guardar_conf(**cambios):
+    c = conf(); c.update(cambios)
+    CONF.parent.mkdir(parents=True, exist_ok=True)
+    CONF.write_text(json.dumps(c, ensure_ascii=False, indent=1))
+
+
+def nombre_persona():
+    try:
+        return json.loads(ia.CONF.read_text()).get("nombre") or ""
+    except (OSError, ValueError):
+        return ""
+
+
+# ----------------------------------------------------------------------
+#  Internet: Wikipedia y DuckDuckGo (sin cuenta ni llave)
+# ----------------------------------------------------------------------
+RELLENO = re.compile(r"^\s*(oye|eclipse|hola|por favor|dime|explícame|explicame|cuéntame|cuentame|sabes|me puedes decir|"
+                     r"qué es|que es|quién es|quien es|quién fue|quien fue|qué son|que son|qué significa|que significa|"
+                     r"busca|buscar|información sobre|info de|háblame de|hablame de)\b[\s,:]*", re.I)
+
+
+def consulta_limpia(texto):
+    t = texto.strip().strip("¿?¡!. ")
+    for _ in range(3):
+        t = RELLENO.sub("", t)
+    return t.strip("¿?¡!.,: ") or texto.strip()
+
+
+def vale_buscar(texto):
+    """¿Tiene sentido buscar esto en internet? (no para saludos ni órdenes al PC)"""
+    t = texto.lower().strip()
+    if len(t) < 8 or re.match(r"^(hola|gracias|ok|vale|buenas|buenos días|buenas noches|chao|adiós)\b", t):
+        return False
+    return not re.match(r"^(abre|abrir|cierra|sube|baja|pon|apaga|reinicia|silencia|activa|desactiva|prepara|instala|desinstala|"
+                        r"actualiza|toma|haz una captura|modo)\b", t)
+
+
+def _json(url, espera=8):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=espera) as r:
+        return json.loads(r.read())
+
+
+def buscar_web(texto):
+    """Devuelve (resumen para la IA, [(nombre, enlace), …]). Si no hay internet, ("", [])."""
+    q = consulta_limpia(texto)
+    partes, fuentes = [], []
+    try:
+        j = _json("https://api.duckduckgo.com/?" + urllib.parse.urlencode(
+            {"q": q, "format": "json", "no_html": 1, "skip_disambig": 1, "kl": "es-es"}))
+        if j.get("AbstractText"):
+            partes.append(f"{j.get('Heading') or q}: {j['AbstractText']}")
+            fuentes.append((j.get("AbstractSource") or "DuckDuckGo", j.get("AbstractURL") or "https://duckduckgo.com/?q=" + urllib.parse.quote(q)))
+        if j.get("Answer") and isinstance(j["Answer"], str):
+            partes.append(f"Respuesta directa: {j['Answer']}")
+    except (OSError, ValueError):
+        pass
+    try:
+        base = "https://es.wikipedia.org/w/api.php?"
+        s = _json(base + urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": q, "srlimit": 2,
+                                                 "format": "json", "utf8": 1}))
+        titulos = [x["title"] for x in s.get("query", {}).get("search", [])]
+        if titulos:
+            e = _json(base + urllib.parse.urlencode({"action": "query", "prop": "extracts", "exintro": 1, "explaintext": 1,
+                                                     "exchars": 1400, "titles": "|".join(titulos), "format": "json",
+                                                     "utf8": 1, "redirects": 1}))
+            paginas = sorted(e.get("query", {}).get("pages", {}).values(),
+                             key=lambda p: titulos.index(p.get("title")) if p.get("title") in titulos else 9)
+            for p in paginas:
+                ext = (p.get("extract") or "").strip()
+                if ext:
+                    partes.append(f"{p['title']} (Wikipedia): {ext}")
+                    fuentes.append((f"Wikipedia: {p['title']}",
+                                    "https://es.wikipedia.org/wiki/" + urllib.parse.quote(p["title"].replace(" ", "_"))))
+    except (OSError, ValueError):
+        pass
+    return "\n\n".join(partes)[:MAX_WEB], fuentes
+
+
+# ----------------------------------------------------------------------
+#  Archivos adjuntos (texto y PDF)
+# ----------------------------------------------------------------------
+TEXTO_EXT = {".txt", ".md", ".py", ".sh", ".json", ".log", ".csv", ".conf", ".ini", ".cfg", ".yml", ".yaml", ".xml",
+             ".html", ".css", ".js", ".ts", ".c", ".cpp", ".h", ".java", ".rs", ".go", ".lua", ".toml", ".desktop", ".srt"}
+
+
+def leer_adjunto(ruta):
+    """Devuelve (texto, aviso). Si no se puede leer, texto vacío y el aviso dice por qué."""
+    p = Path(ruta)
+    ext = p.suffix.lower()
+    try:
+        if ext == ".pdf":
+            if not shutil.which("pdftotext"):
+                return "", "Para leer PDF falta el programa «pdftotext» (paquete poppler)."
+            t = subprocess.run(["pdftotext", "-layout", "-l", "15", str(p), "-"], capture_output=True, text=True,
+                               timeout=30).stdout
+        elif ext in TEXTO_EXT or (p.stat().st_size < 400_000 and b"\0" not in p.read_bytes()[:4096]):
+            t = p.read_text(errors="replace")
+        else:
+            return "", "Eclipse solo puede leer archivos de texto y PDF (no imágenes, audio ni video)."
+    except (OSError, subprocess.SubprocessError) as e:
+        return "", f"No pude leer el archivo ({e})."
+    t = re.sub(r"\n{3,}", "\n\n", t).strip()
+    if not t:
+        return "", "El archivo no tiene texto que se pueda leer."
+    aviso = ""
+    if len(t) > MAX_ADJUNTO:
+        aviso = "El archivo es largo: Eclipse leyó solo el comienzo."
+        t = t[:MAX_ADJUNTO] + "\n[…]"
+    return t, aviso
+
+
+# ----------------------------------------------------------------------
+#  Responder (sin ventanas: lo usan la app y las pruebas)
+# ----------------------------------------------------------------------
+TOOL_TXT = re.compile(r"<tool_call>\s*(\{.*?\})\s*(</tool_call>|$)", re.S)
+
+
+def _visible(texto):
+    t = re.sub(r"<think>.*?(</think>|$)", "", texto, flags=re.S)
+    t = TOOL_TXT.sub("", t)
+    return t.replace("</think>", "").lstrip()
+
+
+def _pasos(llamadas):
+    pasos = []
+    for nombre, args in llamadas:
+        if not isinstance(args, dict):
+            continue
+        if nombre == "hacer_varias_cosas":
+            pasos += [str(x).strip() for x in args.get("pasos") or [] if str(x).strip()]
+        elif nombre in {h["function"]["name"] for h in ia.HERRAMIENTAS}:
+            p = ia.paso_en_palabras(nombre, args)
+            if p and p.split()[-1] not in ("abre", "busca"):
+                pasos.append(p)
+    return pasos[:5]
+
+
+def responder(historial, internet=False, adjunto=None, al_cambiar=None, al_estado=None):
+    """historial: [{"rol": "yo"/"eclipse", "texto": …}], el último es la pregunta.
+       adjunto: (nombre, texto) o None. Devuelve {"texto", "fuentes", "pasos"}. Lanza OSError si la IA falla."""
+    aviso = al_estado or (lambda s: None)
+    pregunta = historial[-1]["texto"]
+    fuentes, web = [], ""
+    if internet and vale_buscar(pregunta):
+        aviso("Buscando en internet…")
+        web, fuentes = buscar_web(pregunta)
+    if not ia.encendido():
+        aviso("Encendiendo Eclipse… (la primera respuesta tarda un poco)")
+    if not ia.servidor():
+        raise OSError("no se pudo encender la IA")
+    aviso("Pensando…")
+    sis = ia.sistema(nombre_persona(), "Eclipse", "chat")
+    if internet:
+        sis += ("\nAhora la persona activó el modo con internet: si el mensaje trae «Información de internet», úsala para "
+                "contestar (es más nueva que lo que sabes) y no inventes datos que no estén ahí ni en lo que sabes.")
+    msgs = [{"role": "system", "content": sis}]
+    for m in historial[-7:-1]:
+        msgs.append({"role": "user" if m["rol"] == "yo" else "assistant", "content": m["texto"][:1200]})
+    ultimo = pregunta
+    if adjunto:
+        ultimo += f"\n\nArchivo adjunto «{adjunto[0]}»:\n```\n{adjunto[1]}\n```"
+    if web:
+        ultimo += f"\n\nInformación de internet (Wikipedia y DuckDuckGo):\n{web}"
+    elif internet and vale_buscar(pregunta):
+        ultimo += "\n\n(Se buscó en internet y no se encontró nada útil o no hay conexión.)"
+    msgs.append({"role": "user", "content": ultimo + " /no_think"})
+    datos = {"messages": msgs, "tools": ia.HERRAMIENTAS, "tool_choice": "auto", "stream": True, "max_tokens": 900,
+             "temperature": 0.6, "top_p": 0.9, "chat_template_kwargs": {"enable_thinking": False}}
+    req = urllib.request.Request(ia.URL + "/v1/chat/completions", data=json.dumps(datos).encode(),
+                                 headers={"Content-Type": "application/json"})
+    texto, llamadas = "", {}
+    ia.tocar()
+    with urllib.request.urlopen(req, timeout=300) as r:
+        for crudo in r:
+            linea = crudo.decode("utf-8", "replace").strip()
+            if not linea.startswith("data:"):
+                continue
+            d = linea[5:].strip()
+            if d == "[DONE]":
+                break
+            try:
+                delta = json.loads(d)["choices"][0].get("delta") or {}
+            except (ValueError, KeyError, IndexError):
+                continue
+            if delta.get("content"):
+                texto += delta["content"]
+                if al_cambiar:
+                    al_cambiar(_visible(texto))
+            for tc in delta.get("tool_calls") or []:
+                c = llamadas.setdefault(tc.get("index", 0), {"nombre": "", "args": ""})
+                f = tc.get("function") or {}
+                c["nombre"] += f.get("name") or ""
+                c["args"] += f.get("arguments") or ""
+    ia.tocar()
+    lista = []
+    for c in llamadas.values():
+        try:
+            lista.append((c["nombre"], json.loads(c["args"] or "{}")))
+        except ValueError:
+            pass
+    for m in TOOL_TXT.finditer(texto):  # a veces el modelo escribe la herramienta como texto
+        try:
+            j = json.loads(m.group(1))
+            lista.append((j.get("name", ""), j.get("arguments") or {}))
+        except ValueError:
+            pass
+    return {"texto": _visible(texto).strip(), "fuentes": fuentes, "pasos": _pasos(lista)}
+
+
+def hacer(paso):
+    """Le pide a Luna que haga una orden ya confirmada. Devuelve lo que Luna contesta."""
+    try:
+        r = subprocess.run([LUNA_BIN, "--hacer", paso], capture_output=True, text=True, timeout=30)
+        return json.loads(r.stdout.strip().splitlines()[-1]).get("respuesta") or "Listo."
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        return f"No pude hacer «{paso}»."
+
+
+# ----------------------------------------------------------------------
+#  Chats guardados
+# ----------------------------------------------------------------------
+def chats():
+    CHATS.mkdir(parents=True, exist_ok=True)
+    lista = []
+    for p in CHATS.glob("*.json"):
+        try:
+            lista.append(json.loads(p.read_text()))
+        except (OSError, ValueError):
+            pass
+    return sorted(lista, key=lambda c: c.get("cambiado", 0), reverse=True)
+
+
+def guardar_chat(c):
+    CHATS.mkdir(parents=True, exist_ok=True)
+    c["cambiado"] = time.time()
+    (CHATS / f"{c['id']}.json").write_text(json.dumps(c, ensure_ascii=False, indent=1))
+
+
+def borrar_chat(c):
+    (CHATS / f"{c['id']}.json").unlink(missing_ok=True)
+
+
+def chat_nuevo():
+    return {"id": uuid.uuid4().hex[:12], "titulo": "Chat nuevo", "mensajes": [], "cambiado": time.time()}
+
+
+# ======================================================================
+#  Ventana
+# ======================================================================
+def app():
+    from PyQt6.QtCore import Qt, QThread, QTimer, pyqtSignal, QSize, QProcess
+    from PyQt6.QtGui import QIcon, QPixmap, QFont, QFontDatabase, QAction, QPainter, QColor
+    from PyQt6.QtWidgets import (QApplication, QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout, QListWidget,
+                                 QListWidgetItem, QPlainTextEdit, QScrollArea, QFrame, QComboBox, QCheckBox,
+                                 QFileDialog, QProgressBar, QMenu, QSizePolicy, QMessageBox)
+
+    ORO, TEXTO, GRIS, FONDO, LADO, BORDE, BURBUJA = "#f5b65b", "#ece9f3", "#8f899e", "#0d0c12", "#13111a", "#252130", "#262035"
+
+    class Pensador(QThread):
+        cambio = pyqtSignal(str)
+        estado = pyqtSignal(str)
+        listo = pyqtSignal(dict)
+
+        def __init__(self, historial, internet, adjunto):
+            super().__init__()
+            self.h, self.i, self.a = historial, internet, adjunto
+
+        def run(self):
+            try:
+                r = responder(self.h, self.i, self.a, self.cambio.emit, self.estado.emit)
+            except (OSError, ValueError) as e:
+                r = {"error": str(e)}
+            self.listo.emit(r)
+
+    class Hacedor(QThread):
+        hecho = pyqtSignal(str)
+
+        def __init__(self, pasos):
+            super().__init__(); self.pasos = pasos
+
+        def run(self):
+            self.hecho.emit("\n".join(f"- {hacer(p)}" for p in self.pasos))
+
+    class Entrada(QPlainTextEdit):
+        enviar = pyqtSignal()
+
+        def keyPressEvent(self, e):
+            if e.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and not e.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+                self.enviar.emit(); return
+            super().keyPressEvent(e)
+
+    def icono(tam):
+        pm = QPixmap(ICONO) if ICONO else QPixmap()
+        if pm.isNull():
+            pm = QPixmap(tam, tam); pm.fill(QColor(0, 0, 0, 0))
+            p = QPainter(pm); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            p.setBrush(QColor(ORO)); p.setPen(Qt.PenStyle.NoPen); p.drawEllipse(0, 0, tam, tam)
+            p.setBrush(QColor("#000")); p.drawEllipse(int(tam * .12), int(tam * .12), int(tam * .76), int(tam * .76)); p.end()
+            return pm
+        return pm.scaled(tam, tam, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+
+    class Mensaje(QWidget):
+        def __init__(self, rol, texto, fuentes=()):
+            super().__init__()
+            fila = QHBoxLayout(self); fila.setContentsMargins(0, 6, 0, 6); fila.setSpacing(12)
+            self.etiqueta = QLabel(); self.etiqueta.setWordWrap(True)
+            self.etiqueta.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+            self.etiqueta.setOpenExternalLinks(True)
+            self.etiqueta.setTextFormat(Qt.TextFormat.MarkdownText if rol == "eclipse" else Qt.TextFormat.PlainText)
+            self.etiqueta.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
+            if rol == "yo":
+                self.etiqueta.setObjectName("yo"); self.etiqueta.setMaximumWidth(560)
+                fila.addStretch(1); fila.addWidget(self.etiqueta)
+            else:
+                cara = QLabel(); cara.setPixmap(icono(30)); cara.setAlignment(Qt.AlignmentFlag.AlignTop); cara.setFixedWidth(32)
+                col = QVBoxLayout(); col.setSpacing(6)
+                self.etiqueta.setObjectName("eclipse"); col.addWidget(self.etiqueta)
+                self.extra = col
+                fila.addWidget(cara, 0, Qt.AlignmentFlag.AlignTop); fila.addLayout(col, 1)
+            self.poner(texto)
+            if fuentes:
+                self.fuentes(fuentes)
+
+        def poner(self, texto):
+            self.etiqueta.setText(texto)
+
+        def fuentes(self, fuentes):
+            html = " · ".join(f'<a href="{u}" style="color:{ORO};text-decoration:none">{n}</a>' for n, u in fuentes)
+            f = QLabel(f'<span style="color:{GRIS}">Fuentes: </span>{html}'); f.setObjectName("fuentes")
+            f.setOpenExternalLinks(True); f.setWordWrap(True); f.setTextFormat(Qt.TextFormat.RichText)
+            self.extra.addWidget(f)
+
+        def agregar(self, w):
+            self.extra.addWidget(w)
+
+    class Ventana(QWidget):
+        def __init__(self):
+            super().__init__()
+            self.setWindowTitle("Eclipse")
+            self.setWindowIcon(QIcon(ICONO) if ICONO else QIcon.fromTheme("moonos"))
+            self.resize(1120, 740)
+            self.chat = None; self.pensador = None; self.adjunto = None; self.burbuja = None
+            raiz = QHBoxLayout(self); raiz.setContentsMargins(0, 0, 0, 0); raiz.setSpacing(0)
+
+            # ---- costado
+            lado = QFrame(); lado.setObjectName("lado"); lado.setFixedWidth(270)
+            l = QVBoxLayout(lado); l.setContentsMargins(16, 18, 16, 16); l.setSpacing(10)
+            cab = QHBoxLayout(); im = QLabel(); im.setPixmap(icono(34)); cab.addWidget(im)
+            t = QLabel("Eclipse"); t.setObjectName("marca"); cab.addWidget(t); cab.addStretch(1); l.addLayout(cab)
+            nuevo = QPushButton("＋  Chat nuevo"); nuevo.setObjectName("nuevo"); nuevo.clicked.connect(self.nuevo)
+            l.addWidget(nuevo)
+            r = QLabel("RECIENTES"); r.setObjectName("seccion"); l.addWidget(r)
+            self.lista = QListWidget(); self.lista.setObjectName("lista")
+            self.lista.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            self.lista.setTextElideMode(Qt.TextElideMode.ElideRight)
+            self.lista.itemClicked.connect(lambda it: self.abrir(it.data(Qt.ItemDataRole.UserRole)))
+            self.lista.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            self.lista.customContextMenuRequested.connect(self.menu_chat)
+            l.addWidget(self.lista, 1)
+
+            caja = QFrame(); caja.setObjectName("caja"); c = QVBoxLayout(caja); c.setContentsMargins(14, 12, 14, 12); c.setSpacing(8)
+            self.internet = QCheckBox("Usar internet"); self.internet.setObjectName("interruptor")
+            self.internet.setChecked(bool(conf().get("internet")))
+            self.internet.toggled.connect(self.cambiar_internet)
+            c.addWidget(self.internet)
+            self.internet_info = QLabel(); self.internet_info.setObjectName("chico"); self.internet_info.setWordWrap(True)
+            c.addWidget(self.internet_info)
+            sep = QFrame(); sep.setObjectName("sep"); sep.setFixedHeight(1); c.addWidget(sep)
+            m = QLabel("Modelo"); m.setObjectName("chico"); c.addWidget(m)
+            self.modelo = QComboBox(); self.modelo.setObjectName("modelo")
+            for k, v in ia.MODELOS.items():
+                self.modelo.addItem(f"{v[0]} · {v[1].split(',')[0]}", k)
+            self.modelo.setCurrentIndex(max(0, self.modelo.findData(ia.elegido())))
+            self.modelo.currentIndexChanged.connect(self.cambiar_modelo)
+            c.addWidget(self.modelo)
+            l.addWidget(caja)
+            raiz.addWidget(lado)
+
+            # ---- chat
+            der = QFrame(); der.setObjectName("der"); d = QVBoxLayout(der); d.setContentsMargins(0, 0, 0, 0); d.setSpacing(0)
+            barra = QHBoxLayout(); barra.setContentsMargins(28, 16, 28, 10)
+            self.titulo = QLabel("Chat nuevo"); self.titulo.setObjectName("titulo"); barra.addWidget(self.titulo)
+            barra.addStretch(1)
+            self.pastilla = QLabel(); self.pastilla.setObjectName("pastilla"); barra.addWidget(self.pastilla)
+            d.addLayout(barra)
+
+            self.scroll = QScrollArea(); self.scroll.setWidgetResizable(True); self.scroll.setObjectName("scroll")
+            self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            self.hoja = QWidget(); self.hoja.setObjectName("hoja")
+            self.mensajes = QVBoxLayout(self.hoja); self.mensajes.setContentsMargins(0, 8, 0, 20); self.mensajes.setSpacing(4)
+            centro = QHBoxLayout(); centro.addStretch(1)
+            self.columna = QWidget(); self.columna.setMaximumWidth(780)
+            self.col = QVBoxLayout(self.columna); self.col.setContentsMargins(28, 0, 28, 0); self.col.setSpacing(4)
+            centro.addWidget(self.columna, 8); centro.addStretch(1)
+            self.mensajes.addLayout(centro); self.mensajes.addStretch(1)
+            self.scroll.setWidget(self.hoja)
+            self.scroll.verticalScrollBar().rangeChanged.connect(
+                lambda _a, b: self.scroll.verticalScrollBar().setValue(b) if self.pensador else None)
+            d.addWidget(self.scroll, 1)
+
+            self.panel = QWidget(); self.panel_l = QVBoxLayout(self.panel); self.panel_l.setContentsMargins(0, 0, 0, 0)
+            d.addWidget(self.panel)
+
+            abajo = QHBoxLayout(); abajo.setContentsMargins(0, 6, 0, 18); abajo.addStretch(1)
+            pie = QWidget(); pie.setMaximumWidth(780); pl = QVBoxLayout(pie); pl.setContentsMargins(28, 0, 28, 0); pl.setSpacing(6)
+            self.chip = QPushButton(); self.chip.setObjectName("chip"); self.chip.hide()
+            self.chip.clicked.connect(self.quitar_adjunto); pl.addWidget(self.chip, 0, Qt.AlignmentFlag.AlignLeft)
+            marco = QFrame(); marco.setObjectName("entrada"); ml = QHBoxLayout(marco); ml.setContentsMargins(10, 8, 8, 8); ml.setSpacing(8)
+            clip = QPushButton("＋"); clip.setObjectName("clip"); clip.setToolTip("Adjuntar un archivo de texto o PDF")
+            clip.setFixedSize(38, 38); clip.clicked.connect(self.adjuntar); ml.addWidget(clip, 0, Qt.AlignmentFlag.AlignBottom)
+            self.entrada = Entrada(); self.entrada.setObjectName("texto"); self.entrada.setPlaceholderText("Escríbele a Eclipse…")
+            self.entrada.setFixedHeight(40); self.entrada.textChanged.connect(self.crecer); self.entrada.enviar.connect(self.enviar)
+            ml.addWidget(self.entrada, 1)
+            self.boton = QPushButton("↑"); self.boton.setObjectName("enviar"); self.boton.setFixedSize(38, 38)
+            self.boton.clicked.connect(self.enviar); ml.addWidget(self.boton, 0, Qt.AlignmentFlag.AlignBottom)
+            pl.addWidget(marco)
+            self.nota = QLabel(); self.nota.setObjectName("nota"); self.nota.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            pl.addWidget(self.nota)
+            abajo.addWidget(pie, 8); abajo.addStretch(1)
+            d.addLayout(abajo)
+            raiz.addWidget(der, 1)
+
+            self.puntos = 0
+            self.reloj = QTimer(self); self.reloj.timeout.connect(self.animar)
+            self.actualizar_internet()
+            self.recargar_lista()
+            self.nuevo()
+            self.revisar_ia()
+
+        # ---------- estado de la IA
+        def revisar_ia(self):
+            self.limpiar_panel()
+            if not ia.motor():
+                self.aviso_panel("Falta el motor de la IA (llama.cpp). Actualiza MoonOS con la app Actualizar y vuelve a abrir Eclipse.")
+                self.entrada.setEnabled(False); return
+            if not ia.modelo_listo():
+                self.panel_descarga(self.modelo.currentData()); return
+            self.entrada.setEnabled(True); self.entrada.setFocus()
+
+        def limpiar_panel(self):
+            while self.panel_l.count():
+                w = self.panel_l.takeAt(0).widget()
+                if w:
+                    w.deleteLater()
+
+        def aviso_panel(self, texto):
+            f = QFrame(); f.setObjectName("aviso"); h = QHBoxLayout(f); h.setContentsMargins(18, 12, 18, 12)
+            lb = QLabel(texto); lb.setWordWrap(True); h.addWidget(lb)
+            fila = QHBoxLayout(); fila.addStretch(1); w = QWidget(); w.setMaximumWidth(724); QVBoxLayout(w).addWidget(f)
+            cont = QWidget(); QHBoxLayout(cont).addWidget(w); self.panel_l.addWidget(cont)
+
+        def panel_descarga(self, clave):
+            self.limpiar_panel()
+            nombre, detalle = ia.MODELOS[clave][:2]
+            f = QFrame(); f.setObjectName("aviso"); v = QVBoxLayout(f); v.setContentsMargins(20, 16, 20, 16); v.setSpacing(8)
+            t = QLabel(f"<b>Descarga a Eclipse para empezar</b><br><span style='color:{GRIS}'>Modelo «{nombre}»: {detalle}. "
+                       "Se descarga una sola vez y después funciona sin internet.</span>")
+            t.setWordWrap(True); v.addWidget(t)
+            if ia.ram_gb() < ia.RAM_MINIMA:
+                r = QLabel(f"⚠ Este PC tiene {ia.ram_gb():.0f} GB de RAM: Eclipse puede ir lenta y quitarle memoria a los juegos.")
+                r.setWordWrap(True); r.setObjectName("chico"); v.addWidget(r)
+            self.barra = QProgressBar(); self.barra.setRange(0, 100); self.barra.hide(); v.addWidget(self.barra)
+            self.desc_info = QLabel(); self.desc_info.setObjectName("chico"); v.addWidget(self.desc_info)
+            b = QPushButton(f"Descargar ({ia.MODELOS[clave][4] / 1e9:.1f} GB)".replace(".", ",")); b.setObjectName("dorado")
+            b.clicked.connect(lambda: self.descargar(clave, b)); v.addWidget(b, 0, Qt.AlignmentFlag.AlignLeft)
+            w = QWidget(); w.setMaximumWidth(724); QVBoxLayout(w).addWidget(f)
+            cont = QWidget(); hl = QHBoxLayout(cont); hl.addStretch(1); hl.addWidget(w, 8); hl.addStretch(1)
+            self.panel_l.addWidget(cont)
+            self.entrada.setEnabled(False)
+
+        def descargar(self, clave, boton):
+            boton.setEnabled(False); self.barra.show(); self.desc_info.setText("Descargando…")
+            self.proc = QProcess(self)
+            self.proc.readyReadStandardOutput.connect(self.leer_descarga)
+            self.proc.finished.connect(lambda code, _s: self.fin_descarga(code, boton))
+            self.proc.start(sys.executable, [IA_BIN, "descargar", clave])
+
+        def leer_descarga(self):
+            for linea in bytes(self.proc.readAllStandardOutput()).decode(errors="replace").splitlines():
+                if linea.startswith("PROGRESO"):
+                    self.barra.setValue(int(linea.split()[1])); self.desc_info.setText(f"Descargando… {linea.split()[1]} %")
+                elif linea.startswith("COMPROBANDO"):
+                    self.desc_info.setText("Comprobando que el archivo esté perfecto…")
+                elif linea.startswith("ERROR"):
+                    self.desc_info.setText(linea[6:])
+
+        def fin_descarga(self, code, boton):
+            if code == 0 and ia.modelo_listo():
+                self.revisar_ia()
+            else:
+                boton.setEnabled(True)
+
+        # ---------- ajustes
+        def actualizar_internet(self):
+            si = self.internet.isChecked()
+            self.internet_info.setText("Busca tu pregunta en Wikipedia y DuckDuckGo y te muestra los enlaces. "
+                                       "Solo la pregunta sale del PC." if si else
+                                       "Todo queda en tu PC: nada de lo que escribes sale del equipo.")
+            self.pastilla.setText("●  Con internet" if si else "●  Sin internet")
+            self.pastilla.setProperty("internet", si); self.pastilla.style().unpolish(self.pastilla); self.pastilla.style().polish(self.pastilla)
+            self.nota.setText("Eclipse puede equivocarse: revisa lo importante." +
+                              (" Con internet usa Wikipedia y DuckDuckGo." if si else " Funciona dentro de tu PC."))
+
+        def cambiar_internet(self, si):
+            if si and not conf().get("internet_aviso"):
+                r = QMessageBox.question(self, "Usar internet",
+                                         "Con internet, Eclipse envía tu pregunta a Wikipedia y DuckDuckGo para buscar "
+                                         "información nueva. Tus chats y archivos no salen del PC.\n\n¿Lo activo?")
+                if r != QMessageBox.StandardButton.Yes:
+                    self.internet.blockSignals(True); self.internet.setChecked(False); self.internet.blockSignals(False); return
+                guardar_conf(internet_aviso=True)
+            guardar_conf(internet=si)
+            self.actualizar_internet()
+
+        def cambiar_modelo(self):
+            clave = self.modelo.currentData()
+            try:
+                c = json.loads(ia.CONF.read_text())
+            except (OSError, ValueError):
+                c = {}
+            c["ia_modelo"] = clave
+            ia.CONF.parent.mkdir(parents=True, exist_ok=True); ia.CONF.write_text(json.dumps(c, ensure_ascii=False, indent=1))
+            ia.apagar()  # la próxima pregunta enciende el motor con el modelo nuevo
+            if not ia.ruta(clave).exists():
+                self.panel_descarga(clave)
+            else:
+                self.revisar_ia()
+
+        # ---------- chats
+        def recargar_lista(self):
+            self.lista.clear()
+            for c in chats():
+                if not c.get("mensajes"):
+                    continue
+                it = QListWidgetItem(c.get("titulo") or "Chat"); it.setData(Qt.ItemDataRole.UserRole, c["id"])
+                self.lista.addItem(it)
+                if self.chat and c["id"] == self.chat["id"]:
+                    self.lista.setCurrentItem(it)
+
+        def limpiar_columna(self):
+            while self.col.count():
+                it = self.col.takeAt(0)
+                if it.widget():
+                    it.widget().deleteLater()
+                elif it.layout():
+                    QWidget().setLayout(it.layout())
+
+        def nuevo(self):
+            if self.pensador:
+                return
+            self.chat = chat_nuevo(); self.titulo.setText("Chat nuevo"); self.lista.clearSelection()
+            self.limpiar_columna(); self.bienvenida()
+
+        def bienvenida(self):
+            w = QWidget(); v = QVBoxLayout(w); v.setContentsMargins(0, 70, 0, 0); v.setSpacing(14)
+            im = QLabel(); im.setPixmap(icono(96)); im.setAlignment(Qt.AlignmentFlag.AlignCenter); v.addWidget(im)
+            n = nombre_persona()
+            t = QLabel(f"Hola{', ' + n if n else ''}. ¿En qué te ayudo?"); t.setObjectName("saludo"); t.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            v.addWidget(t)
+            s = QLabel("Pregúntame lo que quieras, pídeme que haga algo en el PC o adjunta un archivo para que lo lea.")
+            s.setObjectName("chico"); s.setAlignment(Qt.AlignmentFlag.AlignCenter); s.setWordWrap(True); v.addWidget(s)
+            v.addSpacing(16)
+            ideas = [("Mi juego va lento", "Mi juego va lento en MoonOS, ¿qué puedo hacer?"),
+                     ("Juegos con amigos", "Recomiéndame juegos para jugar con amigos en PC"),
+                     ("¿Qué es Proton?", "Explícame qué es Proton y cómo lo uso en Steam"),
+                     ("Prepara todo para jugar", "Prepara todo para jugar: abre Steam y Discord")]
+            for fila in (ideas[:2], ideas[2:]):
+                h = QHBoxLayout(); h.setSpacing(12)
+                for titulo, texto in fila:
+                    b = QPushButton(titulo); b.setObjectName("idea"); b.setMinimumHeight(54)
+                    b.clicked.connect(lambda _=False, t=texto: (self.entrada.setPlainText(t), self.enviar()))
+                    h.addWidget(b)
+                v.addLayout(h)
+            self.col.addWidget(w)
+
+        def abrir(self, ident):
+            if self.pensador:
+                return
+            c = next((x for x in chats() if x["id"] == ident), None)
+            if not c:
+                return
+            self.chat = c; self.titulo.setText(c.get("titulo") or "Chat"); self.limpiar_columna()
+            for m in c["mensajes"]:
+                self.col.addWidget(Mensaje(m["rol"], m["texto"], [tuple(x) for x in m.get("fuentes") or []]))
+            QTimer.singleShot(50, lambda: self.scroll.verticalScrollBar().setValue(self.scroll.verticalScrollBar().maximum()))
+
+        def menu_chat(self, pos):
+            it = self.lista.itemAt(pos)
+            if not it:
+                return
+            menu = QMenu(self); borrar = menu.addAction("Borrar este chat")
+            if menu.exec(self.lista.mapToGlobal(pos)) == borrar:
+                c = next((x for x in chats() if x["id"] == it.data(Qt.ItemDataRole.UserRole)), None)
+                if c:
+                    borrar_chat(c)
+                    if self.chat and self.chat["id"] == c["id"]:
+                        self.nuevo()
+                self.recargar_lista()
+
+        # ---------- escribir
+        def crecer(self):
+            lineas = max(1, min(6, int(self.entrada.document().size().height())))
+            self.entrada.setFixedHeight(min(40 + (lineas - 1) * 20, 150))
+
+        def adjuntar(self):
+            ruta, _ = QFileDialog.getOpenFileName(self, "Adjuntar un archivo", str(Path.home()),
+                                                  "Texto y PDF (*.txt *.md *.pdf *.py *.sh *.json *.log *.csv *.conf *.ini *.yml *.yaml *.html *.srt);;Todos (*)")
+            if not ruta:
+                return
+            texto, aviso = leer_adjunto(ruta)
+            if not texto:
+                QMessageBox.information(self, "Eclipse", aviso); return
+            self.adjunto = (Path(ruta).name, texto)
+            self.chip.setText(f"📄  {Path(ruta).name}   ✕"); self.chip.setToolTip(aviso or "Quitar el archivo"); self.chip.show()
+
+        def quitar_adjunto(self):
+            self.adjunto = None; self.chip.hide()
+
+        def enviar(self):
+            texto = self.entrada.toPlainText().strip()
+            if not texto or self.pensador or not self.entrada.isEnabled():
+                return
+            if not self.chat["mensajes"]:
+                self.limpiar_columna()
+                self.chat["titulo"] = (texto[:42] + "…") if len(texto) > 43 else texto
+                self.titulo.setText(self.chat["titulo"])
+            mostrado = texto + (f"\n\n📄 {self.adjunto[0]}" if self.adjunto else "")
+            self.chat["mensajes"].append({"rol": "yo", "texto": mostrado})
+            self.col.addWidget(Mensaje("yo", mostrado))
+            self.entrada.clear()
+            historial = [dict(m) for m in self.chat["mensajes"]]
+            historial[-1]["texto"] = texto
+            self.burbuja = Mensaje("eclipse", ""); self.col.addWidget(self.burbuja)
+            self.estado_txt = "Pensando"; self.reloj.start(350); self.animar()
+            self.boton.setEnabled(False)
+            self.pensador = Pensador(historial, self.internet.isChecked(), self.adjunto)
+            self.quitar_adjunto()
+            self.pensador.cambio.connect(self.al_cambiar)
+            self.pensador.estado.connect(lambda s: setattr(self, "estado_txt", s.rstrip("…")))
+            self.pensador.listo.connect(self.al_terminar)
+            self.pensador.start()
+
+        def animar(self):
+            if self.burbuja and self.reloj.isActive():
+                self.puntos = (self.puntos + 1) % 4
+                self.burbuja.etiqueta.setTextFormat(Qt.TextFormat.RichText)
+                self.burbuja.poner(f"<span style='color:{GRIS}'>{self.estado_txt}{'.' * self.puntos}</span>")
+
+        def al_cambiar(self, texto):
+            if self.reloj.isActive():
+                self.reloj.stop(); self.burbuja.etiqueta.setTextFormat(Qt.TextFormat.MarkdownText)
+            self.burbuja.poner(texto)
+
+        def al_terminar(self, r):
+            self.reloj.stop(); self.burbuja.etiqueta.setTextFormat(Qt.TextFormat.MarkdownText)
+            self.pensador = None; self.boton.setEnabled(True)
+            if "error" in r:
+                texto = ("No pude contestar: la IA no se encendió. Revisa que el modelo esté descargado y vuelve a intentarlo. "
+                         f"(Detalle: {r['error']})")
+                self.burbuja.poner(texto)
+                self.chat["mensajes"].append({"rol": "eclipse", "texto": texto})
+            else:
+                texto = r["texto"] or ("Esto es lo que haría:" if r["pasos"] else "No supe qué contestar. ¿Me lo dices de otra forma?")
+                self.burbuja.poner(texto)
+                if r["fuentes"]:
+                    self.burbuja.fuentes(r["fuentes"])
+                self.chat["mensajes"].append({"rol": "eclipse", "texto": texto, "fuentes": r["fuentes"]})
+                if r["pasos"]:
+                    self.tarjeta_accion(self.burbuja, r["pasos"])
+            guardar_chat(self.chat); self.recargar_lista(); self.entrada.setFocus()
+
+        def tarjeta_accion(self, burbuja, pasos):
+            f = QFrame(); f.setObjectName("accion"); v = QVBoxLayout(f); v.setContentsMargins(16, 12, 16, 12); v.setSpacing(6)
+            v.addWidget(QLabel(f"<b>Eclipse quiere hacer esto en tu PC:</b>"))
+            for p in pasos:
+                lb = QLabel(f"<span style='color:{ORO}'>›</span>  {p[0].upper() + p[1:]}"); v.addWidget(lb)
+            h = QHBoxLayout(); h.setSpacing(8)
+            si = QPushButton("Hacerlo"); si.setObjectName("dorado"); no = QPushButton("No, gracias"); no.setObjectName("gris")
+            h.addWidget(si); h.addWidget(no); h.addStretch(1); v.addLayout(h)
+
+            def hacerlo():
+                si.setEnabled(False); no.setEnabled(False); si.setText("Haciéndolo…")
+                self.hacedor = Hacedor(pasos)
+                self.hacedor.hecho.connect(lambda t: (si.setText("Hecho ✓"), burbuja.agregar(QLabel(t)),
+                                                      self.chat["mensajes"].append({"rol": "eclipse", "texto": t}),
+                                                      guardar_chat(self.chat)))
+                self.hacedor.start()
+            si.clicked.connect(hacerlo)
+            no.clicked.connect(lambda: (si.hide(), no.setEnabled(False), no.setText("No se hizo nada")))
+            burbuja.agregar(f)
+
+    a = QApplication.instance() or QApplication(sys.argv[:1])
+    a.setApplicationName("Eclipse"); a.setDesktopFileName("moonos-eclipse")
+    fam = "Inter" if "Inter" in QFontDatabase.families() else a.font().family()
+    a.setFont(QFont(fam, 10))
+    a.setStyleSheet(f"""
+        QWidget {{ color: {TEXTO}; font-family: "{fam}"; }}
+        Ventana, #der, #hoja, #scroll {{ background: {FONDO}; border: none; }}
+        #lado {{ background: {LADO}; border-right: 1px solid {BORDE}; }}
+        #marca {{ font-size: 19px; font-weight: 700; letter-spacing: 0.5px; }}
+        #seccion {{ color: {GRIS}; font-size: 10px; font-weight: 600; letter-spacing: 1.5px; margin-top: 8px; }}
+        #nuevo {{ background: #1d1a27; border: 1px solid {BORDE}; border-radius: 12px; padding: 10px; font-weight: 600; text-align: left; padding-left: 14px; }}
+        #nuevo:hover {{ background: #241f31; border-color: #3a3348; }}
+        #lista {{ background: transparent; border: none; outline: none; }}
+        #lista::item {{ padding: 9px 10px; border-radius: 9px; color: #cfc9db; }}
+        #lista::item:hover {{ background: #1c1925; }}
+        #lista::item:selected {{ background: #262033; color: {TEXTO}; }}
+        #caja {{ background: #18151f; border: 1px solid {BORDE}; border-radius: 14px; }}
+        #chico, #nota {{ color: {GRIS}; font-size: 11px; }}
+        #sep {{ background: {BORDE}; }}
+        #interruptor {{ font-weight: 600; spacing: 10px; }}
+        #interruptor::indicator {{ width: 34px; height: 18px; border-radius: 9px; background: #2e2939; border: 1px solid #3a3348; }}
+        #interruptor::indicator:checked {{ background: {ORO}; border-color: {ORO}; }}
+        #modelo {{ background: #1f1b29; border: 1px solid {BORDE}; border-radius: 9px; padding: 6px 10px; }}
+        #modelo QAbstractItemView {{ background: #1f1b29; selection-background-color: #2d2640; }}
+        #titulo {{ font-size: 15px; font-weight: 600; }}
+        #pastilla {{ color: {GRIS}; background: #17141f; border: 1px solid {BORDE}; border-radius: 12px; padding: 5px 12px; font-size: 11px; }}
+        #pastilla[internet="true"] {{ color: {ORO}; border-color: #5a4426; background: #1f1910; }}
+        #yo {{ background: {BURBUJA}; border-radius: 18px; padding: 11px 16px; font-size: 14px; }}
+        #eclipse {{ font-size: 14px; padding-top: 4px; }}
+        #fuentes {{ font-size: 12px; }}
+        #saludo {{ font-size: 26px; font-weight: 700; }}
+        #idea {{ background: #15121c; border: 1px solid {BORDE}; border-radius: 14px; padding: 12px; font-size: 13px; text-align: left; padding-left: 16px; }}
+        #idea:hover {{ border-color: #5a4426; background: #1b1722; }}
+        #entrada {{ background: #17141f; border: 1px solid #2f2a3b; border-radius: 22px; }}
+        #texto {{ background: transparent; border: none; font-size: 14px; padding-top: 8px; }}
+        #clip {{ background: #221e2c; border: none; border-radius: 19px; font-size: 18px; color: {GRIS}; }}
+        #clip:hover {{ color: {TEXTO}; }}
+        #enviar {{ background: {ORO}; color: #1a1205; border: none; border-radius: 19px; font-size: 18px; font-weight: 800; }}
+        #enviar:disabled {{ background: #3a3346; color: #77708a; }}
+        #chip {{ background: #221e2c; border: 1px solid {BORDE}; border-radius: 10px; padding: 6px 12px; font-size: 12px; }}
+        #aviso, #accion {{ background: #17141f; border: 1px solid #3d3122; border-radius: 14px; }}
+        #dorado {{ background: {ORO}; color: #1a1205; border: none; border-radius: 10px; padding: 8px 18px; font-weight: 700; }}
+        #dorado:disabled {{ background: #6b5634; color: #2a2116; }}
+        #gris {{ background: #241f2e; border: none; border-radius: 10px; padding: 8px 16px; }}
+        QProgressBar {{ background: #241f2e; border: none; border-radius: 5px; height: 10px; text-align: center; color: transparent; }}
+        QProgressBar::chunk {{ background: {ORO}; border-radius: 5px; }}
+        QScrollBar:vertical {{ background: transparent; width: 10px; }}
+        QScrollBar::handle:vertical {{ background: #2c2736; border-radius: 5px; min-height: 30px; }}
+        QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
+        QMenu {{ background: #1c1925; border: 1px solid {BORDE}; padding: 4px; }}
+        QMenu::item:selected {{ background: #2d2640; }}
+    """)
+    v = Ventana(); v.show()
+    return a, v
+
+
+def main():
+    a = sys.argv[1:]
+    if a and a[0] == "--preguntar" and len(a) > 1:
+        internet = "--internet" in a
+        texto = " ".join(x for x in a[1:] if x != "--internet")
+        t0 = time.time()
+        try:
+            r = responder([{"rol": "yo", "texto": texto}], internet, al_estado=lambda s: print("·", s, file=sys.stderr))
+        except OSError as e:
+            print("ERROR", e); return 1
+        print(json.dumps(r, ensure_ascii=False, indent=1), f"({time.time() - t0:.1f} s)")
+        return 0
+    if a and a[0] in ("-h", "--help"):
+        print(__doc__); return 0
+    q, _v = app()
+    return q.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
