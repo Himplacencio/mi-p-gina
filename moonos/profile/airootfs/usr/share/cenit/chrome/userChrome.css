@@ -4,8 +4,8 @@
 :root {
   --mb-acento: #A996FF;
   --mb-acento-fuerte: #7B66F0;
-  --mb-fondo: #F6F5FC;
-  --mb-barra: rgba(255, 255, 255, .72);
+  --mb-fondo: linear-gradient(180deg, #EEEAFF 0%, #F6F4FF 100%);
+  --mb-barra: transparent;
   --mb-campo: rgba(255, 255, 255, .95);
   --mb-borde: rgba(40, 30, 90, .10);
   --mb-texto: #1D1B2C;
@@ -14,8 +14,8 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --mb-fondo: #12111C;
-    --mb-barra: rgba(28, 26, 42, .80);
+    --mb-fondo: linear-gradient(180deg, #1B1730 0%, #14121F 100%);
+    --mb-barra: transparent;
     --mb-campo: rgba(255, 255, 255, .07);
     --mb-borde: rgba(255, 255, 255, .08);
     --mb-texto: #ECEAF7;
@@ -36,7 +36,7 @@
   --toolbarbutton-icon-fill-attention: var(--mb-acento) !important;
   --tab-selected-bgcolor: var(--mb-campo) !important;
   --tab-selected-textcolor: var(--mb-texto) !important;
-  --lwt-accent-color: var(--mb-fondo) !important;
+  --lwt-accent-color: transparent !important;
   --lwt-text-color: var(--mb-texto) !important;
   --arrowpanel-border-radius: 14px !important;
   --tab-border-radius: 10px !important;
@@ -84,3 +84,32 @@ menupopup > menuitem, menupopup > menu { border-radius: 8px !important; }
 /* Barra de búsqueda dentro de la página y descargas */
 findbar { background: var(--mb-fondo) !important; border-top: 1px solid var(--mb-borde) !important; }
 #downloads-indicator-progress-inner { fill: var(--mb-acento) !important; }
+
+/* ---- Detalles para que se sienta de MoonOS ---- */
+/* Pestañas como píldoras separadas */
+#tabbrowser-tabs { --tab-min-height: 34px !important; }
+.tabbrowser-tab { padding-inline: 3px !important; }
+.tabbrowser-tab[selected] .tab-background {
+  background: linear-gradient(var(--mb-campo), var(--mb-campo)) padding-box,
+              linear-gradient(135deg, #C9BCFF, #7B66F0) border-box !important;
+  border: 1.5px solid transparent !important;
+}
+.tab-close-button { border-radius: 50% !important; }
+/* Barra de dirección flotante, redonda del todo, con brillo lila al escribir */
+#urlbar-background { border-radius: 999px !important; box-shadow: 0 2px 12px rgba(80, 50, 200, .08) !important; }
+#urlbar[focused] > #urlbar-background, #urlbar[open] > #urlbar-background {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mb-acento) 25%, transparent), 0 8px 30px rgba(80, 50, 200, .18) !important;
+}
+#urlbar[open] > #urlbar-background { border-radius: 22px !important; }
+#urlbar-input-container { padding-inline: 8px !important; }
+#urlbar:not([focused]) #urlbar-input { font-weight: 500 !important; letter-spacing: .1px !important; }
+/* Botones redondos que se tiñen de lila */
+#nav-bar toolbarbutton:not(#urlbar *) > .toolbarbutton-icon,
+#nav-bar toolbarbutton:not(#urlbar *) > .toolbarbutton-badge-stack { border-radius: 50% !important; }
+#nav-bar toolbarbutton:not([disabled]):hover > .toolbarbutton-icon,
+#nav-bar toolbarbutton:not([disabled]):hover > .toolbarbutton-badge-stack {
+  background: color-mix(in srgb, var(--mb-acento) 20%, transparent) !important;
+}
+/* Fondo detrás de la página mientras carga (sin destello blanco) */
+#tabbrowser-tabpanels { background: var(--mb-fondo) !important; }
+.browserContainer { border-top-left-radius: 0 !important; }
