@@ -8,8 +8,14 @@ on:
       - 'moonos/profile/airootfs/usr/local/bin/cenit'
       - 'moonos/profile/airootfs/usr/share/applications/cenit.desktop'
       - '.github/scripts/cenit-prueba.sh'
+      - '.github/scripts/cenit-demo.sh'
       - '.github/workflows/cenit.yml'
   workflow_dispatch:
+    inputs:
+      grabar:
+        description: Grabar también el recorrido para los videos (1920x1080)
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -20,7 +26,7 @@ jobs:
     steps:
       - name: Instalar Firefox y herramientas
         run: |
-          pacman -Syu --noconfirm --needed firefox firefox-ublock-origin xorg-server-xvfb xdotool imagemagick \
+          pacman -Syu --noconfirm --needed ffmpeg firefox firefox-i18n-es-mx firefox-ublock-origin xorg-server-xvfb xdotool imagemagick \
             git python noto-fonts noto-fonts-emoji ttf-dejavu inter-font
           pacman -Q firefox firefox-ublock-origin
       - uses: actions/checkout@v4
@@ -37,7 +43,15 @@ jobs:
           Xvfb :99 -screen 0 1280x800x24 &
           sleep 2
           mkdir -p /tmp/cenit && chown prueba /tmp/cenit
-          su prueba -c "DISPLAY=:99 bash .github/scripts/cenit-prueba.sh /tmp/cenit"
+          su prueba -c "LANG=es_MX.UTF-8 DISPLAY=:99 bash .github/scripts/cenit-prueba.sh /tmp/cenit"
+      - name: Grabar el recorrido (para los videos)
+        if: inputs.grabar
+        run: |
+          pkill Xvfb || true; sleep 1
+          Xvfb :98 -screen 0 1920x1080x24 &
+          sleep 2
+          mkdir -p /tmp/cenit/video && chown prueba /tmp/cenit/video
+          su prueba -c "LANG=es_MX.UTF-8 DISPLAY=:98 bash .github/scripts/cenit-demo.sh /tmp/cenit/video"
       - name: Guardar resultados en la rama
         if: always()
         run: |
@@ -48,6 +62,7 @@ jobs:
             git fetch -q origin "${GITHUB_REF_NAME}" && git reset -q --hard FETCH_HEAD
             rm -rf moonos/test-results/cenit; mkdir -p moonos/test-results/cenit
             cp /tmp/cenit/*.png /tmp/cenit/*.txt /tmp/cenit/*.log moonos/test-results/cenit/ 2>/dev/null || true
+            [ -d /tmp/cenit/video ] && mkdir -p moonos/marketing/video/cenit-grabacion && cp /tmp/cenit/video/* moonos/marketing/video/cenit-grabacion/ && git add -A moonos/marketing/video/cenit-grabacion
             echo "Ejecución: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID (commit $GITHUB_SHA)" > moonos/test-results/cenit/LEEME.txt
             git add -A moonos/test-results/cenit
             git commit -q -m "Resultados de la prueba de Cenit [skip ci]" || exit 0

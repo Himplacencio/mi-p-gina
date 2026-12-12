@@ -10,7 +10,7 @@ mal() { echo "MAL  $*" | tee -a "$R"; FALLO=1; }
 FALLO=0
 PERFIL="$HOME/.local/share/moonos/cenit"
 
-ventana() { for i in $(seq 40); do w=$(xdotool search --classname '^cenit$' 2>/dev/null | tail -1); [ -n "$w" ] && { echo "$w"; return; }; sleep 1; done; }
+ventana() { for i in $(seq 40); do w=$(xdotool search --onlyvisible --classname "^${1:-cenit}\$" 2>/dev/null | tail -1); [ -n "$w" ] && { echo "$w"; return; }; sleep 1; done; }
 titulo() { xdotool getwindowname "$1" 2>/dev/null; }
 foto() { import -window root "$OUT/$1.png"; }
 cerrar() { pkill -f "firefox.*moonos/cenit"; for i in $(seq 20); do pgrep -f "firefox.*moonos/cenit" >/dev/null || return; sleep 1; done; pkill -9 -f "firefox.*moonos/cenit"; }
@@ -51,9 +51,30 @@ W=$(ventana); sleep 12
 sleep 2; foto 4-oscuro
 cerrar; rm -f "$PERFIL/user.js"
 
-# Firefox normal (otro perfil) no tiene que cambiar
-timeout 40 firefox --headless --screenshot "$OUT/firefox-normal.png" about:blank >/dev/null 2>&1
-[ -s "$OUT/firefox-normal.png" ] && ok "Firefox normal sigue abriendo" || mal "Firefox normal no abrió"
+# Antes y después: Firefox normal (perfil nuevo, sin Cenit) en su inicio y en moonoslinux.com.
+# Además comprueba que los ajustes de Cenit no se meten en Firefox normal.
+FN=/tmp/firefox-normal; mkdir -p "$FN"
+printf 'user_pref("browser.aboutwelcome.enabled", false);\nuser_pref("startup.homepage_welcome_url", "");\nuser_pref("browser.startup.homepage_override.mstone", "ignore");\nuser_pref("trailhead.firstrun.didSeeAboutWelcome", true);\n' > "$FN/user.js"
+firefox --profile "$FN" --name firefoxnormal --class FirefoxNormal about:home > "$OUT/firefox-normal.log" 2>&1 &
+W=$(ventana firefoxnormal)
+if [ -n "$W" ]; then
+    xdotool windowsize "$W" 1280 800 windowmove "$W" 0 0; sleep 10
+    T=$(titulo "$W"); echo "título Firefox normal: $T" >> "$R"
+    [[ $T != *Cenit* ]] && ok "Firefox normal no cambia (no usa la página de Cenit)" || mal "Firefox normal quedó con lo de Cenit"
+    foto antes-inicio
+    xdotool key --window "$W" ctrl+l; sleep 1; xdotool type --delay 40 "moonoslinux.com"; xdotool key Return; sleep 10
+    xdotool key --window "$W" Escape; sleep 1; foto antes-pagina
+else mal "Firefox normal no abrió"; fi
+pkill -f "firefox.*firefox-normal"; sleep 3
+LETRA=$(fc-match -f '%{file}' 'Inter:bold')
+par() {  # par <antes.png> <después.png> <salida.png>
+    magick \( "$1" -resize 960x -gravity North -background '#14121F' -splice 0x70 -fill white -font "$LETRA" -pointsize 34 -annotate +0+16 'Antes · Firefox' \) \
+           \( "$2" -resize 960x -gravity North -background '#14121F' -splice 0x70 -fill '#C9BCFF' -font "$LETRA" -pointsize 34 -annotate +0+16 'Después · Cenit' \) \
+           -background '#14121F' -gravity Center +append -bordercolor '#14121F' -border 20 "$3" 2>>"$R" \
+    || convert "$1" "$2" +append "$3"
+}
+[ -s "$OUT/antes-inicio.png" ] && par "$OUT/antes-inicio.png" "$OUT/1-inicio.png" "$OUT/antes-despues-inicio.png"
+[ -s "$OUT/antes-pagina.png" ] && par "$OUT/antes-pagina.png" "$OUT/3-pagina.png" "$OUT/antes-despues-pagina.png"
 
 [ $FALLO = 0 ] && echo "CENIT-OK" | tee -a "$R" || echo "CENIT-FALLA" | tee -a "$R"
 exit $FALLO

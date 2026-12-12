@@ -9,15 +9,15 @@
 <style>
   :root {
     --acento: #A996FF; --acento-fuerte: #7B66F0;
-    --texto: #1D1B2C; --suave: #5F5B78;
-    --vidrio: rgba(255, 255, 255, .62); --vidrio-borde: rgba(255, 255, 255, .75);
-    --velo: linear-gradient(180deg, rgba(246, 245, 252, .25), rgba(246, 245, 252, .55));
+    --texto: #FFFFFF; --suave: rgba(255, 255, 255, .82);
+    --vidrio: rgba(255, 255, 255, .16); --vidrio-borde: rgba(255, 255, 255, .30);
+    --velo: linear-gradient(180deg, rgba(30, 20, 70, .30), rgba(30, 20, 70, .50));
     color-scheme: light dark;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --texto: #F1EFFA; --suave: #B7B3D1;
-      --vidrio: rgba(24, 22, 38, .55); --vidrio-borde: rgba(255, 255, 255, .10);
+      --texto: #F1EFFA; --suave: #C4C0DE;
+      --vidrio: rgba(24, 22, 38, .50); --vidrio-borde: rgba(255, 255, 255, .12);
       --velo: linear-gradient(180deg, rgba(10, 9, 20, .45), rgba(10, 9, 20, .70));
     }
   }
@@ -29,8 +29,10 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
     padding: 24px;
   }
-  .hora { font-size: clamp(56px, 9vw, 96px); font-weight: 800; letter-spacing: -.03em; line-height: 1; }
-  .saludo { font-size: 18px; color: var(--suave); margin-top: 8px; text-align: center; }
+  .hora { font-size: clamp(56px, 9vw, 104px); font-weight: 800; letter-spacing: -.035em; line-height: 1; text-align: center;
+          text-shadow: 0 4px 30px rgba(20, 10, 60, .35); }
+  .saludo { font-size: 18px; color: var(--suave); margin-top: 10px; text-align: center; text-shadow: 0 2px 12px rgba(20, 10, 60, .4); }
+  .saludo::first-letter { text-transform: uppercase; }
   form {
     width: min(620px, 100%); display: flex; align-items: center; gap: 10px;
     background: var(--vidrio); border: 1px solid var(--vidrio-borde); border-radius: 18px;
@@ -39,6 +41,7 @@
   }
   form:focus-within { outline: 2px solid var(--acento); }
   form svg { flex: none; opacity: .6; }
+  input[type=search]::placeholder { color: var(--suave); }
   input[type=search] {
     flex: 1; border: 0; background: transparent; color: inherit; font: inherit; font-size: 17px;
     padding: 12px 0; outline: none;
