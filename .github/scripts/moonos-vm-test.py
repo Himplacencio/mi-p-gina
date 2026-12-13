@@ -244,6 +244,8 @@ if mon_path:
     time.sleep(6)
     shot("5d-centro-de-control")
     run("pkill -f 'plasmawindowed org.moonos.control'", 2)
+    # Tiempo de uso: el contador en segundo plano es el de Rust (arranca solo al iniciar sesión)
+    run("pgrep -a moonos-tiempo; ls -l /usr/local/bin/moonos-tiempo-vigilar", 4)
     # Estilo Noche: barra y dock casi negros, íconos del dock en gris, colores grises y fondo «Cápsulas»
     # (es el estilo de entrada: ya viene puesto; se prueba quitarlo y volver a ponerlo)
     run("kreadconfig6 --file kdeglobals --group General --key ColorScheme; cat ~/.config/moonos-estilo-noche", 4)

@@ -50,6 +50,7 @@ file_permissions=(
   ["/usr/local/bin/moonos-estilo-noche"]="0:0:755"
   ["/usr/local/bin/moonos-acerca"]="0:0:755"
   ["/usr/local/bin/moonos-tiempo"]="0:0:755"
+  ["/usr/local/bin/moonos-tiempo-vigilar"]="0:0:755"
   ["/usr/local/bin/moonos-eclipse"]="0:0:755"
   ["/usr/local/bin/moonos-clima"]="0:0:755"
   ["/usr/local/bin/moonos-musica"]="0:0:755"

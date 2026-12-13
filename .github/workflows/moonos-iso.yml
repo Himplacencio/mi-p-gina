@@ -55,6 +55,9 @@ jobs:
           sudo docker image prune --all --force
           df -h / /mnt
 
+      - name: Compilar los programas de Rust (moonos/rust)
+        run: bash moonos/rust/compilar.sh
+
       - name: Construir la ISO dentro de Arch Linux
         run: |
           sudo mkdir -p /mnt/moonos

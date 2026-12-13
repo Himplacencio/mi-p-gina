@@ -1,0 +1,36 @@
+# Programas de MoonOS hechos en Rust (moonos/rust): pruebas internas y la prueba de verdad de cada uno.
+name: Rust (programas de MoonOS)
+
+on:
+  push:
+    paths:
+      - 'moonos/rust/**'
+      - 'moonos/profile/airootfs/usr/local/bin/moonos-tiempo'
+      - '.github/workflows/moonos-rust.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pruebas internas (cargo test)
+        working-directory: moonos/rust
+        run: cargo test --release --locked
+      - name: Compilar
+        run: bash moonos/rust/compilar.sh
+      - name: "Tiempo de uso: el contador cuenta la app abierta (y compara la memoria con el de Python)"
+        run: bash moonos/rust/pruebas/probar-tiempo.sh moonos/profile/airootfs/usr/local/bin/moonos-tiempo-vigilar moonos/profile/airootfs/usr/local/bin/moonos-tiempo
+      - name: "Tiempo de uso: moonos-tiempo --vigilar usa el contador en Rust"
+        run: |
+          export MOONOS_TIEMPO_DIR="$(mktemp -d)"
+          B=moonos/profile/airootfs/usr/local/bin
+          sudo install -m 755 $B/moonos-tiempo-vigilar /usr/local/bin/moonos-tiempo-vigilar
+          python3 $B/moonos-tiempo --vigilar & sleep 2
+          ps -o comm= -p $! | tee /tmp/quien
+          grep -q moonos-tiempo /tmp/quien && ! grep -q python /tmp/quien
+          kill $!

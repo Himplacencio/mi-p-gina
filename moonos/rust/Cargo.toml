@@ -1,0 +1,12 @@
+# Programas de MoonOS hechos en Rust (desde el 13 de diciembre de 2026, lo nuevo va en Rust).
+# Se compilan con compilar.sh (en GitHub Actions, antes de armar la ISO y el paquete moonos-base).
+[workspace]
+resolver = "2"
+members = ["moonos-tiempo-vigilar"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

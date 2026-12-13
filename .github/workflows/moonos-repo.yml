@@ -10,6 +10,7 @@ on:
     paths:
       - 'moonos/profile/airootfs/**'
       - 'moonos/paquete/**'
+      - 'moonos/rust/**'
       - '.github/workflows/moonos-repo.yml'
   workflow_dispatch:
 
@@ -26,6 +27,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+
+      - name: Compilar los programas de Rust (moonos/rust)
+        run: bash moonos/rust/compilar.sh
 
       - name: Armar el paquete moonos-base
         run: |
