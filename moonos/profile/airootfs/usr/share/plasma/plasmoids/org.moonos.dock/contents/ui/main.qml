@@ -1,5 +1,8 @@
 /* Dock de MoonOS: las apps fijadas y abiertas; al pasar el mouse los íconos crecen y se levantan
-   (el de debajo del puntero más, los vecinos un poco). Clic: abrir / cambiar / minimizar.
+   (el de debajo del puntero más, los vecinos un poco), como en macOS. La barra de Plasma recorta lo
+   que se sale de ella, así que los íconos grandes se dibujan en una «lupa»: una ventana transparente
+   encima del dock que no recibe el mouse (los clics siguen llegando al dock de abajo).
+   Clic: abrir / cambiar / minimizar.
    Clic del medio: otra ventana. Clic derecho: nueva ventana, fijar o quitar del dock, cerrar. */
 import QtQuick
 import QtQuick.Layouts
@@ -18,7 +21,10 @@ PlasmoidItem {
     // de arriba (la barra recorta lo que se sale, así que el zoom se limita a lo que cabe)
     readonly property int icono: Math.max(16, Math.round(Math.min(height, Kirigami.Units.gridUnit * 8) * 0.76))
     readonly property int celda: Math.round(icono * 1.12)
-    readonly property real zoom: Math.max(1, Math.min(Plasmoid.configuration.zoom, (height * 0.98 - margen) / icono))
+    // con la lupa los íconos pueden salir de la barra (como en macOS); sin ella, solo lo que cabe
+    readonly property bool conLupa: Plasmoid.configuration.lupa === true && (Plasmoid.location === PlasmaCore.Types.BottomEdge)
+    readonly property real zoom: conLupa ? Math.max(1, Plasmoid.configuration.zoom)
+                                         : Math.max(1, Math.min(Plasmoid.configuration.zoom, (height * 0.98 - margen) / icono))
     readonly property int margen: Math.round(icono * 0.16)    // lugar para el puntito de abajo
     property real mouseX: -1000          // posición del mouse sobre el dock (-1000 = fuera)
 
@@ -94,6 +100,112 @@ PlasmoidItem {
     readonly property var lanzadoresGuardados: Plasmoid.configuration.launchers
     onLanzadoresGuardadosChanged: cargarLanzadores()
 
+    // ---- La lupa ----
+    // lugar extra a los lados (los íconos se separan al crecer) y arriba (crecen hacia arriba)
+    readonly property int extraLado: Math.round(celda * (zoom - 1) * 2.5) + 8
+    readonly property int extraArriba: Math.round(icono * (zoom - 1)) + Kirigami.Units.gridUnit * 3
+    readonly property bool lupaAbierta: conLupa && (encima.hovered || cerrando.running)
+    // los íconos de la barra se esconden solo cuando la lupa ya se ve (si no, parpadearían)
+    property bool lupaLista: false
+    onLupaAbiertaChanged: {
+        if (lupaAbierta) { ubicarLupa(); mostrarLupa.restart() }
+        else { mostrarLupa.stop(); lupaLista = false }
+    }
+    Timer { id: mostrarLupa; interval: 120; onTriggered: root.lupaLista = true }
+    // al salir el mouse los íconos vuelven a su tamaño en la lupa y después se cierra
+    Timer { id: cerrando; interval: 220 }
+    Connections {
+        target: encima
+        function onHoveredChanged() { if (!encima.hovered && root.conLupa) cerrando.restart() }
+    }
+    // cuánto se corre a la derecha el ícono «i» porque los de su izquierda crecieron
+    function corrido(i) {
+        var s = 0;
+        for (var j = 0; j < i; j++) { var t = repetidor.itemAt(j); if (t) s += celda * (t.escalaSuave - 1) }
+        var yo = repetidor.itemAt(i); if (yo) s += celda * (yo.escalaSuave - 1) / 2;
+        return s;
+    }
+    // el corrimiento justo debajo del mouse: se resta para que el ícono del mouse no se mueva
+    function corridoMouse() {
+        var s = 0, x = mouseX - fila.x;
+        for (var j = 0; j < repetidor.count; j++) {
+            var t = repetidor.itemAt(j); if (!t) continue;
+            var f = Math.max(0, Math.min(1, (x - t.x) / celda));
+            s += celda * (t.escalaSuave - 1) * f;
+        }
+        return s;
+    }
+    function ubicarLupa() {
+        var g = fila.mapToGlobal(0, 0);
+        lupa.x = Math.round(g.x - extraLado);
+        lupa.y = Math.round(g.y + fila.height - lupaCaja.height);
+    }
+
+    PlasmaCore.Dialog {
+        id: lupa
+        type: PlasmaCore.Dialog.OnScreenDisplay
+        flags: Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
+        backgroundHints: PlasmaCore.Dialog.NoBackground
+        location: PlasmaCore.Types.Floating
+        hideOnWindowDeactivate: false
+        visible: root.lupaAbierta
+
+        mainItem: Item {
+            id: lupaCaja
+            width: fila.width + root.extraLado * 2
+            height: fila.height + root.extraArriba
+            readonly property real centro: root.corridoMouse()
+
+            Repeater {
+                model: root.conLupa ? tareas : null
+                delegate: Item {
+                    id: grande
+                    required property var model
+                    required property int index
+                    readonly property var abajo: repetidor.itemAt(index)
+                    readonly property real escala: abajo ? abajo.escalaSuave : 1
+                    width: root.celda; height: lupaCaja.height
+                    x: root.extraLado + (abajo ? abajo.x : 0) + root.corrido(index) - lupaCaja.centro
+
+                    Kirigami.Icon {
+                        id: iconoGrande
+                        source: grande.model.decoration
+                        width: Math.round(root.icono * root.zoom); height: width
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: parent.height - height - root.margen - (grande.abajo ? grande.abajo.rebote : 0)
+                        transformOrigin: Item.Bottom
+                        scale: grande.escala / root.zoom
+                        smooth: true
+                        layer.enabled: Plasmoid.configuration.monocromo === true && GraphicsInfo.api !== GraphicsInfo.Software
+                        layer.effect: MultiEffect {
+                            saturation: -1.0 + (grande.abajo ? grande.abajo.cercania : 0)
+                            brightness: -0.04
+                        }
+                    }
+                    // el nombre de la app encima del ícono del mouse (como en macOS)
+                    Rectangle {
+                        readonly property bool ver: grande.abajo && grande.abajo.cercania > 0.85 && encima.hovered
+                        opacity: ver ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                        color: Qt.rgba(0.08, 0.08, 0.1, 0.88)
+                        border.color: Qt.rgba(1, 1, 1, 0.12)
+                        radius: 7
+                        width: nombre.implicitWidth + 20; height: nombre.implicitHeight + 10
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: iconoGrande.y + iconoGrande.height * (1 - iconoGrande.scale) - height - 8
+                        Text {
+                            id: nombre
+                            anchors.centerIn: parent
+                            text: grande.model.AppName || grande.model.display || ""
+                            color: "white"
+                            font.pixelSize: Kirigami.Theme.defaultFont.pixelSize
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     HoverHandler {
         id: encima
         onPointChanged: root.mouseX = hovered ? point.position.x : -1000
@@ -106,6 +218,7 @@ PlasmoidItem {
         height: parent.height
 
         Repeater {
+            id: repetidor
             model: tareas
 
             delegate: Item {
@@ -126,6 +239,10 @@ PlasmoidItem {
                     return d >= 1 ? 0 : (Math.cos(d * Math.PI) + 1) / 2;
                 }
                 readonly property real escala: 1 + (root.zoom - 1) * cercania
+                // la misma escala, pero con animación (la usa la lupa)
+                property real escalaSuave: escala
+                Behavior on escalaSuave { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+                property alias rebote: imagen.rebote
 
                 Kirigami.Icon {
                     id: imagen
@@ -139,7 +256,9 @@ PlasmoidItem {
                     transformOrigin: Item.Bottom
                     scale: tarea.escala / root.zoom
                     smooth: true
-                    active: encima.hovered && tarea.cercania > 0.6
+                    // (sin «active»: ese estado de KDE aclaraba el ícono y se veía medio blanco)
+                    // con la lupa, los íconos grandes se dibujan allá y estos se esconden
+                    opacity: root.lupaLista ? 0 : 1
                     // Estilo Noche: íconos en gris; recuperan el color bajo el mouse
                     // (sin tarjeta de video, «software», el efecto no se dibuja: ahí se dejan a color)
                     layer.enabled: Plasmoid.configuration.monocromo === true && GraphicsInfo.api !== GraphicsInfo.Software
@@ -177,6 +296,7 @@ PlasmoidItem {
 
                 PlasmaCore.ToolTipArea {
                     anchors.fill: parent
+                    active: !root.conLupa     // con la lupa el nombre se muestra encima del ícono
                     mainText: tarea.model.AppName || tarea.model.display || ""
                     subText: tarea.model.ChildCount > 1 ? tarea.model.ChildCount + " ventanas" : ""
                     location: Plasmoid.location
