@@ -28,9 +28,12 @@ PlasmoidItem {
     readonly property int margen: Math.round(icono * 0.16)    // lugar para el puntito de abajo
     property real mouseX: -1000          // posición del mouse sobre el dock (-1000 = fuera)
 
-    Layout.minimumWidth: fila.implicitWidth
-    Layout.preferredWidth: fila.implicitWidth
-    Layout.maximumWidth: fila.implicitWidth
+    // con la lupa, el dock se agranda mientras el mouse está encima (como en macOS) para que los
+    // íconos grandes no tapen el Launchpad ni la papelera
+    readonly property int ancho: fila.implicitWidth + (conLupa && encima.hovered ? crecer : 0)
+    Layout.minimumWidth: ancho
+    Layout.preferredWidth: ancho
+    Layout.maximumWidth: ancho
     Layout.fillHeight: true
 
     TaskManager.VirtualDesktopInfo { id: escritorios }
@@ -102,6 +105,8 @@ PlasmoidItem {
 
     // ---- La lupa ----
     // lugar extra a los lados (los íconos se separan al crecer) y arriba (crecen hacia arriba)
+    // lo que se separan los íconos con el mouse al medio (1 + 2·0,57 + 2·0,02 celdas por cada «zoom − 1»)
+    readonly property int crecer: Math.ceil(celda * (zoom - 1) * 2.2)
     readonly property int extraLado: Math.round(celda * (zoom - 1) * 2.5) + 8
     readonly property int extraArriba: Math.round(icono * (zoom - 1)) + Kirigami.Units.gridUnit * 3
     readonly property bool lupaAbierta: conLupa && (encima.hovered || cerrando.running)
@@ -111,7 +116,7 @@ PlasmoidItem {
         if (lupaAbierta) { ubicarLupa(); mostrarLupa.restart() }
         else { mostrarLupa.stop(); lupaLista = false }
     }
-    Timer { id: mostrarLupa; interval: 120; onTriggered: root.lupaLista = true }
+    Timer { id: mostrarLupa; interval: 120; onTriggered: { root.ubicarLupa(); root.lupaLista = true } }
     // al salir el mouse los íconos vuelven a su tamaño en la lupa y después se cierra
     Timer { id: cerrando; interval: 220 }
     Connections {
@@ -144,7 +149,8 @@ PlasmoidItem {
     PlasmaCore.Dialog {
         id: lupa
         type: PlasmaCore.Dialog.OnScreenDisplay
-        flags: Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
+        flags: Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
+        outputOnly: true      // no recibe el mouse: si lo recibiera, el dock dejaría de estar «debajo del mouse»
         backgroundHints: PlasmaCore.Dialog.NoBackground
         location: PlasmaCore.Types.Floating
         hideOnWindowDeactivate: false
@@ -154,7 +160,16 @@ PlasmoidItem {
             id: lupaCaja
             width: fila.width + root.extraLado * 2
             height: fila.height + root.extraArriba
-            readonly property real centro: root.corridoMouse()
+            // el ícono del mouse se queda quieto, salvo cerca de las puntas: ahí los íconos se acomodan
+            // para no salirse del lugar que el dock agrandó
+            readonly property real centro: {
+                var s = root.corridoMouse();
+                var t = 0;
+                for (var j = 0; j < repetidor.count; j++) { var it = repetidor.itemAt(j); if (it) t += root.celda * (it.escalaSuave - 1) }
+                var medio = root.crecer / 2;
+                var bajo = t - medio, alto = medio;
+                return bajo > alto ? (bajo + alto) / 2 : Math.max(bajo, Math.min(alto, s));
+            }
 
             Repeater {
                 model: root.conLupa ? tareas : null
