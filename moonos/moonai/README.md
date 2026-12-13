@@ -1,6 +1,6 @@
 # MoonAI experimental
 
-Motor local opcional, independiente de Luna y MoonBrowser.
+Motor local opcional, independiente de Luna y de Cenit (el navegador).
 
 Modelo predeterminado: Qwen2.5-1.5B-Instruct Q4_K_M, Apache-2.0.
 Fuente: https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF

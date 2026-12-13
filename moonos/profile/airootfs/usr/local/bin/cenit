@@ -1,0 +1,15 @@
+#!/bin/bash
+# Cenit: Firefox con el diseño y los ajustes de MoonOS, en un perfil propio.
+# El motor es el Firefox de Arch, así que se actualiza solo con el sistema (y Netflix o Spotify funcionan).
+# Los ajustes están en /usr/lib/firefox/cenit.cfg y el diseño en /usr/share/cenit/.
+if [ "$(id -u)" = 0 ]; then echo "Cenit no se abre como administrador (root)." >&2; exit 1; fi
+command -v firefox >/dev/null || { echo "Falta Firefox: sudo pacman -S firefox" >&2; exit 1; }
+perfil="${XDG_DATA_HOME:-$HOME/.local/share}/moonos/cenit"
+mkdir -p "$perfil"
+# Los estilos se leen directo de /usr/share/cenit/chrome: así las mejoras llegan al actualizar.
+if [ ! -L "$perfil/chrome" ]; then
+    [ -e "$perfil/chrome" ] && mv "$perfil/chrome" "$perfil/chrome.antes-$(date +%s)"
+    ln -s /usr/share/cenit/chrome "$perfil/chrome"
+fi
+export CENIT=1
+exec firefox --profile "$perfil" --name cenit --class Cenit "$@"
