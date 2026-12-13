@@ -47,6 +47,7 @@ file_permissions=(
   ["/usr/local/bin/moonos-user-setup"]="0:0:755"
   ["/usr/local/bin/moonos-dock-nuevo"]="0:0:755"
   ["/usr/local/bin/moonos-estilo-mac"]="0:0:755"
+  ["/usr/local/bin/moonos-estilo-noche"]="0:0:755"
   ["/usr/local/bin/moonos-acerca"]="0:0:755"
   ["/usr/local/bin/moonos-tiempo"]="0:0:755"
   ["/usr/local/bin/moonos-eclipse"]="0:0:755"

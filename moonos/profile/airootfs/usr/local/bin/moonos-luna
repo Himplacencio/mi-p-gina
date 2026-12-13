@@ -856,6 +856,10 @@ def charla_extra(t, r, tiene):
         return r("Enciendo el Bluetooth.", run=["bluetoothctl", "power", "on"])
     if tiene(r"\b(desactiva|apaga)\b.*\bbluetooth\b"):
         return r("Apago el Bluetooth.", run=["bluetoothctl", "power", "off"])
+    if tiene(r"estilo noche|estilo negro|estilo oscuro") and os.path.exists("/usr/local/bin/moonos-estilo-noche"):
+        if tiene(r"\b(quita|saca|desactiva|apaga)\b"):
+            return r("Listo: vuelve el vidrio de MoonOS.", run=["/usr/local/bin/moonos-estilo-noche", "quitar"])
+        return r("Estilo Noche activado: barra y dock negros y el fondo «Cápsulas».", run=["/usr/local/bin/moonos-estilo-noche"])
     m = re.search(r"\b(color|tine|tiñe|pinta|pon)\b.*\b(" + "|".join(COLORES) + r")\b", t)
     if m:
         nombre = m.group(2)

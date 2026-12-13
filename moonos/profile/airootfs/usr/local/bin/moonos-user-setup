@@ -36,14 +36,23 @@ armar_vidrio() {
     for d in widgets translucent/widgets opaque/widgets; do
         mkdir -p "$vidrio/$d"
         rm -f "$vidrio/$d"/panel-background.svg*
-        cp /usr/share/moonos/vidrio/panel-background.svg "$vidrio/$d/panel-background.svg"
+        # con el Estilo Noche puesto, la barra y el dock siguen casi negros
+        if [[ -e "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-noche" && -f /usr/share/moonos/vidrio/panel-background-noche.svg ]]; then
+            cp /usr/share/moonos/vidrio/panel-background-noche.svg "$vidrio/$d/panel-background.svg"
+        else
+            cp /usr/share/moonos/vidrio/panel-background.svg "$vidrio/$d/panel-background.svg"
+        fi
     done
     # menús de vidrio esmerilado (sin efectos de escritorio, «opaque», queda el fondo normal de Breeze)
     if [[ -f /usr/share/moonos/vidrio/dialog-background.svg ]]; then
         for d in dialogs translucent/dialogs; do
             mkdir -p "$vidrio/$d"
             rm -f "$vidrio/$d"/background.svg*
-            cp /usr/share/moonos/vidrio/dialog-background.svg "$vidrio/$d/background.svg"
+            if [[ -e "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-noche" && -f /usr/share/moonos/vidrio/dialog-background-noche.svg ]]; then
+                cp /usr/share/moonos/vidrio/dialog-background-noche.svg "$vidrio/$d/background.svg"
+            else
+                cp /usr/share/moonos/vidrio/dialog-background.svg "$vidrio/$d/background.svg"
+            fi
         done
     fi
     # la franja de arriba (nombre y buscador) y la de abajo del menú: vidrio con una línea fina

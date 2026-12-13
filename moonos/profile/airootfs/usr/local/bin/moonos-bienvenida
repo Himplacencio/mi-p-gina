@@ -416,6 +416,14 @@ class Bienvenida(QMainWindow):
             mac.toggled.connect(lambda on: (run("/usr/local/bin/moonos-estilo-mac", *([] if on else ["quitar"])),
                                             self.notify("Estilo macOS " + ("activado" if on else "quitado: vuelve el de KDE"))))
             c.lay.addWidget(mac)
+        if Path("/usr/local/bin/moonos-estilo-noche").exists():
+            noche = QCheckBox("Estilo Noche: barra y dock casi negros, íconos del dock en gris (con color al pasar el mouse), "
+                              "colores grises y negros con acento azul y el fondo «Cápsulas»")
+            marca = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "moonos-estilo-noche"
+            noche.setChecked(marca.exists())
+            noche.toggled.connect(lambda on: (run("/usr/local/bin/moonos-estilo-noche", *([] if on else ["quitar"])),
+                                              self.notify("Estilo Noche " + ("activado 🌑" if on else "quitado: vuelve el vidrio de MoonOS"))))
+            c.lay.addWidget(noche)
         v.addWidget(c)
 
         # Detalles: íconos, letra, cursor, botones de ventana y tamaño del dock

@@ -244,5 +244,11 @@ if mon_path:
     time.sleep(6)
     shot("5d-centro-de-control")
     run("pkill -f 'plasmawindowed org.moonos.control'", 2)
+    # Estilo Noche: barra y dock casi negros, íconos del dock en gris, colores grises y fondo «Cápsulas»
+    run("moonos-estilo-noche; kreadconfig6 --file kdeglobals --group General --key ColorScheme", 15)
+    time.sleep(6)
+    shot("5e-estilo-noche")
+    run("moonos-estilo-noche quitar; kreadconfig6 --file kdeglobals --group General --key ColorScheme", 15)
+    time.sleep(4)
     run("sudo rm -f /etc/sddm.conf.d/90-live-autologin.conf; sudo systemctl restart sddm", 25)
     shot("4-pantalla-de-inicio")

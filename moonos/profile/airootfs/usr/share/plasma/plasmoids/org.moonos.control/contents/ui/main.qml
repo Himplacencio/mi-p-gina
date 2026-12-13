@@ -80,7 +80,9 @@ PlasmoidItem {
                    function () { leerEstado() })
         } else if (nombre === "oscuro") {
             const on = !root.oscuro; root.oscuro = on
-            correr("plasma-apply-colorscheme " + (on ? "MoonOS" : "BreezeLight"))
+            // con el Estilo Noche puesto, el oscuro es el gris y negro de ese estilo
+            correr(on ? "if [ -f \"${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-noche\" ]; then plasma-apply-colorscheme MoonOSNoche; else plasma-apply-colorscheme MoonOS; fi"
+                      : "plasma-apply-colorscheme BreezeLight")
         } else if (nombre === "nomolestar") {
             if (cargaNoMolestar.item) cargaNoMolestar.item.alternar()
         } else if (abrir[nombre]) {
