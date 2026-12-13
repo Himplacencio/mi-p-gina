@@ -1,0 +1,419 @@
+#!/usr/bin/env python3
+"""Escribir a Luna (o a Eclipse): una cajita arriba a la derecha y un brillo de colores en los bordes de la pantalla.
+
+Se abre con Meta + Shift + J. Al abrirse, la pantalla se llena de una luz de colores que se va hacia los bordes y
+queda como un marco que se mueve despacio mientras la cajita está abierta. Lo que escribes lo contesta Luna (o la IA,
+si la persona eligió Eclipse) en una tarjeta debajo de la cajita. Mientras piensa, el marco late más rápido.
+Esc, o un clic fuera de la cajita, la cierra (el brillo se apaga). El micrófono abre a Luna por voz.
+
+Todo es una sola ventana transparente del tamaño de la pantalla que solo recibe clics en la cajita y la tarjeta
+(el resto pasa a las ventanas de abajo). Una regla de KWin (se pone sola la primera vez) la deja arriba de todo, en la
+esquina de la pantalla y fuera de la barra de tareas, para que el dock no se esconda.
+
+Pruebas:  MOONOS_SHOT=foto.png [MOONOS_SHOT_MS=ms] [MOONOS_SHOT_TEXTO="hola"] moonos-luna-rapida
+"""
+import importlib.machinery
+import math
+import os
+import subprocess
+import sys
+import time
+
+from PyQt6.QtCore import QPointF, QRect, QRectF, Qt, QTimer
+from PyQt6.QtGui import (QColor, QConicalGradient, QFont, QGuiApplication, QImage, QLinearGradient, QPainter,
+                         QPainterPath, QPen, QPolygonF, QRadialGradient, QRegion)
+from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+CLASE = "moonos-luna-brillo"   # app_id de la ventana: la regla de KWin la reconoce por este nombre
+
+
+def _cargar_luna():
+    for d in (AQUI, "/usr/local/bin"):
+        p = os.path.join(d, "moonos-luna")
+        if os.path.exists(p):
+            return importlib.machinery.SourceFileLoader("moonos_luna", p).load_module()
+    raise SystemExit("No encuentro moonos-luna")
+
+
+L = _cargar_luna()
+
+# Colores del brillo: Luna con los colores de MoonOS; Eclipse en dorado, como la corona de un eclipse
+COLORES_LUNA = ["#47e6ff", "#5b7cff", "#a46bff", "#ff6bd0", "#ff9f7a", "#6bffc9", "#47e6ff"]
+COLORES_ECLIPSE = ["#ffd27a", "#ff9f5a", "#ff6b8a", "#ffe9c2", "#ffb347", "#fff4dc", "#ffd27a"]
+
+ANCHO = 400          # ancho de la cajita y de la tarjeta
+ALTO_CAJA = 42
+MARGEN = 16          # separación del borde derecho de la pantalla
+ARRIBA = 38          # debajo de la barra de arriba
+
+
+# ----------------------------------------------------------------------
+#  Regla de KWin: arriba de todo, en la esquina (0,0), sin borde y fuera de la barra de tareas
+# ----------------------------------------------------------------------
+REGLA = {
+    "Description": "MoonOS: escribir a Luna (brillo de la pantalla)",
+    "wmclass": CLASE, "wmclassmatch": "1",
+    "position": "0,0", "positionrule": "2",
+    "above": "true", "aboverule": "2",
+    "skiptaskbar": "true", "skiptaskbarrule": "2",
+    "skippager": "true", "skippagerrule": "2",
+    "skipswitcher": "true", "skipswitcherrule": "2",
+    "noborder": "true", "noborderrule": "2",
+    "fsplevel": "0", "fsplevelrule": "2",
+}
+
+
+def asegurar_regla():
+    """Pone la regla en ~/.config/kwinrulesrc si no está (una vez) y le avisa a KWin."""
+    def leer(grupo, clave):
+        r = subprocess.run(["kreadconfig6", "--file", "kwinrulesrc", "--group", grupo, "--key", clave],
+                           capture_output=True, text=True)
+        return r.stdout.strip()
+    try:
+        reglas = [x for x in leer("General", "rules").split(",") if x]
+        if CLASE in reglas and leer(CLASE, "wmclass") == CLASE:
+            return
+        for k, v in REGLA.items():
+            subprocess.run(["kwriteconfig6", "--file", "kwinrulesrc", "--group", CLASE, "--key", k, v], check=False)
+        if CLASE not in reglas:
+            reglas.append(CLASE)
+        subprocess.run(["kwriteconfig6", "--file", "kwinrulesrc", "--group", "General", "--key", "rules",
+                        ",".join(reglas)], check=False)
+        subprocess.run(["kwriteconfig6", "--file", "kwinrulesrc", "--group", "General", "--key", "count",
+                        str(len(reglas))], check=False)
+        subprocess.run(["gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/KWin",
+                        "--method", "org.kde.KWin.reconfigure"], capture_output=True, timeout=5)
+    except (OSError, subprocess.SubprocessError) as e:
+        print("regla de KWin:", e, file=sys.stderr)
+
+
+def suave(x):
+    x = max(0.0, min(1.0, x))
+    return 1 - (1 - x) ** 3
+
+
+class Campo(QLineEdit):
+    """La línea donde se escribe: sin fondo propio (lo dibuja la cajita)."""
+    def __init__(self, ventana):
+        super().__init__()
+        self.ventana = ventana
+        self.setFrame(False)
+        self.setStyleSheet("QLineEdit { background: transparent; border: 0; padding: 0; color: #1b1830;"
+                           " font-size: 15px; selection-background-color: #c9bfff; }")
+
+    def keyPressEvent(self, e):
+        if e.key() == Qt.Key.Key_Escape:
+            self.ventana.cerrar()
+            return
+        super().keyPressEvent(e)
+
+
+class Rapida(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.conf = L.leer_conf()
+        self.eclipse = L.es_eclipse(self.conf)
+        self.nombre = L.nombre_asistente(self.conf)
+        self.colores = [QColor(c) for c in (COLORES_ECLIPSE if self.eclipse else COLORES_LUNA)]
+        self.historial = []
+        self.pensador = None
+        self.pensando = False
+        self.saliendo = None          # momento en que empezó a apagarse
+        self.t0 = time.monotonic()
+        self.pulso = 0.0              # destello cuando llega una respuesta
+        if L.ia_lista(self.conf):     # la IA se va preparando mientras la persona escribe
+            import threading
+            threading.Thread(target=L.modulo_ia().precalentar, daemon=True).start()
+
+        self.setWindowTitle(f"Escribir a {self.nombre}")
+        self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        pant = QGuiApplication.primaryScreen().geometry()
+        self.setGeometry(pant)
+        self.resize(pant.size())
+
+        x = pant.width() - ANCHO - MARGEN
+        self.r_caja = QRect(x, ARRIBA, ANCHO, ALTO_CAJA)
+
+        # la cajita: ícono del asistente, la línea para escribir y el micrófono
+        self.campo = Campo(self)
+        self.campo.setParent(self)
+        self.campo.setPlaceholderText(f"Escríbele a {self.nombre}…")
+        self.campo.setGeometry(x + 40, ARRIBA + 8, ANCHO - 84, ALTO_CAJA - 16)
+        self.campo.returnPressed.connect(lambda: self.procesar(self.campo.text()))
+        self.campo.textEdited.connect(lambda _t: self.cerrar_luego.stop())
+        self.mic = QPushButton("🎙", self)
+        self.mic.setToolTip(f"Hablarle a {self.nombre}")
+        self.mic.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.mic.setStyleSheet("QPushButton { background: transparent; border: 0; color: #6f6a8a; font-size: 15px; }"
+                               "QPushButton:hover { color: #1b1830; }")
+        self.mic.setGeometry(x + ANCHO - 40, ARRIBA + 5, 32, ALTO_CAJA - 10)
+        self.mic.clicked.connect(self.hablar)
+
+        # la tarjeta con la respuesta (aparece al enviar)
+        self.tarjeta = QWidget(self)
+        self.tarjeta.setStyleSheet(
+            "QLabel { background: transparent; }"
+            "QLabel#dicho { color: #1b1830; font-size: 15px; font-weight: 700; }"
+            "QLabel#resp { color: #3b3754; font-size: 14px; }"
+            "QPushButton { background: #ebe7fb; border: 1px solid #d6cff5; border-radius: 10px; padding: 6px 12px;"
+            " color: #1b1830; font-size: 13px; }"
+            "QPushButton:hover { border-color: #8f7bff; }"
+            "QPushButton#principal { background: #1b1830; color: #ffffff; border: 0; font-weight: 700; }")
+        col = QVBoxLayout(self.tarjeta); col.setContentsMargins(18, 14, 18, 16); col.setSpacing(2)
+        self.dicho = QLabel(); self.dicho.setObjectName("dicho"); self.dicho.setWordWrap(True)
+        self.resp = QLabel(); self.resp.setObjectName("resp"); self.resp.setWordWrap(True)
+        self.resp.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.botones = QHBoxLayout(); self.botones.setSpacing(8)
+        col.addWidget(self.dicho); col.addWidget(self.resp); col.addLayout(self.botones)
+        self.tarjeta.setFixedWidth(ANCHO)
+        self.tarjeta.move(x, ARRIBA + ALTO_CAJA + 10)
+        self.tarjeta.hide()
+        self.aparece_tarjeta = None
+
+        self.cerrar_luego = QTimer(self); self.cerrar_luego.setSingleShot(True)
+        self.cerrar_luego.timeout.connect(self.cerrar)
+        self.reloj = QTimer(self); self.reloj.timeout.connect(self._paso); self.reloj.start(16)
+        self.puntos = 0
+        if not self.conf.get("activa", True):
+            self._mostrar("", "Estoy desactivada. Puedes activarme en mis ajustes.")
+        QTimer.singleShot(0, self._mascara)
+
+    # ---------------- dibujo ----------------
+    def _t(self):
+        return time.monotonic() - self.t0
+
+    def _paso(self):
+        if self.saliendo is not None and time.monotonic() - self.saliendo > 0.4:
+            self.reloj.stop()
+            QApplication.instance().quit()
+            return
+        self.pulso *= 0.93
+        if self.pensando:
+            self.puntos = int(self._t() * 3) % 4
+            self.resp.setText("Pensando" + "." * self.puntos)
+        self.update()
+
+    def _apagado(self):
+        if self.saliendo is None:
+            return 1.0
+        return max(0.0, 1 - (time.monotonic() - self.saliendo) / 0.4)
+
+    def _degradado(self, centro, giro):
+        g = QConicalGradient(centro, giro)
+        n = len(self.colores) - 1
+        for i, c in enumerate(self.colores):
+            g.setColorAt(i / n, c)
+        return g
+
+    def _brillo(self, w, h, grosor, fuerza, giro):
+        """El marco de luz: los colores girando, con una máscara que es fuerte en el borde y se apaga hacia
+        adentro. Se dibuja a un tercio del tamaño y se agranda suavizado (así se ve difuminado y gasta poco)."""
+        e = 3
+        W, H = max(1, w // e), max(1, h // e)
+        g = max(1.0, grosor / e)
+        img = QImage(W, H, QImage.Format.Format_ARGB32_Premultiplied); img.fill(Qt.GlobalColor.transparent)
+        masc = QImage(W, H, QImage.Format.Format_ARGB32_Premultiplied); masc.fill(Qt.GlobalColor.transparent)
+        q = QPainter(masc); q.setRenderHint(QPainter.RenderHint.Antialiasing); q.setPen(Qt.PenStyle.NoPen)
+        gi = min(g, W / 2, H / 2)
+        lados = (
+            ([(0, 0), (W, 0), (W - gi, gi), (gi, gi)], (0, 0), (0, g)),          # arriba
+            ([(0, H), (W, H), (W - gi, H - gi), (gi, H - gi)], (0, H), (0, H - g)),   # abajo
+            ([(0, 0), (0, H), (gi, H - gi), (gi, gi)], (0, 0), (g, 0)),          # izquierda
+            ([(W, 0), (W, H), (W - gi, H - gi), (W - gi, gi)], (W, 0), (W - g, 0)),   # derecha
+        )
+        for puntos, a, b in lados:
+            lg = QLinearGradient(QPointF(*a), QPointF(*b))
+            for k in range(9):
+                x = k / 8
+                lg.setColorAt(x, QColor(255, 255, 255, int(255 * fuerza * (1 - x) ** 2.2)))
+            q.setBrush(lg); q.drawPolygon(QPolygonF([QPointF(*pt) for pt in puntos]))
+        q.end()
+        q = QPainter(img)
+        q.fillRect(img.rect(), self._degradado(QPointF(W / 2, H / 2), giro))
+        q.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
+        q.drawImage(0, 0, masc)
+        q.end()
+        return img
+
+    def paintEvent(self, _):
+        p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        t = self._t(); vis = self._apagado()
+        w, h = self.width(), self.height()
+        centro = QPointF(w / 2, h / 2)
+        giro = (t * 35) % 360
+
+        # 1) el brillo de los bordes: al abrir llena la pantalla y se va hacia los bordes
+        entrada = suave(t / 0.9)
+        if self.pensando:
+            base = 38 + 12 * math.sin(t * 5.5)
+        else:
+            base = 36 + 6 * math.sin(t * 1.8)
+        grosor = (1 - entrada) * min(w, h) * 0.55 + entrada * (base + 40 * self.pulso)
+        fuerza = (0.55 + 0.35 * entrada) * vis
+        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        if entrada < 1:   # al abrir, toda la pantalla toma un tinte de colores que se desvanece
+            p.setOpacity(0.28 * (1 - entrada) * vis)
+            p.fillRect(self.rect(), self._degradado(centro, giro))
+        p.setOpacity(1)
+        p.drawImage(QRectF(0, 0, w, h), self._brillo(w, h, grosor, fuerza, giro))
+
+        # 2) la cajita: vidrio claro con un borde de colores que brilla
+        aparece = suave(t / 0.35) * vis
+        p.setOpacity(aparece)
+        r = QRectF(self.r_caja)
+        rad = r.height() / 2
+        cc = r.center()
+        for k, (ext, a) in enumerate(((9, 0.10), (6, 0.18), (3.5, 0.32))):
+            pe = QPen(); pe.setBrush(self._degradado(cc, -giro * 2)); pe.setWidthF(ext * 2)
+            p.setPen(pe); p.setOpacity(aparece * a)
+            p.drawRoundedRect(r, rad, rad)
+        p.setOpacity(aparece)
+        caja = QPainterPath(); caja.addRoundedRect(r, rad, rad)
+        p.fillPath(caja, QColor(248, 246, 253, 242))
+        pe = QPen(); pe.setBrush(self._degradado(cc, -giro * 2)); pe.setWidthF(2.2)
+        p.setPen(pe); p.drawPath(caja)
+        self._logo(p, QPointF(r.left() + 22, r.center().y()), 8.5)
+
+        # 3) la tarjeta de la respuesta
+        if self.tarjeta.isVisible():
+            ap = suave((time.monotonic() - (self.aparece_tarjeta or 0)) / 0.3) * vis
+            rt = QRectF(self.tarjeta.geometry()).adjusted(0, -8 * (1 - ap), 0, 0)
+            p.setOpacity(ap)
+            sombra = QPainterPath(); sombra.addRoundedRect(rt.adjusted(-1, 2, 1, 4), 18, 18)
+            p.fillPath(sombra, QColor(0, 0, 0, 60))
+            tar = QPainterPath(); tar.addRoundedRect(rt, 16, 16)
+            p.fillPath(tar, QColor(248, 246, 253, 240))
+            p.setBrush(Qt.BrushStyle.NoBrush); p.setPen(QPen(QColor(255, 255, 255, 200), 1)); p.drawPath(tar)
+        p.end()
+
+    def _logo(self, p, c, R):
+        """La media luna de Luna, o el eclipse (disco negro con corona dorada)."""
+        p.setPen(Qt.PenStyle.NoPen)
+        if self.eclipse:
+            g = QRadialGradient(c, R * 1.6)
+            g.setColorAt(0.55, QColor("#fff4dc")); g.setColorAt(0.7, QColor(255, 196, 110, 180))
+            g.setColorAt(1, QColor(255, 196, 110, 0))
+            p.setBrush(g); p.drawEllipse(c, R * 1.6, R * 1.6)
+            p.setBrush(QColor("#0b0a0d")); p.drawEllipse(c, R * 0.95, R * 0.95)
+            return
+        luna = QPainterPath(); luna.addEllipse(c, R, R)
+        corte = QPainterPath(); corte.addEllipse(QPointF(c.x() + R * 0.45, c.y() - R * 0.32), R * 0.86, R * 0.86)
+        p.setBrush(QColor("#8f7bff")); p.drawPath(luna.subtracted(corte))
+
+    # ---------------- ventana ----------------
+    def _mascara(self):
+        """Solo la cajita y la tarjeta reciben clics; el resto de la pantalla sigue funcionando."""
+        reg = QRegion(self.r_caja.adjusted(-4, -4, 4, 4))
+        if self.tarjeta.isVisible():
+            reg = reg.united(QRegion(self.tarjeta.geometry().adjusted(-4, -4, 4, 4)))
+        if self.windowHandle():
+            self.windowHandle().setMask(reg)
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        QTimer.singleShot(0, self._mascara)
+        QTimer.singleShot(0, lambda: (self.activateWindow(), self.campo.setFocus()))
+
+    def changeEvent(self, e):
+        # un clic fuera (en otra ventana) la cierra, como en el video
+        if e.type() == e.Type.ActivationChange and not self.isActiveWindow() and self._t() > 0.6 \
+                and not os.environ.get("MOONOS_SHOT"):
+            self.cerrar()
+        super().changeEvent(e)
+
+    def keyPressEvent(self, e):
+        if e.key() == Qt.Key.Key_Escape:
+            self.cerrar()
+        else:
+            super().keyPressEvent(e)
+
+    def cerrar(self):
+        if self.saliendo is None:
+            self.saliendo = time.monotonic()
+            self.campo.setEnabled(False)
+
+    def hablar(self):
+        exe = os.path.join(AQUI, "moonos-luna")
+        subprocess.Popen([exe if os.path.exists(exe) else "moonos-luna"], start_new_session=True)
+        self.cerrar()
+
+    # ---------------- conversar ----------------
+    def _mostrar(self, dicho, resp):
+        self.dicho.setText(dicho); self.dicho.setVisible(bool(dicho))
+        self.resp.setText(resp)
+        if not self.tarjeta.isVisible():
+            self.aparece_tarjeta = time.monotonic()
+            self.tarjeta.show()
+        self.tarjeta.adjustSize()
+        self.tarjeta.resize(ANCHO, self.tarjeta.sizeHint().height())
+        self._mascara()
+
+    def _limpiar_botones(self):
+        while self.botones.count():
+            it = self.botones.takeAt(0)
+            if it.widget():
+                it.widget().deleteLater()
+
+    def procesar(self, texto):
+        texto = texto.strip()
+        if not texto or self.pensando:
+            return
+        self.cerrar_luego.stop()
+        self.campo.clear(); self._limpiar_botones()
+        self._mostrar(texto, "Pensando")
+        a = L.entender(texto)
+        if L.usar_ia(texto, a, self.historial, self.conf):
+            self.pensando = True
+            self.pensador = L.PiensaIA(texto, self.historial, a, self.conf)
+            self.pensador.listo.connect(self._responder)
+            self.pensador.start()
+            return
+        self.pensando = True
+        QTimer.singleShot(450, lambda: self._responder(a))
+
+    def _responder(self, a):
+        self.pensando = False
+        self.pulso = 1.0
+        texto = self.dicho.text()
+        if a.get("plan") or a.get("ayuda"):
+            # tareas de varios pasos con permiso y la ayuda completa: en la burbuja grande de Luna
+            b = QPushButton(f"Abrir {self.nombre}"); b.setObjectName("principal")
+            exe = os.path.join(AQUI, "moonos-luna")
+            b.clicked.connect(lambda: (subprocess.Popen([exe if os.path.exists(exe) else "moonos-luna", "--texto", texto],
+                                                        start_new_session=True), self.cerrar()))
+            self.botones.addWidget(b); self.botones.addStretch(1)
+        elif a.get("confirmar"):
+            si = QPushButton(a["confirmar"]); si.setObjectName("principal")
+            no = QPushButton("Cancelar")
+            si.clicked.connect(lambda: (L.ejecutar(a), self.cerrar()))
+            no.clicked.connect(self.cerrar)
+            self.botones.addWidget(si); self.botones.addWidget(no); self.botones.addStretch(1)
+        elif any(a.get(k) for k in ("run", "abrir", "term")):
+            L.ejecutar(a)
+            self.cerrar_luego.start(4000)
+        self._mostrar(texto, a.get("respuesta", ""))
+        self.campo.setFocus()
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setApplicationName("Luna")
+    app.setDesktopFileName(CLASE)   # en Wayland es el app_id con el que la reconoce la regla de KWin
+    app.setFont(QFont("Inter", 10))
+    if os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY"):
+        asegurar_regla()
+    w = Rapida()
+    w.show()
+    if os.environ.get("MOONOS_SHOT_TEXTO"):
+        QTimer.singleShot(int(os.environ.get("MOONOS_SHOT_TEXTO_MS", "1200")),
+                          lambda: w.procesar(os.environ["MOONOS_SHOT_TEXTO"]))
+    foto = os.environ.get("MOONOS_SHOT")
+    if foto:  # pruebas: captura y salir
+        QTimer.singleShot(int(os.environ.get("MOONOS_SHOT_MS", "2500")), lambda: (w.grab().save(foto), app.quit()))
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
