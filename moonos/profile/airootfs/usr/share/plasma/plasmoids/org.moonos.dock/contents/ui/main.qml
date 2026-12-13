@@ -28,12 +28,11 @@ PlasmoidItem {
     readonly property int margen: Math.round(icono * 0.16)    // lugar para el puntito de abajo
     property real mouseX: -1000          // posición del mouse sobre el dock (-1000 = fuera)
 
-    // con la lupa, el dock se agranda mientras el mouse está encima (como en macOS) para que los
-    // íconos grandes no tapen el Launchpad ni la papelera
-    readonly property int ancho: fila.implicitWidth + (conLupa && encima.hovered ? crecer : 0)
-    Layout.minimumWidth: ancho
-    Layout.preferredWidth: ancho
-    Layout.maximumWidth: ancho
+    // El dock NO cambia de tamaño con el mouse: si la barra de Plasma se agranda y se achica según
+    // el mouse, al arrancar con el mouse encima entra en un ciclo que traba el escritorio
+    Layout.minimumWidth: fila.implicitWidth
+    Layout.preferredWidth: fila.implicitWidth
+    Layout.maximumWidth: fila.implicitWidth
     Layout.fillHeight: true
 
     TaskManager.VirtualDesktopInfo { id: escritorios }
@@ -105,8 +104,8 @@ PlasmoidItem {
 
     // ---- La lupa ----
     // lugar extra a los lados (los íconos se separan al crecer) y arriba (crecen hacia arriba)
-    // lo que se separan los íconos con el mouse al medio (1 + 2·0,57 + 2·0,02 celdas por cada «zoom − 1»)
-    readonly property int crecer: Math.ceil(celda * (zoom - 1) * 2.2)
+    // cuánto pueden salirse los íconos por cada lado del dock al separarse (sin tapar la papelera)
+    readonly property real holgura: celda * 0.35
     readonly property int extraLado: Math.round(celda * (zoom - 1) * 2.5) + 8
     readonly property int extraArriba: Math.round(icono * (zoom - 1)) + Kirigami.Units.gridUnit * 3
     readonly property bool lupaAbierta: conLupa && (encima.hovered || cerrando.running)
@@ -160,14 +159,20 @@ PlasmoidItem {
             id: lupaCaja
             width: fila.width + root.extraLado * 2
             height: fila.height + root.extraArriba
-            // el ícono del mouse se queda quieto, salvo cerca de las puntas: ahí los íconos se acomodan
-            // para no salirse del lugar que el dock agrandó
-            readonly property real centro: {
-                var s = root.corridoMouse();
+            // Los íconos se separan al crecer, pero sin salirse más que «holgura» por cada lado: si no
+            // caben, se separan un poco menos («junta» < 1). El ícono del mouse se queda quieto, salvo
+            // cerca de las puntas, donde se corre un poco para no tapar el Launchpad ni la papelera.
+            readonly property real total: {
                 var t = 0;
                 for (var j = 0; j < repetidor.count; j++) { var it = repetidor.itemAt(j); if (it) t += root.celda * (it.escalaSuave - 1) }
-                var medio = root.crecer / 2;
-                var bajo = t - medio, alto = medio;
+                return t;
+            }
+            readonly property real junta: total > 0 ? Math.min(1, 2 * root.holgura / total) : 1
+            readonly property real centro: {
+                var s = root.corridoMouse();
+                if (total <= 0) return s;
+                var medio = root.holgura / junta;
+                var bajo = total - medio, alto = medio;
                 return bajo > alto ? (bajo + alto) / 2 : Math.max(bajo, Math.min(alto, s));
             }
 
@@ -180,7 +185,7 @@ PlasmoidItem {
                     readonly property var abajo: repetidor.itemAt(index)
                     readonly property real escala: abajo ? abajo.escalaSuave : 1
                     width: root.celda; height: lupaCaja.height
-                    x: root.extraLado + (abajo ? abajo.x : 0) + root.corrido(index) - lupaCaja.centro
+                    x: root.extraLado + (abajo ? abajo.x : 0) + lupaCaja.junta * (root.corrido(index) - lupaCaja.centro)
 
                     Kirigami.Icon {
                         id: iconoGrande
