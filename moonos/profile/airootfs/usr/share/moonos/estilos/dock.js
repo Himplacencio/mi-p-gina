@@ -34,6 +34,8 @@ if (knownWidgetTypes.indexOf('org.moonos.isla') >= 0) {
     top.addWidget('org.moonos.musica');
 }
 top.addWidget('org.kde.plasma.systemtray');
+// el Centro de control (Wi-Fi, Bluetooth, música, brillo y sonido), al lado de la hora, como en macOS
+if (knownWidgetTypes.indexOf('org.moonos.control') >= 0) top.addWidget('org.moonos.control');
 var reloj = top.addWidget('org.kde.plasma.digitalclock');
 try {
     reloj.currentConfigGroup = ['Appearance'];

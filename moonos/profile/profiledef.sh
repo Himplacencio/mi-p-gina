@@ -35,6 +35,7 @@ file_permissions=(
   ["/usr/local/bin/moonos-live-setup"]="0:0:755"
   ["/usr/local/bin/moonos-luna"]="0:0:755"
   ["/usr/local/bin/moonos-luna-rapida"]="0:0:755"
+  ["/usr/local/bin/moonos-brillo"]="0:0:755"
   ["/usr/local/bin/moonos-ia"]="0:0:755"
   ["/usr/local/bin/gravity"]="0:0:755"
   ["/usr/local/bin/moonos-barra-juego"]="0:0:755"

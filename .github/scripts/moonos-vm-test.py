@@ -239,5 +239,10 @@ if mon_path:
     run("kreadconfig6 --file kwinrulesrc --group General --key rules; pgrep -af luna-rapida", 4)
     monitor("sendkey esc")
     time.sleep(2)
+    # Centro de control (al lado de la hora): su panel en una ventana, para verlo entero
+    run("systemd-run --user --collect plasmawindowed org.moonos.control; moonos-brillo", 4)
+    time.sleep(6)
+    shot("5d-centro-de-control")
+    run("pkill -f 'plasmawindowed org.moonos.control'", 2)
     run("sudo rm -f /etc/sddm.conf.d/90-live-autologin.conf; sudo systemctl restart sddm", 25)
     shot("4-pantalla-de-inicio")

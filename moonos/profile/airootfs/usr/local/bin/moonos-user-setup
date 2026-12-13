@@ -98,6 +98,18 @@ if [[ -e "$flag" ]]; then
         busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \
             "$(cat /usr/share/moonos/estilos/dock-esquivar.js)" >/dev/null 2>&1 && touch "$esquiva"
     fi
+    # Centro de control (diciembre de 2026): al lado de la hora, una vez (solo en la barra de MoonOS de siempre)
+    control="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-control-agregado"
+    if [[ ! -e "$control" && -f /usr/share/moonos/estilos/agregar-control.js \
+          && -d /usr/share/plasma/plasmoids/org.moonos.control ]]; then
+        for _ in $(seq 1 60); do
+            busctl --user list 2>/dev/null | grep -q '^org.kde.plasmashell ' && break
+            sleep 1
+        done
+        sleep 3
+        busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \
+            "$(cat /usr/share/moonos/estilos/agregar-control.js)" >/dev/null 2>&1 && touch "$control"
+    fi
     # Menús de vidrio esmerilado (diciembre de 2026): se rehace el tema «MoonOS Vidrio» una vez, solo si
     # lo está usando (si eligió otro tema, no se toca)
     menus="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-menus-vidrio-hecho"
