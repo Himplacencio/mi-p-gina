@@ -8,7 +8,9 @@ BIN="$1"; PY="${2:-}"
 D="$(mktemp -d)"; trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$D"' EXIT
 export MOONOS_TIEMPO_DIR="$D/datos" MOONOS_TIEMPO_CADA=1
 mkdir -p "$MOONOS_TIEMPO_DIR"
-cp "$(command -v sleep)" "$D/juego-de-prueba"
+# Un programa propio que solo espera (copiar «sleep» no sirve: en algunos sistemas es un binario «todo en uno»).
+printf '#include <stdlib.h>\n#include <unistd.h>\nint main(int c,char**v){sleep(c>1?atoi(v[1]):60);return 0;}\n' > "$D/j.c"
+cc -o "$D/juego-de-prueba" "$D/j.c"
 cat > "$MOONOS_TIEMPO_DIR/apps.json" <<JSON
 {"apps": [{"id": "archivo:$D/juego-de-prueba", "nombre": "Juego de prueba", "exes": ["$D/juego-de-prueba"], "steam": ""},
           {"id": "steam:999999", "nombre": "Juego cerrado", "steam": "999999"}], "pausado": false}
