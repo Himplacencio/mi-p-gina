@@ -72,6 +72,15 @@ if any("wikipedia" in u for _, u in r["fuentes"]):
     fallas.append("usó Wikipedia (no debe)")
 if r["fuentes"] and not any(p in r["texto"].lower() for p in ("nobel", "chile", "poeta", "1945")):
     fallas.append("con internet no usó lo que encontró")
+# lo que encontró el dueño (13 de diciembre): con internet, Eclipse dijo que era el programa para programar (IDE)
+# y no dio los atajos de verdad
+for red in (False, True):
+    r = preguntar("con cuales teclas puedo activar eclipse, no la app la asistente", internet=red)
+    t = r["texto"].lower()
+    if "ide" in t.split() or "entorno de desarrollo" in t:
+        fallas.append(f"Eclipse se confundió con el programa para programar ({'con' if red else 'sin'} internet)")
+    if "super" not in t or "j" not in t:
+        fallas.append(f"Eclipse no dio el atajo Super + J ({'con' if red else 'sin'} internet)")
 r = preguntar("¿Qué es el kernel Linux?", internet=True)
 r = preguntar("¿Cuándo sale el próximo Mundial de fútbol y dónde se juega?", internet=True)
 r = preguntar("Resume este archivo en dos frases", adjunto=("notas.txt",
