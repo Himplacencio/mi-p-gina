@@ -4,13 +4,13 @@
 // (tipografía en movimiento: «Imagine building anything», una cajita donde se escribe, tarjetas que vuelan en 3D,
 // «and boom / it's there», widgets, «Just add it to your phone», el título con letra de pincel y el logo), con la
 // misma música (TikTok la reconoce sola). Lo de MoonOS está dibujado aquí o sale de capturas REALES de la máquina
-// virtual de la prueba (moonos/test-results): el escritorio con el Estilo Noche, «Escribir a Luna» y el dock (gris y
-// a color, que es lo que hace de verdad al pasar el mouse).
+// virtual de la prueba (moonos/test-results): el escritorio con el Estilo Noche y «Escribir a Luna». Los íconos del
+// dock salen en gris y toman su color al subir, que es lo que hace el dock de verdad al pasar el mouse.
 //
 // Uso: node montar-estilo-noche.js <carpeta-de-imagenes> <musica.wav|mp4> <salida.mp4>
 //      node montar-estilo-noche.js <carpeta-de-imagenes> --bocetos <carpeta> [t1,t2,…]
-// En la carpeta de imágenes: noche.png (escritorio, 1280×800), luna-noche.png (Escribir a Luna), dock-gris.png y
-// dock-color-iconos.png (el dock recortado; los íconos a color, sin el fondo), capsulas.jpg, luna-icono.png y KaushanScript.ttf (letra de pincel, OFL).
+// En la carpeta de imágenes: noche.png (escritorio, 1280×800), luna-noche.png (Escribir a Luna), capsulas.jpg,
+// luna-icono.png, KaushanScript.ttf (letra de pincel, OFL) e iconos/ (los del dock en SVG).
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -25,10 +25,13 @@ const W = 1080, H = 1920, FPS = +(process.env.FPS || 30), DUR = 12.2;
 const b64 = (f, tipo) => 'data:' + tipo + ';base64,' + fs.readFileSync(path.join(IMG, f)).toString('base64');
 const I = {
   noche: b64('noche.png', 'image/png'), luna: b64('luna-noche.png', 'image/png'),
-  dockG: b64('dock-gris.png', 'image/png'), dockC: b64('dock-color-iconos.png', 'image/png'),
   caps: b64('capsulas.jpg', 'image/jpeg'), icono: b64('luna-icono.png', 'image/png'),
   letra: b64('KaushanScript.ttf', 'font/ttf'),
 };
+// los íconos del dock de MoonOS (en alta resolución, para verlos grandes): cuadrícula de apps, archivos, Cenit,
+// Steam, Tienda, Luna y terminal. En la carpeta «iconos/» (WhiteSur GPL-3.0, el de Cenit y el de Luna son de MoonOS).
+const ICONOS_DOCK = ['view-app-grid.svg', 'folder.svg', 'cenit.svg', 'steam.svg', 'tienda.svg', 'luna', 'terminal.svg']
+  .map(f => f === 'luna' ? I.icono : b64(path.join('iconos', f), 'image/svg+xml'));
 // Momentos (s), calzados con los golpes de la música (medidos con el flujo espectral del audio)
 const T = { negro: 1.12, vuelan: 2.62, listo: 3.67, esta: 4.2, dock: 5.25, color: 5.78, pc: 6.83, monitor: 7.95,
   flash: 8.41, vuelve: 8.66, titulo: 9.47, logo: 10.52, marca: 11.05, fin: DUR };
@@ -65,11 +68,12 @@ html, body { width: ${W}px; height: ${H}px; overflow: hidden; background: #fff; 
   background-size: cover; background-repeat: no-repeat; }
 #soloEscribe { position: absolute; font-size: 104px; text-shadow: 0 0 40px #000; font-weight: 500; letter-spacing: -1px; color: #f5f5f7; }
 .mancha { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .55; }
-/* F: el dock */
-#dockCaja { position: relative; width: 1000px; height: 165px; }
-#dockCaja img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.iconoColor { position: absolute; top: 0; height: 100%; background-repeat: no-repeat; transform-origin: 50% 85%; }
-#puntero { position: absolute; width: 46px; height: 60px; z-index: 5; }
+/* F: los íconos del dock: uno en gris, toma color y se abren en abanico, saltando */
+#abanico { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.ico { position: absolute; width: 200px; height: 200px; margin: -100px 0 0 -100px; transform-origin: 50% 100%; }
+.ico img { width: 100%; height: 100%; filter: drop-shadow(0 26px 30px rgba(0,0,0,.28)); }
+#barraDock { position: absolute; left: 50%; top: 50%; width: 1040px; height: 190px; margin: -67px 0 0 -520px; border-radius: 48px;
+  background: rgba(14,14,18,.92); box-shadow: 0 30px 70px rgba(0,0,0,.3), inset 0 0 0 2px rgba(255,255,255,.08); }
 /* H: el monitor */
 .monitor { position: absolute; left: 50%; top: 50%; width: 980px; padding: 18px; border-radius: 34px; background: #0d0d10;
   box-shadow: 0 50px 120px rgba(0,0,0,.35), inset 0 0 0 2px #2a2a30; }
@@ -110,11 +114,7 @@ html, body { width: ${W}px; height: ${H}px; overflow: hidden; background: #fff; 
 
 <div class="esc blanco" id="E"><div class="frase" id="fE" style="font-size:140px;gap:34px"><span id="e1">ya</span><span id="e2" class="azul">está</span></div></div>
 
-<div class="esc blanco" id="F">
-  <div id="dockCaja"><img id="dockG" src="${I.dockG}"><div id="colores"></div>
-    <svg id="puntero" viewBox="0 0 46 60"><path d="M4 3 L4 48 L15 37 L23 56 L31 52 L23 34 L39 34 Z" fill="#111" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>
-  </div>
-</div>
+<div class="esc blanco" id="F"><div id="barraDock"></div><div id="abanico"></div></div>
 
 <div class="esc blanco" id="G"><div class="frase" id="fG" style="font-size:118px;gap:30px"><span>Ahora</span><span>en</span><span class="azul" id="gTu">tu</span><span>PC</span></div></div>
 
@@ -136,6 +136,7 @@ const pr = (t, a, b) => cl((t - a) / (b - a));
 const sale = p => 1 - Math.pow(1 - p, 3);
 const suave = p => p * p * (3 - 2 * p);
 const mezcla = (a, b, p) => a + (b - a) * p;
+const rebote = p => { const c = 1.9; return p >= 1 ? 1 : 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
 const T = ${JSON.stringify(T)};
 const CARTAS = [
   // imagen, recorte (x, y, ancho, alto en la captura de 1280×800), ancho en el video, posición final, giro
@@ -154,16 +155,12 @@ CARTAS.forEach((c, i) => {
   k.style.backgroundPosition = (-x * esc) + 'px ' + (-y * esc) + 'px';
   k.style.marginLeft = (-c[2] / 2) + 'px'; k.style.marginTop = (-h * esc / 2) + 'px';
 });
-// los seis íconos del dock (en la captura: el dock va de x=417 a 863; los íconos, donde están de verdad)
-const DOCK_X0 = 417, DOCK_W = 446, ESC = 1000 / DOCK_W;
-const ICONOS = [[435, 42], [495, 38], [544, 38], [593, 38], [642, 38], [691, 38], [740, 38], [797, 44]];
-ICONOS.forEach(([x, w], i) => {
-  const d = document.createElement('div'); d.className = 'iconoColor'; d.id = 'ic' + i;
-  d.style.left = ((x - DOCK_X0) * ESC) + 'px'; d.style.width = (w * ESC) + 'px';
-  d.style.backgroundImage = 'url(${I.dockC})'; d.style.backgroundSize = '1000px 165px';
-  d.style.backgroundPosition = (-(x - DOCK_X0) * ESC) + 'px 0';
-  $('colores').appendChild(d);
+const ICONOS = ${JSON.stringify(ICONOS_DOCK)};
+ICONOS.forEach((src, i) => {
+  const d = document.createElement('div'); d.className = 'ico'; d.id = 'ic' + i;
+  d.innerHTML = '<img src="' + src + '">'; $('abanico').appendChild(d);
 });
+const LUNA = 5;   // el que aparece primero
 const FRASE = 'pon el estilo noche';
 
 function mostrar(t) {
@@ -230,22 +227,35 @@ function pintar(t) {
     $('e2').style.opacity = p2; $('e2').style.transform = 'translateX(' + (40 * (1 - sale(p2))) + 'px)';
     $('e2').style.color = t < T.esta + .7 ? '${AZUL}' : '#1d1d1f';
   }
-  // F) el dock de verdad: íconos en gris; el puntero pasa y cada ícono toma su color y crece (como en MoonOS)
+  // F) el ícono de Luna en gris; toma su color; se abren todos en abanico saltando; y suben uno por uno
+  //    (como cuando pasa el mouse por el dock: crecen y toman su color)
   if (t >= T.dock && t < T.pc) {
-    const e = sale(pr(t, T.dock, T.dock + .35));
-    $('dockCaja').style.transform = 'translateY(' + (120 * (1 - e)) + 'px) scale(' + mezcla(.7, 1, e) + ')';
-    $('dockCaja').style.opacity = e;
-    const px = mezcla(-80, 1080, suave(pr(t, T.color - .15, T.pc - .2)));
-    $('puntero').style.left = px + 'px'; $('puntero').style.top = '110px';
-    $('puntero').style.opacity = pr(t, T.color - .2, T.color);
-    ICONOS.forEach(([x, w], i) => {
-      const c = (x - DOCK_X0 + w / 2) * ESC, d = Math.abs(px - c) / 230;
-      const cerca = d >= 1 ? 0 : (Math.cos(d * Math.PI) + 1) / 2;
-      const el = $('ic' + i);
-      el.style.opacity = t >= T.color - .2 ? cerca : 0;
-      el.style.transform = 'scale(' + (1 + .3 * cerca) + ')';
+    const abre = sale(pr(t, T.color, T.color + .45));
+    const barra = sale(pr(t, T.color + .35, T.color + .7));
+    $('barraDock').style.opacity = barra;
+    $('barraDock').style.transform = 'translateY(' + (60 * (1 - barra)) + 'px) scaleX(' + mezcla(.6, 1, barra) + ')';
+    ICONOS.forEach((src, i) => {
+      const el = $('ic' + i), k = i - (ICONOS.length - 1) / 2;
+      let x, y, esc, gris, op, giro;
+      if (i === LUNA) {
+        const p = pr(t, T.dock, T.dock + .35);
+        // primero grande y solo, al centro; después va a su lugar en la fila
+        x = mezcla(0, k * 148, abre); esc = mezcla(mezcla(.3, 1.45, rebote(p)), .72, abre);
+        y = mezcla(-40, 0, abre); op = cl(p * 3); giro = 0;
+        gris = 1 - pr(t, T.dock + .3, T.dock + .5);
+      } else {
+        const p = pr(t, T.color + .05 * Math.abs(k), T.color + .05 * Math.abs(k) + .5), e = rebote(p);
+        x = mezcla(0, k * 148, sale(p)); y = mezcla(420, 0, e) - 160 * Math.sin(Math.PI * Math.min(1, p * 1.25)) * (1 - p * .6);
+        esc = mezcla(.4, .72, e); op = cl(p * 4); giro = (1 - e) * k * -14;
+        gris = 1 - pr(t, T.color + .25 + .05 * Math.abs(k), T.color + .5 + .05 * Math.abs(k));
+      }
+      // la ola: el mouse pasa de izquierda a derecha y cada ícono salta y crece
+      const ola = (t - (T.color + .5)) / .5 * (ICONOS.length + 1) - i, sube = ola > 0 && ola < 2 ? Math.sin(Math.PI * ola / 2) : 0;
+      el.style.opacity = op;
+      el.style.transform = 'translate(' + x + 'px,' + (y - 230 * sube) + 'px) rotate(' + giro + 'deg) scale(' + (esc * (1 + .65 * sube)) + ')';
+      el.style.zIndex = i === LUNA && abre < .5 ? 20 : 10 + Math.round(10 * sube);
+      el.firstChild.style.filter = 'grayscale(' + gris.toFixed(2) + ') brightness(' + (1 - .08 * gris).toFixed(2) + ') drop-shadow(0 26px 30px rgba(0,0,0,.28))';
     });
-    $('dockG').style.filter = 'none';
   }
   // G) «Ahora en tu PC»
   if (t >= T.pc && t < T.monitor) {
