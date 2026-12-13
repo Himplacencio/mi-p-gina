@@ -38,6 +38,14 @@ de CachyOS: su política no permite redistribuirlos).
 - Instalador: Calamares 3.4.2, compilado desde AUR al repositorio de MoonOS. Su configuración está en
   `moonos/profile/airootfs/usr/share/moonos/calamares/`.
 
+## Lenguaje para lo nuevo (decisión del dueño, 13 de diciembre de 2026)
+
+- **Todo lo nuevo que se agregue a MoonOS, en lo posible, en Rust.** Lo que ya existe en Python + PyQt6 se queda
+  así (no se reescribe todo); se puede pasar a Rust de a poco si conviene.
+- Ventanas nuevas en Rust: preferir Slint (o lo que mejor encaje con Plasma); procesos en segundo plano: Rust puro.
+- Cada programa en Rust lleva su prueba automática en un workflow, y el binario se compila en CI (no se sube
+  compilado al repositorio).
+
 ## Cómo se construye y se actualiza
 
 - Perfil archiso: `moonos/profile/` (`packages.x86_64`, `profiledef.sh` con los permisos 755 de cada
