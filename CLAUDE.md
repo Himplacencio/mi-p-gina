@@ -77,6 +77,10 @@ de CachyOS: su política no permite redistribuirlos).
   - se elige en: el aviso al actualizar (`--elegir-ia`, una vez, desde `moonos-user-setup`), la
     presentación y los Ajustes de Luna.
   - Prueba: `.github/workflows/moonai-luna.yml`.
+- **API opcional (13 de diciembre):** en Eclipse → Modelo → «Mi API» se puede usar un servicio de IA en internet
+  con el formato de OpenAI (OpenRouter, Groq, Gemini…) en vez del motor del PC (lo pidió la gente para no gastar
+  recursos). La llave la pone cada persona y queda en `~/.config/moonos/ia-api.json` (permisos 600); `moonos-ia`
+  (`api()`, `peticion()`, `probar_api()`) manda ahí todo lo de Eclipse y Luna. Con la API lo escrito sale del PC (se avisa).
 - **Barra de juego:** copia de `barra-de-juego` en `/usr/share/moonos/barra-de-juego/` (ver ORIGEN.md):
   - `moonos-barra-juego`, Super + G, en segundo plano al iniciar sesión;
   - `gpu-screen-recorder` para los clips.

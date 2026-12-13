@@ -686,8 +686,7 @@ def _pedir(estado, al_cambiar, aviso, herramientas=True):
              "chat_template_kwargs": {"enable_thinking": profundo}}
     if herramientas:
         datos.update(tools=DEFINICIONES, tool_choice="auto")
-    req = urllib.request.Request(ia.URL + "/v1/chat/completions", data=json.dumps(datos).encode(),
-                                 headers={"Content-Type": "application/json"})
+    req = ia.peticion("/v1/chat/completions", datos)   # al motor del PC o a la API elegida
     texto, llamadas, pensando = "", {}, False
     ia.tocar()
     with urllib.request.urlopen(req, timeout=600) as r:
@@ -975,7 +974,8 @@ def app():
             self.modelo = QComboBox(); self.modelo.setObjectName("modelo")
             for k, v in ia.MODELOS.items():
                 self.modelo.addItem(f"{v[0]} · {v[1].split(',')[0]}", k)
-            self.modelo.setCurrentIndex(max(0, self.modelo.findData(ia.elegido())))
+            self.modelo.addItem("Mi API · un servicio en internet (no gasta tu PC)", "api")
+            self.modelo.setCurrentIndex(max(0, self.modelo.findData("api" if ia.api() else ia.elegido())))
             self.modelo.currentIndexChanged.connect(self.cambiar_modelo)
             c.addWidget(self.modelo)
             l.addWidget(caja)
@@ -1035,6 +1035,8 @@ def app():
         # ---------- estado de la IA
         def revisar_ia(self):
             self.limpiar_panel()
+            if ia.api():   # con una API no hace falta el motor ni descargar nada
+                self.entrada.setEnabled(True); self.entrada.setFocus(); return
             if not ia.motor():
                 self.aviso_panel("Falta el motor de la IA (llama.cpp). Actualiza MoonOS con la app Actualizar y vuelve a abrir Eclipse.")
                 self.entrada.setEnabled(False); return
@@ -1119,6 +1121,14 @@ def app():
 
         def cambiar_modelo(self):
             clave = self.modelo.currentData()
+            if clave == "api":
+                if not self.ajustes_api():   # canceló: vuelve al modelo de antes
+                    self.modelo.blockSignals(True)
+                    self.modelo.setCurrentIndex(max(0, self.modelo.findData("api" if ia.api() else ia.elegido())))
+                    self.modelo.blockSignals(False)
+                self.revisar_ia(); return
+            if ia.api():
+                ia.guardar_api(activa=False)
             try:
                 c = json.loads(ia.CONF.read_text())
             except (OSError, ValueError):
@@ -1130,6 +1140,60 @@ def app():
                 self.panel_descarga(clave)
             else:
                 self.revisar_ia()
+
+        def ajustes_api(self):
+            """Ventana para usar una API: servicio, dirección, modelo y llave. Devuelve True si quedó activa."""
+            from PyQt6.QtWidgets import QDialog, QLineEdit, QFormLayout, QDialogButtonBox
+            c = ia.leer_api()
+            dl = QDialog(self); dl.setWindowTitle("Usar una API"); dl.setMinimumWidth(520)
+            dl.setStyleSheet(f"QDialog {{ background: {LADO}; }} QLabel {{ color: {TEXTO}; font-size: 14px; }}"
+                             f"QLineEdit, QComboBox {{ background: {FONDO}; color: {TEXTO}; border: 1px solid {BORDE}; border-radius: 8px; padding: 7px; }}"
+                             f"QPushButton {{ background: {BURBUJA}; color: {TEXTO}; border: 1px solid {BORDE}; border-radius: 8px; padding: 7px 16px; }}"
+                             f"QPushButton:default {{ background: {ORO}; color: #1a1410; border: none; }}")
+            v = QVBoxLayout(dl)
+            info = QLabel("Eclipse (y Luna, si usa la IA) usarán un servicio de IA en internet en vez de tu PC: no gastan memoria ni "
+                          "procesador, pero lo que les escribes sale del equipo hacia ese servicio. Sirve cualquiera con el "
+                          "formato de OpenAI. La llave la sacas de la página del servicio y se guarda solo en este PC.")
+            info.setWordWrap(True); v.addWidget(info)
+            f = QFormLayout(); v.addLayout(f)
+            servicio = QComboBox()
+            for nombre in ia.SERVICIOS:
+                servicio.addItem(nombre)
+            url = QLineEdit(c.get("url", "")); url.setPlaceholderText("https://…/v1")
+            modelo = QLineEdit(c.get("modelo", "")); modelo.setPlaceholderText("nombre del modelo")
+            llave = QLineEdit(c.get("llave", "")); llave.setEchoMode(QLineEdit.EchoMode.Password); llave.setPlaceholderText("tu llave")
+            def elegir(i):
+                u, m = ia.SERVICIOS[servicio.itemText(i)]
+                if u:
+                    url.setText(u); modelo.setText(m)
+            servicio.currentIndexChanged.connect(elegir)
+            if not url.text():
+                elegir(0)
+            f.addRow("Servicio", servicio); f.addRow("Dirección", url); f.addRow("Modelo", modelo); f.addRow("Llave", llave)
+            estado = QLabel(""); estado.setWordWrap(True); v.addWidget(estado)
+            botones = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+            probar = botones.addButton("Probar", QDialogButtonBox.ButtonRole.ActionRole)
+            botones.button(QDialogButtonBox.StandardButton.Save).setText("Guardar y usar")
+            botones.button(QDialogButtonBox.StandardButton.Cancel).setText("Cancelar")
+            v.addWidget(botones)
+            def guardar():
+                if not url.text().strip().startswith("https://"):
+                    estado.setText("La dirección tiene que empezar con https://"); return False
+                ia.guardar_api(url.text(), modelo.text(), llave.text(), activa=True)
+                return True
+            def hacer_prueba():
+                if guardar():
+                    estado.setText("Probando…"); QApplication.processEvents()
+                    bien, msg = ia.probar_api(); estado.setText(("✓ " if bien else "✗ ") + msg)
+            probar.clicked.connect(hacer_prueba)
+            botones.accepted.connect(lambda: guardar() and dl.accept())
+            botones.rejected.connect(dl.reject)
+            if dl.exec() == QDialog.DialogCode.Accepted:
+                ia.apagar()   # el motor del PC ya no hace falta
+                return True
+            if not c.get("activa"):
+                ia.guardar_api(activa=False)
+            return bool(ia.api())
 
         # ---------- chats
         def recargar_lista(self):
