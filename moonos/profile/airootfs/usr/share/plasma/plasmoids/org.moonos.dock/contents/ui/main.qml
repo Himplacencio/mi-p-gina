@@ -3,6 +3,7 @@
    Clic del medio: otra ventana. Clic derecho: nueva ventana, fijar o quitar del dock, cerrar. */
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.extras as PlasmaExtras
@@ -139,6 +140,13 @@ PlasmoidItem {
                     scale: tarea.escala / root.zoom
                     smooth: true
                     active: encima.hovered && tarea.cercania > 0.6
+                    // Estilo Noche: íconos en gris; recuperan el color bajo el mouse
+                    // (sin tarjeta de video, «software», el efecto no se dibuja: ahí se dejan a color)
+                    layer.enabled: Plasmoid.configuration.monocromo === true && GraphicsInfo.api !== GraphicsInfo.Software
+                    layer.effect: MultiEffect {
+                        saturation: -1.0 + tarea.cercania
+                        brightness: -0.04
+                    }
                     property real rebote: 0
 
                     Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }

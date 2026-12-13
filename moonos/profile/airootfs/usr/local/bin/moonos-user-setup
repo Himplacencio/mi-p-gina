@@ -36,14 +36,23 @@ armar_vidrio() {
     for d in widgets translucent/widgets opaque/widgets; do
         mkdir -p "$vidrio/$d"
         rm -f "$vidrio/$d"/panel-background.svg*
-        cp /usr/share/moonos/vidrio/panel-background.svg "$vidrio/$d/panel-background.svg"
+        # con el Estilo Noche puesto, la barra y el dock siguen casi negros
+        if [[ -e "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-noche" && -f /usr/share/moonos/vidrio/panel-background-noche.svg ]]; then
+            cp /usr/share/moonos/vidrio/panel-background-noche.svg "$vidrio/$d/panel-background.svg"
+        else
+            cp /usr/share/moonos/vidrio/panel-background.svg "$vidrio/$d/panel-background.svg"
+        fi
     done
     # menús de vidrio esmerilado (sin efectos de escritorio, «opaque», queda el fondo normal de Breeze)
     if [[ -f /usr/share/moonos/vidrio/dialog-background.svg ]]; then
         for d in dialogs translucent/dialogs; do
             mkdir -p "$vidrio/$d"
             rm -f "$vidrio/$d"/background.svg*
-            cp /usr/share/moonos/vidrio/dialog-background.svg "$vidrio/$d/background.svg"
+            if [[ -e "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-noche" && -f /usr/share/moonos/vidrio/dialog-background-noche.svg ]]; then
+                cp /usr/share/moonos/vidrio/dialog-background-noche.svg "$vidrio/$d/background.svg"
+            else
+                cp /usr/share/moonos/vidrio/dialog-background.svg "$vidrio/$d/background.svg"
+            fi
         done
     fi
     # la franja de arriba (nombre y buscador) y la de abajo del menú: vidrio con una línea fina
@@ -98,6 +107,18 @@ if [[ -e "$flag" ]]; then
         busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \
             "$(cat /usr/share/moonos/estilos/dock-esquivar.js)" >/dev/null 2>&1 && touch "$esquiva"
     fi
+    # Centro de control (diciembre de 2026): al lado de la hora, una vez (solo en la barra de MoonOS de siempre)
+    control="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-control-agregado"
+    if [[ ! -e "$control" && -f /usr/share/moonos/estilos/agregar-control.js \
+          && -d /usr/share/plasma/plasmoids/org.moonos.control ]]; then
+        for _ in $(seq 1 60); do
+            busctl --user list 2>/dev/null | grep -q '^org.kde.plasmashell ' && break
+            sleep 1
+        done
+        sleep 3
+        busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \
+            "$(cat /usr/share/moonos/estilos/agregar-control.js)" >/dev/null 2>&1 && touch "$control"
+    fi
     # Menús de vidrio esmerilado (diciembre de 2026): se rehace el tema «MoonOS Vidrio» una vez, solo si
     # lo está usando (si eligió otro tema, no se toca)
     menus="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-menus-vidrio-hecho"
@@ -141,7 +162,18 @@ sleep 2
 plasma-apply-lookandfeel -a org.kde.breezedark.desktop >/dev/null 2>&1 || true
 # Pantalla de carga propia de MoonOS (el tema de arriba pone la de KDE)
 kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.moonos.splash >/dev/null 2>&1 || true
-plasma-apply-colorscheme MoonOS >/dev/null 2>&1 || true
+# Estilo Noche (el de entrada desde el 13 de diciembre de 2026): barra y dock casi negros, íconos del
+# dock en gris, colores grises y negros y el fondo «Cápsulas». Se arma desde el principio (sin cambiar
+# de tema después: hacerlo con el escritorio recién armado desarmaba el dock). Se quita en
+# Bienvenida → Hazlo tuyo (vuelve el vidrio morado con el fondo «Seda»). No en los videos con la luna animada.
+noche=0
+if [[ -x /usr/local/bin/moonos-estilo-noche && -f /usr/share/color-schemes/MoonOSNoche.colors ]] \
+   && ! grep -qE 'moonos.demo=(musica|luna|recorrido)' /proc/cmdline 2>/dev/null; then
+    noche=1
+    printf 'fondo=%s\n' /usr/share/wallpapers/MoonOS-Seda/ > "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-noche"
+fi
+if (( noche )); then plasma-apply-colorscheme MoonOSNoche >/dev/null 2>&1 || true
+else plasma-apply-colorscheme MoonOS >/dev/null 2>&1 || true; fi
 
 plasma_js() {
     busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$1" >/dev/null 2>&1 || true
@@ -184,8 +216,15 @@ fi
 if grep -qE 'moonos.demo=(musica|luna|recorrido)' /proc/cmdline 2>/dev/null; then
     plasma_js "desktops().forEach(function (d) { d.wallpaperPlugin = 'org.moonos.lunaanimada'; d.currentConfigGroup = ['Wallpaper', 'org.moonos.lunaanimada', 'General']; });"
 else
-    plasma-apply-wallpaperimage /usr/share/wallpapers/MoonOS-Seda/contents/images/2560x1440.jpg >/dev/null 2>&1 || true
+    if (( noche )) && [[ -f /usr/share/wallpapers/MoonOS-Capsulas/contents/images/2560x1440.jpg ]]; then
+        plasma-apply-wallpaperimage /usr/share/wallpapers/MoonOS-Capsulas/contents/images/2560x1440.jpg >/dev/null 2>&1 || true
+    else
+        plasma-apply-wallpaperimage /usr/share/wallpapers/MoonOS-Seda/contents/images/2560x1440.jpg >/dev/null 2>&1 || true
+    fi
 fi
+# íconos del dock en gris (Estilo Noche)
+if (( noche )); then plasma_js "panels().forEach(function (p) { p.widgets('org.moonos.dock').forEach(function (w) {
+    w.currentConfigGroup = ['General']; w.writeConfig('monocromo', true); }); });"; fi
 
 # Estilo macOS: íconos, cursor y botones de ventana WhiteSur (si están instalados). Va al final,
 # con el dock ya armado: cambiar los íconos mientras el dock nacía lo dejaba vacío.

@@ -1,0 +1,50 @@
+#!/bin/bash
+# MoonOS: el brillo de la pantalla, para el Centro de control.
+#   moonos-brillo         escribe «valor máximo» (por ejemplo «4000 10000»), o «nada» si no se puede cambiar
+#   moonos-brillo 0.6     pone el brillo al 60 %
+# Usa el servicio de brillo de Plasma (org.kde.ScreenBrightness, Plasma 6.2 en adelante); si no está, el de
+# antes (Solid) y por último brightnessctl. Los monitores externos sin DDC/CI y las máquinas virtuales no dejan.
+
+SERV=org.kde.ScreenBrightness
+pantalla() {
+    busctl --user get-property $SERV /org/kde/ScreenBrightness $SERV DisplaysDBusNames 2>/dev/null \
+        | grep -o '"[^"]*"' | head -1 | tr -d '"'
+}
+entero() { grep -o -- '-\?[0-9]\+' | tail -1; }
+
+[[ -z "$1" || "$1" =~ ^[0-9]*\.?[0-9]+$ ]] || { echo "uso: moonos-brillo [0..1]" >&2; exit 2; }
+
+d=$(pantalla)
+if [[ -n "$d" ]]; then
+    obj=/org/kde/ScreenBrightness/$d
+    max=$(busctl --user get-property $SERV "$obj" $SERV.Display MaxBrightness 2>/dev/null | entero)
+    if [[ -n "$max" && "$max" -gt 0 ]]; then
+        if [[ -z "$1" ]]; then
+            echo "$(busctl --user get-property $SERV "$obj" $SERV.Display Brightness 2>/dev/null | entero) $max"
+        else
+            v=$(python3 -c "print(max(1, round(float('$1') * $max)))" 2>/dev/null) || exit 1
+            busctl --user call $SERV "$obj" $SERV.Display SetBrightness iu "$v" 0
+        fi
+        exit
+    fi
+fi
+
+SOLID=(org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/BrightnessControl
+       org.kde.Solid.PowerManagement.Actions.BrightnessControl)
+max=$(busctl --user call "${SOLID[@]}" brightnessMax 2>/dev/null | entero)
+if [[ -n "$max" && "$max" -gt 0 ]]; then
+    if [[ -z "$1" ]]; then
+        echo "$(busctl --user call "${SOLID[@]}" brightness 2>/dev/null | entero) $max"
+    else
+        v=$(python3 -c "print(max(1, round(float('$1') * $max)))" 2>/dev/null) || exit 1
+        busctl --user call "${SOLID[@]}" setBrightness i "$v"
+    fi
+    exit
+fi
+
+if command -v brightnessctl >/dev/null && max=$(brightnessctl max 2>/dev/null) && [[ "$max" -gt 0 ]]; then
+    if [[ -z "$1" ]]; then echo "$(brightnessctl get) $max"
+    else brightnessctl -q set "$(python3 -c "print(max(1, round(float('$1') * 100)))")%"; fi
+    exit
+fi
+echo nada

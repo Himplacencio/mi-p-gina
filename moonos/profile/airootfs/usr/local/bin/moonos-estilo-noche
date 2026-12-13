@@ -1,0 +1,70 @@
+#!/bin/bash
+# Estilo Noche de MoonOS: barra de arriba y dock casi negros, íconos del dock en gris (toman su
+# color al pasar el mouse), colores grises y negros con acento azul en ventanas y menús, y el
+# fondo «Cápsulas».
+# Uso:  moonos-estilo-noche          → lo pone
+#       moonos-estilo-noche quitar   → vuelve el vidrio morado de MoonOS y el fondo de antes
+set -u
+conf="${XDG_CONFIG_HOME:-$HOME/.config}"
+marca="$conf/moonos-estilo-noche"          # existe mientras el estilo está puesto (guarda el fondo de antes)
+tema="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/desktoptheme/moonos-vidrio"
+V=/usr/share/moonos/vidrio
+CAPSULAS=/usr/share/wallpapers/MoonOS-Capsulas
+
+js() {
+    busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$1" >/dev/null 2>&1 \
+        || qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1" >/dev/null 2>&1 || true
+}
+fondo() {   # $1 = carpeta del fondo o archivo de imagen
+    local f="$1"
+    js "var ds = desktops(); for (var i = 0; i < ds.length; i++) { var d = ds[i];
+        d.wallpaperPlugin = 'org.kde.image'; d.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];
+        d.writeConfig('Image', 'file://$f'); }"
+}
+dock_gris() {   # $1 = true o false
+    js "var ps = panels(); for (var i = 0; i < ps.length; i++) { var ws = ps[i].widgets();
+        for (var j = 0; j < ws.length; j++) if (ws[j].type == 'org.moonos.dock') {
+            ws[j].currentConfigGroup = ['General']; ws[j].writeConfig('monocromo', $1); } }"
+}
+barras() {   # $1 = dibujo de la barra, $2 = dibujo de los menús
+    [[ -d "$tema" ]] || return 0      # sin el tema de vidrio (estilo clásico), no se toca
+    local d
+    for d in widgets translucent/widgets opaque/widgets; do
+        mkdir -p "$tema/$d"; rm -f "$tema/$d"/panel-background.svg*
+        cp "$1" "$tema/$d/panel-background.svg"
+    done
+    if [[ -f "$2" ]]; then
+        for d in dialogs translucent/dialogs; do
+            mkdir -p "$tema/$d"; rm -f "$tema/$d"/background.svg*
+            cp "$2" "$tema/$d/background.svg"
+        done
+    fi
+    rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}"/plasma-svgelements* "${XDG_CACHE_HOME:-$HOME/.cache}"/ksvg-elements* 2>/dev/null
+    # Plasma vuelve a leer el tema solo si cambia: se pasa un momento por Breeze oscuro y se vuelve
+    plasma-apply-desktoptheme breeze-dark >/dev/null 2>&1 || true
+    plasma-apply-desktoptheme moonos-vidrio >/dev/null 2>&1 || true
+}
+
+if [[ "${1:-}" == quitar ]]; then
+    barras "$V/panel-background.svg" "$V/dialog-background.svg"
+    plasma-apply-colorscheme MoonOS >/dev/null 2>&1 || true
+    dock_gris false
+    antes=""
+    [[ -f "$marca" ]] && antes="$(sed -n 's/^fondo=//p' "$marca")"
+    [[ -n "$antes" && -e "${antes#file://}" ]] || antes=/usr/share/wallpapers/MoonOS-Seda/
+    fondo "${antes#file://}"
+    rm -f "$marca"
+    exit 0
+fi
+
+# se guarda el fondo de ahora para poder volver a él (solo la primera vez)
+if [[ ! -f "$marca" ]]; then
+    antes="$(grep -m1 '^Image=' "$conf/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null | cut -d= -f2-)"
+    [[ "$antes" == *MoonOS-Capsulas* ]] && antes=""
+    printf 'fondo=%s\n' "$antes" > "$marca"
+fi
+barras "$V/panel-background-noche.svg" "$V/dialog-background-noche.svg"
+plasma-apply-colorscheme MoonOSNoche >/dev/null 2>&1 || true
+dock_gris true
+[[ -d "$CAPSULAS" ]] && fondo "$CAPSULAS/"
+exit 0

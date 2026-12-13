@@ -119,6 +119,10 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   paquetes WhiteSur al `depends=` de `hacer-paquete.sh`: el dueño pidió hacer **primero un video** que
   lo muestre. La pantalla de bloqueo de Plasma 6.8 no se puede rediseñar sin romper el escritorio: solo
   tiene el fondo y el reloj.
+- **Estilo Noche (13 de diciembre):** el aspecto de entrada en instalaciones nuevas y en la ISO (lo pidió el dueño,
+  copiando un video de TikTok): barra y dock casi negros, íconos del dock en gris (`monocromo` en `org.moonos.dock`),
+  esquema `MoonOSNoche` y fondo «Cápsulas». Script `moonos-estilo-noche [quitar]`, casilla en Bienvenida → «Hazlo tuyo»
+  y frase de Luna. A los PCs ya instalados **no** se les cambia solo (se activa con la casilla).
 - **Reportes de fallas sin cuenta:** el dueño tiene que crear el Worker de Cloudflare y el token
   siguiendo `moonos/web/GUIA-REPORTES.md`.
 - **Ideas pedidas por la gente:**

@@ -20,8 +20,8 @@ RAIZ="$TMP/raiz"; mkdir -p "$RAIZ"
 # Qué va en el paquete (rutas dentro de airootfs). Lo exclusivo del modo Live no va.
 incluir=(
   usr/local/bin/moonos-actualizar usr/local/bin/moonos-bienvenida usr/local/bin/moonos-branding
-  usr/local/bin/moonos-dock-nuevo usr/local/bin/moonos-estilo-mac usr/local/bin/moonos-drivers usr/local/bin/moonos-firewall usr/local/bin/moonos-gamemode
-  usr/local/bin/moonos-gamemode-config usr/local/bin/moonos-luna usr/local/bin/moonos-novedades usr/local/bin/moonos-postinstall
+  usr/local/bin/moonos-dock-nuevo usr/local/bin/moonos-estilo-mac usr/local/bin/moonos-estilo-noche usr/local/bin/moonos-drivers usr/local/bin/moonos-firewall usr/local/bin/moonos-gamemode
+  usr/local/bin/moonos-gamemode-config usr/local/bin/moonos-luna usr/local/bin/moonos-luna-rapida usr/local/bin/moonos-brillo usr/local/bin/moonos-novedades usr/local/bin/moonos-postinstall
   usr/local/bin/moonos-steam-gamemode usr/local/bin/moonos-tienda usr/local/bin/moonos-acerca usr/local/bin/moonos-tiempo usr/local/bin/moonos-eclipse usr/local/bin/moonos-clima usr/local/bin/moonos-musica
   usr/share/applications/moonos-acerca.desktop usr/share/applications/moonos-tiempo.desktop usr/share/applications/moonos-eclipse.desktop etc/xdg/autostart/moonos-tiempo.desktop usr/share/applications/moonos-clima.desktop usr/share/applications/moonos-musica.desktop
   usr/local/bin/cenit usr/share/applications/cenit.desktop usr/share/cenit usr/lib/firefox/cenit.cfg usr/lib/firefox/defaults/pref/cenit.js usr/share/icons/hicolor/scalable/apps/cenit.svg
@@ -33,14 +33,14 @@ incluir=(
   usr/share/applications/moonos-actualizar.desktop usr/share/applications/moonos-bienvenida.desktop
   usr/share/applications/moonos-luna.desktop usr/share/applications/moonos-tienda.desktop
   usr/share/applications/moonos-novedades.desktop usr/share/applications/moonos-turbo.desktop usr/share/moonos/novedades.json
-  usr/share/color-schemes/MoonOS.colors usr/share/kglobalaccel/moonos-luna.desktop
+  usr/share/color-schemes/MoonOS.colors usr/share/color-schemes/MoonOSNoche.colors usr/share/kglobalaccel/moonos-luna.desktop
   usr/share/icons/MoonOS-Sur usr/share/moonos/estilos usr/share/moonos/fastfetch-logo.txt usr/share/moonos/iconos usr/share/moonos/vidrio
   usr/share/pixmaps/moonos.png usr/share/pixmaps/moonos-luna.png usr/share/pixmaps/moonos-eclipse.png
   usr/share/plasma/look-and-feel/org.moonos.splash
   usr/share/plasma/plasmoids/org.moonos.calendario usr/share/plasma/plasmoids/org.moonos.luna
-  usr/share/plasma/plasmoids/org.moonos.musica usr/share/plasma/plasmoids/org.moonos.reloj usr/share/plasma/plasmoids/org.moonos.dock usr/share/plasma/plasmoids/org.moonos.isla usr/share/plasma/plasmoids/org.moonos.appnombre
+  usr/share/plasma/plasmoids/org.moonos.musica usr/share/plasma/plasmoids/org.moonos.reloj usr/share/plasma/plasmoids/org.moonos.dock usr/share/plasma/plasmoids/org.moonos.isla usr/share/plasma/plasmoids/org.moonos.appnombre usr/share/plasma/plasmoids/org.moonos.control
   usr/share/plasma/wallpapers/org.moonos.lunaanimada usr/share/plasma/wallpapers/org.moonos.video
-  usr/share/sddm/themes/moonos usr/share/wallpapers/MoonOS usr/share/wallpapers/MoonOS-Seda usr/share/wallpapers/MoonOS-Marea
+  usr/share/sddm/themes/moonos usr/share/wallpapers/MoonOS usr/share/wallpapers/MoonOS-Seda usr/share/wallpapers/MoonOS-Marea usr/share/wallpapers/MoonOS-Capsulas
   etc/systemd/user/moonos-actualizar.service etc/systemd/user/moonos-actualizar.timer
   etc/systemd/system/moonos-drivers.service etc/systemd/system/moonos-firewall.service
   usr/local/bin/moonos-reparar-actualizacion etc/systemd/system/moonos-reparar-temprano.service etc/systemd/system/moonos-reparar-actualizacion.service
