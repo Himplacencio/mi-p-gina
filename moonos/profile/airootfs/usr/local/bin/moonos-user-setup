@@ -220,6 +220,13 @@ else
     [[ -x /usr/local/bin/moonos-estilo-mac ]] && /usr/local/bin/moonos-estilo-mac
 fi
 touch "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-mac-hecho"
+# Estilo Noche (el de entrada desde el 13 de diciembre de 2026): barra y dock casi negros, íconos del
+# dock en gris, colores grises y negros y el fondo «Cápsulas». Se quita en Bienvenida → Hazlo tuyo
+# (vuelve el vidrio morado con el fondo «Seda»). No en los videos con la luna animada de fondo.
+if [[ -x /usr/local/bin/moonos-estilo-noche ]] && ! grep -qE 'moonos.demo=(musica|luna|recorrido)' /proc/cmdline 2>/dev/null; then
+    printf 'fondo=%s\n' /usr/share/wallpapers/MoonOS-Seda/ > "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-noche"
+    /usr/local/bin/moonos-estilo-noche
+fi
 # y se revisa el dock otra vez: al cambiar los íconos, Plasma recarga las apps
 sleep 4
 reparar_dock
