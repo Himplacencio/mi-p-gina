@@ -46,8 +46,6 @@ html, body { width: ${W}px; height: ${H}px; overflow: hidden; background: #fff; 
 .frase { font-size: 80px; font-weight: 500; letter-spacing: -1.5px; white-space: nowrap; display: flex; gap: 22px; align-items: center; }
 .frase span { display: inline-block; }
 .azul { color: ${AZUL}; }
-/* A: la curva azul */
-#curva { position: absolute; left: 0; top: 0; }
 /* B: la cajita de Luna */
 #fila { font-size: 92px; font-weight: 500; letter-spacing: -2px; display: flex; flex-direction: column; align-items: center; gap: 46px; white-space: nowrap; }
 #pill { position: relative; height: 124px; min-width: 300px; border-radius: 62px; display: flex; align-items: center; gap: 22px; padding: 0 44px 0 30px; overflow: hidden;
@@ -71,6 +69,7 @@ html, body { width: ${W}px; height: ${H}px; overflow: hidden; background: #fff; 
 /* F: los íconos del dock: uno en gris, toma color y se abren en abanico, saltando */
 #abanico { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
 .ico { position: absolute; width: 200px; height: 200px; margin: -100px 0 0 -100px; transform-origin: 50% 100%; }
+#puntero { position: absolute; left: 0; top: 0; width: 56px; height: 73px; z-index: 50; }
 .ico img { width: 100%; height: 100%; filter: drop-shadow(0 26px 30px rgba(0,0,0,.28)); }
 #barraDock { position: absolute; left: 50%; top: 50%; width: 1040px; height: 190px; margin: -67px 0 0 -520px; border-radius: 48px;
   background: rgba(14,14,18,.92); box-shadow: 0 30px 70px rgba(0,0,0,.3), inset 0 0 0 2px rgba(255,255,255,.08); }
@@ -88,8 +87,6 @@ html, body { width: ${W}px; height: ${H}px; overflow: hidden; background: #fff; 
 </style></head><body>
 
 <div class="esc blanco" id="A">
-  <svg id="curva" width="${W}" height="${H}"><path id="curvaP" d="M 260 700 C 520 560, 820 700, 760 980 S 420 1260, 300 1120"
-    fill="none" stroke="${AZUL}" stroke-width="7" stroke-linecap="round"/></svg>
   <div class="frase" id="fA" style="font-size:110px;flex-wrap:wrap;justify-content:center;width:900px;row-gap:6px;white-space:normal"><span>Imagina</span><span>un</span><span>escritorio</span><span>nuevo</span></div>
 </div>
 
@@ -114,7 +111,8 @@ html, body { width: ${W}px; height: ${H}px; overflow: hidden; background: #fff; 
 
 <div class="esc blanco" id="E"><div class="frase" id="fE" style="font-size:140px;gap:34px"><span id="e1">ya</span><span id="e2" class="azul">está</span></div></div>
 
-<div class="esc blanco" id="F"><div id="barraDock"></div><div id="abanico"></div></div>
+<div class="esc blanco" id="F"><div id="barraDock"></div><div id="abanico"></div>
+  <svg id="puntero" viewBox="0 0 46 60"><path d="M4 3 L4 48 L15 37 L23 56 L31 52 L23 34 L39 34 Z" fill="#111" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div>
 
 <div class="esc blanco" id="G"><div class="frase" id="fG" style="font-size:118px;gap:30px"><span>Ahora</span><span>en</span><span class="azul" id="gTu">tu</span><span>PC</span></div></div>
 
@@ -138,6 +136,7 @@ const suave = p => p * p * (3 - 2 * p);
 const mezcla = (a, b, p) => a + (b - a) * p;
 const rebote = p => { const c = 1.9; return p >= 1 ? 1 : 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
 const T = ${JSON.stringify(T)};
+const W = ${W}, H = ${H};
 const CARTAS = [
   // imagen, recorte (x, y, ancho, alto en la captura de 1280×800), ancho en el video, posición final, giro
   ['${I.luna}', [860, 60, 410, 150], 720, [-120, -560], [12, -22]],
@@ -179,11 +178,8 @@ function letras(cont, t, t0, paso, dur) {
 
 function pintar(t) {
   mostrar(t);
-  // A) «Imagina un escritorio nuevo»: la curva azul pasa y las palabras aparecen
+  // A) «Imagina un escritorio nuevo»: las palabras aparecen
   if (t < T.negro) {
-    const P = $('curvaP'), L = P.getTotalLength();
-    P.style.strokeDasharray = L; P.style.strokeDashoffset = L * (1 - sale(pr(t, 0, .45)));
-    P.style.opacity = 1 - pr(t, .35, .6);
     letras($('fA'), t, .12, .09, .35);
     [...$('fA').children].forEach((s, i) => { s.style.color = t < .2 + i * .09 + .2 ? '${AZUL}' : '#1d1d1f'; });
     $('fA').style.transform = 'scale(' + (1 + .04 * pr(t, .3, T.negro)) + ')';
@@ -233,6 +229,11 @@ function pintar(t) {
     const abre = sale(pr(t, T.color, T.color + .45));
     const barra = sale(pr(t, T.color + .35, T.color + .7));
     $('barraDock').style.opacity = barra;
+    // el puntero entra por la izquierda, recorre el dock y sale
+    const pp = pr(t, T.color + .45, T.pc - .05), hayPuntero = pp > 0 && pp < 1;
+    const px = mezcla(W / 2 - 520, W / 2 + 520, suave(pp));
+    $('puntero').style.opacity = cl(pp * 8) * cl((1 - pp) * 8);
+    $('puntero').style.transform = 'translate(' + (px - 6) + 'px,' + (H / 2 + 40) + 'px)';
     $('barraDock').style.transform = 'translateY(' + (60 * (1 - barra)) + 'px) scaleX(' + mezcla(.6, 1, barra) + ')';
     ICONOS.forEach((src, i) => {
       const el = $('ic' + i), k = i - (ICONOS.length - 1) / 2;
@@ -249,10 +250,12 @@ function pintar(t) {
         esc = mezcla(.4, .72, e); op = cl(p * 4); giro = (1 - e) * k * -14;
         gris = 1 - pr(t, T.color + .25 + .05 * Math.abs(k), T.color + .5 + .05 * Math.abs(k));
       }
-      // la ola: el mouse pasa de izquierda a derecha y cada ícono salta y crece
-      const ola = (t - (T.color + .5)) / .5 * (ICONOS.length + 1) - i, sube = ola > 0 && ola < 2 ? Math.sin(Math.PI * ola / 2) : 0;
+      // el puntero pasa por el dock: el ícono de abajo crece desde su base y los vecinos un poco (como el dock de
+      // MoonOS: zoom 1,3 con una curva suave de dos íconos de ancho)
+      const cx = W / 2 + k * 148, dd = Math.abs(px - cx) / (148 * 2.2);
+      const sube = hayPuntero ? (dd >= 1 ? 0 : (Math.cos(dd * Math.PI) + 1) / 2) : 0;
       el.style.opacity = op;
-      el.style.transform = 'translate(' + x + 'px,' + (y - 230 * sube) + 'px) rotate(' + giro + 'deg) scale(' + (esc * (1 + .65 * sube)) + ')';
+      el.style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + giro + 'deg) scale(' + (esc * (1 + .3 * sube)) + ')';
       el.style.zIndex = i === LUNA && abre < .5 ? 20 : 10 + Math.round(10 * sube);
       el.firstChild.style.filter = 'grayscale(' + gris.toFixed(2) + ') brightness(' + (1 - .08 * gris).toFixed(2) + ') drop-shadow(0 26px 30px rgba(0,0,0,.28))';
     });
