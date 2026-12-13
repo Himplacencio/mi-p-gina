@@ -25,6 +25,7 @@ import signal
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -114,7 +115,9 @@ def elegido():
 
 
 def modelo_listo():
-    """Ruta del modelo a usar: el elegido o, si no está descargado, el otro que sí esté."""
+    """Ruta del modelo a usar: el elegido o, si no está descargado, el otro que sí esté («api» si se usa una API)."""
+    if api():
+        return "api"
     for k in (elegido(), *MODELOS):
         if ruta(k).exists():
             return k
@@ -127,7 +130,7 @@ def estado():
             "recomendado": recomendado(), "elegido": elegido(), "usa": modelo_listo(),
             "modelos": {k: {"nombre": m[0], "detalle": m[1], "descargado": ruta(k).exists(), "bytes": m[4]}
                         for k, m in MODELOS.items()},
-            "encendido": encendido()}
+            "encendido": encendido(), "api": bool(api())}
 
 
 # ----------------------------------------------------------------------
@@ -205,14 +208,103 @@ def borrar():
 # ----------------------------------------------------------------------
 #  Motor (llama-server), encendido solo cuando hace falta
 # ----------------------------------------------------------------------
+# ----------------------------------------------------------------------
+#  Opcional: usar una API (un servicio de IA en internet) en vez del motor del PC
+# ----------------------------------------------------------------------
+# Para PCs que no quieren gastar memoria ni procesador en la IA. Sirve cualquier servicio con el formato de OpenAI
+# («/v1/chat/completions»): OpenRouter, Groq, Gemini, etc. La llave la pone cada persona y queda solo en su PC, en
+# ~/.config/moonos/ia-api.json con permisos 600 (nadie más la lee). Con la API, lo que se le escribe a la IA sale del PC.
+API_CONF = CONF.parent / "ia-api.json"
+SERVICIOS = {  # sugerencias para llenar la dirección (la persona puede poner otra)
+    "OpenRouter": ("https://openrouter.ai/api/v1", "qwen/qwen3-32b"),
+    "Groq": ("https://api.groq.com/openai/v1", "qwen/qwen3-32b"),
+    "Google Gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash"),
+    "Otro": ("", ""),
+}
+
+
+def leer_api():
+    try:
+        c = json.loads(API_CONF.read_text())
+        return c if isinstance(c, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def api():
+    """La API elegida ({url, modelo, llave}) si está activa; si no, None (se usa el motor del PC)."""
+    c = leer_api()
+    return c if c.get("activa") and str(c.get("url", "")).startswith("https://") and c.get("modelo") else None
+
+
+def guardar_api(url=None, modelo=None, llave=None, activa=None):
+    c = leer_api()
+    for k, v in (("url", url), ("modelo", modelo), ("llave", llave), ("activa", activa)):
+        if v is not None:
+            c[k] = v.strip() if isinstance(v, str) else v
+    API_CONF.parent.mkdir(parents=True, exist_ok=True)
+    viejo = os.umask(0o077)
+    try:
+        tmp = API_CONF.with_suffix(".tmp")
+        tmp.write_text(json.dumps(c, ensure_ascii=False, indent=1))
+        os.chmod(tmp, 0o600); tmp.replace(API_CONF)
+    finally:
+        os.umask(viejo)
+    return c
+
+
+def _para_api(datos, c):
+    """Los servicios de internet no entienden lo propio de Qwen y llama.cpp: se quita."""
+    d = {k: v for k, v in datos.items() if k not in ("chat_template_kwargs", "top_k", "min_p")}
+    d["model"] = c["modelo"]
+    msgs = []
+    for m in d.get("messages") or []:
+        if isinstance(m.get("content"), str):
+            m = dict(m, content=m["content"].replace(" /no_think", "").replace("/no_think", ""))
+        msgs.append(m)
+    if msgs:
+        d["messages"] = msgs
+    return d
+
+
+def peticion(ruta_url, datos=None):
+    """La petición HTTP a la IA: al motor del PC o, si se eligió, a la API."""
+    cabeceras = {"Content-Type": "application/json"}
+    c = api()
+    if c and ruta_url.startswith("/v1/"):
+        url = c["url"].rstrip("/") + ruta_url[3:]
+        if c.get("llave"):
+            cabeceras["Authorization"] = "Bearer " + c["llave"]
+        cabeceras["User-Agent"] = "MoonOS"
+        if datos is not None:
+            datos = _para_api(datos, c)
+    else:
+        url = URL + ruta_url
+    return urllib.request.Request(url, data=json.dumps(datos).encode() if datos is not None else None, headers=cabeceras)
+
+
+def probar_api():
+    """Una pregunta cortita para ver si la dirección, el modelo y la llave funcionan. Devuelve (bien, mensaje)."""
+    if not api():
+        return False, "Falta la dirección (https://…) o el modelo."
+    try:
+        r = _http("/v1/chat/completions", {"messages": [{"role": "user", "content": "Responde solo: ok"}], "max_tokens": 5}, 30)
+        return bool(r.get("choices")), "Funciona: la IA respondió."
+    except urllib.error.HTTPError as e:
+        return False, {401: "La llave no es válida.", 403: "La llave no tiene permiso.", 404: "No se encontró: revisa la dirección o el modelo.",
+                       429: "El servicio dice que hiciste demasiadas preguntas o se acabó tu cuota."}.get(e.code, f"El servicio respondió con error {e.code}.")
+    except (OSError, ValueError) as e:
+        return False, f"No se pudo conectar ({e})."
+
+
 def _http(ruta_url, datos=None, espera=120):
-    req = urllib.request.Request(URL + ruta_url, data=json.dumps(datos).encode() if datos is not None else None,
-                                 headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=espera) as r:
+    with urllib.request.urlopen(peticion(ruta_url, datos), timeout=espera) as r:
         return json.loads(r.read())
 
 
 def encendido():
+    if api():
+        return True
     try:
         return _http("/health", espera=2).get("status") == "ok"
     except (OSError, ValueError):
@@ -226,6 +318,8 @@ def tocar():
 
 
 def servidor(espera=180):
+    if api():
+        return True
     if encendido():
         tocar(); return True
     if not motor() or not modelo_listo():
@@ -345,7 +439,9 @@ def sistema(nombre_persona="", asistente=None, estilo="voz"):
     hoy = datetime.datetime.now()
     return (
         (f"Eres {asistente}, la inteligencia artificial de MoonOS. " if asistente != "Luna" else "Eres Luna, la asistente de MoonOS. ") + "MoonOS es una distribución Linux gratis para jugar, basada en Arch Linux, "
-        "con escritorio KDE Plasma 6. Funcionas dentro del PC, sin internet: lo que te dicen no sale del equipo.\n"
+        "con escritorio KDE Plasma 6. "
+        + ("Funcionas con un servicio de IA en internet que eligió la persona.\n" if api() else
+           "Funcionas dentro del PC, sin internet: lo que te dicen no sale del equipo.\n")
         + ("Cómo respondes: en español latino, cálida y directa. Da la respuesta o los pasos de una vez, sin preguntar "
            "si la persona quiere ayuda. Máximo 3 frases cortas, porque tu respuesta se lee en voz alta. Sin listas, "
            "asteriscos, markdown ni emojis. " if estilo == "voz" else
