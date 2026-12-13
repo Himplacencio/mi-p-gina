@@ -14,25 +14,25 @@ Disklabel type: gpt
 /dev/nbd0p5  83452913 166338526 82885614 39.5G Linux filesystem
 ✅ partición EFI (FAT32)
 --- GRUB (/boot/grub/grub.cfg)
-menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-5627c2dd-9891-4054-ac01-2019829cb3ce' {
-	linux	/@/boot/vmlinuz-linux-zen root=UUID=5627c2dd-9891-4054-ac01-2019829cb3ce rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-d1acf79b-555a-4bf0-bca4-fbca06699a68' {
+	linux	/@/boot/vmlinuz-linux-zen root=UUID=d1acf79b-555a-4bf0-bca4-fbca06699a68 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 	initrd	/@/boot/initramfs-linux-zen.img
-		linux	/@/boot/vmlinuz-linux-zen root=UUID=5627c2dd-9891-4054-ac01-2019829cb3ce rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+		linux	/@/boot/vmlinuz-linux-zen root=UUID=d1acf79b-555a-4bf0-bca4-fbca06699a68 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 		initrd	/@/boot/initramfs-linux-zen.img
-		linux	/@/boot/vmlinuz-linux-zen root=UUID=5627c2dd-9891-4054-ac01-2019829cb3ce rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+		linux	/@/boot/vmlinuz-linux-zen root=UUID=d1acf79b-555a-4bf0-bca4-fbca06699a68 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 		initrd	/@/boot/initramfs-linux-zen-fallback.img
-menuentry 'Windows Boot Manager (on /dev/vda1)' $menuentry_id_option 'osprober-efi-C090-C09D' {
+menuentry 'Windows Boot Manager (on /dev/vda1)' $menuentry_id_option 'osprober-efi-9117-ACCE' {
 ✅ GRUB carga /boot/vmlinuz-linux-zen con root=UUID
 ✅ GRUB carga initramfs-linux-zen.img
 --- /boot
-total 255516
-drwxr-xr-x 1 root root       158 Dec 13 22:40 .
-dr-xr-xr-x 1 root root       156 Dec 13 22:39 ..
-drwxr-xr-x 1 root root         0 Dec 13 22:33 efi
-drwxr-xr-x 1 root root        84 Dec 13 22:40 grub
--rw------- 1 root root 227714268 Dec 13 22:40 initramfs-linux-zen-fallback.img
--rw------- 1 root root  15163686 Dec 13 22:40 initramfs-linux-zen.img
--r--r--r-- 1 root root  18760192 Dec 13 21:57 vmlinuz-linux-zen
+total 255084
+drwxr-xr-x 1 root root       158 Dec 13 23:37 .
+dr-xr-xr-x 1 root root       156 Dec 13 23:36 ..
+drwxr-xr-x 1 root root         0 Dec 13 23:28 efi
+drwxr-xr-x 1 root root        84 Dec 13 23:37 grub
+-rw------- 1 root root 227714268 Dec 13 23:37 initramfs-linux-zen-fallback.img
+-rw------- 1 root root  14723366 Dec 13 23:37 initramfs-linux-zen.img
+-r--r--r-- 1 root root  18760192 Dec 13 22:56 vmlinuz-linux-zen
 ✅ el kernel de /boot es idéntico al del paquete (7.3.8-zen1-1-zen)
 ✅ initramfs-linux-zen.img existe (15M)
 ✅ initramfs-linux-zen-fallback.img existe (218M)
@@ -52,16 +52,16 @@ drwxr-xr-x 1 root root        84 Dec 13 22:40 grub
 (sin lsinitcpio aquí: no se revisa el initramfs)
 --- Registro del primer arranque
 IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
-  0 2d95d8a8b2a045efb1f0a0f15a201921 Sun 2026-12-13 22:41:43 UTC Sun 2026-12-13 22:45:25 UTC
+  0 ba17d18a94414e5691eb08f966258023 Sun 2026-12-13 23:38:42 UTC Sun 2026-12-13 23:42:24 UTC
 Linux version 7.3.8-zen1-1-zen (linux-zen@archlinux) (gcc (GCC) 16.2.1 20260810, GNU ld (GNU Binutils) 2.47) #1 ZEN SMP PREEMPT_DYNAMIC Sun, 06 Dec 2026 12:15:56 +0000
-Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=5627c2dd-9891-4054-ac01-2019829cb3ce rw rootflags=subvol=@ quiet nowatchdog loglevel=3
+Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=d1acf79b-555a-4bf0-bca4-fbca06699a68 rw rootflags=subvol=@ quiet nowatchdog loglevel=3
 ✅ arrancó el kernel linux-zen
 ✅ llegó al modo gráfico (graphical.target)
 ✅ arrancó la pantalla de inicio (SDDM)
 --- Revisión del registro (por si le faltan líneas)
 --- Errores del primer arranque
-[    2.081851] moonos-x8664 kernel: XFEATURE_XTILE_DATA: calculated size is 0 bytes, cpu state 8192 bytes
-[    2.082867] moonos-x8664 kernel: virt/tdx: TDX not supported by the host platform
-[  223.781547] moonos-x8664 dbus-broker-launch[438]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
+[    2.437511] moonos-x8664 kernel: virt/tdx: TDX not supported by the host platform
+[  223.712975] moonos-x8664 (sd-pam)[653]: pam_systemd(systemd-user:session): Varlink call io.systemd.Login.ReleaseSession failed: io.systemd.Login.NoSuchSession
+[  223.814590] moonos-x8664 dbus-broker-launch[444]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
 
 REVISION-OK
