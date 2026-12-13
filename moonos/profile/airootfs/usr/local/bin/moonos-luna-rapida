@@ -346,8 +346,10 @@ class Rapida(QWidget):
         if not self.tarjeta.isVisible():
             self.aparece_tarjeta = time.monotonic()
             self.tarjeta.show()
-        self.tarjeta.adjustSize()
-        self.tarjeta.resize(ANCHO, self.tarjeta.sizeHint().height())
+        # alto justo para el texto (con las líneas cortadas al ancho de la tarjeta)
+        lay = self.tarjeta.layout(); lay.invalidate(); lay.activate()
+        alto = lay.totalHeightForWidth(ANCHO) if lay.hasHeightForWidth() else lay.sizeHint().height()
+        self.tarjeta.resize(ANCHO, max(48, alto))
         self._mascara()
 
     def _limpiar_botones(self):
