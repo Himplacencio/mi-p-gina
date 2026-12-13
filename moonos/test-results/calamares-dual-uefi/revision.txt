@@ -14,25 +14,25 @@ Disklabel type: gpt
 /dev/nbd0p5  83452913 166338526 82885614 39.5G Linux filesystem
 ✅ partición EFI (FAT32)
 --- GRUB (/boot/grub/grub.cfg)
-menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-7523f14a-8360-4b23-860c-d97947aae8f8' {
-	linux	/@/boot/vmlinuz-linux-zen root=UUID=7523f14a-8360-4b23-860c-d97947aae8f8 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-564ad023-ab21-416a-9951-732de3cd4b96' {
+	linux	/@/boot/vmlinuz-linux-zen root=UUID=564ad023-ab21-416a-9951-732de3cd4b96 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 	initrd	/@/boot/initramfs-linux-zen.img
-		linux	/@/boot/vmlinuz-linux-zen root=UUID=7523f14a-8360-4b23-860c-d97947aae8f8 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+		linux	/@/boot/vmlinuz-linux-zen root=UUID=564ad023-ab21-416a-9951-732de3cd4b96 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 		initrd	/@/boot/initramfs-linux-zen.img
-		linux	/@/boot/vmlinuz-linux-zen root=UUID=7523f14a-8360-4b23-860c-d97947aae8f8 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+		linux	/@/boot/vmlinuz-linux-zen root=UUID=564ad023-ab21-416a-9951-732de3cd4b96 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 		initrd	/@/boot/initramfs-linux-zen-fallback.img
-menuentry 'Windows Boot Manager (on /dev/vda1)' $menuentry_id_option 'osprober-efi-D58E-A47F' {
+menuentry 'Windows Boot Manager (on /dev/vda1)' $menuentry_id_option 'osprober-efi-5553-B341' {
 ✅ GRUB carga /boot/vmlinuz-linux-zen con root=UUID
 ✅ GRUB carga initramfs-linux-zen.img
 --- /boot
 total 255084
-drwxr-xr-x 1 root root       158 Dec 12 01:17 .
-dr-xr-xr-x 1 root root       156 Dec 12 01:16 ..
-drwxr-xr-x 1 root root         0 Dec 12 01:08 efi
-drwxr-xr-x 1 root root        84 Dec 12 01:17 grub
--rw------- 1 root root 227714268 Dec 12 01:17 initramfs-linux-zen-fallback.img
--rw------- 1 root root  14723365 Dec 12 01:16 initramfs-linux-zen.img
--r--r--r-- 1 root root  18760192 Dec 12 00:32 vmlinuz-linux-zen
+drwxr-xr-x 1 root root       158 Dec 13 15:21 .
+dr-xr-xr-x 1 root root       156 Dec 13 15:20 ..
+drwxr-xr-x 1 root root         0 Dec 13 15:13 efi
+drwxr-xr-x 1 root root        84 Dec 13 15:21 grub
+-rw------- 1 root root 227714268 Dec 13 15:21 initramfs-linux-zen-fallback.img
+-rw------- 1 root root  14723366 Dec 13 15:20 initramfs-linux-zen.img
+-r--r--r-- 1 root root  18760192 Dec 13 14:37 vmlinuz-linux-zen
 ✅ el kernel de /boot es idéntico al del paquete (7.3.8-zen1-1-zen)
 ✅ initramfs-linux-zen.img existe (15M)
 ✅ initramfs-linux-zen-fallback.img existe (218M)
@@ -52,15 +52,15 @@ drwxr-xr-x 1 root root        84 Dec 12 01:17 grub
 (sin lsinitcpio aquí: no se revisa el initramfs)
 --- Registro del primer arranque
 IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
-  0 faae15c057964b1d89f6ff7d32c8501c Sat 2026-12-12 01:18:16 UTC Sat 2026-12-12 01:21:58 UTC
+  0 610541624fe04ddea05dfd30b81070c1 Sun 2026-12-13 15:22:20 UTC Sun 2026-12-13 15:26:02 UTC
 Linux version 7.3.8-zen1-1-zen (linux-zen@archlinux) (gcc (GCC) 16.2.1 20260810, GNU ld (GNU Binutils) 2.47) #1 ZEN SMP PREEMPT_DYNAMIC Sun, 06 Dec 2026 12:15:56 +0000
-Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=7523f14a-8360-4b23-860c-d97947aae8f8 rw rootflags=subvol=@ quiet nowatchdog loglevel=3
+Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=564ad023-ab21-416a-9951-732de3cd4b96 rw rootflags=subvol=@ quiet nowatchdog loglevel=3
 ✅ arrancó el kernel linux-zen
 ✅ llegó al modo gráfico (graphical.target)
 ✅ arrancó la pantalla de inicio (SDDM)
 --- Revisión del registro (por si le faltan líneas)
 --- Errores del primer arranque
-[    2.471410] moonos-x8664 kernel: virt/tdx: TDX not supported by the host platform
-[  223.890699] moonos-x8664 dbus-broker-launch[433]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
+[    2.025137] moonos-x8664 kernel: virt/tdx: TDX not supported by the host platform
+[  224.036808] moonos-x8664 dbus-broker-launch[436]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
 
 REVISION-OK
