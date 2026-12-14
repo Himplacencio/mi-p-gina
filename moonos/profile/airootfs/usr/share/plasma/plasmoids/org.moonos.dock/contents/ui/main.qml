@@ -1,7 +1,8 @@
 /* Dock de MoonOS: las apps fijadas y abiertas; al pasar el mouse los íconos crecen y se levantan
    (el de debajo del puntero más, los vecinos un poco), como en macOS. La barra de Plasma recorta lo
    que se sale de ella, así que los íconos grandes se dibujan en una «lupa»: una ventana transparente
-   encima del dock que no recibe el mouse (los clics siguen llegando al dock de abajo).
+   encima del dock. Mientras está abierta, la lupa recibe el mouse y los clics (en Wayland la ventana
+   de arriba se queda con el mouse aunque sea transparente) y se cierra cuando el mouse sale del dock.
    Clic: abrir / cambiar / minimizar.
    Clic del medio: otra ventana. Clic derecho: nueva ventana, fijar o quitar del dock, cerrar. */
 import QtQuick
@@ -108,7 +109,11 @@ PlasmoidItem {
     readonly property real holgura: celda * 0.35
     readonly property int extraLado: Math.round(celda * (zoom - 1) * 2.5) + 8
     readonly property int extraArriba: Math.round(icono * (zoom - 1)) + Kirigami.Units.gridUnit * 3
-    readonly property bool lupaAbierta: conLupa && (encima.hovered || cerrando.running)
+    // el mouse está sobre el dock: en la barra o en la franja de abajo de la lupa
+    readonly property bool mouseEncima: encima.hovered || enLupa.dentro
+    // abierta mientras el mouse está encima, y un poquito más: así el paso del mouse de la barra
+    // a la lupa (que queda encima) no la cierra
+    readonly property bool lupaAbierta: conLupa && (mouseEncima || cerrando.running)
     // los íconos de la barra se esconden solo cuando la lupa ya se ve (si no, parpadearían)
     property bool lupaLista: false
     onLupaAbiertaChanged: {
@@ -117,10 +122,10 @@ PlasmoidItem {
     }
     Timer { id: mostrarLupa; interval: 120; onTriggered: { root.ubicarLupa(); root.lupaLista = true } }
     // al salir el mouse los íconos vuelven a su tamaño en la lupa y después se cierra
-    Timer { id: cerrando; interval: 220 }
-    Connections {
-        target: encima
-        function onHoveredChanged() { if (!encima.hovered && root.conLupa) cerrando.restart() }
+    Timer { id: cerrando; interval: 300 }
+    onMouseEncimaChanged: {
+        if (mouseEncima) cerrando.stop();
+        else if (conLupa) { cerrando.restart(); mouseX = -1000 }
     }
     // cuánto se corre a la derecha el ícono «i» porque los de su izquierda crecieron
     function corrido(i) {
@@ -149,7 +154,6 @@ PlasmoidItem {
         id: lupa
         type: PlasmaCore.Dialog.OnScreenDisplay
         flags: Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
-        outputOnly: true      // no recibe el mouse: si lo recibiera, el dock dejaría de estar «debajo del mouse»
         backgroundHints: PlasmaCore.Dialog.NoBackground
         location: PlasmaCore.Types.Floating
         hideOnWindowDeactivate: false
@@ -168,6 +172,12 @@ PlasmoidItem {
                 return t;
             }
             readonly property real junta: total > 0 ? Math.min(1, 2 * root.holgura / total) : 1
+            // el mouse sobre la lupa: solo cuenta la franja del dock (más arriba, la lupa se cierra)
+            HoverHandler {
+                id: enLupa
+                readonly property bool dentro: hovered && point.position.y >= lupaCaja.height - fila.height
+                onPointChanged: if (dentro) root.mouseX = point.position.x - root.extraLado + fila.x
+            }
             readonly property real centro: {
                 var s = root.corridoMouse();
                 if (total <= 0) return s;
@@ -202,9 +212,19 @@ PlasmoidItem {
                             brightness: -0.04
                         }
                     }
+                    // los clics en la lupa hacen lo mismo que en el dock de abajo
+                    TapHandler {
+                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                        onTapped: (punto, boton) => {
+                            if (!grande.abajo) return;
+                            if (boton === Qt.MiddleButton) grande.abajo.clicMedio();
+                            else if (boton === Qt.RightButton) { root.lupaLista = false; grande.abajo.abrirMenu() }
+                            else grande.abajo.clic();
+                        }
+                    }
                     // el nombre de la app encima del ícono del mouse (como en macOS)
                     Rectangle {
-                        readonly property bool ver: grande.abajo && grande.abajo.cercania > 0.85 && encima.hovered
+                        readonly property bool ver: grande.abajo && grande.abajo.cercania > 0.85 && root.mouseEncima
                         opacity: ver ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
                         color: Qt.rgba(0.08, 0.08, 0.1, 0.88)
@@ -322,24 +342,27 @@ PlasmoidItem {
                     location: Plasmoid.location
                 }
 
-                TapHandler {
-                    acceptedButtons: Qt.LeftButton
-                    onTapped: {
+                function clic() {
                         if (tarea.esLanzador || tarea.model.IsStartup)
                             tareas.requestActivate(tarea.indice);
                         else if (tarea.activa && tarea.model.ChildCount <= 1)
                             tareas.requestToggleMinimized(tarea.indice);
                         else
                             tareas.requestActivate(tarea.indice);
-                    }
+                }
+                function clicMedio() { tareas.requestNewInstance(tarea.indice) }
+                function abrirMenu() { menu.openRelative() }
+                TapHandler {
+                    acceptedButtons: Qt.LeftButton
+                    onTapped: tarea.clic()
                 }
                 TapHandler {
                     acceptedButtons: Qt.MiddleButton
-                    onTapped: tareas.requestNewInstance(tarea.indice)
+                    onTapped: tarea.clicMedio()
                 }
                 TapHandler {
                     acceptedButtons: Qt.RightButton
-                    onTapped: menu.openRelative()
+                    onTapped: tarea.abrirMenu()
                 }
 
                 PlasmaExtras.Menu {
