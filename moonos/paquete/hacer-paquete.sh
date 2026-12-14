@@ -49,7 +49,7 @@ incluir=(
   usr/local/bin/moonos-copias usr/local/bin/moonos-volver etc/systemd/system/moonos-copias.service usr/share/applications/moonos-volver.desktop etc/xdg/autostart/moonos-volver.desktop
   etc/xdg/autostart/moonos-bienvenida.desktop etc/xdg/autostart/moonos-luna-presentacion.desktop etc/xdg/autostart/moonos-luna-saludo.desktop
   etc/xdg/autostart/moonos-user-setup.desktop etc/xdg/autostart/moonos-novedades.desktop
-  etc/xdg/fastfetch/config.jsonc etc/xdg/plasma-workspace/env/moonos-vm.sh
+  etc/xdg/fastfetch/config.jsonc etc/xdg/plasma-workspace/env/moonos-vm.sh etc/xdg/plasma-workspace/env/moonos-limpiar-plasmoides.sh
   etc/pacman.d/hooks/90-moonos-branding.hook etc/pacman.d/hooks/91-moonos-steam-gamemode.hook
   etc/sddm.conf.d/10-moonos.conf etc/xdg/ksplashrc etc/xdg/kwinrc etc/xdg/kdeglobals etc/xdg/klaunchrc etc/xdg/kscreenlockerrc etc/xdg/baloofilerc
   etc/systemd/zram-generator.conf etc/sysctl.d/99-moonos.conf
