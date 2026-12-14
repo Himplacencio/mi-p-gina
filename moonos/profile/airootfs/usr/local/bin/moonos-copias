@@ -8,6 +8,8 @@
 #   moonos-copias estado                   dice si está listo y si arrancaste desde una copia
 #   moonos-copias restaurar <número>       el sistema vuelve a como estaba en esa copia (al reiniciar)
 #   moonos-copias despues                  al arrancar, tras restaurar: rehace el menú de GRUB
+#   moonos-copias antes "<qué>" -- <orden…> guarda una copia y después hace la orden (la usan Eclipse y Luna
+#                                          para lo que necesita administrador). Escribe «MOONOS-COPIA=<n>».
 #
 # El sistema que se reemplaza no se borra enseguida: queda como «@antes-de-volver-<fecha>» (solo el último).
 set -uo pipefail
@@ -195,7 +197,25 @@ despues() {
     mv -f "$HECHO" "$DIR/volver-avisar"
 }
 
+# Guardado automático: una copia «Antes de <qué>» y después la orden. Si la orden falla, quien la pidió
+# (Eclipse) avisa con un botón «Restaurar». La copia se borra sola con las demás (snapper, por cantidad).
+antes() {
+    local que="${1:-una orden}"; shift
+    [[ ${1:-} == -- ]] && shift
+    [[ $# -gt 0 ]] || falla "falta la orden"
+    [[ $EUID -eq 0 ]] || falla "hay que ser administrador"
+    local n=""
+    if [[ "$(estado)" == *listo* && -z "$(copia_arrancada)" ]] && command -v snapper >/dev/null; then
+        n="$(snapper -c root create -t single -c number -p -d "Antes de ${que:0:80}" --userdata "moonos=antes" 2>/dev/null)"
+    fi
+    if [[ $n =~ ^[0-9]+$ ]]; then echo "MOONOS-COPIA=$n"; else decir "no se pudo guardar una copia (se sigue igual)" >&2; fi
+    # pacman ya guarda sus copias (snap-pac): con la de recién basta
+    [[ -n $n ]] && export SNAP_PAC_SKIP=y
+    "$@"
+}
+
 case "${1:-}" in
+    antes) shift; antes "$@"; exit $? ;;
     preparar) preparar "${2:-}" ;;
     estado) estado ;;
     restaurar) restaurar "${2:-}" ;;
