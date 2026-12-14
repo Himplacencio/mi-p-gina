@@ -1266,8 +1266,26 @@ if len(sys.argv) > 1 and sys.argv[1] == "--saludar":  # al iniciar el PC: «Buen
         sys.exit(0)
     _marca.parent.mkdir(parents=True, exist_ok=True); _marca.write_text(_arranque)
     if "--ya" not in sys.argv:
-        __import__("time").sleep(8)  # que el escritorio y el sonido terminen de cargar
+        __import__("time").sleep(5)  # que el escritorio y el sonido terminen de cargar
     _n = (_c.get("nombre") or "").strip()
+    # Bienvenida animada: «hello» escrito a mano y el nombre debajo (moonos-hola); Luna dice «Hola, Ana».
+    # Si no se puede mostrar (o se apagó en ajustes con "hola_animado": false), queda el aviso de siempre.
+    _anim = None
+    if _c.get("hola_animado", True) and shutil.which("moonos-hola"):
+        try:
+            _anim = subprocess.Popen(["moonos-hola", _n] if _n else ["moonos-hola"], stderr=subprocess.DEVNULL)
+        except OSError:
+            _anim = None
+    if _anim is not None:
+        _txt = f"Hola, {_n}." if _n else "¡Hola!"
+        __import__("time").sleep(3.4)  # cuando se empieza a escribir el nombre
+        if _c.get("voz") != "ninguna" and _anim.poll() in (None, 0):
+            hablar(_txt, _c, esperar=True)
+        try:
+            _anim.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            _anim.kill()
+        sys.exit(0)
     _txt = f"{saludo_hora()}, {_n}." if _n else f"¡{saludo_hora()}!"
     subprocess.run(["notify-send", "-a", nombre_asistente(_c), "-i", icono_asistente(_c), nombre_asistente(_c), _txt],
                    check=False, stderr=subprocess.DEVNULL)
