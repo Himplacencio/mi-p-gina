@@ -3,7 +3,8 @@
 
   moonos-actualizar             abre la ventana y busca actualizaciones
   moonos-actualizar --revisar   revisa en segundo plano (lo usa el temporizador diario) y,
-                                si hay algo nuevo, avisa con una notificación. Nunca actualiza solo
+                                si hay algo nuevo, avisa con una notificación (si hay una versión
+                                nueva de MoonOS, con un aviso grande en el centro: --aviso). Nunca actualiza solo
                                 y no molesta mientras juegas (modo juego activo).
 
 Actualiza dos cosas:
@@ -157,6 +158,12 @@ def revisar_en_segundo_plano():
     if n == 0 or (c.get("aviso_dia") == hoy and c.get("aviso_n") == n):
         return 0
     guardar_conf(aviso_dia=hoy, aviso_n=n)
+    base = next((s for s in sistema if s[0] == "moonos-base"), None)
+    if base and shutil.which("python3"):
+        # Versión nueva de MoonOS: aviso GRANDE en el centro de la pantalla (una notificación pasa desapercibida)
+        subprocess.Popen([sys.executable, os.path.abspath(sys.argv[0]), "--aviso", base[2], str(n)],
+                         start_new_session=True)
+        return 0
     texto = f"Hay {n} actualizaci{'ón' if n == 1 else 'ones'} para tu PC. Puedes seguir usando el PC mientras se instalan."
     try:
         r = subprocess.run(["notify-send", "-a", "MoonOS", "-i", "system-software-update", "-w",
@@ -379,6 +386,64 @@ class Ventana(QMainWindow):
         else:
             self.poner("✓", "Listo: todo actualizado", "Ya tienes lo más nuevo. No hace falta reiniciar.", boton=False)
 
+
+class AvisoGrande(QWidget):
+    """Ventana grande en el centro: «Hay una nueva versión de MoonOS». No se cierra sola."""
+    def __init__(self, version, n):
+        super().__init__(None, Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Dialog)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setWindowTitle("Nueva versión de MoonOS")
+        self.setFixedSize(620, 430)
+        caja = QFrame(self); caja.setObjectName("aviso_caja"); caja.setGeometry(10, 10, 600, 410)
+        v = QVBoxLayout(caja); v.setContentsMargins(40, 34, 40, 30); v.setSpacing(12)
+        logo = QLabel(); logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        pm = QIcon(LOGO).pixmap(96, 96) if os.path.exists(LOGO) else QIcon.fromTheme("system-software-update").pixmap(96, 96)
+        logo.setPixmap(pm); v.addWidget(logo)
+        t = QLabel("¡Hay una nueva versión de MoonOS!"); t.setObjectName("aviso_titulo")
+        t.setAlignment(Qt.AlignmentFlag.AlignCenter); t.setWordWrap(True); v.addWidget(t)
+        fecha = version.split("-")[0]
+        p = fecha.split(".")
+        if len(p) >= 3:
+            fecha = f"{p[2]}/{p[1]}/{p[0]}"
+        d = QLabel(f"Trae mejoras y arreglos nuevos (versión del {fecha}).\n"
+                   "Actualiza para tenerlo todo al día. Puedes seguir usando el PC mientras se instala.")
+        d.setObjectName("aviso_texto"); d.setAlignment(Qt.AlignmentFlag.AlignCenter); d.setWordWrap(True); v.addWidget(d)
+        if n > 1:
+            m = QLabel(f"En total hay {n} actualizaciones para tu PC."); m.setObjectName("muted")
+            m.setAlignment(Qt.AlignmentFlag.AlignCenter); v.addWidget(m)
+        v.addStretch(1)
+        b = QPushButton("Actualizar ahora"); b.setObjectName("aviso_si"); b.setCursor(Qt.CursorShape.PointingHandCursor)
+        b.clicked.connect(self.actualizar); v.addWidget(b)
+        l = QPushButton("Recordármelo mañana"); l.setObjectName("aviso_no"); l.setCursor(Qt.CursorShape.PointingHandCursor)
+        l.clicked.connect(self.close); v.addWidget(l, 0, Qt.AlignmentFlag.AlignCenter)
+
+    def actualizar(self):
+        QProcess.startDetached(sys.executable, [os.path.abspath(sys.argv[0])])
+        self.close()
+
+
+AVISO_STYLE = """
+QFrame#aviso_caja { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #241e5e, stop:1 #120f30);
+                    border: 2px solid #a996ff; border-radius: 26px; }
+QLabel#aviso_titulo { font-size: 27px; font-weight: 800; color: #ffffff; }
+QLabel#aviso_texto { font-size: 15px; color: #d4cef5; }
+QPushButton#aviso_si { background: #a996ff; color: #120e2e; border: 0; border-radius: 14px; font-weight: 800;
+                       font-size: 17px; padding: 14px; }
+QPushButton#aviso_si:hover { background: #c2b5ff; }
+QPushButton#aviso_no { background: transparent; border: 0; color: #a59fd0; font-size: 13.5px; padding: 6px 12px; }
+QPushButton#aviso_no:hover { color: #ffffff; }
+"""
+
+if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[1] == "--aviso":
+    app = QApplication(sys.argv)
+    app.setDesktopFileName("moonos-actualizar")
+    app.setStyleSheet(STYLE + AVISO_STYLE)
+    n = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].isdigit() else 1
+    w = AvisoGrande(sys.argv[2], n); w.show()
+    foto = os.environ.get("MOONOS_SHOT")
+    if foto:
+        QTimer.singleShot(800, lambda: (w.grab().save(foto), app.quit()))
+    sys.exit(app.exec())
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
