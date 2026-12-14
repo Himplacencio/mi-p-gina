@@ -75,8 +75,8 @@ JSON
 
 if [[ -e "$flag" ]]; then
     # Ya configurado antes: solo cambiar el dock viejo por el nuevo (una vez), con las mismas apps.
-    # (Se activa cuando el dock nuevo esté probado en una máquina virtual: MOONOS_DOCK_NUEVO=1)
-    [[ "${MOONOS_DOCK_NUEVO:-0}" == 1 && -x /usr/local/bin/moonos-dock-nuevo ]] && /usr/local/bin/moonos-dock-nuevo
+    # (Encendido desde el 14 de diciembre de 2026, ya probado en un PC real; MOONOS_DOCK_NUEVO=0 lo apaga)
+    [[ "${MOONOS_DOCK_NUEVO:-1}" == 1 && -x /usr/local/bin/moonos-dock-nuevo ]] && /usr/local/bin/moonos-dock-nuevo
     # Estilo macOS (íconos, cursor y botones de ventana WhiteSur) para quien ya tenía MoonOS,
     # una sola vez. Apagado hasta que salga el video que lo muestra: MOONOS_ESTILO_MAC=1
     mac="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-mac-hecho"
