@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""Bienvenida animada de MoonOS al iniciar el PC: la luna brilla, se vuelve una burbuja de vidrio y se
+escribe «hello» a mano, con el nombre de la persona debajo. Después se desvanece y queda el escritorio.
+
+  moonos-hola [nombre]       muestra la animación (unos 6 segundos; un clic o una tecla la salta)
+  MOONOS_HOLA_CUADROS=dir    guarda los cuadros en dir (para videos y pruebas) y sale, sin pantalla
+
+Lo llama Luna al iniciar (moonos-luna --saludar). Letra: Pacifico (licencia OFL, /usr/share/moonos/fuentes).
+"""
+import math
+import os
+import sys
+
+from PyQt6.QtCore import QElapsedTimer, QPointF, QRectF, Qt, QTimer
+from PyQt6.QtGui import (QBrush, QColor, QFont, QFontDatabase, QLinearGradient, QPainter, QPainterPath, QPen,
+                         QRadialGradient)
+from PyQt6.QtWidgets import QApplication, QWidget
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+FUENTES = [d for d in ("/usr/share/moonos/fuentes", os.path.join(AQUI, "..", "..", "share", "moonos", "fuentes"))
+           if os.path.isdir(d)]
+DUR = 6.4  # segundos
+
+# Momentos de la animación (segundos)
+T_LUNA, T_BURBUJA, T_FONDO, T_HELLO, T_NOMBRE, T_FIN = 0.0, 1.05, 1.3, 1.75, 3.55, 5.55
+
+
+def suave(x):
+    x = max(0.0, min(1.0, x))
+    return x * x * (3 - 2 * x)
+
+
+def tramo(t, a, b):
+    return suave((t - a) / (b - a)) if b > a else float(t >= a)
+
+
+def trazos(path):
+    """Divide un texto en trazos (contornos de cada letra) ordenados de izquierda a derecha, con su largo."""
+    lista = []
+    for poli in path.toSubpathPolygons():
+        pts = [poli.at(i) for i in range(poli.count())]
+        if len(pts) < 2:
+            continue
+        largo = sum(math.dist((a.x(), a.y()), (b.x(), b.y())) for a, b in zip(pts, pts[1:]))
+        lista.append((min(p.x() for p in pts), pts, largo))
+    lista.sort(key=lambda e: e[0])
+    return [(p, l) for _, p, l in lista]
+
+
+def dibujar_parcial(p, lista, avance):
+    """Dibuja los trazos hasta 'avance' (0..1) del largo total, como si se escribieran a mano.
+    Devuelve la punta del lápiz (para el brillo)."""
+    total = sum(l for _, l in lista) or 1
+    falta = avance * total
+    punta = None
+    for pts, largo in lista:
+        if falta <= 0:
+            break
+        camino = QPainterPath(pts[0])
+        for a, b in zip(pts, pts[1:]):
+            d = math.dist((a.x(), a.y()), (b.x(), b.y()))
+            if falta >= d:
+                camino.lineTo(b); falta -= d; punta = b
+            else:
+                f = falta / d if d else 0
+                c = QPointF(a.x() + (b.x() - a.x()) * f, a.y() + (b.y() - a.y()) * f)
+                camino.lineTo(c); punta = c; falta = 0
+                break
+        p.drawPath(camino)
+    return punta
+
+
+class Hola(QWidget):
+    def __init__(self, nombre):
+        super().__init__(None, Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
+        self.setWindowTitle("MoonOS")
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setCursor(Qt.CursorShape.BlankCursor)
+        self.nombre = nombre.strip()
+        self.familia = "Noto Sans"
+        for d in FUENTES:
+            i = QFontDatabase.addApplicationFont(os.path.join(d, "Pacifico-Regular.ttf"))
+            if i >= 0:
+                self.familia = QFontDatabase.applicationFontFamilies(i)[0]
+                break
+        self.t = 0.0
+        self.extra = 0.0
+        self._listo_para = None
+        self.reloj = QElapsedTimer()
+
+    # ---- armado de los textos según el tamaño de la pantalla
+    def _armar(self):
+        if self._listo_para == (self.width(), self.height()):
+            return
+        self._listo_para = (self.width(), self.height())
+        W, H = self.width(), self.height()
+        base = min(W, H * 1.5)
+        self.hello, self.hello_trazos = self._texto("hello", base * 0.20, W / 2, H * 0.46)
+        self.nom, self.nom_trazos = (self._texto(self.nombre, base * 0.075, W / 2, H * 0.50 + base * 0.19)
+                                     if self.nombre else (None, []))
+
+    def _texto(self, txt, tam, cx, cy):
+        f = QFont(self.familia); f.setPixelSize(max(12, int(tam)))
+        path = QPainterPath(); path.addText(0, 0, f, txt)
+        r = path.boundingRect()
+        path.translate(cx - r.center().x(), cy - r.center().y())
+        return path, trazos(path)
+
+    def iniciar(self):
+        self.reloj.start()
+        self.timer = QTimer(self); self.timer.timeout.connect(self._paso); self.timer.start(16)
+
+    def _paso(self):
+        self.t = self.extra + self.reloj.elapsed() / 1000
+        if self.t >= DUR:
+            QApplication.instance().quit()
+        self.update()
+
+    def mousePressEvent(self, e):
+        self._saltar()
+
+    def keyPressEvent(self, e):
+        self._saltar()
+
+    def _saltar(self):
+        """Un clic o una tecla: salta directo al desvanecido final."""
+        if self.t < T_FIN:
+            self.extra = T_FIN - self.reloj.elapsed() / 1000
+
+    # ---- dibujo
+    def paintEvent(self, _):
+        self._armar()
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        self.pintar(p, self.t)
+        p.end()
+
+    def pintar(self, p, t):
+        W, H = self.width(), self.height()
+        cx, cy = W / 2, H / 2
+        base = min(W, H * 1.5)
+        salida = 1 - tramo(t, T_FIN, DUR)  # todo se desvanece al final y aparece el escritorio
+        p.setOpacity(salida)
+
+        # fondo: noche casi negra que se abre en un degradado índigo y lavanda con cápsulas de luz
+        p.fillRect(self.rect(), QColor(6, 5, 16))
+        abre = tramo(t, T_FONDO - 0.2, T_FONDO + 1.0)
+        if abre > 0:
+            g = QLinearGradient(0, 0, W, H)
+            g.setColorAt(0, QColor(30, 24, 86)); g.setColorAt(0.55, QColor(58, 44, 140)); g.setColorAt(1, QColor(18, 14, 50))
+            p.setOpacity(salida * abre); p.fillRect(self.rect(), g)
+            for (fx, fy, fr, col, vel) in ((0.82, 0.12, 0.55, QColor(169, 150, 255, 150), 0.05),
+                                           (0.10, 0.92, 0.62, QColor(120, 200, 230, 110), -0.04),
+                                           (0.30, 0.18, 0.30, QColor(255, 210, 150, 60), 0.07)):
+                x = W * fx + math.sin(t * vel * 6) * W * 0.03
+                y = H * fy + math.cos(t * vel * 5) * H * 0.03
+                r = base * fr * (0.85 + 0.15 * abre)
+                rg = QRadialGradient(QPointF(x, y), r)
+                c0 = QColor(col); c1 = QColor(col); c1.setAlpha(0)
+                rg.setColorAt(0, c0); rg.setColorAt(1, c1)
+                p.setBrush(QBrush(rg)); p.setPen(Qt.PenStyle.NoPen)
+                p.drawEllipse(QPointF(x, y), r, r)
+            p.setOpacity(salida)
+
+        # la luna: aparece brillando y se encoge hasta volverse una burbuja de vidrio que se desvanece
+        if t < T_HELLO + 0.4:
+            nace = tramo(t, 0.1, 0.7)
+            burbuja = tramo(t, T_BURBUJA, T_BURBUJA + 0.45)
+            se_va = tramo(t, T_HELLO - 0.1, T_HELLO + 0.4)
+            r = base * (0.075 - 0.035 * burbuja) * (0.85 + 0.15 * nace)
+            p.setOpacity(salida * nace * (1 - se_va))
+            halo = QRadialGradient(QPointF(cx, cy), r * 3)
+            halo.setColorAt(0, QColor(200, 185, 255, 120)); halo.setColorAt(1, QColor(200, 185, 255, 0))
+            p.setBrush(QBrush(halo)); p.setPen(Qt.PenStyle.NoPen); p.drawEllipse(QPointF(cx, cy), r * 3, r * 3)
+            # luna creciente (círculo menos otro corrido); el corte se cierra al volverse burbuja
+            luna = QPainterPath(); luna.addEllipse(QPointF(cx, cy), r, r)
+            corte = QPainterPath()
+            corte.addEllipse(QPointF(cx + r * (0.45 + 1.2 * burbuja), cy - r * (0.32 + 0.9 * burbuja)), r * 0.92, r * 0.92)
+            forma = luna.subtracted(corte)
+            lg = QLinearGradient(cx - r, cy - r, cx + r, cy + r)
+            lg.setColorAt(0, QColor(255, 255, 255)); lg.setColorAt(1, QColor(205, 195, 255))
+            p.setBrush(QBrush(lg)); p.drawPath(forma)
+            if burbuja > 0:  # brillo de vidrio de la burbuja
+                p.setOpacity(salida * nace * burbuja * (1 - se_va))
+                bg = QRadialGradient(QPointF(cx - r * 0.35, cy - r * 0.4), r * 1.3)
+                bg.setColorAt(0, QColor(255, 255, 255, 230)); bg.setColorAt(0.5, QColor(190, 220, 255, 120))
+                bg.setColorAt(1, QColor(150, 130, 255, 70))
+                p.setBrush(QBrush(bg)); p.setPen(QPen(QColor(255, 255, 255, 180), max(1.0, r * 0.06)))
+                p.drawEllipse(QPointF(cx, cy), r, r)
+            p.setOpacity(salida)
+
+        # «hello» escrito a mano, como un tubo de vidrio, y después el nombre
+        self._escribir(p, self.hello, self.hello_trazos, t, T_HELLO, T_HELLO + 1.75, base * 0.0105)
+        if self.nom is not None:
+            self._escribir(p, self.nom, self.nom_trazos, t, T_NOMBRE, T_NOMBRE + 1.1, base * 0.0055)
+
+    def _escribir(self, p, path, lista, t, a, b, grosor):
+        if t < a:
+            return
+        avance = suave((t - a) / (b - a)) if t < b else 1.0
+        relleno = tramo(t, b - 0.25, b + 0.6)
+        r = path.boundingRect()
+        # relleno de vidrio (aparece cuando termina de escribirse)
+        if relleno > 0:
+            g = QLinearGradient(r.left(), r.top(), r.left(), r.bottom())
+            g.setColorAt(0, QColor(255, 255, 255, int(60 * relleno)))
+            g.setColorAt(0.5, QColor(220, 210, 255, int(55 * relleno)))
+            g.setColorAt(1, QColor(170, 230, 255, int(50 * relleno)))
+            p.setPen(Qt.PenStyle.NoPen); p.setBrush(QBrush(g)); p.drawPath(path)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        # resplandor suave + línea brillante
+        for ancho, color in ((grosor * 4.5, QColor(190, 170, 255, 45)), (grosor * 2.2, QColor(220, 210, 255, 110)),
+                             (grosor, QColor(255, 255, 255, 245))):
+            pen = QPen(color, ancho); pen.setCapStyle(Qt.PenCapStyle.RoundCap); pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+            p.setPen(pen)
+            punta = dibujar_parcial(p, lista, avance)
+        # chispa en la punta del lápiz mientras escribe
+        if punta is not None and avance < 1:
+            rr = grosor * 7
+            cg = QRadialGradient(punta, rr)
+            cg.setColorAt(0, QColor(255, 255, 255, 255)); cg.setColorAt(0.35, QColor(230, 215, 255, 160))
+            cg.setColorAt(1, QColor(200, 180, 255, 0))
+            p.setPen(Qt.PenStyle.NoPen); p.setBrush(QBrush(cg)); p.drawEllipse(punta, rr, rr)
+
+
+def main():
+    nombre = " ".join(a for a in sys.argv[1:] if not a.startswith("-"))
+    cuadros = os.environ.get("MOONOS_HOLA_CUADROS")
+    if cuadros:
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    app = QApplication(sys.argv)
+    app.setDesktopFileName("moonos-hola")
+    w = Hola(nombre)
+    if cuadros:  # cuadros para un video, sin pantalla
+        from PyQt6.QtGui import QImage
+        ancho, alto = (int(x) for x in os.environ.get("MOONOS_HOLA_TAM", "1920x1080").split("x"))
+        fps = int(os.environ.get("MOONOS_HOLA_FPS", "30"))
+        w.resize(ancho, alto); w._armar()
+        os.makedirs(cuadros, exist_ok=True)
+        for i in range(int(DUR * fps) + 1):
+            img = QImage(ancho, alto, QImage.Format.Format_RGB32); img.fill(QColor(0, 0, 0))
+            p = QPainter(img); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            w.pintar(p, i / fps); p.end()
+            img.save(os.path.join(cuadros, f"{i:05d}.png"))
+        return 0
+    w.showFullScreen()
+    w.iniciar()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
