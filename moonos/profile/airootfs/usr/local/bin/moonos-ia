@@ -26,6 +26,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -217,7 +218,7 @@ def borrar():
 API_CONF = CONF.parent / "ia-api.json"
 SERVICIOS = {  # sugerencias para llenar la dirección (la persona puede poner otra)
     "OpenRouter": ("https://openrouter.ai/api/v1", "qwen/qwen3-32b"),
-    "Groq": ("https://api.groq.com/openai/v1", "qwen/qwen3-32b"),
+    "Groq": ("https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),   # Llama, el modelo abierto de Meta
     "Google Gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash"),
     "OpenAI (ChatGPT)": ("https://api.openai.com/v1", "gpt-5-mini"),
     "Otro": ("", ""),
@@ -238,9 +239,22 @@ def api():
     return c if c.get("activa") and str(c.get("url", "")).startswith("https://") and c.get("modelo") else None
 
 
-def guardar_api(url=None, modelo=None, llave=None, activa=None):
+def _valida(c):
+    return isinstance(c, dict) and str(c.get("url", "")).startswith("https://") and bool(c.get("modelo"))
+
+
+def lista_api():
+    """La fila de servicios, en orden: el principal y los de reserva (se pasa al siguiente si uno se acaba)."""
+    c = api()
+    if not c:
+        return []
+    return [c] + [r for r in (c.get("reserva") or []) if _valida(r)]
+
+
+def guardar_api(url=None, modelo=None, llave=None, activa=None, reserva=None, usar_pc=None, servicio=None):
     c = leer_api()
-    for k, v in (("url", url), ("modelo", modelo), ("llave", llave), ("activa", activa)):
+    for k, v in (("url", url), ("modelo", modelo), ("llave", llave), ("activa", activa), ("reserva", reserva),
+                 ("usar_pc", usar_pc), ("servicio", servicio)):
         if v is not None:
             c[k] = v.strip() if isinstance(v, str) else v
     API_CONF.parent.mkdir(parents=True, exist_ok=True)
@@ -280,10 +294,10 @@ def _para_api(datos, c):
     return d
 
 
-def peticion(ruta_url, datos=None):
-    """La petición HTTP a la IA: al motor del PC o, si se eligió, a la API."""
+def peticion(ruta_url, datos=None, c=None):
+    """La petición HTTP a la IA: al motor del PC o, si se eligió, a la API (c: un servicio de la fila; False = el PC)."""
     cabeceras = {"Content-Type": "application/json"}
-    c = api()
+    c = api() if c is None else c
     if c and ruta_url.startswith("/v1/"):
         url = c["url"].rstrip("/") + ruta_url[3:]
         if c.get("llave"):
@@ -296,12 +310,80 @@ def peticion(ruta_url, datos=None):
     return urllib.request.Request(url, data=json.dumps(datos).encode() if datos is not None else None, headers=cabeceras)
 
 
-def probar_api():
+# ---- La fila de servicios: si uno llega a su límite (429), falla o no responde, se pasa al siguiente ----
+SALTAR = CACHE / "ia-saltar.json"     # servicios que se saltan por un rato: {clave: hasta (hora)}
+
+
+def _clave(c):
+    return c.get("url", "").rstrip("/") + "|" + c.get("modelo", "")
+
+
+def _saltados():
+    try:
+        d = json.loads(SALTAR.read_text())
+        return {k: v for k, v in d.items() if v > time.time()} if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _saltar(c, segundos):
+    d = _saltados(); d[_clave(c)] = time.time() + segundos
+    try:
+        CACHE.mkdir(parents=True, exist_ok=True); SALTAR.write_text(json.dumps(d))
+    except OSError:
+        pass
+
+
+def nombre_servicio(c):
+    if c is False:
+        return "la IA de tu PC"
+    return c.get("servicio") or next((n for n, (u, _m) in SERVICIOS.items() if u and c.get("url", "").startswith(u)),
+                                     urllib.parse.urlparse(c.get("url", "")).hostname or "el servicio")
+
+
+def _con_imagenes(datos):
+    return any(isinstance(m.get("content"), list) for m in (datos or {}).get("messages") or [])
+
+
+def abrir(ruta_url, datos=None, espera=120):
+    """Abre la petición a la IA. Con una API, prueba la fila de servicios en orden y salta los que se acabaron;
+    si todos fallan y se permitió, usa la IA del PC. La respuesta trae «servicio» (el nombre del que respondió)
+    y «reserva» (True si no fue el primero)."""
+    fila = lista_api() if ruta_url.startswith("/v1/") else []
+    if not fila:
+        r = urllib.request.urlopen(peticion(ruta_url, datos), timeout=espera)
+        r.servicio, r.reserva = ("la IA de tu PC" if not api() else nombre_servicio(api())), False
+        return r
+    fuera = _saltados()
+    orden = [c for c in fila if _clave(c) not in fuera] or fila      # si todos están saltados, se prueban igual
+    error = None
+    for i, c in enumerate(orden):
+        try:
+            r = urllib.request.urlopen(peticion(ruta_url, datos, c), timeout=espera)
+            r.servicio, r.reserva = nombre_servicio(c), c is not fila[0]
+            return r
+        except urllib.error.HTTPError as e:
+            error = e
+            # 429: límite del servicio (se reintenta en 30 min); 5xx: falla del servicio; 4xx: llave o modelo mal
+            _saltar(c, 1800 if e.code == 429 else 120 if e.code >= 500 else 900)
+        except (OSError, ValueError) as e:      # sin conexión o no respondió a tiempo
+            error = e; _saltar(c, 60)
+    if fila[0].get("usar_pc") and not _con_imagenes(datos) and servidor(local=True):
+        r = urllib.request.urlopen(peticion(ruta_url, datos, False), timeout=max(espera, 300))
+        r.servicio, r.reserva = "la IA de tu PC", True
+        return r
+    raise error
+
+
+def probar_api(c=None):
     """Una pregunta cortita para ver si la dirección, el modelo y la llave funcionan. Devuelve (bien, mensaje)."""
-    if not api():
+    c = c if c is not None else api()
+    if not _valida(c or {}):
         return False, "Falta la dirección (https://…) o el modelo."
     try:
-        r = _http("/v1/chat/completions", {"messages": [{"role": "user", "content": "Responde solo: ok"}], "max_tokens": 5}, 30)
+        with urllib.request.urlopen(peticion("/v1/chat/completions", {"messages": [{"role": "user", "content": "Responde solo: ok"}],
+                                                                       "max_tokens": 5}, c), timeout=30) as resp:
+            r = json.loads(resp.read())
         return bool(r.get("choices")), "Funciona: la IA respondió."
     except urllib.error.HTTPError as e:
         return False, {400: "El servicio no aceptó la pregunta: revisa el nombre del modelo.", 401: "La llave no es válida.", 403: "La llave no tiene permiso.", 404: "No se encontró: revisa la dirección o el modelo.",
@@ -311,15 +393,16 @@ def probar_api():
 
 
 def _http(ruta_url, datos=None, espera=120):
-    with urllib.request.urlopen(peticion(ruta_url, datos), timeout=espera) as r:
+    with abrir(ruta_url, datos, espera) as r:
         return json.loads(r.read())
 
 
-def encendido():
-    if api():
+def encendido(local=False):
+    if api() and not local:
         return True
     try:
-        return _http("/health", espera=2).get("status") == "ok"
+        with urllib.request.urlopen(peticion("/health", None, False), timeout=2) as r:
+            return json.loads(r.read()).get("status") == "ok"
     except (OSError, ValueError):
         return False
 
@@ -330,12 +413,18 @@ def tocar():
     (CACHE / "uso").touch()
 
 
-def servidor(espera=180):
-    if api():
+def modelo_local():
+    """El modelo del PC que está descargado (aunque se use una API), o None."""
+    return next((k for k in (elegido(), *MODELOS) if ruta(k).exists()), None)
+
+
+def servidor(espera=180, local=False):
+    """Deja lista la IA. Con una API no hay nada que encender (salvo local=True: la IA del PC como reserva)."""
+    if api() and not local:
         return True
-    if encendido():
+    if encendido(local=True):
         tocar(); return True
-    if not motor() or not modelo_listo():
+    if not motor() or not modelo_local():
         return False
     tocar()
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -348,7 +437,7 @@ def servidor(espera=180):
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     fin = time.time() + espera
     while time.time() < fin:
-        if encendido():
+        if encendido(local=True):
             return True
         if nuevo is not None and nuevo.poll() is not None:  # el motor no arrancó (ver motor.log)
             return False
@@ -365,7 +454,7 @@ def _ayuda_motor():
 
 def vigilar():
     """Enciende llama-server y lo apaga tras APAGAR_TRAS segundos sin uso."""
-    clave = modelo_listo()
+    clave = modelo_local()
     hilos = str(max(2, min(8, (os.cpu_count() or 4) // 2)))
     ngl, extra, v = "99", [], vram_gb()
     if clave == "experto" and 0 < v < 21 and "--cpu-moe" in _ayuda_motor():

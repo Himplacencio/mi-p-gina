@@ -84,6 +84,9 @@ de CachyOS: su política no permite redistribuirlos).
 - **Adjuntar (📎, 14 de diciembre):** textos y PDF con cualquier IA (`pdftotext`, paquete `poppler`); fotos y videos solo con
   «Mi API» (Gemini, OpenAI…): se mandan como imágenes con `ffmpeg` (un video = 8 cuadros, sin sonido). OpenAI está en la lista
   de servicios; la suscripción de ChatGPT **no** sirve, hace falta una llave de su API (se paga por uso).
+- **Fila de servicios (14 de diciembre):** en «Mi API» se ponen hasta 3 servicios en orden (`reserva` en `ia-api.json`) y la casilla
+  `usar_pc`. `ia.abrir()` prueba en orden y salta por un rato el que da 429 (30 min), falla (2 min) o tiene la llave mala (15 min);
+  si todos fallan y se permitió, usa la IA del PC (no con fotos). Meta AI **no** tiene API pública: Llama se usa por Groq u OpenRouter.
 - **Barra de juego:** copia de `barra-de-juego` en `/usr/share/moonos/barra-de-juego/` (ver ORIGEN.md):
   - `moonos-barra-juego`, Super + G, en segundo plano al iniciar sesión;
   - `gpu-screen-recorder` para los clips.
