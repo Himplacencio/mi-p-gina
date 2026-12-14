@@ -737,10 +737,12 @@ def _pedir(estado, al_cambiar, aviso, herramientas=True):
              "chat_template_kwargs": {"enable_thinking": profundo}}
     if herramientas:
         datos.update(tools=DEFINICIONES, tool_choice="auto")
-    req = ia.peticion("/v1/chat/completions", datos)   # al motor del PC o a la API elegida
     texto, llamadas, pensando = "", {}, False
     ia.tocar()
-    with urllib.request.urlopen(req, timeout=600) as r:
+    # al motor del PC o a la fila de servicios elegida (si uno llegó a su límite, responde el siguiente)
+    with ia.abrir("/v1/chat/completions", datos, 600) as r:
+        if getattr(r, "reserva", False):
+            aviso(f"Respondió {r.servicio} (el primer servicio llegó a su límite o no respondió)")
         for crudo in r:
             linea = crudo.decode("utf-8", "replace").strip()
             if not linea.startswith("data:"):
@@ -1194,54 +1196,94 @@ def app():
                 self.revisar_ia()
 
         def ajustes_api(self):
-            """Ventana para usar una API: servicio, dirección, modelo y llave. Devuelve True si quedó activa."""
-            from PyQt6.QtWidgets import QDialog, QLineEdit, QFormLayout, QDialogButtonBox
+            """Ventana para usar servicios de IA de internet: hasta 3 en fila (si uno se acaba, responde el
+            siguiente) y, al final, la IA del PC. Devuelve True si quedó activa."""
+            from PyQt6.QtWidgets import QDialog, QLineEdit, QFormLayout, QDialogButtonBox, QGroupBox
             c = ia.leer_api()
-            dl = QDialog(self); dl.setWindowTitle("Usar una API"); dl.setMinimumWidth(520)
-            dl.setStyleSheet(f"QDialog {{ background: {LADO}; }} QLabel {{ color: {TEXTO}; font-size: 14px; }}"
+            guardados = [c] + list(c.get("reserva") or [])
+            dl = QDialog(self); dl.setWindowTitle("Usar servicios de IA de internet"); dl.setMinimumWidth(560)
+            dl.setStyleSheet(f"QDialog {{ background: {LADO}; }} QLabel, QCheckBox {{ color: {TEXTO}; font-size: 14px; }}"
+                             f"QGroupBox {{ color: {ORO}; font-weight: 700; border: 1px solid {BORDE}; border-radius: 10px; margin-top: 12px; padding: 12px 10px 6px; }}"
+                             f"QGroupBox::title {{ subcontrol-origin: margin; left: 12px; padding: 0 4px; }}"
                              f"QLineEdit, QComboBox {{ background: {FONDO}; color: {TEXTO}; border: 1px solid {BORDE}; border-radius: 8px; padding: 7px; }}"
                              f"QPushButton {{ background: {BURBUJA}; color: {TEXTO}; border: 1px solid {BORDE}; border-radius: 8px; padding: 7px 16px; }}"
                              f"QPushButton:default {{ background: {ORO}; color: #1a1410; border: none; }}")
             v = QVBoxLayout(dl)
-            info = QLabel("Eclipse (y Luna, si usa la IA) usarán un servicio de IA en internet en vez de tu PC: no gastan memoria ni "
-                          "procesador, pero lo que les escribes sale del equipo hacia ese servicio. Sirve cualquiera con el "
-                          "formato de OpenAI. La llave la sacas de la página del servicio y se guarda solo en este PC.")
+            info = QLabel("Eclipse (y Luna, si usa la IA) usarán servicios de IA en internet en vez de tu PC: no gastan memoria "
+                          "ni procesador, pero lo que les escribes sale del equipo hacia ese servicio.<br><br>"
+                          "<b>Pon varios en fila</b> (por ejemplo Gemini, Groq y OpenRouter, todos con llave gratis): si uno "
+                          "llega a su límite del día o no responde, Eclipse pasa solo al siguiente. Las llaves se sacan en la "
+                          "página de cada servicio y se guardan solo en este PC.")
             info.setWordWrap(True); v.addWidget(info)
-            f = QFormLayout(); v.addLayout(f)
-            servicio = QComboBox()
-            for nombre in ia.SERVICIOS:
-                servicio.addItem(nombre)
-            url = QLineEdit(c.get("url", "")); url.setPlaceholderText("https://…/v1")
-            modelo = QLineEdit(c.get("modelo", "")); modelo.setPlaceholderText("nombre del modelo")
-            llave = QLineEdit(c.get("llave", "")); llave.setEchoMode(QLineEdit.EchoMode.Password); llave.setPlaceholderText("tu llave")
-            def elegir(i):
-                u, m = ia.SERVICIOS[servicio.itemText(i)]
-                if u:
-                    url.setText(u); modelo.setText(m)
-            servicio.currentIndexChanged.connect(elegir)
-            if not url.text():
-                elegir(0)
-            f.addRow("Servicio", servicio); f.addRow("Dirección", url); f.addRow("Modelo", modelo); f.addRow("Llave", llave)
+            filas = []
+            for n, titulo in enumerate(("1. Primero", "2. Si el primero se acaba", "3. Y si ese también se acaba")):
+                g = QGroupBox(titulo); f = QFormLayout(g); v.addWidget(g)
+                d = guardados[n] if n < len(guardados) and isinstance(guardados[n], dict) else {}
+                servicio = QComboBox()
+                if n:
+                    servicio.addItem("— ninguno —")
+                for nombre in ia.SERVICIOS:
+                    servicio.addItem(nombre)
+                url = QLineEdit(d.get("url", "")); url.setPlaceholderText("https://…/v1")
+                modelo = QLineEdit(d.get("modelo", "")); modelo.setPlaceholderText("nombre del modelo")
+                llave = QLineEdit(d.get("llave", "")); llave.setEchoMode(QLineEdit.EchoMode.Password); llave.setPlaceholderText("tu llave")
+                def elegir(i, servicio=servicio, url=url, modelo=modelo, n=n):
+                    nombre = servicio.itemText(i)
+                    u, m = ia.SERVICIOS.get(nombre, ("", ""))
+                    if u:
+                        url.setText(u); modelo.setText(m)
+                    for w in (url, modelo):
+                        w.setEnabled(nombre != "— ninguno —")
+                actual = d.get("servicio") or next((k for k, (u, _m) in ia.SERVICIOS.items() if u and d.get("url", "").startswith(u)),
+                                                   "Otro" if d.get("url") else ("" if n else None))
+                servicio.blockSignals(True)
+                servicio.setCurrentIndex(max(0, servicio.findText(actual)) if actual else 0)
+                servicio.blockSignals(False)
+                servicio.currentIndexChanged.connect(elegir)
+                if not url.text() and not n:
+                    elegir(0)
+                for w in (url, modelo):
+                    w.setEnabled(servicio.currentText() != "— ninguno —")
+                f.addRow("Servicio", servicio); f.addRow("Dirección", url); f.addRow("Modelo", modelo); f.addRow("Llave", llave)
+                filas.append((servicio, url, modelo, llave))
+            usar_pc = QCheckBox("Si todos se acaban, usar la IA de mi PC (si está descargada)")
+            usar_pc.setChecked(c.get("usar_pc", True)); v.addWidget(usar_pc)
             estado = QLabel(""); estado.setWordWrap(True); v.addWidget(estado)
             botones = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
             probar = botones.addButton("Probar", QDialogButtonBox.ButtonRole.ActionRole)
             botones.button(QDialogButtonBox.StandardButton.Save).setText("Guardar y usar")
             botones.button(QDialogButtonBox.StandardButton.Cancel).setText("Cancelar")
             v.addWidget(botones)
+            def leer():
+                lista = []
+                for servicio, url, modelo, llave in filas:
+                    if servicio.currentText() == "— ninguno —":
+                        continue
+                    lista.append({"servicio": servicio.currentText() if servicio.currentText() != "Otro" else "",
+                                  "url": url.text().strip(), "modelo": modelo.text().strip(), "llave": llave.text().strip()})
+                return lista
             def guardar():
-                if not url.text().strip().startswith("https://"):
-                    estado.setText("La dirección tiene que empezar con https://"); return False
-                ia.guardar_api(url.text(), modelo.text(), llave.text(), activa=True)
+                lista = leer()
+                malos = [str(i + 1) for i, d in enumerate(lista) if not d["url"].startswith("https://") or not d["modelo"]]
+                if malos:
+                    estado.setText("Revisa el servicio " + ", ".join(malos) + ": la dirección tiene que empezar con https:// y llevar un modelo."); return False
+                p = lista[0]
+                ia.guardar_api(p["url"], p["modelo"], p["llave"], activa=True, reserva=lista[1:], usar_pc=usar_pc.isChecked(),
+                               servicio=p["servicio"])
                 return True
             def hacer_prueba():
                 if guardar():
                     estado.setText("Probando…"); QApplication.processEvents()
-                    bien, msg = ia.probar_api(); estado.setText(("✓ " if bien else "✗ ") + msg)
+                    lineas = []
+                    for i, d in enumerate(leer()):
+                        bien, msg = ia.probar_api(d)
+                        lineas.append(f"{'✓' if bien else '✗'} {i + 1}. {d['servicio'] or 'Otro'}: {msg}")
+                        estado.setText("<br>".join(lineas)); QApplication.processEvents()
             probar.clicked.connect(hacer_prueba)
             botones.accepted.connect(lambda: guardar() and dl.accept())
             botones.rejected.connect(dl.reject)
             if dl.exec() == QDialog.DialogCode.Accepted:
-                ia.apagar()   # el motor del PC ya no hace falta
+                ia.apagar()   # el motor del PC ya no hace falta (si hace falta de reserva, se enciende solo)
                 return True
             if not c.get("activa"):
                 ia.guardar_api(activa=False)
