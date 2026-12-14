@@ -17,6 +17,7 @@ Los chats se guardan en ~/.local/share/moonos/eclipse/chats (solo en este PC).
 import datetime
 import html.parser
 import importlib.machinery
+import base64
 import json
 import os
 import re
@@ -257,10 +258,52 @@ def buscar_web(texto, modelo=None):
 
 
 # ----------------------------------------------------------------------
-#  Archivos adjuntos (texto y PDF)
+#  Archivos adjuntos (texto y PDF con cualquier IA; fotos y videos solo con «Mi API»)
 # ----------------------------------------------------------------------
 TEXTO_EXT = {".txt", ".md", ".py", ".sh", ".json", ".log", ".csv", ".conf", ".ini", ".cfg", ".yml", ".yaml", ".xml",
              ".html", ".css", ".js", ".ts", ".c", ".cpp", ".h", ".java", ".rs", ".go", ".lua", ".toml", ".desktop", ".srt"}
+
+
+FOTO_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}
+VIDEO_EXT = {".mp4", ".mkv", ".webm", ".mov", ".avi", ".m4v"}
+MAX_FOTO = 1280        # lado más largo de la imagen que se manda (más grande gasta más y no se entiende mejor)
+CUADROS_VIDEO = 8      # cuadros que se sacan de un video, repartidos de principio a fin
+
+
+def es_visual(ruta):
+    return Path(ruta).suffix.lower() in FOTO_EXT | VIDEO_EXT
+
+
+def _jpeg(origen, extra=()):
+    """Una imagen (o un cuadro de video) achicada a JPEG, como dirección «data:» para la IA."""
+    r = subprocess.run(["ffmpeg", "-v", "error", *extra, "-i", str(origen), "-frames:v", "1",
+                        "-vf", f"scale='min({MAX_FOTO},iw)':-2", "-q:v", "4", "-f", "image2", "-c:v", "mjpeg", "-"],
+                       capture_output=True, timeout=40)
+    if r.returncode or not r.stdout:
+        raise OSError((r.stderr or b"").decode(errors="replace").strip()[:200] or "ffmpeg no devolvió la imagen")
+    return "data:image/jpeg;base64," + base64.b64encode(r.stdout).decode()
+
+
+def leer_visual(ruta):
+    """Fotos y videos: devuelve (descripción, [imágenes], aviso). Un video se manda como unos cuadros
+    repartidos de principio a fin (el sonido no se escucha)."""
+    p = Path(ruta)
+    if not shutil.which("ffmpeg"):
+        return "", [], "Para fotos y videos falta el programa «ffmpeg»."
+    try:
+        if p.suffix.lower() in FOTO_EXT:
+            return f"Foto «{p.name}»", [_jpeg(p)], ""
+        dur = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)],
+                             capture_output=True, text=True, timeout=20).stdout.strip()
+        dur = float(dur) if dur else 0.0
+        if dur <= 0:
+            return "", [], "No pude leer el largo del video."
+        cuadros = [_jpeg(p, ("-ss", f"{dur * (i + 0.5) / CUADROS_VIDEO:.2f}")) for i in range(CUADROS_VIDEO)]
+        texto = (f"Video «{p.name}» de {int(dur // 60)} min {int(dur % 60)} s: van {CUADROS_VIDEO} cuadros repartidos "
+                 "de principio a fin, en orden (no se incluye el sonido)")
+        return texto, cuadros, "Del video se mandan solo unos cuadros, sin el sonido."
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        return "", [], f"No pude leer el archivo ({e})."
 
 
 def leer_adjunto(ruta):
@@ -276,7 +319,7 @@ def leer_adjunto(ruta):
         elif ext in TEXTO_EXT or (p.stat().st_size < 400_000 and b"\0" not in p.read_bytes()[:4096]):
             t = p.read_text(errors="replace")
         else:
-            return "", "Eclipse solo puede leer archivos de texto y PDF (no imágenes, audio ni video)."
+            return "", "Eclipse puede leer textos, PDF, fotos y videos (no este tipo de archivo)."
     except (OSError, subprocess.SubprocessError) as e:
         return "", f"No pude leer el archivo ({e})."
     t = re.sub(r"\n{3,}", "\n\n", t).strip()
@@ -662,7 +705,10 @@ def preparar(historial, internet=False, adjunto=None, profundo=False, al_estado=
     for m in historial[-7:-1]:
         msgs.append({"role": "user" if m["rol"] == "yo" else "assistant", "content": m["texto"][:1200]})
     ultimo = pregunta
-    if adjunto:
+    imagenes = adjunto[2] if adjunto and len(adjunto) > 2 else []
+    if imagenes:
+        ultimo += f"\n\n(Adjunto: {adjunto[1]}.)"
+    elif adjunto:
         ultimo += f"\n\nArchivo adjunto «{adjunto[0]}»:\n```\n{adjunto[1]}\n```"
     if web:
         ultimo += f"\n\nInformación de internet (cada parte dice de qué sitio viene):\n{web}"
@@ -671,7 +717,12 @@ def preparar(historial, internet=False, adjunto=None, profundo=False, al_estado=
     previa = next((m["texto"] for m in reversed(historial[:-1]) if m["rol"] == "yo"), "")
     if previa and REFIERE.search(pregunta):
         ultimo += f"\n\n(Esta pregunta sigue la charla: se refiere a lo que se habló sobre «{previa[:200]}».)"
-    msgs.append({"role": "user", "content": ultimo + ("" if profundo else " /no_think")})
+    ultimo += "" if profundo else " /no_think"
+    if imagenes:      # formato de OpenAI para mandar imágenes (lo entienden Gemini, OpenAI y OpenRouter)
+        msgs.append({"role": "user", "content": [{"type": "text", "text": ultimo}] +
+                     [{"type": "image_url", "image_url": {"url": u}} for u in imagenes]})
+    else:
+        msgs.append({"role": "user", "content": ultimo})
     return {"msgs": msgs, "fuentes": fuentes, "busqueda": busqueda, "profundo": profundo, "vueltas": 0, "herramientas": herramientas,
             "revisado": [], "pendientes": []}
 
@@ -1011,7 +1062,8 @@ def app():
             self.chip = QPushButton(); self.chip.setObjectName("chip"); self.chip.hide()
             self.chip.clicked.connect(self.quitar_adjunto); pl.addWidget(self.chip, 0, Qt.AlignmentFlag.AlignLeft)
             marco = QFrame(); marco.setObjectName("entrada"); ml = QHBoxLayout(marco); ml.setContentsMargins(10, 8, 8, 8); ml.setSpacing(8)
-            clip = QPushButton("＋"); clip.setObjectName("clip"); clip.setToolTip("Adjuntar un archivo de texto o PDF")
+            clip = QPushButton("📎"); clip.setObjectName("clip")
+            clip.setToolTip("Adjuntar un archivo: texto, PDF, foto o video (fotos y videos: con «Mi API»)")
             clip.setFixedSize(38, 38); clip.clicked.connect(self.adjuntar); ml.addWidget(clip, 0, Qt.AlignmentFlag.AlignBottom)
             self.entrada = Entrada(); self.entrada.setObjectName("texto"); self.entrada.setPlaceholderText("Escríbele a Eclipse…")
             self.entrada.setFixedHeight(40); self.entrada.textChanged.connect(self.crecer); self.entrada.enviar.connect(self.enviar)
@@ -1272,15 +1324,30 @@ def app():
             self.entrada.setFixedHeight(min(40 + (lineas - 1) * 20, 150))
 
         def adjuntar(self):
+            fotos = " ".join("*" + e for e in sorted(FOTO_EXT)); videos = " ".join("*" + e for e in sorted(VIDEO_EXT))
             ruta, _ = QFileDialog.getOpenFileName(self, "Adjuntar un archivo", str(Path.home()),
-                                                  "Texto y PDF (*.txt *.md *.pdf *.py *.sh *.json *.log *.csv *.conf *.ini *.yml *.yaml *.html *.srt);;Todos (*)")
+                                                  f"Todo lo que lee Eclipse (*.txt *.md *.pdf *.py *.sh *.json *.log *.csv *.conf *.ini *.yml *.yaml *.html *.srt {fotos} {videos});;"
+                                                  f"Fotos ({fotos});;Videos ({videos});;Texto y PDF (*.txt *.md *.pdf *.csv *.json *.log *.html);;Todos (*)")
             if not ruta:
                 return
-            texto, aviso = leer_adjunto(ruta)
-            if not texto:
-                QMessageBox.information(self, "Eclipse", aviso); return
-            self.adjunto = (Path(ruta).name, texto)
-            self.chip.setText(f"📄  {Path(ruta).name}   ✕"); self.chip.setToolTip(aviso or "Quitar el archivo"); self.chip.show()
+            if es_visual(ruta):
+                if not ia.api():
+                    QMessageBox.information(self, "Eclipse",
+                        "Para ver fotos y videos, Eclipse necesita una IA de internet que «vea», como Gemini u "
+                        "OpenAI.\n\nActívala en Modelo → «Mi API». La IA de tu PC solo lee textos y PDF.")
+                    return
+                texto, imagenes, aviso = leer_visual(ruta)
+                if not imagenes:
+                    QMessageBox.information(self, "Eclipse", aviso); return
+                self.adjunto = (Path(ruta).name, texto, imagenes)
+                marca = "🖼️" if Path(ruta).suffix.lower() in FOTO_EXT else "🎬"
+            else:
+                texto, aviso = leer_adjunto(ruta)
+                if not texto:
+                    QMessageBox.information(self, "Eclipse", aviso); return
+                self.adjunto = (Path(ruta).name, texto)
+                marca = "📄"
+            self.chip.setText(f"{marca}  {Path(ruta).name}   ✕"); self.chip.setToolTip(aviso or "Quitar el archivo"); self.chip.show()
 
         def quitar_adjunto(self):
             self.adjunto = None; self.chip.hide()
@@ -1293,7 +1360,7 @@ def app():
                 self.limpiar_columna()
                 self.chat["titulo"] = (texto[:42] + "…") if len(texto) > 43 else texto
                 self.titulo.setText(self.chat["titulo"])
-            mostrado = texto + (f"\n\n📄 {self.adjunto[0]}" if self.adjunto else "")
+            mostrado = texto + (f"\n\n📎 {self.adjunto[0]}" if self.adjunto else "")
             self.chat["mensajes"].append({"rol": "yo", "texto": mostrado})
             self.col.addWidget(Mensaje("yo", mostrado))
             self.entrada.clear()

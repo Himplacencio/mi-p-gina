@@ -81,6 +81,9 @@ de CachyOS: su política no permite redistribuirlos).
   con el formato de OpenAI (OpenRouter, Groq, Gemini…) en vez del motor del PC (lo pidió la gente para no gastar
   recursos). La llave la pone cada persona y queda en `~/.config/moonos/ia-api.json` (permisos 600); `moonos-ia`
   (`api()`, `peticion()`, `probar_api()`) manda ahí todo lo de Eclipse y Luna. Con la API lo escrito sale del PC (se avisa).
+- **Adjuntar (📎, 14 de diciembre):** textos y PDF con cualquier IA (`pdftotext`, paquete `poppler`); fotos y videos solo con
+  «Mi API» (Gemini, OpenAI…): se mandan como imágenes con `ffmpeg` (un video = 8 cuadros, sin sonido). OpenAI está en la lista
+  de servicios; la suscripción de ChatGPT **no** sirve, hace falta una llave de su API (se paga por uso).
 - **Barra de juego:** copia de `barra-de-juego` en `/usr/share/moonos/barra-de-juego/` (ver ORIGEN.md):
   - `moonos-barra-juego`, Super + G, en segundo plano al iniciar sesión;
   - `gpu-screen-recorder` para los clips.

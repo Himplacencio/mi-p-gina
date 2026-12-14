@@ -219,6 +219,7 @@ SERVICIOS = {  # sugerencias para llenar la dirección (la persona puede poner o
     "OpenRouter": ("https://openrouter.ai/api/v1", "qwen/qwen3-32b"),
     "Groq": ("https://api.groq.com/openai/v1", "qwen/qwen3-32b"),
     "Google Gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash"),
+    "OpenAI (ChatGPT)": ("https://api.openai.com/v1", "gpt-5-mini"),
     "Otro": ("", ""),
 }
 
@@ -257,10 +258,22 @@ def _para_api(datos, c):
     """Los servicios de internet no entienden lo propio de Qwen y llama.cpp: se quita."""
     d = {k: v for k, v in datos.items() if k not in ("chat_template_kwargs", "top_k", "min_p")}
     d["model"] = c["modelo"]
+    # Las IA que «piensan» antes de responder (Gemini 2.5, GPT-5) gastan del mismo límite de palabras al
+    # pensar: con un límite chico devuelven la respuesta vacía. Se deja un mínimo holgado (solo se cobra lo usado).
+    if "max_tokens" in d:
+        d["max_tokens"] = max(int(d["max_tokens"]), 2048)
+    # OpenAI: sus modelos nuevos piden «max_completion_tokens» y no aceptan cambiar temperature ni top_p
+    if "api.openai.com" in c.get("url", ""):
+        if "max_tokens" in d:
+            d["max_completion_tokens"] = d.pop("max_tokens")
+        d.pop("temperature", None); d.pop("top_p", None)
     msgs = []
     for m in d.get("messages") or []:
         if isinstance(m.get("content"), str):
             m = dict(m, content=m["content"].replace(" /no_think", "").replace("/no_think", ""))
+        elif isinstance(m.get("content"), list):      # texto + imágenes (fotos y cuadros de video)
+            m = dict(m, content=[dict(x, text=x["text"].replace(" /no_think", "").replace("/no_think", ""))
+                                 if x.get("type") == "text" else x for x in m["content"]])
         msgs.append(m)
     if msgs:
         d["messages"] = msgs
@@ -291,7 +304,7 @@ def probar_api():
         r = _http("/v1/chat/completions", {"messages": [{"role": "user", "content": "Responde solo: ok"}], "max_tokens": 5}, 30)
         return bool(r.get("choices")), "Funciona: la IA respondió."
     except urllib.error.HTTPError as e:
-        return False, {401: "La llave no es válida.", 403: "La llave no tiene permiso.", 404: "No se encontró: revisa la dirección o el modelo.",
+        return False, {400: "El servicio no aceptó la pregunta: revisa el nombre del modelo.", 401: "La llave no es válida.", 403: "La llave no tiene permiso.", 404: "No se encontró: revisa la dirección o el modelo.",
                        429: "El servicio dice que hiciste demasiadas preguntas o se acabó tu cuota."}.get(e.code, f"El servicio respondió con error {e.code}.")
     except (OSError, ValueError) as e:
         return False, f"No se pudo conectar ({e})."
@@ -539,6 +552,8 @@ def paso_en_palabras(nombre, args):
 
 def precalentar():
     """Enciende el motor y le hace leer las instrucciones antes de la primera pregunta (más rápido)."""
+    if api():      # con un servicio de internet no hay nada que precalentar (y cada pregunta se cobra)
+        return
     if servidor():
         try:
             _http("/v1/chat/completions", {"messages": [{"role": "system", "content": sistema()},
