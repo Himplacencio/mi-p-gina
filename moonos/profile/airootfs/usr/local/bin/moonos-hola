@@ -12,22 +12,30 @@ import os
 import sys
 
 from PyQt6.QtCore import QElapsedTimer, QPointF, QRectF, Qt, QTimer
-from PyQt6.QtGui import (QBrush, QColor, QFont, QFontDatabase, QLinearGradient, QPainter, QPainterPath, QPen,
+from PyQt6.QtGui import (QBrush, QColor, QFont, QFontDatabase, QLinearGradient, QPainter, QPainterPath, QPainterPathStroker, QPen,
                          QRadialGradient)
 from PyQt6.QtWidgets import QApplication, QWidget
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 FUENTES = [d for d in ("/usr/share/moonos/fuentes", os.path.join(AQUI, "..", "..", "share", "moonos", "fuentes"))
            if os.path.isdir(d)]
-DUR = 6.4  # segundos
+DUR = 8.6  # segundos
 
 # Momentos de la animación (segundos)
-T_LUNA, T_BURBUJA, T_FONDO, T_HELLO, T_NOMBRE, T_FIN = 0.0, 1.05, 1.3, 1.75, 3.55, 5.55
+T_LUNA, T_BURBUJA, T_FONDO, T_POP, T_HELLO, T_HELLO_FIN, T_NOMBRE, T_NOMBRE_FIN, T_FIN = \
+    0.0, 1.35, 1.6, 2.45, 2.45, 4.95, 4.55, 6.0, 7.35
 
 
 def suave(x):
+    """Curva muy suave (arranca y frena despacio)."""
     x = max(0.0, min(1.0, x))
-    return x * x * (3 - 2 * x)
+    return x * x * x * (x * (6 * x - 15) + 10)
+
+
+def sale(x):
+    """Sale rápido y frena muy despacio (para cosas que aparecen)."""
+    x = max(0.0, min(1.0, x))
+    return 1 - (1 - x) ** 4
 
 
 def tramo(t, a, b):
@@ -98,6 +106,12 @@ class Hola(QWidget):
         self.hello, self.hello_trazos = self._texto("hello", base * 0.20, W / 2, H * 0.46)
         self.nom, self.nom_trazos = (self._texto(self.nombre, base * 0.075, W / 2, H * 0.50 + base * 0.19)
                                      if self.nombre else (None, []))
+        # se preparan ya los textos terminados, para que no haya un tirón cuando empiezan a escribirse
+        self._caches = {}
+        self._cache(self.hello, base * 0.0105)
+        if self.nom is not None:
+            self._cache(self.nom, base * 0.0058)
+        self._azar()
 
     def _texto(self, txt, tam, cx, cy):
         f = QFont(self.familia); f.setPixelSize(max(12, int(tam)))
@@ -135,92 +149,228 @@ class Hola(QWidget):
         self.pintar(p, self.t)
         p.end()
 
+    def _fondo(self, t, abre):
+        """Fondo de lavanda e índigo con cápsulas de luz que flotan (se dibuja chico y se agranda: es suave y rápido)."""
+        from PyQt6.QtGui import QImage
+        W, H = max(1, self.width() // 6), max(1, self.height() // 6)
+        img = QImage(W, H, QImage.Format.Format_ARGB32_Premultiplied); img.fill(QColor(6, 5, 16))
+        q = QPainter(img); q.setRenderHint(QPainter.RenderHint.Antialiasing)
+        q.setOpacity(abre)
+        g = QLinearGradient(0, 0, W, H)
+        g.setColorAt(0, QColor(28, 22, 82)); g.setColorAt(0.55, QColor(56, 42, 138)); g.setColorAt(1, QColor(16, 12, 46))
+        q.fillRect(0, 0, W, H, g)
+        base = min(W, H * 1.5)
+        for (fx, fy, fr, col, vx, vy, fase) in ((0.80, 0.15, 0.60, QColor(169, 150, 255, 160), 0.23, 0.17, 0.0),
+                                               (0.12, 0.88, 0.66, QColor(110, 200, 235, 120), 0.19, 0.29, 1.7),
+                                               (0.30, 0.20, 0.34, QColor(255, 205, 150, 70), 0.31, 0.21, 3.1),
+                                               (0.65, 0.80, 0.40, QColor(210, 120, 255, 80), 0.17, 0.25, 4.4)):
+            x = W * fx + math.sin(t * vx + fase) * W * 0.08
+            y = H * fy + math.cos(t * vy + fase) * H * 0.08
+            r = base * fr * (0.75 + 0.25 * sale(abre))
+            rg = QRadialGradient(QPointF(x, y), r)
+            c1 = QColor(col); c1.setAlpha(0)
+            rg.setColorAt(0, col); rg.setColorAt(1, c1)
+            q.setBrush(QBrush(rg)); q.setPen(Qt.PenStyle.NoPen); q.drawEllipse(QPointF(x, y), r, r)
+        q.end()
+        return img
+
+    def _azar(self):
+        if getattr(self, "_semillas", None) is None:
+            import random
+            rnd = random.Random(7)
+            self._estrellas = [(rnd.random(), rnd.random(), rnd.uniform(0.6, 2.2), rnd.uniform(0, 6.28), rnd.uniform(0.8, 2.2))
+                               for _ in range(140)]
+            self._chispas = [(rnd.uniform(0, 6.28), rnd.uniform(0.6, 1.0), rnd.uniform(1.2, 3.2)) for _ in range(46)]
+            self._polvo = [(rnd.random(), rnd.random(), rnd.uniform(1, 3), rnd.uniform(0.01, 0.035), rnd.uniform(0, 6.28))
+                           for _ in range(60)]
+            self._semillas = True
+
     def pintar(self, p, t):
+        self._azar()
         W, H = self.width(), self.height()
         cx, cy = W / 2, H / 2
         base = min(W, H * 1.5)
-        salida = 1 - tramo(t, T_FIN, DUR)  # todo se desvanece al final y aparece el escritorio
+        salida = 1 - suave((t - T_FIN) / (DUR - T_FIN))
         p.setOpacity(salida)
 
-        # fondo: noche casi negra que se abre en un degradado índigo y lavanda con cápsulas de luz
-        p.fillRect(self.rect(), QColor(6, 5, 16))
-        abre = tramo(t, T_FONDO - 0.2, T_FONDO + 1.0)
-        if abre > 0:
-            g = QLinearGradient(0, 0, W, H)
-            g.setColorAt(0, QColor(30, 24, 86)); g.setColorAt(0.55, QColor(58, 44, 140)); g.setColorAt(1, QColor(18, 14, 50))
-            p.setOpacity(salida * abre); p.fillRect(self.rect(), g)
-            for (fx, fy, fr, col, vel) in ((0.82, 0.12, 0.55, QColor(169, 150, 255, 150), 0.05),
-                                           (0.10, 0.92, 0.62, QColor(120, 200, 230, 110), -0.04),
-                                           (0.30, 0.18, 0.30, QColor(255, 210, 150, 60), 0.07)):
-                x = W * fx + math.sin(t * vel * 6) * W * 0.03
-                y = H * fy + math.cos(t * vel * 5) * H * 0.03
-                r = base * fr * (0.85 + 0.15 * abre)
-                rg = QRadialGradient(QPointF(x, y), r)
-                c0 = QColor(col); c1 = QColor(col); c1.setAlpha(0)
-                rg.setColorAt(0, c0); rg.setColorAt(1, c1)
-                p.setBrush(QBrush(rg)); p.setPen(Qt.PenStyle.NoPen)
-                p.drawEllipse(QPointF(x, y), r, r)
-            p.setOpacity(salida)
+        # fondo
+        abre = suave((t - T_FONDO) / 1.6)
+        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        p.drawImage(QRectF(0, 0, W, H), self._fondo(t, abre))
 
-        # la luna: aparece brillando y se encoge hasta volverse una burbuja de vidrio que se desvanece
-        if t < T_HELLO + 0.4:
-            nace = tramo(t, 0.1, 0.7)
-            burbuja = tramo(t, T_BURBUJA, T_BURBUJA + 0.45)
-            se_va = tramo(t, T_HELLO - 0.1, T_HELLO + 0.4)
-            r = base * (0.075 - 0.035 * burbuja) * (0.85 + 0.15 * nace)
-            p.setOpacity(salida * nace * (1 - se_va))
-            halo = QRadialGradient(QPointF(cx, cy), r * 3)
-            halo.setColorAt(0, QColor(200, 185, 255, 120)); halo.setColorAt(1, QColor(200, 185, 255, 0))
-            p.setBrush(QBrush(halo)); p.setPen(Qt.PenStyle.NoPen); p.drawEllipse(QPointF(cx, cy), r * 3, r * 3)
-            # luna creciente (círculo menos otro corrido); el corte se cierra al volverse burbuja
-            luna = QPainterPath(); luna.addEllipse(QPointF(cx, cy), r, r)
-            corte = QPainterPath()
-            corte.addEllipse(QPointF(cx + r * (0.45 + 1.2 * burbuja), cy - r * (0.32 + 0.9 * burbuja)), r * 0.92, r * 0.92)
-            forma = luna.subtracted(corte)
-            lg = QLinearGradient(cx - r, cy - r, cx + r, cy + r)
-            lg.setColorAt(0, QColor(255, 255, 255)); lg.setColorAt(1, QColor(205, 195, 255))
-            p.setBrush(QBrush(lg)); p.drawPath(forma)
-            if burbuja > 0:  # brillo de vidrio de la burbuja
-                p.setOpacity(salida * nace * burbuja * (1 - se_va))
-                bg = QRadialGradient(QPointF(cx - r * 0.35, cy - r * 0.4), r * 1.3)
-                bg.setColorAt(0, QColor(255, 255, 255, 230)); bg.setColorAt(0.5, QColor(190, 220, 255, 120))
-                bg.setColorAt(1, QColor(150, 130, 255, 70))
-                p.setBrush(QBrush(bg)); p.setPen(QPen(QColor(255, 255, 255, 180), max(1.0, r * 0.06)))
-                p.drawEllipse(QPointF(cx, cy), r, r)
-            p.setOpacity(salida)
+        # estrellas que titilan (se ven más en lo oscuro del principio)
+        p.setPen(Qt.PenStyle.NoPen)
+        for (fx, fy, tam, fase, vel) in self._estrellas:
+            a = (0.35 + 0.65 * (0.5 + 0.5 * math.sin(t * vel * 2 + fase))) * suave(t / 1.2) * (1 - 0.55 * abre)
+            p.setBrush(QColor(255, 255, 255, int(200 * a)))
+            y = (fy * H - t * tam * 4) % H
+            p.drawEllipse(QPointF(fx * W, y), tam * base / 1400, tam * base / 1400)
 
-        # «hello» escrito a mano, como un tubo de vidrio, y después el nombre
-        self._escribir(p, self.hello, self.hello_trazos, t, T_HELLO, T_HELLO + 1.75, base * 0.0105)
+        # polvo de luz que sube despacio
+        for (fx, fy, tam, vel, fase) in self._polvo:
+            a = abre * (0.4 + 0.6 * (0.5 + 0.5 * math.sin(t * 1.3 + fase)))
+            x = fx * W + math.sin(t * 0.6 + fase) * W * 0.02
+            y = ((fy - t * vel) % 1.0) * H
+            p.setBrush(QColor(230, 220, 255, int(120 * a)))
+            p.drawEllipse(QPointF(x, y), tam * base / 1100, tam * base / 1100)
+
+        # cámara: se acerca muy despacio todo el rato, y al final se acerca un poco más
+        zoom = 1.0 + 0.045 * suave(t / T_FIN) + 0.07 * suave((t - T_FIN) / (DUR - T_FIN))
+        p.save()
+        p.translate(cx, cy); p.scale(zoom, zoom); p.translate(-cx, -cy)
+
+        self._luna(p, t, cx, cy, base, salida)
+
+        # los textos flotan suavemente, y al final suben un poco mientras se desvanecen
+        flota = math.sin(t * 1.4) * base * 0.004 - base * 0.03 * suave((t - T_FIN) / (DUR - T_FIN))
+        p.translate(0, flota)
+        self._escribir(p, self.hello, self.hello_trazos, t, T_HELLO, T_HELLO_FIN, base * 0.0105)
         if self.nom is not None:
-            self._escribir(p, self.nom, self.nom_trazos, t, T_NOMBRE, T_NOMBRE + 1.1, base * 0.0055)
+            self._escribir(p, self.nom, self.nom_trazos, t, T_NOMBRE, T_NOMBRE_FIN, base * 0.0058)
+        p.restore()
+
+    def _luna(self, p, t, cx, cy, base, salida):
+        if t > T_POP + 1.4:
+            return
+        nace = sale(t / 1.2)
+        burbuja = suave((t - T_BURBUJA) / 0.9)
+        pop = suave((t - T_POP) / 0.35)
+        giro = (1 - nace) * -25
+        r = base * (0.08 - 0.038 * burbuja) * (0.6 + 0.4 * nace) * (1 + 0.25 * pop)
+        # la burbuja «respira» (se estira un poquito) antes de reventar
+        estira = 1 + 0.06 * burbuja * math.sin(t * 9) * (1 - pop)
+        p.save()
+        p.translate(cx, cy); p.rotate(giro); p.scale(estira, 2 - estira)
+        vis = nace * (1 - pop)
+        if vis > 0.001:
+            p.setOpacity(salida * vis)
+            pulso = 1 + 0.08 * math.sin(t * 3)
+            halo = QRadialGradient(QPointF(0, 0), r * 3.4 * pulso)
+            halo.setColorAt(0, QColor(205, 190, 255, 130)); halo.setColorAt(0.4, QColor(170, 150, 255, 45))
+            halo.setColorAt(1, QColor(170, 150, 255, 0))
+            p.setBrush(QBrush(halo)); p.setPen(Qt.PenStyle.NoPen); p.drawEllipse(QPointF(0, 0), r * 3.4 * pulso, r * 3.4 * pulso)
+            luna = QPainterPath(); luna.addEllipse(QPointF(0, 0), r, r)
+            corte = QPainterPath()
+            corte.addEllipse(QPointF(r * (0.45 + 1.3 * burbuja), -r * (0.32 + 1.0 * burbuja)), r * 0.92, r * 0.92)
+            lg = QLinearGradient(-r, -r, r, r)
+            lg.setColorAt(0, QColor(255, 255, 255)); lg.setColorAt(1, QColor(205, 195, 255))
+            p.setBrush(QBrush(lg)); p.drawPath(luna.subtracted(corte))
+            if burbuja > 0:
+                p.setOpacity(salida * vis * burbuja)
+                bg = QRadialGradient(QPointF(-r * 0.35, -r * 0.4), r * 1.3)
+                bg.setColorAt(0, QColor(255, 255, 255, 235)); bg.setColorAt(0.5, QColor(190, 220, 255, 120))
+                bg.setColorAt(1, QColor(150, 130, 255, 80))
+                p.setBrush(QBrush(bg)); p.setPen(QPen(QColor(255, 255, 255, 190), max(1.0, r * 0.06)))
+                p.drawEllipse(QPointF(0, 0), r, r)
+                p.setPen(Qt.PenStyle.NoPen); p.setBrush(QColor(255, 255, 255, 200))
+                p.drawEllipse(QPointF(-r * 0.42, -r * 0.45), r * 0.16, r * 0.1)
+        p.restore()
+        # ondas que salen de la burbuja
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        for k in range(3):
+            o = (t - T_BURBUJA - 0.25 - k * 0.32) / 1.6
+            if 0 < o < 1:
+                p.setOpacity(salida * (1 - o) * 0.55)
+                p.setPen(QPen(QColor(220, 210, 255), max(1.0, base * 0.0018 * (1 - o))))
+                rr = base * (0.04 + 0.22 * sale(o))
+                p.drawEllipse(QPointF(cx, cy), rr, rr)
+        # al reventar: chispas que salen volando y se apagan
+        o = (t - T_POP) / 1.3
+        if 0 < o < 1:
+            p.setPen(Qt.PenStyle.NoPen)
+            for (ang, vel, tam) in self._chispas:
+                d = base * 0.30 * vel * sale(o)
+                x = cx + math.cos(ang) * d; y = cy + math.sin(ang) * d + base * 0.04 * o * o
+                p.setOpacity(salida * (1 - o) ** 1.5)
+                cg = QRadialGradient(QPointF(x, y), tam * base / 380)
+                cg.setColorAt(0, QColor(255, 255, 255, 255)); cg.setColorAt(1, QColor(210, 195, 255, 0))
+                p.setBrush(QBrush(cg)); p.drawEllipse(QPointF(x, y), tam * base / 380, tam * base / 380)
+        p.setOpacity(salida)
+
+    def _cache(self, path, grosor):
+        """Dibuja una vez el texto ya terminado (resplandor + línea + relleno) y su silueta, para no
+        recalcular los trazos en cada cuadro: así la animación va fluida."""
+        from PyQt6.QtGui import QImage
+        clave = (id(path), round(grosor, 2))
+        if clave in self._caches:
+            return self._caches[clave]
+        m = grosor * 8
+        r = path.boundingRect().adjusted(-m, -m, m, m)
+        img = QImage(int(r.width()) + 2, int(r.height()) + 2, QImage.Format.Format_ARGB32_Premultiplied)
+        img.fill(Qt.GlobalColor.transparent)
+        q = QPainter(img); q.setRenderHint(QPainter.RenderHint.Antialiasing); q.translate(-r.left(), -r.top())
+        g = QLinearGradient(0, path.boundingRect().top(), 0, path.boundingRect().bottom())
+        g.setColorAt(0, QColor(255, 255, 255, 70)); g.setColorAt(0.5, QColor(220, 210, 255, 40)); g.setColorAt(1, QColor(170, 230, 255, 60))
+        q.setPen(Qt.PenStyle.NoPen); q.setBrush(QBrush(g)); q.drawPath(path); q.setBrush(Qt.BrushStyle.NoBrush)
+        for ancho, color in self._capas(grosor, completas=True):
+            q.setPen(self._pluma(color, ancho)); q.drawPath(path)
+        q.end()
+        sil = QImage(img.size(), QImage.Format.Format_ARGB32_Premultiplied); sil.fill(Qt.GlobalColor.transparent)
+        q = QPainter(sil); q.setRenderHint(QPainter.RenderHint.Antialiasing); q.translate(-r.left(), -r.top())
+        q.setPen(self._pluma(QColor(255, 255, 255), grosor * 2.2)); q.setBrush(QColor(255, 255, 255, 140)); q.drawPath(path)
+        q.end()
+        self._caches[clave] = (r.topLeft(), img, sil)
+        return self._caches[clave]
+
+    @staticmethod
+    def _pluma(color, ancho):
+        pen = QPen(color, ancho); pen.setCapStyle(Qt.PenCapStyle.RoundCap); pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        return pen
+
+    @staticmethod
+    def _capas(grosor, completas):
+        lista = ((7.0, 10), (5.5, 14), (4.2, 20), (3.1, 32), (2.2, 60)) if completas else ((3.4, 55),)
+        return [(grosor * k, QColor(185, 165, 255, a)) for k, a in lista] + [(grosor, QColor(255, 255, 255, 250))]
 
     def _escribir(self, p, path, lista, t, a, b, grosor):
         if t < a:
             return
-        avance = suave((t - a) / (b - a)) if t < b else 1.0
-        relleno = tramo(t, b - 0.25, b + 0.6)
+        if getattr(self, "_caches", None) is None:
+            self._caches = {}
+        op = p.opacity()
+        x = (t - a) / (b - a)
+        # velocidad pareja, con arranque y frenado suaves
+        avance = 1.0 if x >= 1 else max(0.0, min(1.0, 0.5 - 0.5 * math.cos(math.pi * max(0.0, x))))
+        listo = suave((t - b + 0.15) / 0.6)  # paso suave de «escribiendo» a «terminado»
+        esquina, img, sil = self._cache(path, grosor)
+        punta = None
+        if listo < 1:
+            p.setOpacity(op * (1 - listo)); p.setBrush(Qt.BrushStyle.NoBrush)
+            for ancho, color in self._capas(grosor, completas=False):
+                p.setPen(self._pluma(color, ancho))
+                punta = dibujar_parcial(p, lista, avance)
+        if listo > 0:
+            late = 0.9 + 0.1 * math.sin((t - b) * 2.4)  # el brillo late despacio
+            p.setOpacity(op * listo * late)
+            p.drawImage(esquina, img)
+        p.setOpacity(op)
+        # brillo que recorre las letras una vez escritas
         r = path.boundingRect()
-        # relleno de vidrio (aparece cuando termina de escribirse)
-        if relleno > 0:
-            g = QLinearGradient(r.left(), r.top(), r.left(), r.bottom())
-            g.setColorAt(0, QColor(255, 255, 255, int(60 * relleno)))
-            g.setColorAt(0.5, QColor(220, 210, 255, int(55 * relleno)))
-            g.setColorAt(1, QColor(170, 230, 255, int(50 * relleno)))
-            p.setPen(Qt.PenStyle.NoPen); p.setBrush(QBrush(g)); p.drawPath(path)
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        # resplandor suave + línea brillante
-        for ancho, color in ((grosor * 4.5, QColor(190, 170, 255, 45)), (grosor * 2.2, QColor(220, 210, 255, 110)),
-                             (grosor, QColor(255, 255, 255, 245))):
-            pen = QPen(color, ancho); pen.setCapStyle(Qt.PenCapStyle.RoundCap); pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-            p.setPen(pen)
-            punta = dibujar_parcial(p, lista, avance)
-        # chispa en la punta del lápiz mientras escribe
+        s_ = (t - b - 0.2) / 1.2
+        if 0 < s_ < 1:
+            from PyQt6.QtGui import QImage
+            tmp = QImage(sil)
+            q = QPainter(tmp); q.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+            bx = (r.left() - esquina.x()) - r.width() * 0.3 + r.width() * 1.6 * suave(s_)
+            sg = QLinearGradient(bx - r.width() * 0.14, 0, bx + r.width() * 0.14, 0)
+            sg.setColorAt(0, QColor(255, 255, 255, 0)); sg.setColorAt(0.5, QColor(255, 255, 255, 200)); sg.setColorAt(1, QColor(255, 255, 255, 0))
+            q.fillRect(tmp.rect(), sg); q.end()
+            p.drawImage(esquina, tmp)
+        # chispa en la punta del lápiz mientras escribe, con una estela de puntitos
         if punta is not None and avance < 1:
             rr = grosor * 7
             cg = QRadialGradient(punta, rr)
             cg.setColorAt(0, QColor(255, 255, 255, 255)); cg.setColorAt(0.35, QColor(230, 215, 255, 160))
             cg.setColorAt(1, QColor(200, 180, 255, 0))
             p.setPen(Qt.PenStyle.NoPen); p.setBrush(QBrush(cg)); p.drawEllipse(punta, rr, rr)
+            for k in range(1, 6):
+                ang = t * 7 + k * 1.3
+                d = grosor * (2 + k * 1.6)
+                p.setOpacity(op * (1 - k / 6))
+                p.setBrush(QColor(240, 230, 255))
+                p.drawEllipse(QPointF(punta.x() - d * 0.8 + math.cos(ang) * grosor, punta.y() + math.sin(ang) * grosor * 1.5 + k * grosor * 0.6),
+                              grosor * 0.5, grosor * 0.5)
+            p.setOpacity(op)
 
 
 def main():
