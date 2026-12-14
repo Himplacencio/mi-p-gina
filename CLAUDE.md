@@ -157,6 +157,9 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
 - **«Volver atrás» (10 de diciembre):** copias del sistema antes de cada actualización (snapper + snap-pac +
   grub-btrfs, `moonos-copias` y la app `moonos-volver`), arrancables desde GRUB. Prueba: `moonos-volver-prueba.yml`.
   Falta probar en un PC real arrancar una copia desde el menú de GRUB.
+  **Guardado antes de root (14 de diciembre, idea de la gente):** lo que Eclipse hace como administrador pasa por
+  `moonos-copias antes "<qué>" -- <orden>` (una sola contraseña): guarda una copia «Antes de <qué>» y, si la orden falla,
+  llega un aviso con «Restaurar» que abre `moonos-volver`.
 - **Mouse invertido con RustDesk** (lo reportó un tester): en local ya funciona (se arregló desactivando el panel
   táctil), pero a través de RustDesk sigue invertido. Falta revisar.
 - **Licencia GPL-3.0 para MoonOS:** se le preguntó al dueño y todavía no confirmó.
