@@ -6,6 +6,7 @@ nombre de la persona debajo. Después se desvanece y queda el escritorio.
   moonos-hola [nombre]       muestra la animación (unos 14 segundos; un clic o una tecla la salta)
   MOONOS_HOLA_CUADROS=dir    guarda los cuadros en dir (para videos y pruebas) y sale, sin pantalla
                              (MOONOS_HOLA_TAM=1920x1080, MOONOS_HOLA_FPS=30)
+  MOONOS_HOLA_FONDO=imagen   usa esa imagen de fondo (si no, el fondo de escritorio que tiene la persona)
 
 Lo llama Luna al iniciar (moonos-luna --saludar). La letra es la «cursive» de Hershey (dominio público),
 en /usr/share/moonos/fuentes/cursiva-hershey.json.
@@ -36,6 +37,35 @@ T_NOMBRE = T_HELLO + DUR_HELLO - 0.3
 DUR_NOMBRE = 2.6
 T_FIN = T_NOMBRE + DUR_NOMBRE + 1.8
 DUR = T_FIN + 1.6
+
+
+def fondo_de_escritorio():
+    """La imagen del fondo de escritorio que tiene puesta la persona en Plasma (o None)."""
+    import configparser, glob
+    from urllib.parse import unquote
+    arch = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")),
+                        "plasma-org.kde.plasma.desktop-appletsrc")
+    c = configparser.RawConfigParser(strict=False)
+    try:
+        c.read(arch, encoding="utf-8")
+    except (configparser.Error, OSError):
+        return None
+    for sec in c.sections():
+        if sec.endswith("[Wallpaper][org.kde.image][General") and c.has_option(sec, "Image"):
+            img = unquote(c.get(sec, "Image").strip())
+            if img.startswith("file://"):
+                img = img[7:]
+            if os.path.isdir(img):  # paquete de fondo: se elige la imagen más grande
+                fotos = glob.glob(os.path.join(img, "contents", "images", "*"))
+                def tam(f):
+                    try:
+                        a, b = os.path.splitext(os.path.basename(f))[0].split("x"); return int(a) * int(b)
+                    except ValueError:
+                        return 0
+                img = max(fotos, key=tam) if fotos else ""
+            if os.path.isfile(img):
+                return img
+    return None
 
 
 def suave(x):
@@ -199,6 +229,19 @@ class Hola(QWidget):
         # los textos terminados se dibujan una sola vez (así la animación va fluida)
         self._listo = {}
         self._parcial = {}
+        # el fondo de escritorio de la persona (nítido y desenfocado); si no hay, el fondo de vidrio de MoonOS
+        self._foto = self._foto_borrosa = None
+        ruta = os.environ.get("MOONOS_HOLA_FONDO") or fondo_de_escritorio()
+        if ruta:
+            im = QImage(ruta)
+            if not im.isNull():
+                im = im.scaled(W, H, Qt.AspectRatioMode.KeepAspectRatioByExpanding, Qt.TransformationMode.SmoothTransformation)
+                im = im.copy((im.width() - W) // 2, (im.height() - H) // 2, W, H)
+                self._foto = im.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+                chica = im.scaled(max(1, W // 24), max(1, H // 24), Qt.AspectRatioMode.IgnoreAspectRatio,
+                                  Qt.TransformationMode.SmoothTransformation)
+                self._foto_borrosa = chica.scaled(W, H, Qt.AspectRatioMode.IgnoreAspectRatio,
+                                                  Qt.TransformationMode.SmoothTransformation)
         for clave, datos, g in (("hello", self.hello, self.g_hello), ("nom", self.nom, self.g_nom)):
             if datos and datos[0]:
                 path, _ = camino_parcial(datos[0], datos[1], 1.0)
@@ -271,7 +314,20 @@ class Hola(QWidget):
         p.setOpacity(salida)
         claro = suave((t - T_CLARO) / 1.8)
         p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-        p.drawImage(QRectF(0, 0, W, H), self._fondo(t, claro))
+        if self._foto is not None:
+            # el fondo de la persona: aparece desenfocado (para que se lean las letras) y al final se enfoca,
+            # justo cuando se ve el escritorio, que tiene el mismo fondo
+            p.fillRect(self.rect(), QColor(8, 7, 20))
+            p.setOpacity(salida * claro)
+            p.drawImage(0, 0, self._foto)
+            enfoque = suave((t - T_FIN + 0.4) / 1.2)
+            p.setOpacity(salida * claro * (1 - enfoque))
+            p.drawImage(QRectF(0, 0, W, H), self._foto_borrosa)
+            p.setOpacity(salida * claro * (1 - enfoque) * 0.18)
+            p.fillRect(self.rect(), QColor(20, 16, 50))
+            p.setOpacity(salida)
+        else:
+            p.drawImage(QRectF(0, 0, W, H), self._fondo(t, claro))
 
         # la cámara se acerca muy despacio todo el rato
         zoom = 1.0 + 0.035 * suave(t / DUR)
