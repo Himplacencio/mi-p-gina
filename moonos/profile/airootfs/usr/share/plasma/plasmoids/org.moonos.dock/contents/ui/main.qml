@@ -122,7 +122,7 @@ PlasmoidItem {
     }
     Timer { id: mostrarLupa; interval: 120; onTriggered: { root.ubicarLupa(); root.lupaLista = true } }
     // al salir el mouse los íconos vuelven a su tamaño en la lupa y después se cierra
-    Timer { id: cerrando; interval: 300 }
+    Timer { id: cerrando; interval: 220 }
     onMouseEncimaChanged: {
         if (mouseEncima) cerrando.stop();
         else if (conLupa) { cerrando.restart(); mouseX = -1000 }
@@ -163,6 +163,10 @@ PlasmoidItem {
             id: lupaCaja
             width: fila.width + root.extraLado * 2
             height: fila.height + root.extraArriba
+            // al salir el mouse (por ejemplo, cuando la barra se esconde sola en pantalla completa) la lupa
+            // se desvanece enseguida: así no quedan íconos flotando que se puedan apretar ni se van «en seco»
+            opacity: root.mouseEncima ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
             // Los íconos se separan al crecer, pero sin salirse más que «holgura» por cada lado: si no
             // caben, se separan un poco menos («junta» < 1). El ícono del mouse se queda quieto, salvo
             // cerca de las puntas, donde se corre un poco para no tapar el Launchpad ni la papelera.
@@ -214,6 +218,7 @@ PlasmoidItem {
                     }
                     // los clics en la lupa hacen lo mismo que en el dock de abajo
                     TapHandler {
+                        enabled: root.mouseEncima   // mientras se desvanece, ya no recibe clics
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                         onTapped: (punto, boton) => {
                             if (!grande.abajo) return;
@@ -298,7 +303,9 @@ PlasmoidItem {
                     smooth: true
                     // (sin «active»: ese estado de KDE aclaraba el ícono y se veía medio blanco)
                     // con la lupa, los íconos grandes se dibujan allá y estos se esconden
-                    opacity: root.lupaLista ? 0 : 1
+                    // (al cerrarse aparecen de a poco, a la par que la lupa se desvanece)
+                    opacity: root.lupaLista && root.mouseEncima ? 0 : 1
+                    Behavior on opacity { enabled: !root.mouseEncima; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                     // Estilo Noche: íconos en gris; recuperan el color bajo el mouse
                     // (sin tarjeta de video, «software», el efecto no se dibuja: ahí se dejan a color)
                     layer.enabled: Plasmoid.configuration.monocromo === true && GraphicsInfo.api !== GraphicsInfo.Software
