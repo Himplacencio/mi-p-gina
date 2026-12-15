@@ -58,6 +58,17 @@ exec(compile(src[:src.index('if len(sys.argv) > 2 and sys.argv[1] == "--probar":
 sys.exit(1 if ns["es_eco"](sys.argv[2], sys.argv[1]) else 0)
 PY
     done
+    # Eclipse conversa (lo reportó el dueño): dice su nombre, sigue la charla y no contesta con frases de asistente
+    echo "--- charla con Eclipse"
+    out="$(python3 "$BIN/moonos-luna" --probar-ia "quien eres")"; echo "$out"
+    echo "$out" | tail -1 | grep -qi 'eclipse' || { echo "FALLA ($modelo): no dijo que se llama Eclipse"; FALLAS=1; }
+    echo "$out" | tail -1 | grep -qi 'soy luna' && { echo "FALLA ($modelo): dijo que es Luna"; FALLAS=1; }
+    for frase in "hola como estas" "no te pregunte nada, solo te dije que te llamas eclipse, no luna" "hoy me fue bien en el colegio"; do
+        out="$(python3 "$BIN/moonos-luna" --probar-ia "$frase")"; echo "$out"
+        echo "$out" | tail -1 | grep -q '"ia"' || { echo "FALLA ($modelo): «$frase» no lo contestó la IA"; FALLAS=1; }
+        echo "$out" | tail -1 | grep -qiE 'si tienes alguna pregunta|solo (estoy|sirvo)|hech[oa] (solo )?para ayudar' \
+            && { echo "FALLA ($modelo): «$frase» contestó como asistente en vez de conversar"; FALLAS=1; }
+    done
     grep -E 'VmRSS|VmHWM' /proc/$pid/status || true
     grep -iE "vulkan|ggml_|backend|no usable|error" "$HOME/.cache/moonos/ia/motor.log" | head -8
     python3 "$BIN/moonos-ia" apagar; sleep 3
