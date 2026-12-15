@@ -181,8 +181,13 @@ def usar_ia(texto, a, historial=(), c=None):
     # varias cosas en una frase («abre Discord y Steam y baja el volumen») o una rutina: la IA arma los pasos
     if VARIAS.search(normalizar(texto) or ""):
         return True
+    accion = any(a.get(k) for k in ("run", "abrir", "term", "plan", "confirmar"))
+    # Eclipse conversa: los saludos, «¿quién eres?», «¿cómo estás?» y la charla los contesta la IA, no las
+    # frases fijas de Luna (que decían «Soy Luna» aunque la persona usara Eclipse). Las órdenes siguen siendo de Luna.
+    if es_eclipse(c) and not accion:
+        return True
     # en una charla con la IA, lo que no es una orden concreta sigue con ella
-    return bool(historial) and not any(a.get(k) for k in ("run", "abrir", "term"))
+    return bool(historial) and not accion
 
 
 _VACIAS = set("pone ponme pueden puedes podrias quiero quisiera necesito porfa favor como para algo esta este esto todo".split())
@@ -940,6 +945,8 @@ def entender(dicho):
     if c:
         return c
     if tiene(r"quien eres|como te llamas|que eres"):
+        if es_eclipse():
+            return r("Soy Eclipse, la inteligencia artificial de MoonOS.")
         return r("Soy Luna, la asistente de MoonOS. Funciono sin internet y lo que me dices no sale de tu PC.")
     if tiene(r"\bayuda\b|que (puedes|sabes) hacer|que haces|comandos"):
         return r("Esto es lo que sé hacer. Prueba con cualquiera.", ayuda=True)
