@@ -114,12 +114,6 @@ PlasmoidItem {
     // abierta mientras el mouse está encima, y un poquito más: así el paso del mouse de la barra
     // a la lupa (que queda encima) no la cierra
     readonly property bool lupaAbierta: conLupa && (mouseEncima || cerrando.running)
-    // Con la barra que se esconde sola (pantalla completa, «ocultar automáticamente»), al pasar el
-    // mouse a la lupa la barra cree que el mouse se fue y se esconde, dejando los íconos flotando.
-    // Mientras la lupa está abierta, el dock le pide a Plasma que no esconda la barra (es lo mismo
-    // que hacen los menús abiertos). RequiresAttention (y no AcceptingInput, que le quitaría el
-    // teclado al juego o a la ventana en pantalla completa).
-    Plasmoid.status: lupaAbierta ? PlasmaCore.Types.RequiresAttentionStatus : PlasmaCore.Types.ActiveStatus
     // los íconos de la barra se esconden solo cuando la lupa ya se ve (si no, parpadearían)
     property bool lupaLista: false
     onLupaAbiertaChanged: {
