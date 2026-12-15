@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000">
+<svg width="1080" height="1080" viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <radialGradient id="fondo" cx="50%" cy="42%" r="70%">
+  <stop offset="0" stop-color="#1b1838"/><stop offset=".55" stop-color="#0d0b1f"/><stop offset="1" stop-color="#050410"/>
+ </radialGradient>
+ <linearGradient id="luna" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#fbf3dc"/><stop offset=".5" stop-color="#e8d3a0"/><stop offset="1" stop-color="#b8975a"/>
+ </linearGradient>
+ <linearGradient id="aro" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#e8d3a0" stop-opacity="0"/><stop offset=".5" stop-color="#e8d3a0" stop-opacity=".55"/><stop offset="1" stop-color="#e8d3a0" stop-opacity="0"/>
+ </linearGradient>
+ <filter id="brillo" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="28"/></filter>
+ <mask id="corte"><rect width="1080" height="1080" fill="#fff"/><circle cx="625" cy="470" r="250" fill="#000"/></mask>
+</defs>
+<rect width="1080" height="1080" fill="url(#fondo)"/>
+<circle cx="540" cy="540" r="372" fill="none" stroke="url(#aro)" stroke-width="2" transform="rotate(-28 540 540)"/>
+<g filter="url(#brillo)" opacity=".18"><circle cx="540" cy="540" r="300" fill="#e8d3a0" mask="url(#corte)"/></g>
+<circle cx="540" cy="540" r="300" fill="url(#luna)" mask="url(#corte)"/>
+<g fill="#f6ecd2">
+ <path d="M760 330 l6 20 20 6 -20 6 -6 20 -6 -20 -20 -6 20 -6z" opacity=".95"/>
+ <circle cx="820" cy="455" r="4" opacity=".7"/><circle cx="700" cy="780" r="3" opacity=".5"/>
+ <circle cx="300" cy="250" r="3" opacity=".45"/><circle cx="850" cy="640" r="2.5" opacity=".5"/>
+</g>
+</svg></body></html>
