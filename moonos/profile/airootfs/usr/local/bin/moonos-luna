@@ -439,7 +439,15 @@ def buscar_instalado(nombre):
     q = re.sub(r"\s+", " ", q).strip()
     if not q:
         return None
-    q = ALIAS_APPS.get(q, q)
+    # primero el nombre tal cual (el Launcher de Epic ya tiene versión nativa para Linux); si no hay, el alias
+    # («epic games» → Heroic, con el que mucha gente juega Epic en Linux)
+    encontrado = _buscar_instalado(q)
+    if encontrado or q not in ALIAS_APPS:
+        return encontrado
+    return _buscar_instalado(ALIAS_APPS[q])
+
+
+def _buscar_instalado(q):
     palabras = q.split()
     candidatos = []
     for d in DIRS_APPS:
