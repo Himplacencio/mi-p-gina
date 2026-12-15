@@ -239,7 +239,11 @@ elif mode == "dockfull":
     actions = [(84.0, "alt-f4"), (87.0, "ctrl-alt-t"), (91.0, "meta_l-pgup"), (94.0, "@960,500")]
     t = 96.0
     for vuelta in range(2):
-        actions.append((t, f"@960,{ALTO - 1}")); t += 1.5             # borde de abajo: aparece la barra
+        # borde de abajo: KWin muestra la barra cuando el mouse «empuja» contra el borde un rato (con la
+        # tableta eso es mandar la misma posición varias veces)
+        for k in range(30):
+            actions.append((t, f"@{958 + (k % 2) * 4},{ALTO - 1}")); t += 0.06
+        t += 0.8
         for y in range(ALTO - 1, ALTO - 40, -3):
             actions.append((t, f"@960,{y}")); t += 0.04
         for x in list(range(960, 700, -6)) + list(range(700, 1220, 6)):
