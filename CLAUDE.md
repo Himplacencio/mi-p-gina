@@ -153,7 +153,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   bloqueada. Datos en `~/.local/share/moonos/tiempo`. Falta probarlo en el PC del dueño.
 - **Fortnite / Secure Boot:** a la gente le encantó el video; piden **pruebas reales** cuando esté listo
   (grabación en un PC de verdad: arranque con Secure Boot y, si algún día funciona, el juego). No mostrar nada
-  como logrado sin esa prueba.
+  como logrado sin esa prueba. **Epic respondió (15 de diciembre de 2026):** por ahora EAC v2 solo acepta
+  distribuciones grandes en su lista; más adelante buscarán una forma segura para las pequeñas. Hoy MoonOS no está aceptada.
 - **«Volver atrás» (10 de diciembre):** copias del sistema antes de cada actualización (snapper + snap-pac +
   grub-btrfs, `moonos-copias` y la app `moonos-volver`), arrancables desde GRUB. Prueba: `moonos-volver-prueba.yml`.
   Falta probar en un PC real arrancar una copia desde el menú de GRUB.
