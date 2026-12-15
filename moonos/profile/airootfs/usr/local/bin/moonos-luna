@@ -408,6 +408,84 @@ def paquete(texto):
     return re.sub(r"\s+", "-", p)[:60]
 
 
+# Para desinstalar: el nombre dicho se busca entre lo que de verdad está instalado (antes se ponía en la terminal
+# tal cual, y «desinstala epic games» o «desinstala hola» armaban «pacman -Rns epic-games», que no existe).
+ALIAS_APPS = {"epic games": "heroic", "epic": "heroic", "gog": "heroic", "chrome": "google chrome",
+              "obs": "obs studio", "spoti": "spotify", "visual studio code": "code", "vscode": "code"}
+# lo que sostiene el sistema: no se desinstala por voz
+NO_QUITAR = re.compile(r"^(linux.*|systemd.*|pacman|glibc|bash|sudo|grub|plasma.*|kwin|sddm|mesa|nvidia.*|"
+                       r"networkmanager|pipewire.*|wireplumber|dolphin|konsole|moonos.*|calamares|flatpak|python.*)$")
+
+
+def _leer_desktop(ruta):
+    datos = {}
+    try:
+        for linea in ruta.read_text(errors="ignore").splitlines():
+            if linea.startswith("[") and linea.strip() != "[Desktop Entry]" and datos:
+                break
+            k, _, v = linea.partition("=")
+            if k in ("Name", "GenericName", "NoDisplay", "X-Flatpak") and k not in datos:
+                datos[k] = v.strip()
+    except OSError:
+        pass
+    return datos
+
+
+def buscar_instalado(nombre):
+    """«epic games» → {"nombre": "Heroic Games Launcher", "orden": "flatpak uninstall com.heroic…"} o None si no
+       hay nada instalado con ese nombre. Busca en las apps del menú (Flatpak y del sistema) y en los paquetes."""
+    q = normalizar(re.sub(r"\b(el|la|los|las|un|una|programa|paquete|app|aplicacion|juego|por favor|porfa|de mi pc|del pc)\b",
+                          " ", normalizar(nombre)))
+    q = re.sub(r"\s+", " ", q).strip()
+    if not q:
+        return None
+    q = ALIAS_APPS.get(q, q)
+    palabras = q.split()
+    candidatos = []
+    for d in DIRS_APPS:
+        if not d.is_dir():
+            continue
+        for ruta in d.glob("*.desktop"):
+            datos = _leer_desktop(ruta)
+            nom = normalizar(datos.get("Name", ""))
+            texto = nom + " " + normalizar(ruta.stem.replace(".", " ").replace("-", " "))
+            if nom and all(re.search(rf"\b{re.escape(w)}", texto) for w in palabras):
+                candidatos.append((len(nom), datos.get("Name", ""), ruta, datos))
+    for _, bonito, ruta, datos in sorted(candidatos, key=lambda c: c[0]):
+        if "flatpak" in str(ruta):
+            app = datos.get("X-Flatpak") or ruta.stem
+            usuario = str(ruta).startswith(str(Path.home()))
+            return {"nombre": bonito, "orden": f"flatpak uninstall {'--user ' if usuario else ''}{shlex.quote(app)}"}
+        if str(ruta).startswith(str(Path.home())):
+            continue   # accesos propios de la persona (AppImage, juegos): no son paquetes
+        try:
+            pkg = subprocess.run(["pacman", "-Qqo", str(ruta)], capture_output=True, text=True, timeout=10).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            pkg = ""
+        if pkg and not NO_QUITAR.match(pkg):
+            return {"nombre": bonito, "orden": f"sudo pacman -Rns {shlex.quote(pkg)}"}
+        if pkg:
+            return {"nombre": bonito, "protegido": True}
+    # un paquete sin ícono en el menú, dicho por su nombre exacto («desinstala htop»)
+    pkg = paquete(q)
+    try:
+        existe = pkg and subprocess.run(["pacman", "-Qq", pkg], capture_output=True, timeout=10).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        existe = False
+    if existe:
+        if NO_QUITAR.match(pkg):
+            return {"nombre": pkg, "protegido": True}
+        return {"nombre": pkg, "orden": f"sudo pacman -Rns {shlex.quote(pkg)}"}
+    return None
+
+
+def existe_en_repos(pkg):
+    try:
+        return subprocess.run(["pacman", "-Si", pkg], capture_output=True, timeout=15).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return True   # sin pacman a mano, no se bloquea
+
+
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
          "noviembre", "diciembre"]
@@ -1011,8 +1089,15 @@ def entender(dicho):
                  abrir="moonos-actualizar.desktop")
     m = re.search(r"\b(desinstala|desinstalar|borra el programa|elimina el programa|quita el programa)\s+(.+)", t)
     if m and paquete(m.group(2)):
-        p = paquete(m.group(2))
-        return r(f"Abro la terminal para desinstalar {p}. Te va a pedir tu contraseña.", term=f"sudo pacman -Rns {p}")
+        dicho_app = m.group(2).strip()
+        app = buscar_instalado(dicho_app)
+        if not app:
+            return r(f"No encontré «{dicho_app}» instalado en tu PC, así que no desinstalé nada. Revisa cómo se llama en el "
+                     "menú de apps y dímelo igual.", fijo=True)
+        if app.get("protegido"):
+            return r(f"{app['nombre']} es parte del sistema: si lo quito, MoonOS podría dejar de funcionar. Eso no lo hago.",
+                     bloqueado=True)
+        return r(f"Encontré {app['nombre']}. Abro la terminal para desinstalarlo; te va a pedir confirmar.", term=app["orden"])
     m = re.search(r"\b(instala|instalar|instalame|descarga|descargar)\s+(.+)", t)
     if m and not tiene(r"\bcomo (se )?(instal|descarg)|busca(r|me)? en (internet|google)"):  # eso es una pregunta
         nombre = m.group(2)
@@ -1020,6 +1105,9 @@ def entender(dicho):
             if de_tienda and re.search(rf"\b({pat})\b", nombre):
                 return r(f"{bonito} se instala desde la Tienda MoonOS. Te la abro.", abrir="moonos-tienda.desktop")
         p = paquete(nombre)
+        if p and not existe_en_repos(p):
+            return r(f"No encontré «{m.group(2).strip()}» en los programas de MoonOS. Te abro la Tienda para buscarlo ahí.",
+                     abrir="moonos-tienda.desktop", fijo=True)
         if p:
             return r(f"Abro la terminal para instalar {p}. Te va a pedir tu contraseña.", term=f"sudo pacman -S {p}")
     m = re.search(r"\b(busca|buscar|buscame)\s+(?:el |un )?(?:programa|paquete|app)\s+(.+)", t)
