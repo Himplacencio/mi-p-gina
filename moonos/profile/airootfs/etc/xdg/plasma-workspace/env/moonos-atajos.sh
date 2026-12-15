@@ -1,5 +1,5 @@
 # MoonOS: se ejecuta al entrar a Plasma, antes de que arranquen KWin y los atajos globales.
-# Win + G es de la barra de juego (y Win + Shift + J, de «Escribir a Luna»): si otro atajo de KDE lo usa (por ejemplo la vista de
+# Win + G es de la barra de juego (y Win + J, de la cajita de Luna y Eclipse): si otro atajo de KDE lo usa (por ejemplo la vista de
 # cuadrícula de escritorios de KWin), se le quita, y se asegura que la barra lo tenga.
 python3 - <<'PY' 2>/dev/null || true
 import os, re
@@ -34,16 +34,23 @@ for l in lineas:
     salida.append(l)
 if not barra:
     salida += ["", "[services][moonos-barra-juego.desktop]", "_launch=Meta+G"]; cambio = True
-# Escribir a Luna (la cajita con brillo): Meta + Shift + J, si la persona no le puso otra tecla
+# Eclipse / Luna tiene UN solo atajo (desde el 15 de diciembre de 2026): Meta + J abre la cajita con brillo
+# (que tiene el micrófono para hablar). La burbuja vieja ya no tiene tecla. A quien tenía los atajos de antes
+# (Meta + J la burbuja y Meta + Shift + J la cajita) se le cambian una vez; si había puesto otras teclas, se respetan.
 if "[services][moonos-luna.desktop]" not in salida:
-    salida += ["", "[services][moonos-luna.desktop]", "_launch=Meta+J", "rapida=Meta+Shift+J"]; cambio = True
+    salida += ["", "[services][moonos-luna.desktop]", "_launch=none", "rapida=Meta+J"]; cambio = True
 else:
     i = salida.index("[services][moonos-luna.desktop]")
     j = i + 1
     while j < len(salida) and not salida[j].startswith("["):
         j += 1
-    if not any(x.startswith("rapida=") for x in salida[i + 1:j]):
-        salida.insert(i + 1, "rapida=Meta+Shift+J"); cambio = True
+    bloque = salida[i + 1:j]
+    lanzar = next((x.split("=", 1)[1] for x in bloque if x.startswith("_launch=")), "Meta+J")
+    rapida = next((x.split("=", 1)[1] for x in bloque if x.startswith("rapida=")), "Meta+Shift+J")
+    if lanzar == "Meta+J" and rapida in ("Meta+Shift+J", "Shift+Meta+J"):
+        nuevo = [x for x in bloque if not x.startswith(("_launch=", "rapida="))]
+        salida[i + 1:j] = ["_launch=none", "rapida=Meta+J"] + nuevo
+        cambio = True
 # KWin todavía no anotó su atajo la primera vez: dejar escrito que la cuadrícula va sin tecla
 if "[kwin]" not in salida:
     salida += ["", "[kwin]", "Grid View=none,Meta+G,Alternar la vista de cuadrícula"]; cambio = True
