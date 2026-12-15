@@ -69,6 +69,12 @@ PY
         echo "$out" | tail -1 | grep -qiE 'si tienes alguna pregunta|solo (estoy|sirvo)|hech[oa] (solo )?para ayudar' \
             && { echo "FALLA ($modelo): «$frase» contestó como asistente en vez de conversar"; FALLAS=1; }
     done
+    # no debe decir que no puede hacer lo que sí hace (lo reportó el dueño: decía que no podía desinstalar y después lo hacía)
+    for frase in "puedes desinstalar un programa" "quieres ser mi amigo"; do
+        out="$(python3 "$BIN/moonos-luna" --probar-ia "$frase")"; echo "$out"
+        echo "$out" | tail -1 | grep -qiE 'no (puedo|es posible)|no tengo (la )?(capacidad|permiso)' \
+            && { echo "FALLA ($modelo): «$frase» dijo que no puede"; FALLAS=1; }
+    done
     grep -E 'VmRSS|VmHWM' /proc/$pid/status || true
     grep -iE "vulkan|ggml_|backend|no usable|error" "$HOME/.cache/moonos/ia/motor.log" | head -8
     python3 "$BIN/moonos-ia" apagar; sleep 3
