@@ -18,8 +18,9 @@ window.listo=()=>listas===3;
 const ease=x=>1-Math.pow(1-Math.max(0,Math.min(1,x)),3);
 // destello: sube de golpe en t0 y se apaga en d segundos
 const flash=(t,t0,d)=>t<t0?0:Math.max(0,1-(t-t0)/d);
-function persona(cx,base,esc,cabeza,t,fase){
-  g.save();g.translate(cx,base);g.scale(esc,esc);
+// mov: cuánto mueve la cabeza (0 = quieta, 1 = como el gato del centro del original); giro: inclinación de toda la persona
+function persona(cx,base,esc,cabeza,t,fase,mov=0.35,giro=0){
+  g.save();g.translate(cx,base);g.rotate(giro);g.scale(esc,esc);
   // cuerpo de persona: chaqueta con hombros, brazos y cierre, en grises (como el blanco y negro del original)
   const gr=g.createLinearGradient(0,-380,0,420);gr.addColorStop(0,'#6a6a70');gr.addColorStop(1,'#18181b');
   g.fillStyle='#2e2e33';g.fillRect(-62,-400,124,110);                                  // cuello
@@ -34,8 +35,10 @@ function persona(cx,base,esc,cabeza,t,fase){
   g.fillStyle='#3a3a40';g.beginPath();g.moveTo(-90,-330);g.lineTo(-20,-150);g.lineTo(-40,420);g.lineTo(-150,420);g.lineTo(-170,-300);g.closePath();g.fill(); // solapas
   g.beginPath();g.moveTo(90,-330);g.lineTo(20,-150);g.lineTo(40,420);g.lineTo(150,420);g.lineTo(170,-300);g.closePath();g.fill();
   // cabeza: el logo, con un balanceo suave (como los gatos que mueven la cabeza)
-  const bob=Math.sin(t*5.2+fase)*7, rot=Math.sin(t*3.1+fase)*0.05;
-  g.translate(0,-590+bob);g.rotate(rot);
+  // la cabeza se acerca a la cámara y se aleja, se mece de lado a lado y se inclina (como los gatos)
+  const p=t*4.2+fase, acerca=Math.pow(Math.sin(p),2);
+  const dx=Math.sin(p*.5)*70*mov, dy=(Math.sin(p)*28-acerca*40)*mov, rot=Math.sin(p*.5+.6)*0.22*mov, zs=1+0.22*acerca*mov;
+  g.translate(dx,-590+dy);g.rotate(rot);g.scale(zs,zs);
   g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=60;g.shadowOffsetY=20;
   g.beginPath();g.arc(0,0,215,0,Math.PI*2);g.fillStyle='#000';g.fill();g.shadowColor='transparent';
   g.save();g.beginPath();g.arc(0,0,215,0,Math.PI*2);g.clip();g.drawImage(img[cabeza],-215,-215,430,430);g.restore();
@@ -49,14 +52,18 @@ function fondo(luz){
 }
 function grupo(t,zoom){
   g.save();g.translate(W/2,H*.62);g.scale(zoom,zoom);g.translate(-W/2,-H*.62);
-  persona(W*.2,H*.70,.95,'quantum',t,0);persona(W*.8,H*.70,.95,'planeta',t,2);persona(W*.5,H*.78,1.1,'moonos',t,4);
+  // como la foto del principio del original: dos caras grandes arriba y una abajo al medio, inclinada, todos muy cerca
+  persona(W*.27,H*.80,1.55,'quantum',t,0,.25,.08);persona(W*.76,H*.84,1.65,'planeta',t,2,.25,-.06);
+  persona(W*.85,H*1.17,1.75,'moonos',t,4,.3,-.42);
   g.restore();
 }
 function heroe(t,t0,centro,izq,der){
-  const z=1+0.06*(t-t0);
-  g.save();g.translate(W/2,H*.6);g.scale(z,z);g.translate(-W/2,-H*.6);
-  persona(W*.1,H*.74,.95,izq,t,1);persona(W*.9,H*.74,.95,der,t,3);
-  persona(W*.5,H*.90,1.55,centro,t,5);
+  const z=1+0.06*(t-t0)+0.03*Math.pow(Math.sin(t*4.2),2);
+  g.save();g.translate(W/2+Math.sin(t*13)*4,H*.6+Math.cos(t*11)*4);g.scale(z,z);g.translate(-W/2,-H*.6);
+  // los de los lados se asoman y se esconden detrás del del centro
+  const asoma=Math.sin(t*2.1)*60;
+  persona(W*.12+asoma,H*.74,.95,izq,t,1,.5);persona(W*.88-asoma,H*.74,.95,der,t,3,.5);
+  persona(W*.5,H*.90,1.55,centro,t,5,1);
   g.restore();
 }
 function muro(t){ // «MoonOS» repetido en diagonal, como el muro de texto del original
