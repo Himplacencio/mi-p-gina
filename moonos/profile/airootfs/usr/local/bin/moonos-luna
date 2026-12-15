@@ -169,7 +169,7 @@ VARIAS = re.compile(rf"\b{VERBO}\b.*\b(y|despues|luego|tambien)\b.*\b{VERBO}\b|"
 
 def usar_ia(texto, a, historial=(), c=None):
     """¿Esta frase la contesta la IA (si está activada)? Lo bloqueado y la ayuda, nunca."""
-    if a.get("bloqueado") or a.get("ayuda") or not ia_lista(c):
+    if a.get("bloqueado") or a.get("ayuda") or a.get("fijo") or not ia_lista(c):
         return False
     consulta = CONSULTA.search(normalizar(texto) or "")
     # «¿cuánto espacio tengo?», «¿qué hora es?»: Luna lo sabe exacto; la IA solo inventaría o repetiría
@@ -948,6 +948,17 @@ def entender(dicho):
         if es_eclipse():
             return r("Soy Eclipse, la inteligencia artificial de MoonOS.")
         return r("Soy Luna, la asistente de MoonOS. Funciono sin internet y lo que me dices no sale de tu PC.")
+    # «¿puedes desinstalar un programa?»: la respuesta es fija, porque la IA chica a veces decía que no podía
+    # y después lo hacía igual (lo reportó el dueño). Solo la pregunta sin nombre de programa.
+    m = re.fullmatch(r"(?:me )?(?:puedes|podrias|sabes|eres capaz de)\s+(instalar|desinstalar|borrar|quitar|eliminar|actualizar)"
+                     r"(?: (?:un|una|algun|alguna|los|las|el|la))?(?: (?:programas?|apps?|aplicaciones?|aplicacion|juegos?|sistema|pc|el pc|computador))?", t)
+    if m:
+        v = m.group(1)
+        if v == "actualizar":
+            return r("Sí. Dime «actualiza el sistema» y lo hago; antes te pido permiso.", fijo=True)
+        v = "instalar" if v == "instalar" else "desinstalar"
+        return r(f"Sí, puedo {v} programas. Dime «{v[:-1]}» y el nombre, por ejemplo «{v[:-1]} Discord»; "
+                 "antes de hacerlo te pido permiso.", fijo=True)
     if tiene(r"\bayuda\b|que (puedes|sabes) hacer|que haces|comandos"):
         return r("Esto es lo que sé hacer. Prueba con cualquiera.", ayuda=True)
 
