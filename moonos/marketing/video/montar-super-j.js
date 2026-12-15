@@ -1,4 +1,4 @@
-// Video vertical «Super + J» (TikTok, 1080×1920, 11 s), con la música del video de referencia y sin voz.
+// Video vertical «Super + J» (TikTok, 1080×1920, 10,4 s), con la música del video de referencia y sin voz.
 //
 // Pedido del dueño (15 de diciembre de 2026): Luna y Eclipse tienen un solo atajo, Super + J, que abre la cajita
 // con brillo. Video al estilo del anuncio que mandó. En la entrevista eligió: las teclas Super + J, escribirle algo
@@ -25,7 +25,7 @@ const args = process.argv.slice(2);
 const BOCETOS = args[2] === '--bocetos';
 const [REAL, FOTOS, AUDIO, SALIDA] = BOCETOS ? [args[0], args[1], null, args[3]] : args;
 if (!SALIDA) { console.error('Uso: node montar-super-j.js <cuadros> <fotos> <musica> <salida.mp4> | <cuadros> <fotos> --bocetos <carpeta> [t,…]'); process.exit(2); }
-const W = 1080, H = 1920, FPS = +(process.env.FPS || 60), DUR = 11.0;
+const W = 1080, H = 1920, FPS = +(process.env.FPS || 60), DUR = 10.4;
 const N_REAL = fs.readdirSync(REAL).filter(f => f.endsWith('.jpg')).length;
 const url = f => 'file://' + path.resolve(FOTOS, f);
 // Escenas (segundos del video) y qué trozo de la captura de la app usa cada una (segundos de la captura)
@@ -36,8 +36,9 @@ const E = [
   { id: 'turbo',   a: 4.0, b: 5.7, cap: [3.9, 5.8],   t1: 'Te ayuda a jugar', t2: '«activa el modo turbo»' },
   { id: 'captura', a: 5.7, b: 7.1, cap: [5.8, 7.7],   t1: 'Hace lo que pidas', t2: '«toma una captura»' },
   { id: 'fps',     a: 7.1, b: 8.6, cap: [7.7, 9.6],   t1: 'Responde con IA', t2: 'Eclipse te explica' },
-  { id: 'voz',     a: 8.6, b: 9.95,                    t1: 'O háblale', t2: 'con el micrófono' },
-  { id: 'fin',     a: 9.95, b: DUR },
+  { id: 'voz',     a: 8.6, b: DUR + 0.2,                t1: 'O háblale', t2: 'con el micrófono' },
+  // sin final con el logo (lo pidió el dueño): el video termina en la burbuja de voz
+  { id: 'fin',     a: DUR + 1, b: DUR + 2 },
 ];
 
 const HTML = `<!doctype html><html><head><meta charset="utf-8"><style>
@@ -240,7 +241,7 @@ async function pintar(t){
   f.style.opacity=kfin; f.style.transform='scale('+(0.92+0.08*sa((t-fin.a)/0.8))+')';
   f.style.filter='blur('+((1-kfin)*14)+'px)';
   texto(t);
-  $('velo').style.opacity=tr(t,DUR-0.35,DUR);
+  $('velo').style.opacity=tr(t,DUR-0.5,DUR);
 }
 window.pintar=pintar;
 </script></body></html>`;
