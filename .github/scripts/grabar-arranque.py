@@ -231,6 +231,27 @@ elif mode == "dock":
             t += 1.2                         # se queda quieto sobre un ícono
     actions.append((t + 0.5, "@960,500"))
     total = max(total, t + 4.0)
+elif mode == "dockfull":
+    # Prueba del arreglo del dock: con una ventana maximizada la barra se esconde sola. El mouse la hace
+    # aparecer desde el borde, pasa por los íconos y sube a los íconos grandes (la «lupa», que es otra
+    # ventana). Antes la barra se escondía ahí y los íconos grandes quedaban flotando.
+    rec_from = 80.0
+    actions = [(84.0, "alt-f4"), (87.0, "ctrl-alt-t"), (91.0, "meta_l-pgup"), (94.0, "@960,500")]
+    t = 96.0
+    for vuelta in range(2):
+        actions.append((t, f"@960,{ALTO - 1}")); t += 1.5             # borde de abajo: aparece la barra
+        for y in range(ALTO - 1, ALTO - 40, -3):
+            actions.append((t, f"@960,{y}")); t += 0.04
+        for x in list(range(960, 700, -6)) + list(range(700, 1220, 6)):
+            actions.append((t, f"@{x},{ALTO - 38}")); t += 0.05
+        for y in range(ALTO - 38, ALTO - 95, -3):                     # sube a los íconos grandes
+            actions.append((t, f"@1150,{y}")); t += 0.06
+        t += 2.5                                                      # se queda ahí: la barra no debe esconderse
+        for x in range(1150, 800, -6):
+            actions.append((t, f"@{x},{ALTO - 90}")); t += 0.05
+        t += 1.5
+        actions.append((t, "@960,400")); t += 3.0                      # se va: la barra y la lupa se esconden
+    total = max(total, t + 2.0)
 elif mode == "presentacion":
     # Recorrido por el MoonOS de verdad (fondo y escritorio por defecto, sin modo demo), para
     # los videos: Bienvenida página por página, el explorador pasando por sus carpetas, el menú
