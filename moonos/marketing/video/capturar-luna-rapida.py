@@ -14,16 +14,27 @@ from PyQt6.QtCore import QTimer
 from PyQt6.QtGui import QFont
 app = QApplication(sys.argv); app.setFont(QFont("Inter", 10))
 w = R.Rapida(); w.show()
-PREG = "¿Cómo subo el FPS?"
-RESP = ("Prueba así: activa Turbo, abre el juego con GameMode, baja un poco la resolución o usa FSR, "
-        "y revisa que tus drivers estén al día.")
-FPS = 30; marcas = []
-for n in range(int(7.6 * FPS)):
+# Lo que se le escribe (las respuestas de Luna son las de verdad, de entender(); la de Eclipse es un ejemplo,
+# porque aquí no hay IA encendida). No se ejecuta ninguna orden: solo se muestra la respuesta.
+PEDIDOS = [("sube el volumen", None), ("activa el modo turbo", None), ("toma una captura de pantalla", None),
+           ("¿Cómo subo el FPS?", "Prueba así: activa Turbo, abre el juego con GameMode, baja un poco la resolución "
+                                  "o usa FSR, y revisa que tus drivers estén al día.")]
+L = R.L
+FPS = 30; ABRE = 2.0; CADA = 1.9   # 0–2 s se abre; cada pedido: escribe 0,55 s, piensa 0,35 s y responde 1 s
+hechos = set()
+for n in range(int((ABRE + CADA * len(PEDIDOS)) * FPS)):
     t = n / FPS; RELOJ[0] = 1000.0 + t
-    if 2.1 <= t < 3.3:
-        k = int(len(PREG) * (t - 2.1) / 1.0); w.campo.setText(PREG[:max(0, min(len(PREG), k))])
-    elif t >= 3.3 and "env" not in marcas:
-        marcas.append("env"); w.campo.clear(); w._mostrar(PREG, "Pensando"); w.pensando = True
-    if t >= 4.3 and "resp" not in marcas:
-        marcas.append("resp"); w.pensando = False; w.pulso = 1.0; w._mostrar(PREG, RESP)
+    if t >= ABRE:
+        i = min(len(PEDIDOS) - 1, int((t - ABRE) / CADA)); u = (t - ABRE) - i * CADA
+        preg, resp = PEDIDOS[i]
+        if u < 0.55:
+            if (i, "lim") not in hechos:
+                hechos.add((i, "lim")); w._limpiar_botones()
+            w.campo.setText(preg[:int(len(preg) * u / 0.5)])
+        elif u < 0.9:
+            if (i, "env") not in hechos:
+                hechos.add((i, "env")); w.campo.clear(); w._mostrar(preg, "Pensando"); w.pensando = True
+        elif (i, "resp") not in hechos:
+            hechos.add((i, "resp")); w.pensando = False; w.pulso = 1.0
+            w._mostrar(preg, resp or L.entender(preg).get("respuesta", ""))
     app.processEvents(); w.repaint(); w.grab().save(os.path.join(OUT, f"{n:05d}.png"))
