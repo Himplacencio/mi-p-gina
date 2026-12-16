@@ -37,7 +37,7 @@ jobs:
               curl -sL "$URL" -o pagina.html
               base="$(echo "$URL" | sed -E 's#(https?://[^/]+).*#\1#')"
               ISO_URL="$(grep -oiE 'href="[^"]+\.iso[^"]*"' pagina.html | head -1 | sed -E 's/^href="//; s/"$//')"
-              [ -z "$ISO_URL" ] && { echo "No encontré un enlace .iso. Enlaces de la página:"; grep -oiE 'href="[^"]+"' pagina.html | head -60; exit 1; }
+              [ -z "$ISO_URL" ] && { echo "No encontré un enlace .iso. Enlaces de la página:"; grep -oiE 'href="[^"]+"' pagina.html | head -60; for js in $(grep -oiE 'src="[^"]+\.js[^"]*"' pagina.html | sed -E 's/^src="//; s/"$//'); do case "$js" in http*) ;; *) js="$base/${js#/}";; esac; curl -sL "$js" >> pagina.html; done; grep -oiE '.{0,120}(descarg|download|drive\.google|mega\.nz|sourceforge|github\.com|mediafire|\.iso).{0,160}' pagina.html | head -40; exit 1; }
               case "$ISO_URL" in http*) ;; /*) ISO_URL="$base$ISO_URL";; *) ISO_URL="${URL%/}/$ISO_URL";; esac ;;
           esac
           echo "ISO: $ISO_URL"
