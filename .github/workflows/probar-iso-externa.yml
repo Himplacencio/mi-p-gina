@@ -31,8 +31,11 @@ jobs:
           [ -z "$URL" ] && URL="$(head -1 "$GITHUB_WORKSPACE/.github/probar-iso.txt")"
           mkdir -p /tmp/p && cd /tmp/p
           ISO_URL="$URL"
+          ID="$(echo "$URL" | sed -nE 's#.*drive\.google\.com/file/d/([^/?]+).*#\1#p')"
+          [ -n "$ID" ] && URL="https://drive.usercontent.google.com/download?id=$ID&export=download&confirm=t"
+          ISO_URL="$URL"
           case "$URL" in
-            *.iso|*.iso\?*) ;;
+            *.iso|*.iso\?*|*drive.usercontent*) ;;
             *)
               curl -sL "$URL" -o pagina.html
               base="$(echo "$URL" | sed -E 's#(https?://[^/]+).*#\1#')"
