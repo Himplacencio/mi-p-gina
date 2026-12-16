@@ -37,7 +37,7 @@ function revelar(txt,x,y,tam,t,t0,d=.45,fuente='I',color='#fff',alin='center'){
   g.save();g.font=tam+'px '+fuente;g.textAlign=alin;g.textBaseline='alphabetic';
   const m=g.measureText(txt),w=m.width,x0=alin==='center'?x-w/2:x;
   g.beginPath();g.rect(x0-40,y-tam*1.05,w+80,tam*1.32);g.clip();
-  g.fillStyle=color;g.fillText(txt,x,y+(1-k)*tam*1.2);g.restore();
+  g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=24;g.fillStyle=color;g.fillText(txt,x,y+(1-k)*tam*1.2);g.restore();
 }
 // texto letra por letra, cada una desde su máscara
 function letras(txt,x,y,tam,t,t0,paso=.05,d=.4,color='#fff'){
@@ -66,10 +66,10 @@ function escritorio(fx,fy,z,oscuro=0,desenfoque=0){
   g.drawImage(im,x,y,w,h);g.restore();
   if(oscuro){g.fillStyle='rgba(4,4,8,'+oscuro+')';g.fillRect(0,0,W,H)}
 }
-function fondoNoche(){escritorio(.5,.5,1.15,.55,26)}
+function fondoNoche(){escritorio(.5,.6,1.3,.55,26)}
 function logo(cx,cy,r,a=1){if(a<=0)return;g.save();g.globalAlpha=a;g.beginPath();g.arc(cx,cy,r,0,Math.PI*2);g.clip();
   g.drawImage(img.moonos,cx-r,cy-r,r*2,r*2);g.restore()}
-function etiqueta(txt,sub,t,t0){revelar(txt,W/2,1640,88,t,t0,.42);if(sub)revelar(sub,W/2,1730,46,t,t0+.12,.42,'S','#b9b4cc')}
+function etiqueta(txt,sub,t,t0,y=1640){revelar(txt,W/2,y,88,t,t0,.42);if(sub)revelar(sub,W/2,y+90,46,t,t0+.12,.42,'S','#b9b4cc')}
 function grano(){g.save();g.globalAlpha=.05;for(let i=0;i<900;i++){g.fillStyle=Math.random()<.5?'#fff':'#000';
   g.fillRect(Math.random()*W,Math.random()*H,2,2)}g.restore()}
 
@@ -125,8 +125,7 @@ window.pintar=function(t){
     const pulso=golpe(t,6.66,.2)*.05+golpe(t,6.86,.2)*.05;
     escritorio(.5,fy,z+pulso);
     if(t>5.4&&t<5.6){g.fillStyle='rgba(255,255,255,'+(1-(t-5.4)/.2)*.5+')';g.fillRect(0,0,W,H)}
-    g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,1520,W,400);
-    etiqueta('El dock','crece al pasar el mouse',t,6.03);
+    etiqueta('El dock','crece al pasar el mouse',t,6.03,760);
   }
   // ---- 5. la cámara sube rápido a la isla; la isla se abre y se vuelve su panel ----
   else if(t<9.6){
@@ -134,7 +133,7 @@ window.pintar=function(t){
     const abre=back((t-8.05)/.5);
     escritorio(.5,fy,z,cl((t-8.05)/.3)*.55,cl((t-8.05)/.3)*24);
     if(t>=8.05){const w=mix(240,900,abre),y=mix(130,880,eo((t-8.05)/.5));tarjeta(img.isla,W/2,y,w,0,1,mix(60,34,cl(abre)))}
-    etiqueta('La isla','música, volumen y batería',t,8.3);
+    etiqueta('Tu música','con la letra en pantalla',t,8.3);
   }
   // ---- 6. Eclipse entra desde la derecha y empuja a la isla ----
   else if(t<11.06){
@@ -142,7 +141,7 @@ window.pintar=function(t){
     const e=eo((t-9.6)/.42);
     tarjeta(img.isla,mix(W/2,-W*.75,e),880,900,mix(0,-.12,e),1-cl((t-9.75)/.3));
     tarjeta(img.eclipse,mix(W*1.7,W/2,e),900,mix(920,960,golpe(t,10.14,.3)),mix(.15,0,e));
-    etiqueta('Eclipse','la IA de MoonOS',t,9.8);
+    etiqueta('Eclipse','la IA de MoonOS, con Super + J',t,9.8);
   }
   // ---- 7. la barra de juego cae desde arriba y empuja a Eclipse hacia abajo ----
   else if(t<12.25){
