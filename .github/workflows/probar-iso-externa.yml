@@ -3,6 +3,9 @@ name: Probar una ISO de otra persona
 # Se ejecuta a mano. Descarga una ISO (o la busca en una página), la arranca en una máquina
 # virtual de GitHub y saca capturas de pantalla. Así se prueba sin arriesgar ningún PC.
 on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/probar-iso.txt']
   workflow_dispatch:
     inputs:
       url:
@@ -20,10 +23,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
+      - uses: actions/checkout@v4
       - name: Buscar y descargar la ISO
         env:
           URL: ${{ inputs.url }}
         run: |
+          [ -z "$URL" ] && URL="$(head -1 "$GITHUB_WORKSPACE/.github/probar-iso.txt")"
           mkdir -p /tmp/p && cd /tmp/p
           ISO_URL="$URL"
           case "$URL" in
@@ -63,7 +68,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: capturas-${{ inputs.nombre }}
+          name: capturas-${{ inputs.nombre || 'externa' }}
           path: |
             /tmp/p/capturas/
             /tmp/p/serie-*.log
