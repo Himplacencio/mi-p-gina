@@ -16,7 +16,7 @@ on:
         default: 'externa'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   probar:
@@ -51,11 +51,11 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf imagemagick socat >/dev/null
           cd /tmp/p && mkdir -p capturas
-          qemu-img create -f qcow2 disco.qcow2 32G >/dev/null
           for modo in bios uefi; do
+            qemu-img create -f qcow2 disco-$modo.qcow2 32G >/dev/null
             FW=""; [ $modo = uefi ] && FW="-bios /usr/share/ovmf/OVMF.fd"
             sudo qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 2048 $FW \
-              -cdrom prueba.iso -drive file=disco.qcow2,if=virtio,format=qcow2 -boot d \
+              -cdrom prueba.iso -drive file=disco-$modo.qcow2,if=virtio,format=qcow2 -boot d \
               -vga std -display none -nic user,model=e1000 \
               -monitor unix:/tmp/p/mon-$modo.sock,server,nowait -serial file:/tmp/p/serie-$modo.log \
               -daemonize -pidfile /tmp/p/qemu-$modo.pid
@@ -64,10 +64,18 @@ jobs:
               echo "screendump /tmp/p/capturas/$modo-$(printf %03d $s)s.ppm" | sudo socat - UNIX-CONNECT:/tmp/p/mon-$modo.sock >/dev/null || true
             done
             prev=0
-            sudo kill "$(cat /tmp/p/qemu-$modo.pid)" || true; sleep 2
+            sudo kill "$(sudo cat /tmp/p/qemu-$modo.pid)" || true; sleep 2
           done
           sudo chown -R "$(id -u)" /tmp/p
           cd capturas && for f in *.ppm; do convert "$f" "${f%.ppm}.png" && rm "$f"; done; ls -l
+
+      - name: Guardar las capturas en la rama
+        run: |
+          D="$GITHUB_WORKSPACE/pruebas-externas/${{ inputs.nombre || 'externa' }}"
+          mkdir -p "$D" && cp /tmp/p/capturas/*.png "$D"/ && tail -c 20000 /tmp/p/serie-uefi.log > "$D/serie-uefi.txt" 2>/dev/null || true
+          cd "$GITHUB_WORKSPACE" && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pruebas-externas && git commit -qm "Capturas de la prueba de una ISO externa [skip ci]" || exit 0
+          for i in 1 2 3; do git pull --rebase --no-edit origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done
 
       - uses: actions/upload-artifact@v4
         with:
