@@ -1,0 +1,69 @@
+name: Probar una ISO de otra persona
+
+# Se ejecuta a mano. Descarga una ISO (o la busca en una página), la arranca en una máquina
+# virtual de GitHub y saca capturas de pantalla. Así se prueba sin arriesgar ningún PC.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'Enlace directo a la ISO o la página donde está el enlace'
+        required: true
+      nombre:
+        description: 'Nombre corto (para las capturas)'
+        default: 'externa'
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Buscar y descargar la ISO
+        env:
+          URL: ${{ inputs.url }}
+        run: |
+          mkdir -p /tmp/p && cd /tmp/p
+          ISO_URL="$URL"
+          case "$URL" in
+            *.iso|*.iso\?*) ;;
+            *)
+              curl -sL "$URL" -o pagina.html
+              base="$(echo "$URL" | sed -E 's#(https?://[^/]+).*#\1#')"
+              ISO_URL="$(grep -oiE 'href="[^"]+\.iso[^"]*"' pagina.html | head -1 | sed -E 's/^href="//; s/"$//')"
+              [ -z "$ISO_URL" ] && { echo "No encontré un enlace .iso. Enlaces de la página:"; grep -oiE 'href="[^"]+"' pagina.html | head -60; exit 1; }
+              case "$ISO_URL" in http*) ;; /*) ISO_URL="$base$ISO_URL";; *) ISO_URL="${URL%/}/$ISO_URL";; esac ;;
+          esac
+          echo "ISO: $ISO_URL"
+          curl -L --fail -o prueba.iso "$ISO_URL"
+          ls -lh prueba.iso; file prueba.iso; sha256sum prueba.iso
+
+      - name: Arrancar en QEMU y sacar capturas
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf imagemagick socat >/dev/null
+          cd /tmp/p && mkdir -p capturas
+          qemu-img create -f qcow2 disco.qcow2 32G >/dev/null
+          for modo in bios uefi; do
+            FW=""; [ $modo = uefi ] && FW="-bios /usr/share/ovmf/OVMF.fd"
+            sudo qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 2048 $FW \
+              -cdrom prueba.iso -drive file=disco.qcow2,if=virtio,format=qcow2 -boot d \
+              -vga std -display none -nic user,model=e1000 \
+              -monitor unix:/tmp/p/mon-$modo.sock,server,nowait -serial file:/tmp/p/serie-$modo.log \
+              -daemonize -pidfile /tmp/p/qemu-$modo.pid
+            for s in 10 25 45 70 100 140 180; do
+              sleep $(( s - ${prev:-0} )); prev=$s
+              echo "screendump /tmp/p/capturas/$modo-$(printf %03d $s)s.ppm" | sudo socat - UNIX-CONNECT:/tmp/p/mon-$modo.sock >/dev/null || true
+            done
+            prev=0
+            sudo kill "$(cat /tmp/p/qemu-$modo.pid)" || true; sleep 2
+          done
+          sudo chown -R "$(id -u)" /tmp/p
+          cd capturas && for f in *.ppm; do convert "$f" "${f%.ppm}.png" && rm "$f"; done; ls -l
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capturas-${{ inputs.nombre }}
+          path: |
+            /tmp/p/capturas/
+            /tmp/p/serie-*.log
