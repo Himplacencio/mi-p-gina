@@ -1,0 +1,86 @@
+name: Pasar a Estable
+
+# Pasa al canal Estable lo que ya estuvo un tiempo en Beta sin fallas.
+# Se ejecuta a mano: Actions → «Pasar a Estable» → Run workflow.
+#
+#  - Actualizaciones: copia el moonos-base del canal Beta (versión «repo-beta») al canal
+#    Estable (versión «repo»). Los PCs en Estable lo reciben en su próxima revisión diaria.
+#  - ISO: marca una versión Beta como la Estable («latest»). Es la que ofrece la página
+#    moonoslinux.com. Si no se pone etiqueta, se usa la ISO Beta más nueva.
+on:
+  workflow_dispatch:
+    inputs:
+      que:
+        description: '¿Qué pasar a Estable?'
+        type: choice
+        options: [las dos, solo las actualizaciones, solo la ISO]
+        default: las dos
+      etiqueta:
+        description: 'ISO a pasar (ej.: moonos-2026.12.15-451); vacío = la Beta más nueva'
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: moonos-repo
+  cancel-in-progress: false
+
+jobs:
+  estable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasar las actualizaciones (moonos-base) a Estable
+        if: inputs.que != 'solo la ISO'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/nuevos
+          gh release download repo-beta -R "$GITHUB_REPOSITORY" -p 'moonos-base-*.pkg.tar.zst' -D /tmp/nuevos
+          N="$(ls /tmp/nuevos | wc -l)"
+          [ "$N" -eq 1 ] || { echo "En el canal Beta tiene que haber un solo moonos-base y hay $N"; ls /tmp/nuevos; exit 1; }
+          PKG="$(ls /tmp/nuevos)"
+          if gh release view repo -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qxF "$PKG"; then
+            echo "Estable ya tiene $PKG: no hay nada nuevo que pasar."
+            echo "### Actualizaciones: Estable ya estaba al día ($PKG)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          bash moonos/paquete/publicar-repo.sh /tmp/nuevos estable
+          echo "### Actualizaciones: $PKG pasó a Estable" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Pasar la ISO a Estable
+        if: inputs.que != 'solo las actualizaciones'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ETIQUETA: ${{ inputs.etiqueta }}
+        run: |
+          R="$GITHUB_REPOSITORY"
+          if [ -z "$ETIQUETA" ]; then
+            # la versión Beta más nueva que tenga ISO (las «moonos-…» son las ISO; «repo» y «repo-beta» no)
+            ETIQUETA="$(gh api "repos/$R/releases?per_page=30" --jq \
+              '[.[] | select(.prerelease and (.tag_name | startswith("moonos-")) and any(.assets[]; .name | test("\\.iso")))][0].tag_name // empty')"
+            [ -n "$ETIQUETA" ] || { echo "No hay ninguna ISO Beta para pasar a Estable"; exit 1; }
+          fi
+          case "$ETIQUETA" in moonos-*) ;; *) echo "Solo se pueden pasar versiones de MoonOS (moonos-...)"; exit 1;; esac
+          gh release view "$ETIQUETA" -R "$R" --json assets --jq '.assets[].name' | grep -q '\.iso' \
+            || { echo "La versión $ETIQUETA no tiene ISO"; exit 1; }
+          TITULO="$(gh release view "$ETIQUETA" -R "$R" --json name --jq .name | sed 's/ *(Beta)$//') (Estable)"
+          gh release view "$ETIQUETA" -R "$R" --json body --jq .body > /tmp/notas.md
+          # el aviso de Beta del principio se cambia por el de Estable (lo demás de las notas queda igual)
+          python3 - <<'PY'
+          import re
+          p = "/tmp/notas.md"
+          s = open(p, encoding="utf-8").read()
+          estable = ("✅ **Canal Estable**: esta versión pasó todas las pruebas automáticas y estuvo un tiempo "
+                     "en el canal Beta sin fallas conocidas. Si encuentras una, cuéntanos en la página de MoonOS o en Discord.")
+          s, n = re.subn(r"^⚠️ \*\*Versión Beta\*\*[^\n]*", estable, s, count=1)
+          if not n and "Canal Estable" not in s:
+              s = estable + "\n\n" + s
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+          gh release edit "$ETIQUETA" -R "$R" --prerelease=false --latest --title "$TITULO" --notes-file /tmp/notas.md
+          echo "### ISO: $ETIQUETA ahora es la Estable ($TITULO)" >> "$GITHUB_STEP_SUMMARY"
+          echo "La página moonoslinux.com ya la ofrece para descargar." >> "$GITHUB_STEP_SUMMARY"

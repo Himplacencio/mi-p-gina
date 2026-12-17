@@ -1,9 +1,13 @@
 name: Repositorio de MoonOS (actualizaciones)
 
 # Cada vez que cambia algo propio de MoonOS (Bienvenida, Luna, Tienda, diseño…),
-# se arma el paquete «moonos-base» y se publica en el repositorio de MoonOS
-# (la versión «repo» de GitHub Releases). Los PCs con MoonOS lo reciben como una
-# actualización más, desde la app Actualizaciones, sin descargar una ISO nueva.
+# se arma el paquete «moonos-base» y se publica en el canal BETA del repositorio de
+# MoonOS (la versión «repo-beta» de GitHub Releases). Los PCs en el canal Beta lo
+# reciben como una actualización más, desde la app Actualizaciones.
+#
+# Los PCs en el canal Estable (la mayoría, es el de entrada) NO lo reciben todavía:
+# llega cuando el dueño lo pasa a Estable con el workflow «Pasar a Estable»
+# (moonos-estable.yml), después de un tiempo en Beta sin fallas.
 on:
   push:
     branches: [main]
@@ -39,7 +43,16 @@ jobs:
           "
           sudo chown -R "$(id -u)" /tmp/nuevos
 
-      - name: Publicar en el repositorio de MoonOS
+      - name: Publicar en el canal Beta
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash moonos/paquete/publicar-repo.sh /tmp/nuevos
+        run: |
+          # La primera vez (todavía no existe el canal Beta) se publica también en Estable:
+          # así todos los PCs reciben la app con el selector de canal y el canal Beta ya existe.
+          if ! gh release view repo-beta -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Primera vez: también se publica en Estable"
+            bash moonos/paquete/publicar-repo.sh /tmp/nuevos estable
+          fi
+          bash moonos/paquete/publicar-repo.sh /tmp/nuevos beta
+          echo "### moonos-base publicado en el canal Beta" >> "$GITHUB_STEP_SUMMARY"
+          echo "Para que llegue a todos: Actions → «Pasar a Estable» → Run workflow." >> "$GITHUB_STEP_SUMMARY"
