@@ -327,7 +327,10 @@ jobs:
           - Probada automáticamente en máquina virtual: el instalador funcionó en UEFI, BIOS y junto a Windows, y el escritorio arrancó usando ${{ needs.build.outputs.ram_used }} MiB de RAM.
 
           SHA-256 de la ISO: $SHA$JOIN"
+          # Sale en el canal Beta (versión preliminar). La página de descarga ofrece la del canal
+          # Estable («latest»), que se elige con el workflow «Pasar a Estable» (moonos-estable.yml).
           gh release create "moonos-$VER-${GITHUB_RUN_NUMBER}" "${FILES[@]}" \
             -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "MoonOS $VER (Beta)" --notes "$NOTES" --latest
-          echo "### Publicada: MoonOS $VER" >> "$GITHUB_STEP_SUMMARY"
+            --title "MoonOS $VER (Beta)" --notes "$NOTES" --prerelease --latest=false
+          echo "### Publicada en el canal Beta: MoonOS $VER" >> "$GITHUB_STEP_SUMMARY"
+          echo "Para ofrecerla en la página: Actions → «Pasar a Estable» → etiqueta moonos-$VER-${GITHUB_RUN_NUMBER}." >> "$GITHUB_STEP_SUMMARY"

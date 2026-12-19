@@ -54,9 +54,19 @@ de CachyOS: su política no permite redistribuirlos).
 - `.github/workflows/moonos-instalacion.yml`: después de cada ISO, instala en un disco virtual (UEFI
   y BIOS) y arranca el sistema instalado.
 - `.github/workflows/moonos-repo.yml`: arma el paquete `moonos-base` (`moonos/paquete/hacer-paquete.sh`)
-  y lo publica en el repositorio pacman `[moonos]` (release «repo»). Así los PCs ya instalados
-  reciben las mejoras al actualizar. Las dependencias nuevas que deban llegar a todos van en el
+  y lo publica en el canal Beta (ver «Canales» abajo); con «Pasar a Estable» llega a `[moonos]` (release
+  «repo»). Así los PCs ya instalados reciben las mejoras al actualizar. Las dependencias nuevas que deban llegar a todos van en el
   `depends=` de `hacer-paquete.sh`.
+- **Canales Estable y Beta (17 de diciembre de 2026)**, primer paso hacia la versión estable de 2027:
+  - Las ISO nuevas salen como **Beta** (versión preliminar). La página ofrece la **Estable** («latest») y, si hay una Beta
+    más nueva, un enlace aparte.
+  - `moonos-repo.yml` publica `moonos-base` solo en el canal Beta (release `repo-beta`, base de datos `moonos-beta`).
+    Calamares, WhiteSur, shim y Gravity siguen en `repo`, que comparten los dos canales.
+  - **Pasar a Estable** (`moonos-estable.yml`, a mano): copia el `moonos-base` de Beta a `repo` y/o marca una ISO Beta
+    como Estable. Sin eso, los PCs en Estable no reciben las novedades.
+  - En el PC: `moonos-canal [estable|beta]` agrega o quita `[moonos-beta]` antes de `[moonos]` en `/etc/pacman.conf`.
+    Se elige en Actualizaciones → «Canal de actualizaciones». El de entrada es Estable. Volver a Estable no baja de versión.
+  - Las pruebas que bajan la ISO (`moonos-instalacion.yml`, `moonos-grabar-arranque.yml`) usan la más nueva, Beta o Estable.
 - `.github/workflows/moonos-grabar-arranque.yml`: graba la VM para los videos. Tiene un modo por
   video: `diseno`, `novedades`, `instalador`, `dock`, `actualizar`, etc. El mouse se mueve con
   QMP + usb-tablet.
