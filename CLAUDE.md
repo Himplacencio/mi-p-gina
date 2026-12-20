@@ -164,4 +164,5 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   llega un aviso con «Restaurar» que abre `moonos-volver`.
 - **Mouse invertido con RustDesk** (lo reportó un tester): en local ya funciona (se arregló desactivando el panel
   táctil), pero a través de RustDesk sigue invertido. Falta revisar.
-- **Licencia GPL-3.0 para MoonOS:** se le preguntó al dueño y todavía no confirmó.
+- **Licencia:** el dueño confirmó la **GPL-3.0** el 20 de diciembre de 2026 (`LICENSE` en la raíz, «o posterior», como ya decía
+  `hacer-paquete.sh`). Guía para colaboradores en `CONTRIBUTING.md`; las partes de terceros están en `README.md`.
