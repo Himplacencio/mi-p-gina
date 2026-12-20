@@ -87,5 +87,6 @@ MoonOS ya hace, la app Actualizaciones con el canal Beta (`canal-beta.png`), «B
 Los cortes están en `E`, en los mismos segundos que ese video.
 
     node montar-libre.js <sonido> salida.mp4
+    node montar-libre.js --vertical <sonido> salida.mp4   # 9:16 para TikTok
 
 El sonido no se guarda en el repositorio (es el de otro video): se pasa al armarlo.

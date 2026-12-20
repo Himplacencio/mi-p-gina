@@ -1,4 +1,4 @@
-// Video «MoonOS ahora es software libre» (16:9, 1920×1080, 20,8 s), sin voz: solo textos y el sonido que mande el dueño.
+// Video «MoonOS ahora es software libre» (16:9, 1920×1080, o 9:16 con --vertical; 19,8 s), sin voz: solo textos y el sonido que mande el dueño.
 //
 // Pedido del dueño (20 de diciembre de 2026): el mismo ritmo que un anuncio en motion design que mandó (logo sobre
 // blanco, aspas 3D sobre negro con palabras que se juntan, código de cerca, una terminal, tarjetas que flotan, una
@@ -8,16 +8,19 @@
 //
 // Uso: node montar-libre.js <sonido> <salida.mp4>
 //      node montar-libre.js --bocetos <carpeta> [t1,t2,…]
+//      Con --vertical (en cualquier lugar) sale en 9:16, 1080×1920, para TikTok.
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const args = process.argv.slice(2);
+const VERTICAL = process.argv.includes('--vertical');
+const args = process.argv.slice(2).filter(a => a !== '--vertical');
 const BOCETOS = args[0] === '--bocetos';
 const [AUDIO, SALIDA] = BOCETOS ? [null, args[1]] : args;
 if (!SALIDA) { console.error('Uso: node montar-libre.js <sonido> <salida.mp4>\n     node montar-libre.js --bocetos <carpeta> [t1,t2,…]'); process.exit(2); }
-const W = 1920, H = 1080, FPS = +(process.env.FPS || 30), DUR = 19.8;
+const [W, H] = VERTICAL ? [1080, 1920] : [1920, 1080];
+const FPS = +(process.env.FPS || 30), DUR = 19.8;
 // El sonido de referencia trae el final de TikTok (logo y «ding») desde el segundo 18,8: se corta antes.
 const FIN_SONIDO = 18.75;
 // Segundos de cada corte (los mismos que el video de referencia)
@@ -46,7 +49,9 @@ const TARJETAS = [
   ['Drivers automáticos', 'Lista', 'Detecta NVIDIA, AMD o Intel y deja lo que hace falta.', 60, 200, -260],
   ['Barra de juego', 'En prueba', 'Super + G: clips sin salir del juego.', 560, 240, 40],
 ];
+if (VERTICAL) [[-240, -560], [230, -600], [-230, -10], [240, 30], [-240, 540], [230, 580]].forEach(([x, y], i) => { TARJETAS[i][3] = x; TARJETAS[i][4] = y; });
 const ETIQUETAS = [['NVIDIA', -330, -150], ['AMD', 120, -210], ['Intel', -110, 10], ['Notebooks', 300, 60], ['PCs antiguos', -380, 190], ['Dual boot', 160, 230]];
+if (VERTICAL) ETIQUETAS.forEach(e => { e[1] = Math.round(e[1] * .62); e[2] = Math.round(e[2] * 2.2); });
 const LINEAS = [[0, 2], [1, 2], [2, 3], [2, 4], [3, 5], [1, 3], [4, 5]];
 
 const HTML = `<!doctype html><html><head><meta charset="utf-8"><style>
@@ -66,7 +71,7 @@ html, body { width: ${W}px; height: ${H}px; overflow: hidden; background: #F4F4F
 #marca { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; gap: 28px; transform: translate(-50%, -50%); }
 #marca .m { width: 150px; height: 150px; }
 #marca .n { font-size: 150px; font-weight: 800; letter-spacing: -6px; overflow: hidden; white-space: nowrap; }
-#web { position: absolute; left: 0; right: 0; top: 690px; text-align: center; font-size: 38px; font-weight: 500; color: #5A5870; }
+#web { position: absolute; left: 0; right: 0; top: calc(50% + 150px); text-align: center; font-size: 38px; font-weight: 500; color: #5A5870; }
 /* B: aspas */
 #aspas { position: absolute; inset: 0; perspective: 1600px; }
 .aspa { position: absolute; left: 50%; top: 50%; width: 760px; height: 300px; margin: -150px 0 0 0; transform-origin: 0 50%;
@@ -118,6 +123,20 @@ html, body { width: ${W}px; height: ${H}px; overflow: hidden; background: #F4F4F
 .eti { position: absolute; left: 50%; top: 50%; padding: 14px 34px; border-radius: 40px; font-size: 40px; font-weight: 700; color: #fff; white-space: nowrap;
   background: linear-gradient(180deg, #9a86ff, #6a4fe8); box-shadow: 0 14px 34px rgba(106,79,232,.35); transform: translate(-50%, -50%); }
 #tituloI { position: absolute; left: 0; right: 0; top: 120px; text-align: center; font-size: 78px; font-weight: 700; letter-spacing: -2px; }
+${VERTICAL ? `
+.frase { flex-wrap: wrap; row-gap: 6px; padding: 0 70px; line-height: 1.08; }
+#fraseB { font-size: 104px; } #fraseC { font-size: 100px; } #fraseE, #fraseG { font-size: 110px; }
+#marca .m { width: 130px; height: 130px; } #marca .n { font-size: 130px; letter-spacing: -5px; }
+#codigo { font-size: 36px; margin-top: -1100px; }
+#termD { width: 900px; height: 560px; margin: -280px 0 0 -450px; }
+#termE { width: 1000px; height: 440px; margin: -220px 0 0 -500px; font-size: 29px; padding-left: 32px; padding-right: 24px; }
+.tar { width: 470px; padding: 34px 34px; } .tar h3 { font-size: 46px; } .tar p { font-size: 28px; } .tar .tag { font-size: 25px; }
+#app { transform-origin: 50% 50%; }
+#cerca { width: 1000px; height: 300px; margin: -80px 0 0 -500px; background-size: 1520px auto; }
+#tituloH { top: 420px; padding: 0 60px; font-size: 76px; line-height: 1.1; }
+#tituloH .lila { display: block; text-wrap: balance; }
+#tituloI { top: 260px; font-size: 100px; }
+.eti { font-size: 46px; }` : ''}
 </style></head><body>
 <div class="capa blanco" id="A"><div class="centro" id="lunaA">${LUNA('#1B1A22')}</div></div>
 <div class="capa negro" id="B"><div id="aspas">${Array.from({ length: 9 }, () => '<div class="aspa"></div>').join('')}</div>
@@ -141,6 +160,7 @@ html, body { width: ${W}px; height: ${H}px; overflow: hidden; background: #F4F4F
 <script>
 const W = ${W}, H = ${H}, E = ${JSON.stringify(E)}, DUR = ${DUR};
 const TARJETAS = ${JSON.stringify(TARJETAS)}, ETIQUETAS = ${JSON.stringify(ETIQUETAS)}, LINEAS = ${JSON.stringify(LINEAS)};
+const DERIVA = ${VERTICAL ? 50 : 160};
 const $ = id => document.getElementById(id);
 const cl = x => Math.max(0, Math.min(1, x));
 const pr = (t, a, b) => cl((t - a) / (b - a));
@@ -216,8 +236,8 @@ function pintar(t) {
   if (ver('F', E.frase, E.tarjetas, t)) {
     aparecer('fraseE', t, E.frase + .05, .13);
     const p = pr(t, E.frase, E.tarjetas);
-    $('p1').style.cssText += ';left:' + (360 + 90 * Math.sin(p * 5)) + 'px;top:' + (470 + 40 * Math.cos(p * 4)) + 'px;opacity:' + cl(pr(t, E.frase + .4, E.frase + .7));
-    $('p2').style.cssText += ';left:' + (1540 - 80 * Math.sin(p * 4)) + 'px;top:' + (590 - 50 * Math.cos(p * 5)) + 'px;opacity:' + cl(pr(t, E.frase + .6, E.frase + .9));
+    $('p1').style.cssText += ';left:' + (W * .19 + 90 * Math.sin(p * 5)) + 'px;top:' + (H * .435 - (H - 1080) * .1 + 40 * Math.cos(p * 4)) + 'px;opacity:' + cl(pr(t, E.frase + .4, E.frase + .7));
+    $('p2').style.cssText += ';left:' + (W * .8 - 80 * Math.sin(p * 4)) + 'px;top:' + (H * .546 + (H - 1080) * .1 - 50 * Math.cos(p * 5)) + 'px;opacity:' + cl(pr(t, E.frase + .6, E.frase + .9));
     const z = pr(t, E.tarjetas - .3, E.tarjetas);
     $('fraseE').style.transform = 'translateY(-50%) scale(' + (1 - .4 * z) + ')'; $('fraseE').style.opacity = 1 - z;
   }
@@ -229,14 +249,14 @@ function pintar(t) {
       const [, , , x, y, z] = TARJETAS[i];
       const ent = sale(pr(t, E.tarjetas + i * .06, E.tarjetas + .5 + i * .06));
       const elegida = i === 1 ? agarra * (1 - suelta) : 0;
-      const dx = x - 160 * p + 30 * Math.sin(t * 1.3 + i), dy = y + 18 * Math.cos(t * 1.7 + i) + 300 * (1 - ent) - 40 * elegida;
+      const dx = x - DERIVA * p + 30 * Math.sin(t * 1.3 + i), dy = y + 18 * Math.cos(t * 1.7 + i) + 300 * (1 - ent) - 40 * elegida;
       c.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,' + (z - 500 * (1 - ent) + 180 * elegida) + 'px) rotateY(' + (12 * Math.sin(i + p * 2)) + 'deg) rotateZ(' + ((i % 2 ? 4 : -4) * (1 - elegida)) + 'deg)';
       c.style.opacity = ent * (1 - suelta * .9);
     });
     // la mano llega a la tarjeta de la licencia
     const llega = sale(pr(t, E.tarjetas + .3, E.tarjetas + 1.0));
     const [, , , x1, y1] = TARJETAS[1];
-    const mx = W / 2 + x1 - 160 * p + 40 + 600 * (1 - llega), my = H / 2 + y1 + 60 - 40 * agarra + 400 * (1 - llega);
+    const mx = W / 2 + x1 - DERIVA * p + 40 + 600 * (1 - llega), my = H / 2 + y1 + 60 - 40 * agarra + 400 * (1 - llega);
     $('mano').style.left = mx + 'px'; $('mano').style.top = my + 'px';
     $('mano').style.opacity = llega * (1 - suelta); $('mano').style.transform = 'scale(' + (1 - .12 * agarra) + ')';
   }
@@ -245,7 +265,7 @@ function pintar(t) {
   // H: la app Actualizaciones inclinada sobre colores
   if (ver('appH', E.app, E.zoom, t)) {
     const p = sale(pr(t, E.app, E.zoom));
-    $('app').style.transform = 'rotateY(' + (-28 * (1 - p)) + 'deg) rotateX(' + (12 * (1 - p)) + 'deg) rotateZ(' + (6 * (1 - p)) + 'deg) scale(' + (.85 + .2 * p) + ')';
+    $('app').style.transform = 'rotateY(' + (-28 * (1 - p)) + 'deg) rotateX(' + (12 * (1 - p)) + 'deg) rotateZ(' + (6 * (1 - p)) + 'deg) scale(' + (.85 + .2 * p) * ${VERTICAL ? 1.25 : 1} + ')';
     $('fondoH').style.transform = 'rotate(' + (t - E.app) * 25 + 'deg) scale(1.2)';
   }
   // H2: de cerca, el selector de canal
