@@ -17,10 +17,12 @@ const args = process.argv.slice(2);
 const BOCETOS = args[0] === '--bocetos';
 const [AUDIO, SALIDA] = BOCETOS ? [null, args[1]] : args;
 if (!SALIDA) { console.error('Uso: node montar-libre.js <sonido> <salida.mp4>\n     node montar-libre.js --bocetos <carpeta> [t1,t2,…]'); process.exit(2); }
-const W = 1920, H = 1080, FPS = +(process.env.FPS || 30), DUR = 20.8;
+const W = 1920, H = 1080, FPS = +(process.env.FPS || 30), DUR = 19.8;
+// El sonido de referencia trae el final de TikTok (logo y «ding») desde el segundo 18,8: se corta antes.
+const FIN_SONIDO = 18.75;
 // Segundos de cada corte (los mismos que el video de referencia)
 const E = { aspas: 1.23, codigo: 4.33, term: 6.43, clon: 7.47, salida: 8.43, frase: 9.6, tarjetas: 11.67, estable: 13.73,
-            app: 14.77, zoom: 15.8, red: 16.87, logo: 18.9 };
+            app: 14.77, zoom: 15.8, red: 16.87, logo: 17.9 };
 const AIRO = path.join(__dirname, '../../profile/airootfs');
 const b64 = (f, tipo) => 'data:' + tipo + ';base64,' + fs.readFileSync(f).toString('base64');
 const LOGO = b64(path.join(AIRO, 'usr/share/pixmaps/moonos.png'), 'image/png');
@@ -294,14 +296,14 @@ function pintar(t) {
   await pag.evaluate(() => document.fonts.ready);
   if (BOCETOS) {
     fs.mkdirSync(SALIDA, { recursive: true });
-    for (const t of (args[2] || '0.5,2.0,3.2,5.0,6.9,7.9,9.0,10.6,12.6,14.3,15.3,16.3,17.8,19.6,20.3').split(',').map(Number)) {
+    for (const t of (args[2] || '0.5,2.0,3.2,5.0,6.9,7.9,9.0,10.6,12.6,14.3,15.3,16.3,17.6,18.6,19.5').split(',').map(Number)) {
       await pag.evaluate(t => pintar(t), t);
       await pag.screenshot({ path: path.join(SALIDA, 'boceto-' + t.toFixed(2) + '.jpg'), type: 'jpeg', quality: 85 });
     }
     await navegador.close(); return;
   }
   const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-', '-i', AUDIO,
-    '-map', '0:v', '-map', '1:a', '-af', 'afade=t=out:st=' + (DUR - .6) + ':d=0.6', '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p',
+    '-map', '0:v', '-map', '1:a', '-af', 'atrim=0:' + FIN_SONIDO + ',afade=t=out:st=' + (FIN_SONIDO - .45) + ':d=0.45,apad', '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p',
     '-c:a', 'aac', '-b:a', '192k', '-t', String(DUR), '-movflags', '+faststart', SALIDA], { stdio: ['pipe', 'inherit', 'inherit'] });
   const total = Math.round(DUR * FPS);
   for (let i = 0; i < total; i++) {
