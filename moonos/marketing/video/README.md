@@ -78,3 +78,14 @@ Las ventanas son capturas reales de las apps (en modo Live, Actualizaciones no a
     node montar-actualizar.js /tmp/c voz-actualizar.mp3 ../moonos-actualizar-luna-tiktok.mp4
 
 Actualizaciones usa datos de ejemplo (`MOONOS_DRY=1`) y el video lo dice debajo de la ventana.
+
+## Video: MoonOS es software libre (`montar-libre.js`, 16:9, sin voz)
+
+Mismo ritmo que un anuncio en motion design que mandó el dueño (20 de diciembre de 2026): medialuna sobre blanco,
+aspas 3D con «MoonOS ahora es software libre», el código real de `moonos-canal`, `git clone`, tarjetas con lo que
+MoonOS ya hace, la app Actualizaciones con el canal Beta (`canal-beta.png`), «Busco testers» y el logo con el nombre.
+Los cortes están en `E`, en los mismos segundos que ese video.
+
+    node montar-libre.js <sonido> salida.mp4
+
+El sonido no se guarda en el repositorio (es el de otro video): se pasa al armarlo.
