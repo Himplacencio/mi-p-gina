@@ -90,3 +90,12 @@ Los cortes están en `E`, en los mismos segundos que ese video.
     node montar-libre.js --vertical <sonido> salida.mp4   # 9:16 para TikTok
 
 El sonido no se guarda en el repositorio (es el de otro video): se pasa al armarlo.
+
+## Video: Fortnite en MoonOS, Epic respondió (`montar-fortnite-respuesta.js`, 9:16, sin voz)
+
+Sigue al video de la prueba en un PC real. Muestra lo que ya funciona (Secure Boot, kernel para el antitrampas,
+NVIDIA firmado), la respuesta real de Epic (por ahora solo aceptan distros grandes; más adelante quieren abrirse a
+las más pequeñas), qué significa y que mientras tanto Fortnite se juega en la nube. Sin logos de Fortnite ni de Epic.
+Las fotos no van en el repositorio: `correo.jpg` (con el logo, los nombres y el correo tapados) y `terminal.jpg`.
+
+    node montar-fortnite-respuesta.js <carpeta-fotos> salida.mp4 [--sonido archivo]
