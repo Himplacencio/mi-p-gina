@@ -54,3 +54,11 @@ con preguntas y un poco de humor de Luna (le gusta lo oscuro: es la luna).
   el modo juego, y pide «Hacerlo» antes).
 - **Isla y dock:** `org.moonos.isla` (música, volumen y batería) y `org.moonos.dock` (los íconos crecen con el mouse).
 - **Escritorio Noche:** el aspecto de entrada en instalaciones nuevas, con el fondo «Cápsulas».
+
+## La voz (21 de diciembre de 2026)
+
+La grabó el dueño con Google AI Studio (65,9 s; no se guarda en el repositorio). Los segundos de `E` en
+`montar-moonos-anuncio.js` salen de transcribirla palabra por palabra (faster-whisper, modelo small). En la
+transcripción no aparece «como a mí me gusta» después de «oscurito»; ninguna escena depende de esa frase.
+
+    node montar-moonos-anuncio.js <voz.wav> salida.mp4

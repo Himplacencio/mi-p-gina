@@ -17,10 +17,10 @@ const args = process.argv.slice(2);
 const BOCETOS = args[0] === '--bocetos';
 const [VOZ, SALIDA] = BOCETOS ? [null, args[1]] : args;
 if (!SALIDA) { console.error('Uso: node montar-moonos-anuncio.js <voz> <salida.mp4>\n     node montar-moonos-anuncio.js --bocetos <carpeta> [t1,t2,…]'); process.exit(2); }
-const W = 1080, H = 1920, FPS = +(process.env.FPS || 30), DUR = +(process.env.DUR || 60);
-// Segundos de cada escena (provisorios hasta medir la voz)
-const E = { marca: 4.5, luna: 9, escritorio: 13, isla: 16, dock: 20, tuyo: 24.5, eclipse: 28, pregunta: 31, prepara: 38,
-            hacerlo: 42, todo: 45, personas: 47, seas: 52, cierre: 54.5, deja: 56.6, juega: 57.8, logo: 58.6 };
+const W = 1080, H = 1920, FPS = +(process.env.FPS || 30), DUR = +(process.env.DUR || 68);
+// Segundos de cada escena, medidos en la voz del 21 de diciembre (65,9 s) palabra por palabra
+const E = { marca: 6.0, luna: 10.2, escritorio: 15.9, isla: 20.4, dock: 24.8, tuyo: 29.0, eclipse: 31.9, pregunta: 39.2, prepara: 43.9,
+            hacerlo: 50.2, todo: 51.7, personas: 54.1, seas: 59.5, cierre: 61.5, deja: 63.8, juega: 65.1, logo: 65.9 };
 
 const AIRO = path.join(__dirname, '../../profile/airootfs');
 const MK = path.join(__dirname, '..');
@@ -221,9 +221,11 @@ function pintar(t) {
     // acercamiento a la parte que importa
     const zoom = t > E.pregunta + 1.2 && t < E.prepara ? suave(pr(t, E.pregunta + 1.3, E.pregunta + 2.2)) : t > E.prepara + .6 ? suave(pr(t, E.prepara + .7, E.prepara + 1.5)) : 0;
     const [zs, zx, zy] = t < E.prepara ? [1.85, -673, -150] : [2.0, -720, -180];
-    [...$('ven6').children].forEach(im => im.style.transform = 'translate(' + zx * zoom + 'px,' + zy * zoom + 'px) scale(' + (1 + (zs - 1) * zoom) + ')');
+    // mientras Luna presenta Eclipse, un acercamiento lento a «¿En qué te ayudo?» y a las sugerencias (para que no quede quieta)
+    const lento = t < E.pregunta + 1.2 ? suave(pr(t, E.eclipse + .8, E.pregunta)) : 0;
+    [...$('ven6').children].forEach(im => im.style.transform = 'translate(' + (zx * zoom - 380 * lento) + 'px,' + (zy * zoom - 230 * lento) + 'px) scale(' + (1 + (zs - 1) * zoom + .7 * lento) + ')');
     // el cursor toca el botón (en la pantalla, sobre la ventana)
-    const objetivo = t < E.prepara ? [440, 878] : [200, 920];
+    const objetivo = t < E.prepara ? [40 + 400 * 1.7 - 380, 560 + 318 * 1.7 - 230] : [200, 920];
     const clic = t < E.prepara ? E.pregunta + .9 : E.hacerlo + .3, llega = sale(pr(t, clic - .8, clic - .1));
     const m = $('mano6'), vis = (t > E.pregunta && t < E.pregunta + 1.4) || (t > E.hacerlo - .6 && t < E.hacerlo + .8);
     m.style.opacity = vis ? 1 : 0; m.style.left = (objetivo[0] + 260 * (1 - llega)) + 'px'; m.style.top = (objetivo[1] + 300 * (1 - llega)) + 'px';
@@ -265,7 +267,7 @@ function pintar(t) {
   await pag.evaluate(() => document.fonts.ready);
   if (BOCETOS) {
     fs.mkdirSync(SALIDA, { recursive: true });
-    for (const t of (args[2] || '3.5,7.8,12.4,15,18.5,23,27.5,30.5,34.5,40,43.5,46.4,50,53.8,55.8,57.3,59.5').split(',').map(Number)) {
+    for (const t of (args[2] || '3,8,13,18,22.5,27.5,30.5,35,41.5,47,50.8,52.5,58,60.5,62.5,64.5,67.5').split(',').map(Number)) {
       await pag.evaluate(t => pintar(t), t);
       await pag.screenshot({ path: path.join(SALIDA, 'boceto-' + t.toFixed(2).padStart(5, '0') + '.jpg'), type: 'jpeg', quality: 85 });
     }
