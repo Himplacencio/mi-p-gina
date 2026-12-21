@@ -405,15 +405,16 @@ function pintar(t) {
     const nom = sale(pr(t, E.marca + .5, E.marca + 1.1)), fuera = pr(t, E.necesitas - .3, E.necesitas);
     const mueve = sale(pr(t, E.marca + .5, E.marca + 1.1));
     const atras = suave(pr(t, E.listo, E.listo + 1.1));   // la cámara se aleja y aparecen las teclas
-    $('icB').style.transform = 'translate(' + mix(mix(0, -220, mueve), -170, atras) + 'px,' + (260 * atras) + 'px) scale(' + mix(1, .62, atras) + ')';
+    $('icB').style.transform = 'translate(' + mix(mix(0, -220, mueve), 0, atras) + 'px,' + (40 * atras) + 'px) scale(' + mix(1, .62, atras) + ')';
     $('nomB').style.marginLeft = '-90px'; $('nomB').style.maxWidth = (440 * nom) + 'px';
     $('nomB').style.opacity = nom * (1 - fuera); $('nomB').style.filter = 'blur(' + (10 * (1 - nom) + 10 * fuera) + 'px)';
-    $('tB').style.transform = 'translate(-40px,' + (-70 + 260 * atras) + 'px) scale(' + mix(1, .9, atras) + ')';
+    $('tB').style.transform = t < E.listo + .5 ? 'translate(-40px,-70px)' : 'translate(' + (-$('tB').offsetWidth / 2) + 'px,300px)';
     brota($('tB1'), t, E.necesitas + .05, .5); brota($('tB2'), t, E.necesitas + .5, .5);
+    const sal = 1 - pr(t, E.listo, E.listo + .3); ['tB1', 'tB2'].forEach(id => { $(id).style.opacity *= sal; $(id).style.filter = 'blur(' + 12 * (1 - sal) + 'px)'; });
     $('tB1').style.display = $('tB2').style.display = t < E.listo + .5 ? 'block' : 'none';
     $('tB3').style.display = t >= E.listo + .5 ? 'block' : 'none'; brota($('tB3'), t, E.listo + .5, .5);
     // las teclas: lo que MoonOS ya trae para jugar, alrededor del ícono
-    const cx = W / 2 - 170, cy = H / 2 + 260;
+    const cx = W / 2, cy = H / 2 + 40;
     [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].forEach(([dx, dy], i) => { const k = document.querySelectorAll('.tecla')[i];
       k.style.left = (cx + dx * 150 - 105) + 'px'; k.style.top = (cy + dy * 150 - 105) + 'px';
       k.style.transform = 'scale(.62)'; k.style.opacity = atras * (.6 + .3 * Math.sin(i * 2.1)); });
