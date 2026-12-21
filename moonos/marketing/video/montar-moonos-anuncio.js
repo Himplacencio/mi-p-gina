@@ -62,7 +62,7 @@ html, body { width: ${W}px; height: ${H}px; overflow: hidden; background: #11111
   background: radial-gradient(circle at 50% 40%, #2a2a36, #0d0d12); box-shadow: 0 0 0 1.5px rgba(255,255,255,.15), 0 0 120px rgba(190,190,255,.25); }
 #orbe svg { position: absolute; inset: 40px; }
 #nombre2 { top: 990px; font-size: 120px; letter-spacing: -5px; font-weight: 800; }
-#clic { top: 1160px; font-size: 64px; font-weight: 600; letter-spacing: -1px; color: #c9c8d6; height: 90px; line-height: 90px; }
+#clic { top: 1160px; font-size: 64px; font-weight: 600; letter-spacing: -1px; color: #c9c8d6; line-height: 1.25; }
 #clic .cambia { display: inline-block; position: relative; min-width: 300px; height: 90px; vertical-align: top; text-align: left; }
 #clic .cambia i { position: absolute; left: 0; top: 0; line-height: 90px; }
 /* 3 */
@@ -120,25 +120,25 @@ html, body { width: ${W}px; height: ${H}px; overflow: hidden; background: #11111
 #logo9 svg { width: 130px; height: 130px; } #logo9 b { font-size: 130px; font-weight: 800; letter-spacing: -5px; }
 #web9 { top: 990px; font-size: 40px; font-weight: 600; color: #a6a5b5; letter-spacing: 0; }
 </style></head><body>
-<div class="capa" id="S1"><div class="t" id="t1">${palabras('De prender el PC')} <span class="pastilla"></span> ${palabras('a estar *jugando,* lo de en medio debería ser fácil.')}</div></div>
+<div class="capa" id="S1"><div class="t" id="t1">${palabras('Prendes el PC,')} <span class="pastilla"></span> ${palabras('quieres *jugar…* y terminas instalando cosas.')}</div></div>
 <div class="capa" id="S2"><div id="orbe">${LUNA('#f2f1f6')}</div><div class="t" id="nombre2">MoonOS</div>
-  <div class="t" id="clic">a un clic de <span class="cambia"><i class="cur">jugar</i><i class="cur">crear</i><i class="cur">preguntar</i></span></div></div>
+  <div class="t" id="clic">Lo que necesitas para <span class="cur">jugar</span><br>ya viene listo.</div></div>
 <div class="capa" id="S3"><div class="fondo"></div><div class="vidrio" id="tar3"><img src="${LUNA_ICONO}"><div class="quien">Luna · asistente de MoonOS</div><div class="dice" id="dice3"></div></div></div>
 <div class="capa" id="S4"><div class="fondo oscuro"></div><div id="marco4">${ESCRITORIO}</div><div class="t" id="t4"></div>
   <svg id="flecha4" viewBox="0 0 24 24"><path d="M4 2l15 9-7 1.5L8.5 20z" fill="#fff" stroke="#000" stroke-width="1.3" stroke-linejoin="round"/></svg></div>
-<div class="capa" id="S5"><div class="t" id="t5"><span>Bonito.</span> <span class="pastilla" style="background-position:50% 10%"></span><br><span class="pastilla" style="background-position:20% 60%"></span> <span>Rápido.</span><br><span class="cur">Tuyo.</span> <span class="pastilla" style="background-size:auto 260%;background-position:40% 50%"></span></div></div>
+<div class="capa" id="S5"><div class="t" id="t5"><span>Bonito,</span> <span class="pastilla" style="background-position:50% 10%"></span><br><span class="pastilla" style="background-position:20% 60%"></span> <span>rápido…</span><br><span class="cur">y tuyo.</span> <span class="pastilla" style="background-size:auto 260%;background-position:40% 50%"></span></div></div>
 <div class="capa" id="S6"><div class="fondo oscuro"></div><div class="t" id="t6"></div>
   <div id="ven6">${ECL.map(s => '<img src="' + s + '">').join('')}</div>
   <div id="etiqueta6"><b>●</b> Sin internet: todo queda en tu PC</div><div class="t" id="sub6"></div>
   <svg id="mano6" viewBox="0 0 24 24"><path d="M4 2l15 9-7 1.5L8.5 20z" fill="#fff" stroke="#000" stroke-width="1.3" stroke-linejoin="round"/></svg></div>
-<div class="capa" id="S7"><div class="t" id="t7"><span>¡Eso</span> <span>es</span> <span class="cur">todo!</span> <span>${LUNA('#f2f1f6')}</span></div></div>
+<div class="capa" id="S7"><div class="t" id="t7"><span>Y</span> <span class="cur">listo.</span> <span>${LUNA('#f2f1f6')}</span></div></div>
 <div class="capa" id="S8"><div class="fondo oscuro"></div>
-  <div class="vidrio tar8" id="p1" style="top:420px"><div class="ic">🎮</div><p>Quizás juegas todas las noches.</p></div>
-  <div class="vidrio tar8" id="p2" style="top:780px"><div class="ic">⌨️</div><p>Quizás estás aprendiendo Linux.</p></div>
-  <div class="vidrio tar8" id="p3" style="top:1140px"><div class="ic">🖥️</div><p>O solo quieres que tu PC funcione.</p></div>
-  <div class="t" id="seas">${palabras('Seas quien seas, MoonOS se acomoda a *ti.*')}</div></div>
+  <div class="vidrio tar8" id="p1" style="top:420px"><div class="ic">🎮</div><p>Si juegas todas las noches…</p></div>
+  <div class="vidrio tar8" id="p2" style="top:780px"><div class="ic">⌨️</div><p>Si estás aprendiendo Linux…</p></div>
+  <div class="vidrio tar8" id="p3" style="top:1140px"><div class="ic">🖥️</div><p>O si solo quieres que tu PC funcione…</p></div>
+  <div class="t" id="seas">${palabras('MoonOS es para *ti.*')}</div></div>
 <div class="capa" id="S9"><div class="fondo oscuro"></div>
-  <div id="note9"><div class="pant"><div id="d1">Desde aquí, tu PC es tuyo.</div><div id="d2">Deja de configurar.</div><div id="d3">Solo <span class="cur">juega.</span></div></div><div class="base"></div></div>
+  <div id="note9"><div class="pant"><div id="d1">Es gratis, y es tuyo.</div><div id="d2">Deja de configurar.</div><div id="d3">Solo <span class="cur">juega.</span></div></div><div class="base"></div></div>
   <div id="logo9">${LUNA('#f2f1f6')}<b>MoonOS</b></div><div class="t" id="web9">moonoslinux.com · Discord</div></div>
 <script>
 const W = ${W}, H = ${H}, E = ${JSON.stringify(E)}, DUR = ${DUR};
@@ -160,9 +160,9 @@ const escribir = (el, txt, t, t0, vel, cursor) => { const n = Math.max(0, Math.f
 const cambiaTexto = (el, txt) => { if (el.dataset.t !== txt) { el.dataset.t = txt; el.innerHTML = txt; } };
 
 function pintar(t) {
-  // 1: «De prender el PC [pastilla] a estar jugando…»
+  // 1: «Prendes el PC, [pastilla] quieres jugar… y terminas instalando cosas.»
   if (ver('S1', 0, E.marca, t)) { entrar('t1', t, .1, .17); apagar('S1', t, E.marca); }
-  // 2: la medialuna, «MoonOS» y «a un clic de jugar / crear / preguntar»
+  // 2: la medialuna, «MoonOS» y «Lo que necesitas para jugar ya viene listo»
   if (ver('S2', E.marca, E.luna, t)) {
     const p = rebote(pr(t, E.marca, E.marca + .5));
     poner($('orbe'), cl(p * 2), 'scale(' + Math.max(0, p) + ')', 0);
@@ -178,7 +178,7 @@ function pintar(t) {
   if (ver('S3', E.luna, E.escritorio, t)) {
     const p = sale(pr(t, E.luna, E.luna + .5));
     poner($('tar3'), p, 'translateY(' + 120 * (1 - p) + 'px) scale(' + (.94 + .06 * p) + ')', 12 * (1 - p));
-    escribir($('dice3'), 'Hola, soy Luna. Te muestro cómo sacarle el jugo a MoonOS.', t, E.luna + .5, .045, true);
+    escribir($('dice3'), 'Hola, soy Luna. Vivo dentro de MoonOS, y te muestro lo que más me gusta.', t, E.luna + .5, .045, true);
     apagar('S3', t, E.escritorio);
   }
   // 4: el escritorio Noche; acercamiento a la isla y después al dock
@@ -203,7 +203,7 @@ function pintar(t) {
     $('flecha4').style.left = (90 + 900 * suave(pasa)) + 'px'; $('flecha4').style.top = '1040px';
     apagar('S4', t, E.tuyo);
   }
-  // 5: «Bonito. Rápido. Tuyo.»
+  // 5: «Bonito, rápido… y tuyo.»
   if (ver('S5', E.tuyo, E.eclipse, t)) {
     [...$('t5').children].filter(c => c.tagName !== 'BR').forEach((s, i) => { const p = rebote(pr(t, E.tuyo + .1 + i * .45, E.tuyo + .55 + i * .45));
       poner(s, cl(p * 2), 'scale(' + Math.max(0, p) + ')', 0); });
@@ -211,7 +211,7 @@ function pintar(t) {
   }
   // 6: Eclipse, con las capturas reales y un cursor
   if (ver('S6', E.eclipse, E.todo, t)) {
-    cambiaTexto($('t6'), t < E.pregunta ? '<span class="cur">Eclipse</span>, la IA de MoonOS' : t < E.prepara ? '«Mi juego va lento»' : '«Prepara todo para jugar»');
+    cambiaTexto($('t6'), t < E.pregunta ? 'Mi favorita: <span class="cur">Eclipse</span>' : t < E.prepara ? '«Mi juego va lento»' : '«Prepara todo para jugar»');
     sube($('t6'), t, (t < E.pregunta ? E.eclipse : t < E.prepara ? E.pregunta : E.prepara) + .05);
     const ent = sale(pr(t, E.eclipse + .2, E.eclipse + .9));
     poner($('ven6'), ent, 'translateY(' + 160 * (1 - ent) + 'px) perspective(2000px) rotateX(' + (16 * (1 - ent)) + 'deg)', 0);
@@ -229,14 +229,14 @@ function pintar(t) {
     m.style.opacity = vis ? 1 : 0; m.style.left = (objetivo[0] + 260 * (1 - llega)) + 'px'; m.style.top = (objetivo[1] + 300 * (1 - llega)) + 'px';
     m.style.transform = 'scale(' + (1 - .15 * Math.sin(Math.PI * pr(t, clic - .1, clic + .15))) + ')';
     sube($('etiqueta6'), t, E.eclipse + 1.0);
-    cambiaTexto($('sub6'), t < E.pregunta ? 'Funciona dentro de tu PC' : t < E.prepara ? 'Te explica paso a paso' : t < E.hacerlo ? 'Abre Steam, Discord y el modo juego' : 'Tú solo dices <span class="cur">«Hacerlo»</span>');
+    cambiaTexto($('sub6'), t < E.pregunta ? 'La IA de MoonOS, en tu PC' : t < E.prepara ? 'Te explica qué hacer, paso a paso' : t < E.hacerlo ? 'Te abre Steam, Discord y el modo juego' : 'Tú solo le das a <span class="cur">«Hacerlo»</span>');
     sube($('sub6'), t, (t < E.pregunta ? E.eclipse + 1.3 : t < E.prepara ? E.pregunta + 1.6 : t < E.hacerlo ? E.prepara + 1.2 : E.hacerlo) + .05);
     apagar('S6', t, E.todo);
   }
-  // 7: «¡Eso es todo!»
+  // 7: «Y listo.»
   if (ver('S7', E.todo, E.personas, t)) { [...$('t7').children].forEach((s, i) => { const p = rebote(pr(t, E.todo + i * .12, E.todo + .4 + i * .12));
     poner(s, cl(p * 2), 'scale(' + Math.max(0, p) + ')', 0); }); apagar('S7', t, E.personas); }
-  // 8: tres tipos de personas y «Seas quien seas…»
+  // 8: tres tipos de personas y «MoonOS es para ti»
   if (ver('S8', E.personas, E.cierre, t)) {
     const paso = (E.seas - E.personas) / 3, fuera = pr(t, E.seas - .3, E.seas);
     ['p1', 'p2', 'p3'].forEach((id, i) => { const p = sale(pr(t, E.personas + i * paso, E.personas + i * paso + .5));

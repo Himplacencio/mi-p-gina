@@ -10,39 +10,41 @@ y las escenas se calzan con ella.
 
 | # | Segundos | Lo que dice Luna | Lo que se ve |
 |---|----------|------------------|--------------|
-| 1 | 0–4,5 | De prender el PC a estar jugando, lo de en medio debería ser fácil. | Texto grande que entra palabra por palabra; dentro de la frase, una pastilla con el fondo Cápsulas. «jugando» en cursiva. |
-| 2 | 4,5–9 | MoonOS te deja a un clic de jugar, crear o preguntar lo que sea. | La medialuna brilla y aparece «MoonOS»; después «a un clic de *jugar*», y *jugar* cambia a *crear* y *preguntar*. |
-| 3 | 9–13 | Hola, soy Luna, y te muestro cómo sacarle el jugo a MoonOS. | Fondo Cápsulas; una tarjeta de vidrio con el ícono de Luna que escribe «Hola, soy Luna…». |
-| 4 | 13–24,5 | Primero, el escritorio Noche: negro, limpio y sin distracciones. Arriba, la isla te muestra la música, el volumen y la batería. Y abajo, el dock crece cuando pasas el mouse. | El escritorio Noche entra inclinado; acercamiento a la isla (canción, volumen, batería); después al dock, con el cursor que pasa y los íconos que crecen. |
-| 5 | 24,5–28 | Bonito. Rápido. Tuyo. | Tres palabras, cada una con una pastilla al lado (el escritorio, el dock, la medialuna). |
-| 6 | 28–45 | Ahora, veamos cómo Eclipse te ahorra todavía más tiempo. Eclipse es la inteligencia artificial de MoonOS, y funciona dentro de tu PC. Pregúntale «mi juego va lento, ¿qué hago?», y te explica paso a paso. O pídele «prepara todo para jugar»: abre Steam, Discord y el modo juego. Tú solo dices «Hacerlo». | Ventana real de Eclipse (capturas de la app). El cursor toca «Mi juego va lento» y aparece la respuesta; después «Prepara todo para jugar», el cursor toca «Hacerlo» y sale «Hecho ✓». Etiqueta «Sin internet: todo queda en tu PC». |
-| 7 | 45–47 | ¡Eso es todo! | «¡Eso es todo!» con una medialuna pequeña. |
-| 8 | 47–54,5 | Quizás juegas todas las noches. Quizás estás aprendiendo Linux. O quizás solo quieres que tu PC funcione. Seas quien seas, MoonOS se acomoda a ti. | Tres tarjetas, una por frase (un control, una terminal, el escritorio). Después «Seas quien seas, MoonOS se acomoda a ti». |
-| 9 | 54,5–60 | Desde aquí, tu PC es tuyo. Deja de configurar. Solo juega. | Una notebook oscura sobre el fondo Cápsulas; en su pantalla «Desde aquí, tu PC es tuyo.», después «Deja de configurar.» y «Solo *juega*.». Cierra con la medialuna, «MoonOS» y «moonoslinux.com · Discord». |
+| 1 | 0–4,5 | Prendes el PC, quieres jugar… y terminas media hora instalando cosas. ¿Te ha pasado? | «Prendes el PC, [pastilla] quieres *jugar…* y terminas instalando cosas.» palabra por palabra. |
+| 2 | 4,5–9 | Con MoonOS, lo que necesitas para jugar ya viene listo. | La medialuna brilla, «MoonOS» y «Lo que necesitas para *jugar* ya viene listo.» |
+| 3 | 9–13 | Hola, soy Luna. Vivo dentro de MoonOS, y te voy a mostrar lo que más me gusta. | Tarjeta de vidrio con el ícono de Luna que escribe lo que dice. |
+| 4 | 13–24,5 | Primero, el escritorio. Se llama Noche, y sí, es oscurito… como a mí me gusta. Arriba tienes la isla: tu música, el volumen y la batería. Y abajo, el dock. Pasa el mouse… ¿viste? Crece. | El escritorio Noche entra inclinado; acercamiento a la isla y después al dock, con el cursor que pasa y los íconos que crecen. |
+| 5 | 24,5–28 | Bonito, rápido… y tuyo. | Las tres palabras con pastillas al lado. |
+| 6 | 28–45 | Ahora, mi favorita: Eclipse. Es la IA de MoonOS, y funciona en tu PC, sin internet. Le dices «mi juego va lento», y te explica qué hacer, paso a paso. O le pides «prepara todo para jugar», y te abre Steam, Discord y el modo juego. Tú solo le das a «Hacerlo». | Capturas reales de Eclipse: el cursor toca «Mi juego va lento» y aparece la respuesta; después «Prepara todo para jugar», el cursor toca «Hacerlo» y sale «Hecho». Etiqueta «Sin internet: todo queda en tu PC». |
+| 7 | 45–47 | Y listo. Así de simple. | «Y *listo.*» con una medialuna. |
+| 8 | 47–54,5 | Si juegas todas las noches, si estás aprendiendo Linux, o si solo quieres que tu PC funcione… MoonOS es para ti. | Tres tarjetas, una por frase, y «MoonOS es para *ti.*» |
+| 9 | 54,5–60 | Es gratis, y es tuyo. Deja de configurar. Solo juega. | Notebook con «Es gratis, y es tuyo.», «Deja de configurar.» y «Solo *juega*.»; logo, moonoslinux.com y Discord. |
 
 ## Texto para la voz (de corrido, para grabarlo)
 
-> De prender el PC a estar jugando, lo de en medio debería ser fácil.
+Versión 2 (21 de diciembre): el dueño pidió un diálogo que no suene a IA. Frases cortas, como alguien que habla,
+con preguntas y un poco de humor de Luna (le gusta lo oscuro: es la luna).
+
+> Prendes el PC, quieres jugar… y terminas media hora instalando cosas. ¿Te ha pasado?
 >
-> MoonOS te deja a un clic de jugar, crear o preguntar lo que sea.
+> Con MoonOS, lo que necesitas para jugar ya viene listo.
 >
-> Hola, soy Luna, y te muestro cómo sacarle el jugo a MoonOS.
+> Hola, soy Luna. Vivo dentro de MoonOS, y te voy a mostrar lo que más me gusta.
 >
-> Primero, el escritorio Noche: negro, limpio y sin distracciones. Arriba, la isla te muestra la música, el volumen y la
-> batería. Y abajo, el dock crece cuando pasas el mouse.
+> Primero, el escritorio. Se llama Noche, y sí, es oscurito… como a mí me gusta. Arriba tienes la isla: tu música, el
+> volumen y la batería. Y abajo, el dock. Pasa el mouse… ¿viste? Crece.
 >
-> Bonito. Rápido. Tuyo.
+> Bonito, rápido… y tuyo.
 >
-> Ahora, veamos cómo Eclipse te ahorra todavía más tiempo. Eclipse es la inteligencia artificial de MoonOS, y funciona
-> dentro de tu PC. Pregúntale «mi juego va lento, ¿qué hago?», y te explica paso a paso. O pídele «prepara todo para
-> jugar»: abre Steam, Discord y el modo juego. Tú solo dices «Hacerlo».
+> Ahora, mi favorita: Eclipse. Es la IA de MoonOS, y funciona en tu PC, sin internet. Le dices «mi juego va lento», y
+> te explica qué hacer, paso a paso. O le pides «prepara todo para jugar», y te abre Steam, Discord y el modo juego. Tú
+> solo le das a «Hacerlo».
 >
-> ¡Eso es todo!
+> Y listo. Así de simple.
 >
-> Quizás juegas todas las noches. Quizás estás aprendiendo Linux. O quizás solo quieres que tu PC funcione. Seas quien
-> seas, MoonOS se acomoda a ti.
+> Si juegas todas las noches, si estás aprendiendo Linux, o si solo quieres que tu PC funcione… MoonOS es para ti.
 >
-> Desde aquí, tu PC es tuyo. Deja de configurar. Solo juega.
+> Es gratis, y es tuyo. Deja de configurar. Solo juega.
 
 ## Por qué cada frase es verdad
 
