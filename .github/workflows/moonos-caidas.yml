@@ -26,8 +26,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # al subir un cambio a este archivo se comparan dos ISO: la de antes del arreglo y la corregida
-        iso: ${{ fromJSON(inputs.iso_de_ejecucion && format('["{0}"]', inputs.iso_de_ejecucion) || '["51250097841", "51259848516"]') }}
+        # al subir un cambio se prueba la ISO corregida del 23 de diciembre de 2026 (la de antes del arreglo: 51250097841)
+        iso: ${{ fromJSON(inputs.iso_de_ejecucion && format('["{0}"]', inputs.iso_de_ejecucion) || '["51259848516"]') }}
         vez: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4

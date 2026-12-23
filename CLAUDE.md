@@ -164,6 +164,12 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   **Guardado antes de root (14 de diciembre, idea de la gente):** lo que Eclipse hace como administrador pasa por
   `moonos-copias antes "<qué>" -- <orden>` (una sola contraseña): guarda una copia «Antes de <qué>» y, si la orden falla,
   llega un aviso con «Restaurar» que abre `moonos-volver`.
+- **Caída del escritorio al iniciar (arreglada el 23 de diciembre de 2026):** `org.moonos.appnombre` guardaba `tareas.activeTask` y lo
+  leía después con `tareas.data()`; si la lista de ventanas cambiaba, plasmashell se caía (SEGV en `TasksModel::data`) y la barra y
+  el dock quedaban estirados y sin el estilo Noche. En las pruebas: 9 de 22 máquinas antes, 0 de 32 después. **No guardar nunca una
+  referencia a una tarea (`activeTask`, `makeModelIndex`): pedirla en el momento.** Prueba: `moonos-caidas.yml` (varias máquinas a la
+  vez, porque la falla no sale siempre). El cambio del dock del 15 de diciembre (31a7223, la lupa como hija de la barra) se deshizo
+  por sospecha, pero no era la causa: se puede volver a poner.
 - **Mouse invertido con RustDesk** (lo reportó un tester): en local ya funciona (se arregló desactivando el panel
   táctil), pero a través de RustDesk sigue invertido. Falta revisar.
 - **Licencia:** el dueño confirmó la **GPL-3.0** el 20 de diciembre de 2026 (`LICENSE` en la raíz, «o posterior», como ya decía

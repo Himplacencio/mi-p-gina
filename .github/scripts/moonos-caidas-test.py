@@ -63,7 +63,8 @@ orden("export TERM=dumb PAGER=cat; stty cols 400", rb"\$ ", 10)
 if not orden("for i in $(seq 90); do [ -e ~/.config/moonos-user-setup-done ] && break; sleep 1; done; sleep 12; "
              "ls ~/.config/moonos-user-setup-done && echo LISTO$((1+1))", rb"LISTO2", 130):
     no_medido("el escritorio no terminó de configurarse")
-m = orden(f"echo INICIO$((0)):$({CONTAR})", rb"INICIO0:(\d+)", 30)
+# (\D al final: la consola llega letra por letra y si no se leía «1» en vez de «12»)
+m = orden(f"echo INICIO$((0)):$({CONTAR})", rb"INICIO0:(\d+)\D", 30)
 if not m:
     no_medido("sin respuesta")
 inicio = int(m.group(1))
@@ -77,9 +78,9 @@ if not orden("V=0; for i in $(seq 12); do for a in a b; do systemd-run --user -q
              "[ $A = 2 ] && [ $(pgrep -xc konsole) = 0 ] && V=$((V+1)); done; echo VENTANAS$((1+1))",
              rb"VENTANAS2", 150):
     no_medido("no terminó de abrir y cerrar ventanas")
-m = orden("echo ABIERTAS$((0)):$V", rb"ABIERTAS0:(\d+)", 15)
+m = orden("echo ABIERTAS$((0)):$V", rb"ABIERTAS0:(\d+)\D", 15)
 abiertas = int(m.group(1)) if m else 0
-m = orden(f"sleep 5; echo FINAL$((0)):$({CONTAR})", rb"FINAL0:(\d+)", 40)
+m = orden(f"sleep 5; echo FINAL$((0)):$({CONTAR})", rb"FINAL0:(\d+)\D", 40)
 if not m:
     no_medido("sin respuesta al final")
 ventanas = int(m.group(1)) - inicio
