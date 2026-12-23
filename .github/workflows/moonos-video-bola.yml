@@ -1,0 +1,102 @@
+name: Video de la bola de vidrio (Blender)
+# Renderiza moonos/marketing/video/bola en varias máquinas a la vez y junta el video.
+# Se lanza al cambiar render.json (ancho, muestras, paso y cuántas máquinas).
+on:
+  workflow_dispatch:
+  push:
+    paths: ['moonos/marketing/video/bola/render.json']
+permissions:
+  contents: read
+concurrency:
+  group: video-bola-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  B: moonos/marketing/video/bola
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      lista: ${{ steps.plan.outputs.lista }}
+      paso: ${{ steps.plan.outputs.paso }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          r = json.load(open(os.environ['B'] + '/render.json')); n = int(r['trabajos'])
+          print('lista=' + json.dumps(list(range(n)))); print('paso=%d' % r['paso'])
+          PY
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Fuentes y herramientas
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq fonts-inter ffmpeg
+          pip install -q numpy pillow scipy
+          mkdir -p /tmp/nodo && cd /tmp/nodo && npm init -y >/dev/null && npm i --silent playwright && npx playwright install --with-deps chromium
+      - name: Fondos, texturas, textos y sonido
+        run: |
+          mkdir -p /tmp/f /tmp/tex; export NODE_PATH=/tmp/nodo/node_modules
+          python $B/../fondo-seda.py /tmp/f/clara.png 2560 1440 clara; python $B/../fondo-seda.py /tmp/f/oscura.png 2560 1440
+          node $B/texturas.js /tmp/f /tmp/tex; python $B/relieves.py /tmp/tex
+          python $B/sonido.py /tmp/sonido.wav
+          node $B/textos.js /tmp/textos "$(python -c "import json;print(json.load(open('$B/render.json'))['ancho'])")" ${{ steps.plan.outputs.paso }}
+          tar -C /tmp -czf /tmp/textos.tgz textos
+      - uses: actions/upload-artifact@v4
+        with: { name: texturas, path: /tmp/tex, retention-days: 3 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: textos-y-sonido
+          retention-days: 3
+          path: |
+            /tmp/textos.tgz
+            /tmp/sonido.wav
+  cuadros:
+    needs: preparar
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJSON(needs.preparar.outputs.lista) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq libegl1 libgl1 libsm6 libxi6 libxkbcommon0 libxrender1 libxxf86vm1 libxfixes3
+          pip install -q bpy==5.3.1 numpy
+      - uses: actions/download-artifact@v4
+        with: { name: texturas, path: /tmp/tex }
+      - name: Renderizar
+        env: { PARTE: '${{ matrix.parte }}' }
+        run: |
+          # cada máquina toma cuadros salteados: así todas tardan parecido
+          args=$(python - <<'PY'
+          import json, os
+          r = json.load(open(os.environ['B'] + '/render.json')); f = list(range(0, 1152, r['paso']))[int(os.environ['PARTE'])::int(r['trabajos'])]
+          print('--ancho %d --muestras %d --t %s' % (r['ancho'], r['muestras'], ','.join('%.5f' % (k / 60) for k in f)))
+          PY
+          )
+          python $B/escena.py --tex /tmp/tex --sal /tmp/cuadros $args 2>&1 | grep -E --line-buffered 'cuadro|animación|Error|Traceback|line [0-9]+'
+          test "$(ls /tmp/cuadros/*.png | wc -l)" -eq "$(echo "$args" | sed 's/.*--t //' | tr ',' '\n' | wc -l)"
+      - uses: actions/upload-artifact@v4
+        with: { name: 'cuadros-${{ matrix.parte }}', path: /tmp/cuadros, retention-days: 3, compression-level: 0 }
+  juntar:
+    needs: [preparar, cuadros]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'cuadros-*', path: /tmp/cuadros, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { name: textos-y-sonido, path: /tmp/extra }
+      - run: |
+          tar -C /tmp/extra -xzf /tmp/extra/textos.tgz
+          test "$(ls /tmp/cuadros | wc -l)" -eq "$(ls /tmp/extra/textos | wc -l)"
+          bash $B/armar.sh /tmp/cuadros /tmp/extra/textos /tmp/extra/sonido.wav /tmp/moonos-bola.mp4 $((60 / ${{ needs.preparar.outputs.paso }}))
+      - uses: actions/upload-artifact@v4
+        with: { name: moonos-bola, path: /tmp/moonos-bola.mp4, retention-days: 14 }
