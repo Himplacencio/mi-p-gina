@@ -71,7 +71,7 @@ if not orden("systemctl --user is-active plasma-plasmashell.service", rb"(?<!in)
     print("Aviso: plasmashell no está activo al terminar de configurar")
 
 # abrir y cerrar ventanas (de a una y de a dos)
-if not orden("V=0; for i in $(seq 12); do for a in a b; do systemd-run --user -q --unit=v$i$a konsole; done; sleep 2.5; "
+if not orden("V=0; for i in $(seq 12); do for a in a b; do systemd-run --user -q --collect --unit=v$i$a konsole --separate; done; sleep 2.5; "
              "systemctl --user -q is-active v${i}a && systemctl --user -q is-active v${i}b && V=$((V+1)); "
              "systemctl --user stop v${i}a; sleep 0.4; systemctl --user stop v${i}b; sleep 0.6; done; echo VENTANAS$((1+1))",
              rb"VENTANAS2", 150):
@@ -83,7 +83,7 @@ if not m:
     no_medido("sin respuesta al final")
 ventanas = int(m.group(1)) - inicio
 orden("journalctl -b --no-pager -o cat | grep -E '^#[0-9]+ .*(taskmanager|plasmashell)|QML.*appnombre|appnombre.*(Error|error)|moonos.dock.*Error' "
-      "| head -30; busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "
+      "| head -30; journalctl --user -b --no-pager -o short | grep -E 'v[23][ab]|konsole' | head -15; busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "
       "'panels().forEach(function(p){print(p.location+\" \"+p.lengthMode+\" \"+p.height+\";\")})'; echo DATOS$((1+1))", rb"DATOS2", 30)
 print(f"RESULTADO inicio={inicio} ventanas={ventanas} (se abrieron {abiertas} de 12 pares)")
 sys.exit(1 if inicio + ventanas else 0 if abiertas >= 10 else 2)

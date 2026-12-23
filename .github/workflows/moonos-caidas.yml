@@ -1,6 +1,6 @@
 name: Caídas del escritorio
 
-# Enciende la ISO de otra ejecución en 16 máquinas virtuales a la vez y cuenta cuántas veces se cae el
+# Enciende la ISO de otra ejecución en 8 máquinas virtuales a la vez y cuenta cuántas veces se cae el
 # escritorio (plasmashell): al configurarse la primera vez y al abrir y cerrar ventanas. Una sola máquina no
 # alcanza: la falla del 23 de diciembre de 2026 no aparecía siempre.
 on:
@@ -18,10 +18,6 @@ permissions:
   contents: read
   actions: read
 
-env:
-  # la ISO que se prueba al subir un cambio a este archivo
-  ISO_RUN: ${{ inputs.iso_de_ejecucion || '51259848516' }}
-
 jobs:
   caidas:
     runs-on: ubuntu-latest
@@ -29,7 +25,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        vez: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        # al subir un cambio a este archivo se comparan dos ISO: la de antes del arreglo y la corregida
+        iso: ${{ fromJSON(inputs.iso_de_ejecucion && format('["{0}"]', inputs.iso_de_ejecucion) || '["51250097841", "51259848516"]') }}
+        vez: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,7 +36,7 @@ jobs:
         with:
           name: moonos-iso
           path: /tmp/iso
-          run-id: ${{ env.ISO_RUN }}
+          run-id: ${{ matrix.iso }}
           github-token: ${{ github.token }}
       - name: Encender y contar las caídas
         run: |
@@ -54,6 +52,6 @@ jobs:
             -daemonize -pidfile /tmp/vm/qemu.pid
           sudo chmod 666 /tmp/vm/serie.sock
           set +e; python3 .github/scripts/moonos-caidas-test.py /tmp/vm/serie.sock /tmp/vm/serie.log | tee /tmp/vm/r.txt; R=${PIPESTATUS[0]}
-          echo "Máquina ${{ matrix.vez }}: $(tail -1 /tmp/vm/r.txt)" >> "$GITHUB_STEP_SUMMARY"
+          echo "ISO ${{ matrix.iso }}, máquina ${{ matrix.vez }}: $(tail -1 /tmp/vm/r.txt)" >> "$GITHUB_STEP_SUMMARY"
           tail -40 /tmp/vm/serie.log | cut -c1-250
           exit $R
