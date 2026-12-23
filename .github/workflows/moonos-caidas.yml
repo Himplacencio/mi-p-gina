@@ -1,0 +1,59 @@
+name: Caídas del escritorio
+
+# Enciende la ISO de otra ejecución en 8 máquinas virtuales a la vez y cuenta cuántas veces se cae el
+# escritorio (plasmashell): al configurarse la primera vez y al abrir y cerrar ventanas. Una sola máquina no
+# alcanza: la falla del 23 de diciembre de 2026 no aparecía siempre.
+on:
+  workflow_dispatch:
+    inputs:
+      iso_de_ejecucion:
+        description: 'Número de la ejecución de «Construir ISO de MoonOS» con la ISO que se quiere probar'
+        required: true
+  push:
+    branches: ['claude/**']
+    paths:
+      - '.github/workflows/moonos-caidas.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  # la ISO que se prueba al subir un cambio a este archivo
+  ISO_RUN: ${{ inputs.iso_de_ejecucion || '51250097841' }}
+
+jobs:
+  caidas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        vez: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/download-artifact@v4
+        with:
+          name: moonos-iso
+          path: /tmp/iso
+          run-id: ${{ env.ISO_RUN }}
+          github-token: ${{ github.token }}
+      - name: Encender y contar las caídas
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 xorriso >/dev/null
+          mkdir -p /tmp/vm; ISO="$(ls /tmp/iso/*.iso | head -1)"
+          LABEL="$(xorriso -indev "$ISO" -pvd_info 2>/dev/null | sed -n 's/^Volume Id *: *//p')"
+          xorriso -osirrox on -indev "$ISO" -extract /arch/boot/x86_64/vmlinuz-linux-zen /tmp/vm/vmlinuz \
+            -extract /arch/boot/x86_64/initramfs-linux-zen.img /tmp/vm/initrd.img
+          sudo qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 4096 -kernel /tmp/vm/vmlinuz -initrd /tmp/vm/initrd.img \
+            -append "archisobasedir=arch archisolabel=$LABEL cow_spacesize=50% console=tty0 console=ttyS0,115200" \
+            -drive file="$ISO",media=cdrom,readonly=on -device virtio-vga,xres=1920,yres=1080 -display none \
+            -nic user,model=virtio-net-pci -serial unix:/tmp/vm/serie.sock,server,nowait \
+            -daemonize -pidfile /tmp/vm/qemu.pid
+          sudo chmod 666 /tmp/vm/serie.sock
+          set +e; python3 .github/scripts/moonos-caidas-test.py /tmp/vm/serie.sock /tmp/vm/serie.log | tee /tmp/vm/r.txt; R=${PIPESTATUS[0]}
+          echo "Máquina ${{ matrix.vez }}: $(tail -1 /tmp/vm/r.txt)" >> "$GITHUB_STEP_SUMMARY"
+          tail -40 /tmp/vm/serie.log | cut -c1-250
+          exit $R

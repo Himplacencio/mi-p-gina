@@ -269,7 +269,8 @@ PlasmoidItem {
                 width: root.celda
                 height: fila.height
 
-                readonly property var indice: tareas.makeModelIndex(index)
+                // se pide en el momento del clic: guardada, deja de servir si la lista cambia y Plasma se cae
+                function indice() { return tareas.makeModelIndex(index) }
                 readonly property bool esLanzador: model.IsLauncher === true
                 readonly property bool activa: model.IsActive === true
                 // cuánto crece: 1 lejos del mouse, «zoom» justo debajo (curva suave hasta 2 celdas)
@@ -344,13 +345,13 @@ PlasmoidItem {
 
                 function clic() {
                         if (tarea.esLanzador || tarea.model.IsStartup)
-                            tareas.requestActivate(tarea.indice);
+                            tareas.requestActivate(tarea.indice());
                         else if (tarea.activa && tarea.model.ChildCount <= 1)
-                            tareas.requestToggleMinimized(tarea.indice);
+                            tareas.requestToggleMinimized(tarea.indice());
                         else
-                            tareas.requestActivate(tarea.indice);
+                            tareas.requestActivate(tarea.indice());
                 }
-                function clicMedio() { tareas.requestNewInstance(tarea.indice) }
+                function clicMedio() { tareas.requestNewInstance(tarea.indice()) }
                 function abrirMenu() { menu.openRelative() }
                 TapHandler {
                     acceptedButtons: Qt.LeftButton
@@ -372,7 +373,7 @@ PlasmoidItem {
                     PlasmaExtras.MenuItem {
                         text: "Nueva ventana"
                         icon: "list-add"
-                        onClicked: tareas.requestNewInstance(tarea.indice)
+                        onClicked: tareas.requestNewInstance(tarea.indice())
                     }
                     PlasmaExtras.MenuItem {
                         readonly property url url: tarea.model.LauncherUrlWithoutIcon
@@ -385,7 +386,7 @@ PlasmoidItem {
                         visible: !tarea.esLanzador
                         text: tarea.model.ChildCount > 1 ? "Cerrar todas" : "Cerrar"
                         icon: "window-close"
-                        onClicked: tareas.requestClose(tarea.indice)
+                        onClicked: tareas.requestClose(tarea.indice())
                     }
                 }
             }
