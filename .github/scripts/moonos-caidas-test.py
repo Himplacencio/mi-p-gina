@@ -67,14 +67,17 @@ m = orden(f"echo INICIO$((0)):$({CONTAR})", rb"INICIO0:(\d+)", 30)
 if not m:
     no_medido("sin respuesta")
 inicio = int(m.group(1))
-if not orden("systemctl --user is-active plasma-plasmashell.service", rb"\nactive|\ractive", 15):
+if not orden("systemctl --user is-active plasma-plasmashell.service", rb"(?<!in)active\r", 15):
     print("Aviso: plasmashell no está activo al terminar de configurar")
 
 # abrir y cerrar ventanas (de a una y de a dos)
-if not orden("for i in $(seq 12); do for a in a b; do systemd-run --user -q --unit=v$i$a konsole; done; sleep 2.5; "
+if not orden("V=0; for i in $(seq 12); do for a in a b; do systemd-run --user -q --unit=v$i$a konsole; done; sleep 2.5; "
+             "systemctl --user -q is-active v${i}a && systemctl --user -q is-active v${i}b && V=$((V+1)); "
              "systemctl --user stop v${i}a; sleep 0.4; systemctl --user stop v${i}b; sleep 0.6; done; echo VENTANAS$((1+1))",
              rb"VENTANAS2", 150):
     no_medido("no terminó de abrir y cerrar ventanas")
+m = orden("echo ABIERTAS$((0)):$V", rb"ABIERTAS0:(\d+)", 15)
+abiertas = int(m.group(1)) if m else 0
 m = orden(f"sleep 5; echo FINAL$((0)):$({CONTAR})", rb"FINAL0:(\d+)", 40)
 if not m:
     no_medido("sin respuesta al final")
@@ -82,5 +85,5 @@ ventanas = int(m.group(1)) - inicio
 orden("journalctl -b --no-pager -o cat | grep -E '^#[0-9]+ .*(taskmanager|plasmashell)|QML.*appnombre|appnombre.*(Error|error)|moonos.dock.*Error' "
       "| head -30; busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "
       "'panels().forEach(function(p){print(p.location+\" \"+p.lengthMode+\" \"+p.height+\";\")})'; echo DATOS$((1+1))", rb"DATOS2", 30)
-print(f"RESULTADO inicio={inicio} ventanas={ventanas}")
-sys.exit(1 if inicio + ventanas else 0)
+print(f"RESULTADO inicio={inicio} ventanas={ventanas} (se abrieron {abiertas} de 12 pares)")
+sys.exit(1 if inicio + ventanas else 0 if abiertas >= 10 else 2)
