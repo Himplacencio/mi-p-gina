@@ -54,7 +54,7 @@ public final class Inicio extends Activity {
     boolean capasOscuras() { return cajon.a() > .5f || fondos.a() > .5f || fiesta.a() > .4f || ajustes.a() > .5f; }
     void repinta() { barra(); for (View v : new View[]{fondo, esc, dock, barra, cajon}) v.invalidate(); }
     void minuto() { esc.minuto(); long[] f = Barra.falta(); if (f != null && f[4] < 75 && adelante && !fiesta.abierta && U.si("cuenta", true)) fiesta.abre(); }
-    private void cambioApps() { if (cajon == null) return; cajon.filtra(); dock.invalidate(); if (sube.meta == 0) sube.a(1); centro.invalidate(); }
+    private void cambioApps() { if (cajon == null) return; cajon.filtra(); dock.invalidate(); esc.invalidate(); if (sube.meta == 0) sube.a(1); centro.invalidate(); }
 
     // ---- abrir y volver
     void lanza(Apps.App a, RectF de, Dock d, int i) { if (burbuja.abierta) return; burbuja.sale(a, de, d, i); raiz.postDelayed(() -> { if (!apps.abre(this, a)) { burbuja.cierra(); aviso("No se pudo abrir " + a.nombre); } }, U.mov() ? 60 : 0); }

@@ -15,7 +15,8 @@ final class Dock extends View {
     int n() { return in.apps.dock.size() + 1; }
     static float alto(Inicio in) { return U.dp(150) + in.abajo; }
     /** Dónde empieza el dock, medido en la pantalla. */
-    float arribaDe() { return getTop() + base - lado - U.dp(9); }
+    @Override protected void onLayout(boolean cambia, int a, int b, int c, int d) { if (in.esc != null) in.esc.invalidate(); }          // el aviso del escritorio se ubica sobre el dock
+    float arribaDe() { mide(); return getTop() + base - lado - U.dp(9); }
 
     private void mide() {
         int w = getWidth(), n = n(); sep = U.dp(8); lado = Math.min(U.dp(52), (w - U.dp(44) - sep * (n - 1)) / n); base = getHeight() - in.abajo - U.dp(in.abajo > U.dp(8) ? 14 : 20) - U.dp(2); if (cx.length != n) { cx = new float[n]; cw = new float[n]; }
