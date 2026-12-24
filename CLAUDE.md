@@ -200,6 +200,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - Isla: disco que gira y letra sincronizada (`moonos-letra`, busca en lrclib.net; **viene apagada**: manda afuera el nombre de la canción).
   - Centro de control: pestañas Controles, Monitor y Juegos (Modo juego = servicio de usuario `moonos-modo-juego` con `gamemoded -r`).
   - `moonos-menu` nunca se había visto porque `fadingpopups` de KDE le ganaba el turno: hay que usar `effect.grab(w, rol, true)`.
+  - En un efecto de KWin con dibujo propio (`addFragmentShader`), la barra de título no se vuelve a pintar mientras dura: si la app cambia de tamaño
+    al abrir, sale rota. Por eso la burbuja espera 70 ms invisible antes de empezar. No usar `set()` para esconder ventanas: si algo falla, quedan invisibles.
   - Un ícono propio llamado `clip.svg` salía como un cuadro blanco porque el tema de íconos tiene otro con ese nombre: usar nombres únicos.
   - KDE avisa a las apps antes de guardar el color de detalles (se quedaban con el anterior): por eso se avisa dos veces.
   - No se puede en KWin: el escritorio infinito con zoom del segundo video (es otro compositor, driftwm).
