@@ -91,17 +91,38 @@ def primer_dia(todo):
     pq = "linux-zen linux-zen-headers nvidia-open-dkms nvidia-utils lib32-nvidia-utils"
     print(sh(f"sudo -n pacman -Sy --noconfirm --needed {pq} 2>&1 | tail -4", 900), flush=True)
     print(sh("printf '[Slice]\\nCPUWeight=10\\nIOWeight=10\\n' | sudo -n tee /etc/systemd/system/moonosfondo.slice; sudo -n systemctl daemon-reload"))
-    for nombre, op in (("Primer día, como estaba", ""),
-                       ("Primer día, con la preparación en segundo plano", "--slice=moonosfondo.slice -p Nice=15 -p IOSchedulingClass=idle")):
-        sh(f"sudo -n systemd-run --collect --unit=carga {op} bash -c 'while :; do pacman -S --noconfirm linux-zen nvidia-open-dkms; done'")
-        time.sleep(12); ronda(nombre, [a for a in APPS if a[0] in ("Firefox", "Archivos", "Spotify")], todo, 4)
-        print("carga:", sh("systemctl show carga -p CPUUsageNSec -p Slice -p ActiveState | tr '\\n' ' '; cat /proc/loadavg"), flush=True)
-        sh("sudo -n systemctl stop carga; sudo -n rm -f /var/lib/pacman/db.lck"); time.sleep(5)
+    como = {"Primer día, como estaba": "", "Primer día, con la preparación en segundo plano": "--slice=moonosfondo.slice -p Nice=15 -p IOSchedulingClass=idle"}
+    junto = {k: {} for k in como}
+    for vuelta in (1, 2, 3):                      # intercaladas: la carga no es pareja y así les toca parecido a las dos
+        for nombre, op in (list(como.items()) if vuelta % 2 else list(como.items())[::-1]):
+            sh(f"sudo -n systemd-run --collect --unit=carga {op} bash -c 'while :; do pacman -S --noconfirm linux-zen nvidia-open-dkms; done'")
+            time.sleep(12); parte = {}; ronda(f"{nombre} (vuelta {vuelta})", [a for a in APPS if a[0] in ("Firefox", "Archivos", "Spotify")], parte, 3)
+            print("carga:", sh("systemctl show carga -p CPUUsageNSec -p Slice | tr '\\n' ' '; cat /proc/loadavg"), flush=True)
+            sh("sudo -n systemctl stop carga; sudo -n rm -f /var/lib/pacman/db.lck"); time.sleep(5)
+            for app, d in next(iter(parte.values())).items():
+                for k in d:
+                    junto[nombre].setdefault(app, {}).setdefault(k, []).extend(x["s"] for x in d[k])
+    print("\n=== RESUMEN del primer día (mediana de 9)")
+    for nombre, d in junto.items():
+        for app, x in d.items():
+            print(f"{nombre:<50}{app:<10} frío {statistics.median(x['frio']):.2f}s   tibio {statistics.median(x['tibio']):.2f}s", flush=True)
+    todo["primer día"] = junto
 
 
 def medir():
     todo = {}
     try:
+        # que la pantalla no se apague a mitad de la medición (apagada, KWin no dibuja y todo sale más rápido)
+        print(sh("systemctl --user stop plasma-powerdevil; cat /sys/block/vda/queue/scheduler"))
+        efectos = "busctl --user get-property org.kde.KWin /Effects org.kde.kwin.Effects activeEffects"
+        kwin = lambda: sh("top -b -n 2 -d 4 -p $(pgrep -x kwin_wayland) | tail -1 | awk '{print $9}'")
+        for k in range(8):                        # ¿KWin dibuja sin parar con el PC en reposo? ¿Qué efecto lo hace?
+            print(f"reposo {k}: KWin {kwin()} %  {sh(efectos)}", flush=True)
+        for que, orden in (("sin Bienvenida", "pkill -f moonos-bienvenida"), ("sin Luna", "pkill -f moonos-luna"),
+                           ("sin desenfoque", "busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects unloadEffect s blur"),
+                           ("sin plasmashell", "systemctl --user stop plasma-plasmashell")):
+            sh(orden); time.sleep(2); print(f"{que}: KWin {kwin()} %", flush=True)
+        sh("systemctl --user start plasma-plasmashell; busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects loadEffect s blur"); time.sleep(10)
         print("CPU en reposo (15 s), lo que más usa:")
         print(sh("top -b -n 2 -d 15 -w 160 | awk '/^top/{n++} n==2' | sed -n '3,4p;7,17p'"), flush=True)
         for a, o, c in APPS:                      # la primera vez cada app arma su perfil: no se cuenta
