@@ -1,0 +1,101 @@
+name: Video de felices fiestas (Blender)
+# Dibuja moonos/marketing/video/fiestas en varias máquinas a la vez y junta el video.
+# Se lanza al cambiar render.json (ancho, muestras y cuántas máquinas).
+on:
+  workflow_dispatch:
+  push:
+    paths: ['moonos/marketing/video/fiestas/render.json']
+permissions:
+  contents: read
+concurrency:
+  group: video-fiestas-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  B: moonos/marketing/video/fiestas
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      lista: ${{ steps.plan.outputs.lista }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        run: python3 -c "import json; print('lista=' + json.dumps(list(range(json.load(open('$B/render.json'))['trabajos']))))" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Fuentes y herramientas
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq fonts-inter ffmpeg libegl1 libgl1 libsm6 libxi6 libxkbcommon0 libxrender1 libxxf86vm1 libxfixes3
+          pip install -q bpy==5.3.1 numpy scipy
+          mkdir -p /tmp/nodo && cd /tmp/nodo && npm init -y >/dev/null && npm i --silent playwright && npx playwright install --with-deps chromium
+      - name: Texturas, escenas planas y sonido
+        run: |
+          export NODE_PATH=/tmp/nodo/node_modules; T=/tmp/tex; mkdir -p $T; cp $B/ventanas/*.png $T/; node $B/notas.js $T
+          an=$(python -c "import json;print(json.load(open('$B/render.json'))['ancho'])")
+          python -W ignore $B/escena.py --toma nubes --tex $T --sal /tmp/nubes --ancho 1200 --muestras 96 --t 0 --estela 0 | grep cuadro; cp /tmp/nubes/00000.png $T/nubes.png
+          sl() { python -c "import sys; a = [int(x) for x in sys.argv[1:]]; f = [k for i in range(0, len(a) - 2, 2) for k in range(a[i], a[i + 1])]; print(','.join('%.5f' % (k / 60) for k in f[a[-2]::a[-1]]))" "$@"; }
+          for i in 0 1 2 3; do node $B/dibujar.js escena $T /tmp/planas "$an" 6 "$(sl 360 810 900 960 1080 1410 $i 4)" & done
+          wait; for i in 0 1 2 3; do node $B/dibujar.js pantalla $T $T/pantalla 1600 3 "$(sl 810 900 960 1080 $i 4)" & done; wait
+          python $B/sonido.py /tmp/sonido.wav
+          test "$(ls /tmp/planas | wc -l)" -eq 840; test "$(ls $T/pantalla | wc -l)" -eq 210
+          tar -C /tmp -cf /tmp/planas.tar planas
+      - uses: actions/upload-artifact@v4
+        with: { name: texturas, path: /tmp/tex, retention-days: 3 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: planas-y-sonido
+          retention-days: 3
+          path: |
+            /tmp/planas.tar
+            /tmp/sonido.wav
+  cuadros:
+    needs: preparar
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJSON(needs.preparar.outputs.lista) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq libegl1 libgl1 libsm6 libxi6 libxkbcommon0 libxrender1 libxxf86vm1 libxfixes3
+          pip install -q bpy==5.3.1 numpy
+      - uses: actions/download-artifact@v4
+        with: { name: texturas, path: /tmp/tex }
+      - name: Dibujar
+        env: { PARTE: '${{ matrix.parte }}' }
+        run: |
+          # cada máquina toma cuadros salteados de las dos tomas: así todas tardan parecido
+          for toma in cuarto noche; do
+            args=$(python - $toma <<'PY'
+          import json, os, sys
+          r = json.load(open(os.environ['B'] + '/render.json')); f = list(range(360)) if sys.argv[1] == 'cuarto' else list(range(810, 900)) + list(range(960, 1080))
+          print('--ancho %d --muestras %d --t %s' % (r['ancho'], r['muestras'], ','.join('%.5f' % (k / 60) for k in f[int(os.environ['PARTE'])::int(r['trabajos'])])))
+          PY
+          )
+            python -W ignore $B/escena.py --toma $toma --tex /tmp/tex --sal /tmp/cuadros $args 2>&1 | grep -E --line-buffered 'cuadro|Error|Traceback|line [0-9]+'
+          done
+          ls /tmp/cuadros | wc -l
+      - uses: actions/upload-artifact@v4
+        with: { name: 'cuadros-${{ matrix.parte }}', path: /tmp/cuadros, retention-days: 3, compression-level: 0 }
+  juntar:
+    needs: [preparar, cuadros]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'cuadros-*', path: /tmp/cuadros, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { name: planas-y-sonido, path: /tmp/extra }
+      - run: |
+          tar -C /tmp/extra -xf /tmp/extra/planas.tar
+          test "$(ls /tmp/cuadros | wc -l)" -eq 570
+          bash $B/armar.sh /tmp/cuadros /tmp/extra/planas /tmp/extra/sonido.wav /tmp/moonos-felices-fiestas.mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: moonos-felices-fiestas, path: /tmp/moonos-felices-fiestas.mp4, retention-days: 14 }
