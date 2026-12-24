@@ -28,7 +28,7 @@ final class Panel extends View {
     private float W, H, arriba, abajo, m, yLista; private final RectF[] zona = new RectF[12]; private final RectF t = new RectF(), brillo = new RectF(), volumen = new RectF(), cancion = new RectF(), borra = new RectF(), engranaje = new RectF(); private final Path corte = new Path(); private float vB = .5f, vV; private boolean esWifi, esBt, giro, callado, conRed; private int bateria = 100; private boolean carga; private final Red red;
     private final Paint p = U.pinta(-1), hora = U.texto(44, U.dia, -1), dia = U.texto(13.5f, U.media, 0xB3FFFFFF), tit = U.texto(15, U.semi, -1), sub = U.texto(12.5f, U.normal, 0xA6FFFFFF), mini = U.texto(11, U.media, 0xCCFFFFFF), chico = U.texto(12, U.media, 0x99FFFFFF); private final TextPaint cuerpo = new TextPaint(U.texto(13.5f, U.normal, 0xD9FFFFFF));
     /** Un aviso ya medido: dónde va, cuánto lo corrió el dedo y su texto partido en líneas. */
-    private static final class Carta { Avisos.Uno u; float y = -1, al, dx, meta; StaticLayout tx; String ti; boolean sale; Resorte r; }
+    private static final class Carta { Avisos.Uno u; float y = -1, al, dx, meta, ve = 1; StaticLayout tx; String ti; boolean sale; Resorte r; }
     private final ArrayList<Carta> cartas = new ArrayList<>(); private float altoLista;
 
     Panel(Sistema s) {
@@ -59,7 +59,8 @@ final class Panel extends View {
     void toma() { if (s.bloqueado()) return; agarrado = true; pon(); suelto = ap.x; ap.fija(ap.x); }
     /** El borde de la hoja sigue al dedo. */
     void arrastra(float d) { if (!puesto) return; float x = suelto + d / alto(); if (x > 1) x = 1 + (x - 1) * .10f; ap.fija(Math.max(0, x)); }
-    void suelta(float v) { agarrado = false; if (!puesto) return; float q = v / alto(); boolean si = q > .5f || q > -.5f && ap.x > .30f; toque(si); abierto = si; if (si) desde = Math.min(desde, SystemClock.uptimeMillis()); ap.a(si ? 1 : 0, U.lim(q, -8, 8)); }
+    void suelta(float v) { agarrado = false; if (!puesto) return; float q = v / alto(); boolean si = q > .5f || q > -.5f && ap.x > (suelto > .5f ? .86f : .30f);          // para abrirlo basta un tercio; para cerrarlo, empujarlo un poco
+         toque(si); abierto = si; if (si) desde = Math.min(desde, SystemClock.uptimeMillis()); ap.a(si ? 1 : 0, U.lim(q, -8, 8)); }
     /** Se abrió otra app: el panel se quita solo. */
     void otraVentana() { if (abierto && SystemClock.uptimeMillis() - desde > 500) cierra(); }
     private float alto() { return Math.max(1, (H > 0 ? H : getResources().getDisplayMetrics().heightPixels) * .78f); }
@@ -81,7 +82,7 @@ final class Panel extends View {
     }
 
     private static String en(String n, RectF z) { return " " + n + "=" + Math.round(z.centerX()) + "," + Math.round(z.centerY()); }
-    String estado() { return "panel=" + (abierto ? 1 : 0) + " x=" + Math.round(ap.x * 100) + " puesto=" + (puesto ? 1 : 0) + en("wifi", zona[0]) + en("bluetooth", zona[1]) + en("giro", zona[4]) + en("brillo", brillo) + " aviso=" + Math.round(cancion.centerX()) + "," + Math.round(yLista + U.dp(26)); }
+    String estado() { return "panel=" + (abierto ? 1 : 0) + " x=" + Math.round(ap.x * 100) + " puesto=" + (puesto ? 1 : 0) + en("wifi", zona[0]) + en("bluetooth", zona[1]) + en("giro", zona[4]) + en("brillo", brillo) + " tirador=" + Math.round(W / 2) + "," + Math.round(H - abajo - U.dp(20)) + " aviso=" + Math.round(cancion.centerX()) + "," + Math.round(yLista + U.dp(26)); }
 
     // ---- medidas
     @Override protected void onSizeChanged(int w, int h, int a, int b) { mide(); }
@@ -97,7 +98,7 @@ final class Panel extends View {
     private void arma() {
         if (W == 0) return; if (conMusica != hayMusica()) { conMusica = !conMusica; mide(); return; } HashMap<String, Carta> antes = new HashMap<>(); for (Carta c : cartas) antes.put(c.u.clave, c); cartas.clear(); int an = Math.round(borra.right - cancion.left - U.dp(70)); float y = 0;
         for (Avisos.Uno u : Avisos.lista) {
-            Carta c = antes.get(u.clave); if (c == null || c.sale) c = new Carta(); boolean igual = c.u != null && c.u.texto.equals(u.texto) && c.u.titulo.equals(u.titulo); c.u = u; if (!igual) { c.ti = TextUtils.ellipsize(u.titulo, new TextPaint(tit), an - U.dp(58), TextUtils.TruncateAt.END).toString(); c.tx = u.texto.isEmpty() ? null : StaticLayout.Builder.obtain(u.texto, 0, u.texto.length(), cuerpo, an).setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END).setLineSpacing(U.dp(1.5f), 1).build(); c.al = U.dp(44) + (c.tx == null ? U.dp(6) : c.tx.getHeight() + U.dp(10)); }
+            Carta c = antes.get(u.clave); if (c == null || c.sale) { c = new Carta(); if (!antes.isEmpty()) c.ve = 0; } boolean igual = c.u != null && c.u.texto.equals(u.texto) && c.u.titulo.equals(u.titulo); c.u = u; if (!igual) { c.ti = TextUtils.ellipsize(u.titulo, new TextPaint(tit), an - U.dp(58), TextUtils.TruncateAt.END).toString(); c.tx = u.texto.isEmpty() ? null : StaticLayout.Builder.obtain(u.texto, 0, u.texto.length(), cuerpo, an).setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END).setLineSpacing(U.dp(1.5f), 1).build(); c.al = c.tx == null ? U.dp(60) : U.dp(48) + c.tx.getHeight(); }
             c.meta = y; if (c.y < 0) c.y = y; y += c.al + U.dp(8); cartas.add(c);
         }
         altoLista = y; hoja.max = Math.max(0, y - (H - abajo - U.dp(26) - yLista)); if (hoja.x > hoja.max && !tocando) hoja.x = hoja.max;
@@ -129,8 +130,8 @@ final class Panel extends View {
         if (cartas.isEmpty()) { p.setColor(U.alfa(0x14FFFFFF, a)); t.set(x0, yLista, x1, yLista + U.dp(58)); c.drawRoundRect(t, U.dp(22), U.dp(22), p); String z = falta ? "Toca aquí para que tus avisos salgan en este panel" : "No tienes avisos"; sub.setColor(U.alfa(0xB3FFFFFF, a)); c.drawText(z, (x0 + x1 - sub.measureText(z)) / 2, t.centerY() + U.dp(4.5f), sub); return; }
         c.save(); c.clipRect(0, yLista - U.dp(4), W, H - Math.max(U.dp(22), abajo + U.dp(4)) + (ap.x < 1 ? H : 0)); long ya = System.currentTimeMillis(); boolean sigue = false;
         for (Carta k : cartas) {
-            if (Math.abs(k.y - k.meta) > .5f) { k.y += (k.meta - k.y) * .22f; sigue = true; } else k.y = k.meta; float y = yLista + k.y - hoja.x; if (y > H || y + k.al < yLista - U.dp(8)) continue; float b = a * (1 - U.lim(Math.abs(k.dx) / W)); c.save(); c.translate(k.dx, 0); t.set(x0, y, x1, y + k.al); p.setColor(U.alfa(k == carta && !mueve ? 0x33FFFFFF : 0x21FFFFFF, b)); c.drawRoundRect(t, U.dp(22), U.dp(22), p);
-            if (k.u.icono.color != null) { p.setColor(-1); p.setAlpha((int) (255 * b)); t.set(x0 + U.dp(12), y + U.dp(13), x0 + U.dp(46), y + U.dp(47)); c.drawBitmap(k.u.icono.color, null, t, p); } tit.setColor(U.alfa(-1, b)); c.drawText(k.ti, x0 + U.dp(58), y + U.dp(k.tx == null ? 30 : 26), tit); String z = hace(ya - k.u.hora); chico.setColor(U.alfa(0x99FFFFFF, b)); c.drawText(z, x1 - U.dp(14) - chico.measureText(z), y + U.dp(26), chico);
+            if (Math.abs(k.y - k.meta) > .5f) { k.y += (k.meta - k.y) * .22f; sigue = true; } else k.y = k.meta; if (k.ve < 1) { k.ve = Math.min(1, k.ve + .07f); sigue = true; } float y = yLista + k.y - hoja.x; if (y > H || y + k.al < yLista - U.dp(8)) continue; float b = a * U.suave(.2f, 1, k.ve) * (1 - U.lim(Math.abs(k.dx) / W)); c.save(); c.translate(k.dx, 0); t.set(x0, y, x1, y + k.al); p.setColor(U.alfa(k == carta && !mueve ? 0x33FFFFFF : 0x21FFFFFF, b)); c.drawRoundRect(t, U.dp(22), U.dp(22), p);
+            if (k.u.icono.color != null) { p.setColor(-1); p.setAlpha((int) (255 * b)); t.set(x0 + U.dp(12), y + U.dp(13), x0 + U.dp(46), y + U.dp(47)); c.drawBitmap(k.u.icono.color, null, t, p); } tit.setColor(U.alfa(-1, b)); c.drawText(k.ti, x0 + U.dp(58), y + U.dp(k.tx == null ? 35 : 26), tit); String z = hace(ya - k.u.hora); chico.setColor(U.alfa(0x99FFFFFF, b)); c.drawText(z, x1 - U.dp(14) - chico.measureText(z), y + U.dp(26), chico);
             if (k.tx != null) { cuerpo.setColor(U.alfa(0xD9FFFFFF, b)); c.translate(x0 + U.dp(58), y + U.dp(34)); k.tx.draw(c); } c.restore();
         }
         c.restore(); if (sigue) postInvalidateOnAnimation();
@@ -149,7 +150,8 @@ final class Panel extends View {
             case MotionEvent.ACTION_DOWN: if (!abierto) return false; tocando = true; x0 = ax = x; y0 = ay = y; mueve = false; modo = 0; hoja.para(); en = cual(x, y); carta = null; if (y > yLista && x > cancion.left && en < 0) for (Carta k : cartas) { float q = yLista + k.y - hoja.x; if (y >= q && y < q + k.al) carta = k; } if (en >= 100) pone(x); if (en >= 0 && en < 8) mano.postDelayed(largo, 450); invalidate(); return true;
             case MotionEvent.ACTION_MOVE:
                 if (en >= 100) { pone(x); return true; }
-                if (!mueve && Math.hypot(x - x0, y - y0) > slop) { mueve = true; mano.removeCallbacks(largo); en = -1; boolean lado = Math.abs(x - x0) > Math.abs(y - y0); modo = lado && carta != null ? 1 : lado ? 9 : y0 > yLista && hoja.max > 0 && !(y < y0 && hoja.x >= hoja.max) ? 2 : 3; if (modo == 3) { suelto = ap.x; ap.fija(ap.x); y0 = y; } ay = y; ax = x; }
+                if (!mueve && Math.hypot(x - x0, y - y0) > slop) { mueve = true; mano.removeCallbacks(largo); en = -1; boolean lado = Math.abs(x - x0) > Math.abs(y - y0); modo = lado && carta != null ? 1 : lado ? 9 : y0 > yLista && y0 < H - abajo - U.dp(44) && hoja.max > 0 && !(y < y0 && hoja.x >= hoja.max) ? 2 : 3;          // desde el tirador de abajo siempre se cierra
+                    if (modo == 3) { suelto = ap.x; ap.fija(ap.x); y0 = y; } ay = y; ax = x; }
                 if (modo == 1) { carta.dx = (x - ax) * (carta.u.borrable ? 1 : .22f); invalidate(); } else if (modo == 2) { hoja.mueve(ay - y); ay = y; } else if (modo == 3) arrastra(Math.min(0, y - y0) + Math.max(0, y - y0) * .2f); return true;
             case MotionEvent.ACTION_UP: tocando = false; mano.removeCallbacks(largo); vel.computeCurrentVelocity(1000); float vx = vel.getXVelocity(), vy = vel.getYVelocity(); fin();
                 if (modo == 1) { final Carta k = carta; boolean va = k.u.borrable && (Math.abs(k.dx) > W * .32f || Math.abs(vx) > U.dp(900) && vx * k.dx > 0); if (va) k.sale = true; k.r = new Resorte(k.dx, va ? 160 : 300, va ? 1 : .8f, v -> { k.dx = v; invalidate(); }); k.r.a(va ? Math.signum(k.dx) * W * 1.1f : 0, vx); if (va) mano.postDelayed(() -> { Avisos.borra(k.u); arma(); invalidate(); }, 170); }

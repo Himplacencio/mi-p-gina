@@ -99,7 +99,7 @@ public final class Inicio extends Activity implements Casa {
     }
     private float bajaX, bajaY = -1; private long bajaT; private boolean viejo; private final Runnable borde = this::desdeElBorde;
     /** Si Android se quedó con el gesto (deslizar desde el borde de arriba) y no abrió nada, se abre lo de MoonOS. */
-    private void desdeElBorde() { if (bajaY < 0 || bajaY > arriba || android.os.SystemClock.uptimeMillis() - bajaT > 900 || !adelante || !hasWindowFocus() || centro.abierta) return; bajaY = -1; if (bajaX > ancho() * .6f) centro(-1); else avisos(); }
+    private void desdeElBorde() { if (bajaY < 0 || bajaY > arriba || android.os.SystemClock.uptimeMillis() - bajaT > 2000 || !adelante || !hasWindowFocus() || centro.abierta) return; bajaY = -1; if (bajaX > ancho() * .6f) centro(-1); else avisos(); }
     /** Antes de Android 11 el celular no avisa cuando baja su barra: se reconoce el mismo gesto (deslizar desde el borde de arriba). */
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { bajaX = e.getX(); bajaY = e.getY(); bajaT = e.getEventTime(); viejo = Build.VERSION.SDK_INT < 30 && bajaY <= arriba && !U.si("barra", false); }

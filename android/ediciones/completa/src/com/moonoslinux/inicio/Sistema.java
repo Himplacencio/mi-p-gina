@@ -27,9 +27,9 @@ public final class Sistema extends AccessibilityService implements Casa {
     static boolean sinBarra() { return enInicio || yo != null && yo.tira.llena(); }
     static void cierra() { if (yo != null) yo.panel.cierra(); }
     static Ajustes guia(Inicio in) {
-        Ajustes a = new Ajustes(in, "Panel de MoonOS", "Reemplaza el panel y la barra de Android en todo el celular"); Uri yoMismo = Uri.fromParts("package", in.getPackageName(), null);
+        Ajustes a = new Ajustes(in, "Panel de MoonOS", "En todo el celular. No puede leer tu pantalla"); Uri yoMismo = Uri.fromParts("package", in.getPackageName(), null);
         Ajustes.Fila t = a.pal(R.drawable.ic_celular, "Barra en todas las apps", "La de MoonOS tapa la de Android", "tira", true); t.luego = () -> { if (yo != null) yo.acomoda(); };
-        return a.con(a.paso(R.drawable.ic_luna, "Panel y barra", "Accesibilidad → MoonOS. No lee tu pantalla", Sistema::activo, () -> Apps.ir(in, Settings.ACTION_ACCESSIBILITY_SETTINGS)),
+        return a.con(a.paso(R.drawable.ic_luna, "Panel y barra", "En Accesibilidad, elige MoonOS", Sistema::activo, () -> Apps.ir(in, Settings.ACTION_ACCESSIBILITY_SETTINGS)),
             a.paso(R.drawable.ic_campana, "Tus avisos", "Para mostrarlos en nuestro panel", () -> Avisos.yo != null, () -> Apps.ir(in, "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")),
             a.paso(R.drawable.ic_sol, "Brillo y giro", "Para cambiarlos desde el panel", () -> Settings.System.canWrite(in), () -> in.startActivity(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, yoMismo))), t,
             a.acc(R.drawable.ic_info, "¿Dice «Ajuste restringido»?", "Toca aquí → ⋮ → Permitir ajustes restringidos", () -> in.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, yoMismo))));
