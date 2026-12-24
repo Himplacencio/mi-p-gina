@@ -7,6 +7,8 @@ import android.content.res.Resources;
 import android.graphics.RectF;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.accessibility.AccessibilityEvent;
@@ -15,7 +17,7 @@ import android.view.accessibility.AccessibilityEvent;
 public final class Sistema extends AccessibilityService implements Casa {
     static Sistema yo; static boolean enInicio;
     Panel panel; private Tira tira; private String sombra = "", rapidos = ""; private KeyguardManager bloqueo; private PowerManager energia;
-    private final BroadcastReceiver pantalla = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) panel.saca(); acomoda(); } };
+    private final BroadcastReceiver pantalla = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) panel.saca(); if (Intent.ACTION_CLOSE_SYSTEM_DIALOGS.equals(i.getAction())) { if (i.hasExtra("reason")) panel.cierra(); return; } acomoda(); } };          // con «reason»: tocaron inicio o recientes
 
     // ---- lo que usa el resto de la app
     static boolean hay() { return true; }
@@ -37,7 +39,7 @@ public final class Sistema extends AccessibilityService implements Casa {
 
     @Override protected void onServiceConnected() {
         U.prepara(this); yo = this; bloqueo = (KeyguardManager) getSystemService(KEYGUARD_SERVICE); energia = (PowerManager) getSystemService(POWER_SERVICE); panel = new Panel(this); tira = new Tira(this);
-        IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_SCREEN_ON); f.addAction(Intent.ACTION_USER_PRESENT); registerReceiver(pantalla, f);
+        IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_SCREEN_ON); f.addAction(Intent.ACTION_USER_PRESENT); f.addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS); registerReceiver(pantalla, f);
         try { Resources r = getPackageManager().getResourcesForApplication("com.android.systemui"); sombra = texto(r, "accessibility_desc_notification_shade"); rapidos = texto(r, "accessibility_desc_quick_settings"); } catch (Exception e) { /* sin eso, no se reconoce el panel de Android y se deja */ }
         acomoda();
     }
@@ -53,9 +55,15 @@ public final class Sistema extends AccessibilityService implements Casa {
     @SuppressWarnings("deprecation") @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         if (yo != this || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return; acomoda(); tira.mira(); String p = String.valueOf(e.getPackageName()), t = String.valueOf(e.getText());
         if (p.equals("com.android.systemui")) {          // se abrió el panel de Android por otro camino: se guarda y sale el nuestro
-            if (!bloqueado() && (!sombra.isEmpty() && t.contains(sombra) || !rapidos.isEmpty() && t.contains(rapidos))) { if (Build.VERSION.SDK_INT >= 31) performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE); else sendBroadcast(new Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)); panel.abre(); }
+            if (!bloqueado() && (!sombra.isEmpty() && t.contains(sombra) || !rapidos.isEmpty() && t.contains(rapidos))) enVezDelDeAndroid(!panel.recienCerrado());
         } else if (!p.equals(getPackageName()) && !String.valueOf(e.getClassName()).startsWith("android.inputmethodservice")) panel.otraVentana();
     }
+    /** Guarda el panel de Android y saca el nuestro. Insiste un poco, porque el dedo puede seguir moviendo el de Android. */
+    @SuppressWarnings("deprecation") void enVezDelDeAndroid(boolean abre) {
+        if (bloqueado()) return; if (abre) panel.abre(); if (Build.VERSION.SDK_INT < 31) { sendBroadcast(new Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)); return; }
+        mano.removeCallbacks(quita); quita.run(); mano.postDelayed(quita, 350); mano.postDelayed(quita, 1000);
+    }
+    private final Handler mano = new Handler(Looper.getMainLooper()); private final Runnable quita = () -> performGlobalAction(15);          // GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE
     void va(String... accion) { panel.cierra(); Apps.ir(this, accion); }
 
     /** Para la prueba: cómo está todo y dónde está cada cosa. */

@@ -24,7 +24,7 @@ final class Tira extends FrameLayout {
     }
     void pon(boolean si) {
         if (si == puesta) return; puesta = si; removeCallbacks(cadaRato); if (!si) { if (anda) barra.termina(); anda = false; modo = 0; wm.removeViewImmediate(this); return; }
-        llena = duda = false; lp = ventana(U.r(5), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL); lp.setTitle("MoonOS: barra"); wm.addView(this, lp); mira(); postDelayed(cadaRato, 600);
+        llena = duda = false; lp = ventana(U.r(5), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL); lp.setTitle("MoonOS: barra"); wm.addView(this, lp); if (Build.VERSION.SDK_INT >= 30) getWindowInsetsController().setSystemBarsBehavior(2); else if (Sistema.enInicio && !U.si("barra", false)) cruda = true; mira(); postDelayed(cadaRato, 600);
     }
     /** Android no les cuenta a las ventanas que van encima de su barra si esa barra se ve: hay que mirar cada tanto. */
     private final Runnable cadaRato = new Runnable() { public void run() { if (!Sistema.enInicio) mira(); if (puesta) postDelayed(this, 600); } }, mira = this::mira;
@@ -44,13 +44,25 @@ final class Tira extends FrameLayout {
         int h = q == 2 ? U.r(5) : q == 1 && barra.abierta ? U.r(170) : Math.round(barra.alto()); if (h != lp.height) { lp.height = h; wm.updateViewLayout(this, lp); } invalidate();
     }
     @Override protected void onDraw(Canvas c) { if (modo == 1) c.drawRect(0, 0, getWidth(), barra.alto(), negro); }
-    @Override public boolean onInterceptTouchEvent(MotionEvent e) { if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); y0 = e.getRawY(); tirando = false; } return e.getActionMasked() == MotionEvent.ACTION_MOVE && e.getRawY() - y0 > slop && e.getRawY() - y0 > Math.abs(e.getRawX() - x0); }
+    /**
+     * Desde Android 12, si se desliza rápido desde arriba, el sistema nos quita el dedo y se lo pasa a su propia barra, salvo que la ventana con
+     * el foco sepa mostrar las barras «de paso». Por eso la tira toma el foco solo mientras la tocan (sin cerrar el teclado). En pantalla completa no hace falta.
+     */
+    private void foco(boolean si) {
+        if (Build.VERSION.SDK_INT < 31 || !puesta || si && modo == 2) return; int no = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, sinTeclado = WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM, f = si ? lp.flags & ~no | sinTeclado : lp.flags & ~sinTeclado | no;
+        if (f != lp.flags) { lp.flags = f; wm.updateViewLayout(this, lp); }
+    }
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        int a = e.getActionMasked(); float y = e.getRawY(); if (a == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); y0 = y; tirando = false; if (vel == null) vel = VelocityTracker.obtain(); vel.clear(); foco(true); }
+        if (vel != null) { MotionEvent k = MotionEvent.obtain(e); k.offsetLocation(e.getRawX() - e.getX(), y - e.getY()); vel.addMovement(k); k.recycle(); }
+        boolean r = super.dispatchTouchEvent(e); if (a == MotionEvent.ACTION_CANCEL && (tirando || y - y0 > slop / 2f)) { tirando = false; s.enVezDelDeAndroid(true); }          // igual se lo llevó
+        if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) { foco(false); if (vel != null) vel.recycle(); vel = null; } return r;
+    }
+    @Override public boolean onInterceptTouchEvent(MotionEvent e) { return e.getActionMasked() == MotionEvent.ACTION_MOVE && e.getRawY() - y0 > slop && e.getRawY() - y0 > Math.abs(e.getRawX() - x0); }
     @Override public boolean onTouchEvent(MotionEvent e) {
-        float y = e.getRawY(); if (vel == null) vel = VelocityTracker.obtain(); MotionEvent k = MotionEvent.obtain(e); k.offsetLocation(e.getRawX() - e.getX(), y - e.getY()); vel.addMovement(k); k.recycle();
-        switch (e.getActionMasked()) {
-            case MotionEvent.ACTION_MOVE: if (!tirando && y - y0 > slop) { tirando = true; y0 = y; s.panel.toma(); } if (tirando) s.panel.arrastra(y - y0); break;
-            case MotionEvent.ACTION_UP: case MotionEvent.ACTION_CANCEL: vel.computeCurrentVelocity(1000); if (tirando) s.panel.suelta(vel.getYVelocity()); else if (barra.abierta) barra.abre(false); tirando = false; vel.recycle(); vel = null;
-        }
+        int a = e.getActionMasked(); float y = e.getRawY(); if (a == MotionEvent.ACTION_CANCEL) return true;
+        if (!tirando && y - y0 > slop) { tirando = true; y0 += slop; s.panel.toma(); } if (tirando) s.panel.arrastra(y - y0);
+        if (a == MotionEvent.ACTION_UP) { if (tirando && vel != null) { vel.computeCurrentVelocity(1000); s.panel.suelta(vel.getYVelocity()); } else if (barra.abierta) barra.abre(false); tirando = false; }
         return true;
     }
 }

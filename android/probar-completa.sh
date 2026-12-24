@@ -8,8 +8,10 @@ sis() { adb shell dumpsys activity service $P/.Sistema 2>/dev/null | grep -oE "M
 es() { local e; for _ in $(seq 1 16); do e=$(sis); [[ " $e " == *" $1 "* ]] && return 0; sleep .4; done; MAL+=("$2: se esperaba «$1» y está «$e»"); return 1; }
 donde() { sis | grep -oE " $1=[0-9]+,[0-9]+" | cut -d= -f2 | tr , ' '; }
 vale() { local v; for _ in $(seq 1 16); do v=$(adb shell settings get $1 $2 | tr -d '\r'); [ "$v" != "$3" ] && return 0; sleep .4; done; MAL+=("tocar $4 no cambió nada ($2 sigue en $v)"); return 1; }
+solo() { local f; for _ in 1 2 3 4 5 6; do f=$(adb shell dumpsys window | tr -d "\r" | grep -m1 mCurrentFocus); case "$f" in *NotificationShade*|*StatusBar*) sleep .5;; *) return;; esac; done; MAL+=("$1: el panel de Android quedó abierto detrás"); foto "sombra-$n"; }
 baja() { t swipe 540 12 540 1700 260; }
 adb install -r "$APK" || exit 1
+bash "$AQUI/prueba/construir.sh" "$T/prueba.apk" && adb install -r "$T/prueba.apk" || exit 1
 adb shell wm size 1080x2404; adb shell wm density 440; adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall >/dev/null 2>&1; sleep 3; adb logcat -c; adb logcat -b crash -c; adb shell cmd uimode night yes >/dev/null
 # los permisos que la persona da en los ajustes del celular
 adb shell cmd package set-home-activity $P/.Inicio; adb shell am start -W -n $P/.Inicio >/dev/null; sleep 3; t swipe 300 1000 300 1000 700; sleep 1.5; t tap 420 1560; sleep 2; foto ajustes; t tap 420 630; sleep 2.5; foto guia-sin-permisos; t keyevent BACK; sleep 1; t keyevent BACK
@@ -24,15 +26,19 @@ if [ "$API" -ge 33 ]; then a=$(adb shell settings get global bluetooth_on | tr -
 a=$(adb shell settings get system accelerometer_rotation | tr -d '\r'); t tap $(donde giro); vale system accelerometer_rotation "$a" "Giro"
 read -r x y < <(donde brillo); a=$(adb shell settings get system screen_brightness | tr -d '\r'); t swipe $((x - 150)) $y $((x + 120)) $y 300; vale system screen_brightness "$a" "el brillo"; sleep 1; foto panel-cambiado
 if [ "$API" -ge 30 ]; then c=$(sis | grep -oE "avisos=[0-9]+" | cut -d= -f2); [ "${c:-0}" -ge 3 ] || MAL+=("los avisos no llegan al panel (hay ${c:-0})"); read -r x y < <(donde aviso); t swipe 300 $y 1000 $y 160; es "avisos=$((c - 1))" "deslizar un aviso lo borra"; sleep .8; foto aviso-borrado; fi
-t keyevent BACK; es "puesto=0" "la tecla atrás cierra el panel"
+t keyevent BACK; es "puesto=0" "la tecla atrás cierra el panel"; solo "al cerrar con atrás"
 baja; es "x=100" "el panel se vuelve a abrir"; read -r x y < <(donde tirador); t swipe $x $y $x 700 260; es "puesto=0" "empujarlo hacia arriba desde el borde lo cierra"
 baja; es "x=100" "el panel se abre otra vez"; read -r x y < <(donde brillo); t swipe 540 $((y - 110)) 540 $((y - 700)) 400; es "puesto=0" "empujarlo un poco hacia arriba también lo cierra"
-if [ "$API" -ge 28 ]; then adb shell cmd statusbar expand-notifications; es "panel=1" "si se abre el panel de Android, sale el nuestro"; sleep 1.5; foto en-vez-del-de-android; t keyevent BACK; es "puesto=0" "cerrar ese panel"; fi
-t keyevent HOME; es "tira=2" "al volver al inicio"; sleep 2; foto inicio; baja; es "panel=1" "el panel en la pantalla de inicio"; sleep 1.5; foto panel-en-inicio; t keyevent HOME; es "puesto=0" "la tecla de inicio lo cierra"
+if [ "$API" -ge 28 ]; then adb shell cmd statusbar expand-notifications; es "panel=1" "si se abre el panel de Android, sale el nuestro"; sleep 1.5; foto en-vez-del-de-android; t keyevent BACK; es "puesto=0" "cerrar ese panel"; solo "después de cambiarlo por el nuestro"; fi
+t keyevent HOME; es "tira=2" "al volver al inicio"; sleep 2; foto inicio; baja; es "panel=1" "el panel en la pantalla de inicio"; sleep 1.5; foto panel-en-inicio; t keyevent HOME; es "puesto=0" "la tecla de inicio lo cierra"; solo "en el inicio"
 adb shell am start -W -a android.settings.SETTINGS >/dev/null; es "tira=1" "otra vez en una app"; a=$(adb shell settings get system accelerometer_rotation | tr -d '\r'); adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3; foto app-de-lado; t swipe 1200 6 1200 900 260; es "x=100" "el panel con el celular de lado"; sleep 1.2; foto panel-de-lado; t keyevent BACK; es "puesto=0" "cerrar el panel de lado"; adb shell settings put system user_rotation 0; sleep 3
+# un juego a pantalla completa que además pone música
+adb shell am start -W -n com.moonoslinux.prueba/.Juego >/dev/null; es "tira=2" "en un juego a pantalla completa la barra se esconde"; es "oculta=1" "reconoce la pantalla completa"; sleep .5; foto juego
+t swipe 540 6 540 1700 260; es "x=100" "el panel sobre un juego"; es "musica=2" "la música sale en el panel"; sleep 1; foto musica; t tap $(donde pausa); es "musica=1" "el botón de pausa funciona"; read -r x y < <(donde pausa); t tap $((x + 124)) $y; sleep 1.5; foto musica-siguiente; t keyevent BACK; es "puesto=0" "cerrar el panel sobre el juego"; solo "en el juego"; es "tira=2" "el juego sigue a pantalla completa"
+adb shell am force-stop com.moonoslinux.prueba; adb shell am start -W -a android.settings.SETTINGS >/dev/null; es "tira=1" "al salir del juego vuelve la barra"
 # bloqueado con un PIN de verdad: nada nuestro puede quedar encima
 adb shell locksettings set-disabled false >/dev/null; adb shell locksettings set-pin 1234 >/dev/null; sleep 1; t keyevent 26; sleep 2; es "tira=0" "con la pantalla apagada no va nada nuestro encima"; t keyevent 224; sleep 2.5; foto bloqueado; es "tira=0" "con el celular bloqueado no va nada nuestro encima"; t swipe 540 12 540 1700 260; sleep 1.5; es "puesto=0" "bloqueado, el panel no se abre"; foto bloqueado-deslizando
-t keyevent BACK; sleep 1; adb shell wm dismiss-keyguard; sleep 2; t text 1234; t keyevent 66; sleep 1; es "tira=1" "al desbloquear vuelve"; adb shell locksettings clear --old 1234 >/dev/null; sleep 1
+adb shell wm dismiss-keyguard; sleep 2; t text 1234; t keyevent 66; sleep 2; adb shell am start -W -a android.settings.SETTINGS >/dev/null; es "tira=1" "al desbloquear vuelve"; adb shell locksettings clear --old 1234 >/dev/null; sleep 1
 adb shell am start -W -n $P/.Inicio >/dev/null; sleep 2; t swipe 300 1000 300 1000 700; sleep 1.5; t tap 420 1560; sleep 2; t tap 420 630; sleep 2.5; foto guia-lista
 adb shell pkill -2 screenrecord; wait $V; sleep 1; adb pull /sdcard/v.mp4 "$S/recorrido.mp4" >/dev/null
 adb shell dumpsys meminfo $P | grep -E "TOTAL PSS|TOTAL:" | tee "$S/fluidez.txt"; adb logcat -d -b crash > "$S/caidas.txt"; adb logcat -d | grep -E "$P|AndroidRuntime" | tail -150 > "$S/registro.txt"; [ -f "$T/pegados" ] && while read -r l; do MAL+=("$l"); done < "$T/pegados"; printf '%s\n' "${MAL[@]}" > "$S/fallas.txt"

@@ -85,7 +85,7 @@ public final class Inicio extends Activity implements Casa {
     // ---- una sola barra arriba
     @SuppressWarnings("deprecation") private void barra() {
         boolean ver = U.si("barra", false); Window w = getWindow();
-        if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController k = w.getInsetsController(); if (k == null) return; k.setSystemBarsBehavior(1); if (ver) k.show(WindowInsets.Type.statusBars()); else k.hide(WindowInsets.Type.statusBars()); }          // 1: al deslizar desde arriba, Android muestra su barra y nos avisa (en el modo «inmersivo» la pone encima sin decir nada)
+        if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController k = w.getInsetsController(); if (k == null) return; k.setSystemBarsBehavior(Sistema.activo() ? 2 : 1); if (ver) k.show(WindowInsets.Type.statusBars()); else k.hide(WindowInsets.Type.statusBars()); }          // 1: al deslizar desde arriba, Android muestra su barra y nos avisa (en el modo «inmersivo» la pone encima sin decir nada). 2: con el panel propio encima, justo eso es lo que sirve
         else { if (ver) w.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); else w.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); deAndroid(ver); }          // sin esta marca, con el teclado abierto vuelve la barra de Android
         colorAndroid();
     }

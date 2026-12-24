@@ -50,12 +50,13 @@ final class Panel extends View {
     }
     @Override protected void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); if (puesto) { lp.height = altoVentana(); wm.updateViewLayout(this, lp); post(this::mide); } }
     private void pon() {
-        if (puesto) return; puesto = true; desde = SystemClock.uptimeMillis(); lp = Tira.ventana(altoVentana(), 0); if (Build.VERSION.SDK_INT < 30) setSystemUiVisibility(Sistema.sinBarra() ? SYSTEM_UI_FLAG_FULLSCREEN | SYSTEM_UI_FLAG_IMMERSIVE_STICKY | SYSTEM_UI_FLAG_LAYOUT_STABLE : 0); lp.setTitle("MoonOS: panel"); setVisibility(VISIBLE); pideFondo(); hoja.para(); hoja.x = 0; red.empieza(); lee(); arma(); wm.addView(this, lp); requestFocus(); mano.removeCallbacks(cadaRato); mano.postDelayed(cadaRato, 700);
+        if (puesto) return; puesto = true; desde = SystemClock.uptimeMillis(); lp = Tira.ventana(altoVentana(), 0); if (Build.VERSION.SDK_INT < 30) setSystemUiVisibility(Sistema.sinBarra() ? SYSTEM_UI_FLAG_FULLSCREEN | SYSTEM_UI_FLAG_IMMERSIVE_STICKY | SYSTEM_UI_FLAG_LAYOUT_STABLE : 0); lp.setTitle("MoonOS: panel"); setVisibility(VISIBLE); pideFondo(); hoja.para(); hoja.x = 0; red.empieza(); lee(); arma(); wm.addView(this, lp); if (Build.VERSION.SDK_INT >= 30) getWindowInsetsController().setSystemBarsBehavior(2); requestFocus(); mano.removeCallbacks(cadaRato); mano.postDelayed(cadaRato, 700);
     }
     void saca() { mano.removeCallbacks(cadaRato); abierto = agarrado = false; if (!puesto) return; puesto = false; ap.fija(0); red.termina(); wm.removeViewImmediate(this); }
     private void toque(boolean si) { int f = si ? lp.flags & ~(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) : lp.flags | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE; if (puesto && f != lp.flags) { lp.flags = f; wm.updateViewLayout(this, lp); } }
-    void abre() { if (abierto) return; pon(); toque(true); abierto = true; ap.a(1); }
-    void cierra() { if (!puesto) return; if (abierto) toque(false); abierto = false; ap.a(0); }
+    void abre() { agarrado = false; if (abierto) return; pon(); toque(true); abierto = true; ap.a(1); }
+    private long cerro; boolean recienCerrado() { return !abierto && SystemClock.uptimeMillis() - cerro < 1200; }
+    void cierra() { if (!puesto) return; cerro = SystemClock.uptimeMillis(); if (abierto) toque(false); abierto = false; ap.a(0); }
     void toma() { if (s.bloqueado()) return; agarrado = true; pon(); suelto = ap.x; ap.fija(ap.x); }
     /** El borde de la hoja sigue al dedo. */
     void arrastra(float d) { if (!puesto) return; float x = suelto + d / alto(); if (x > 1) x = 1 + (x - 1) * .10f; ap.fija(Math.max(0, x)); }
@@ -82,7 +83,7 @@ final class Panel extends View {
     }
 
     private static String en(String n, RectF z) { return " " + n + "=" + Math.round(z.centerX()) + "," + Math.round(z.centerY()); }
-    String estado() { return "panel=" + (abierto ? 1 : 0) + " x=" + Math.round(ap.x * 100) + " puesto=" + (puesto ? 1 : 0) + en("wifi", zona[0]) + en("bluetooth", zona[1]) + en("giro", zona[4]) + en("brillo", brillo) + " tirador=" + Math.round(W / 2) + "," + Math.round(H - abajo - U.dp(20)) + " aviso=" + Math.round(cancion.centerX()) + "," + Math.round(yLista + U.dp(26)); }
+    String estado() { return "panel=" + (abierto ? 1 : 0) + " x=" + Math.round(ap.x * 100) + " puesto=" + (puesto ? 1 : 0) + en("wifi", zona[0]) + en("bluetooth", zona[1]) + en("giro", zona[4]) + en("brillo", brillo) + " musica=" + (conMusica ? Avisos.suena ? 2 : 1 : 0) + " pausa=" + Math.round(cancion.right - U.dp(71)) + "," + Math.round(cancion.centerY()) + " tirador=" + Math.round(W / 2) + "," + Math.round(H - abajo - U.dp(20)) + " aviso=" + Math.round(cancion.centerX()) + "," + Math.round(yLista + U.dp(26)); }
 
     // ---- medidas
     @Override protected void onSizeChanged(int w, int h, int a, int b) { mide(); }
@@ -148,17 +149,20 @@ final class Panel extends View {
         float x = e.getX(), y = e.getY(); if (vel == null) vel = VelocityTracker.obtain(); vel.addMovement(e);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: if (!abierto) return false; tocando = true; x0 = ax = x; y0 = ay = y; mueve = false; modo = 0; hoja.para(); en = cual(x, y); carta = null; if (y > yLista && x > cancion.left && en < 0) for (Carta k : cartas) { float q = yLista + k.y - hoja.x; if (y >= q && y < q + k.al) carta = k; } if (en >= 100) pone(x); if (en >= 0 && en < 8) mano.postDelayed(largo, 450); invalidate(); return true;
-            case MotionEvent.ACTION_MOVE:
-                if (en >= 100) { pone(x); return true; }
-                if (!mueve && Math.hypot(x - x0, y - y0) > slop) { mueve = true; mano.removeCallbacks(largo); en = -1; boolean lado = Math.abs(x - x0) > Math.abs(y - y0); modo = lado && carta != null ? 1 : lado ? 9 : y0 > yLista && y0 < H - abajo - U.dp(44) && hoja.max > 0 && !(y < y0 && hoja.x >= hoja.max) ? 2 : 3;          // desde el tirador de abajo siempre se cierra
-                    if (modo == 3) { suelto = ap.x; ap.fija(ap.x); y0 = y; } ay = y; ax = x; }
-                if (modo == 1) { carta.dx = (x - ax) * (carta.u.borrable ? 1 : .22f); invalidate(); } else if (modo == 2) { hoja.mueve(ay - y); ay = y; } else if (modo == 3) arrastra(Math.min(0, y - y0) + Math.max(0, y - y0) * .2f); return true;
-            case MotionEvent.ACTION_UP: tocando = false; mano.removeCallbacks(largo); vel.computeCurrentVelocity(1000); float vx = vel.getXVelocity(), vy = vel.getYVelocity(); fin();
+            case MotionEvent.ACTION_MOVE: sigue(x, y); return true;
+            case MotionEvent.ACTION_UP: sigue(x, y); tocando = false; mano.removeCallbacks(largo); vel.computeCurrentVelocity(1000); float vx = vel.getXVelocity(), vy = vel.getYVelocity(); fin();
                 if (modo == 1) { final Carta k = carta; boolean va = k.u.borrable && (Math.abs(k.dx) > W * .32f || Math.abs(vx) > U.dp(900) && vx * k.dx > 0); if (va) k.sale = true; k.r = new Resorte(k.dx, va ? 160 : 300, va ? 1 : .8f, v -> { k.dx = v; invalidate(); }); k.r.a(va ? Math.signum(k.dx) * W * 1.1f : 0, vx); if (va) mano.postDelayed(() -> { Avisos.borra(k.u); arma(); invalidate(); }, 170); }
                 else if (modo == 2) hoja.suelta(-vy); else if (modo == 3) suelta(vy); else if (!mueve) toca(); en = -1; carta = null; invalidate(); return true;
             case MotionEvent.ACTION_CANCEL: tocando = false; mano.removeCallbacks(largo); fin(); if (modo == 1) carta.dx = 0; if (modo == 3) suelta(0); en = -1; carta = null; invalidate(); return true;
         }
         return true;
+    }
+    /** El dedo va por aquí. También se usa al soltar: en un celular lento, un gesto rápido puede llegar sin puntos de por medio. */
+    private void sigue(float x, float y) {
+        if (en >= 100) { pone(x); return; }
+        if (!mueve && Math.hypot(x - x0, y - y0) > slop) { mueve = true; mano.removeCallbacks(largo); en = -1; boolean lado = Math.abs(x - x0) > Math.abs(y - y0); modo = lado && carta != null ? 1 : lado ? 9 : y0 > yLista && y0 < H - abajo - U.dp(44) && hoja.max > 0 && !(y < y0 && hoja.x >= hoja.max) ? 2 : 3;          // desde el tirador de abajo siempre se cierra
+            ay = y0 + (y > y0 ? slop : -slop); ax = x0 + (x > x0 ? slop : -slop); if (modo == 3) { suelto = ap.x; ap.fija(ap.x); y0 = ay; } }
+        if (modo == 1) { carta.dx = (x - ax) * (carta.u.borrable ? 1 : .22f); invalidate(); } else if (modo == 2) { hoja.mueve(ay - y); ay = y; } else if (modo == 3) arrastra(Math.min(0, y - y0) + Math.max(0, y - y0) * .2f);
     }
     private void fin() { if (vel != null) { vel.recycle(); vel = null; } }
     private void pone(float x) {
