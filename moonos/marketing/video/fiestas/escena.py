@@ -314,10 +314,10 @@ def cuarto():
         l = grupo('Lápiz', (x, y, .35), (inc, 0, gi), padre=vaso); torno('Cuerpo', [(.032, 0), (.032, .62)], mat('Madera', '#e9c39b', .6), 6, l, False); torno('Punta', [(.034, .58), (.034, .84), (.001, .84)], mat('Color ' + c + str(x), c, .5), 6, l, False)
     baston('Bastón 1', (.13, -.02, .30), (6, 9, -20), .78, vaso); baston('Bastón 2', (.06, .10, .30), (-4, -7, 190), .84, vaso, '#6f86f5')
     arbolito((2.02, .62, 0), 1.0); globo_nieve((1.98, -.55, 0), .78); taza((-1.16, -1.62, 0), .72, 28)
-    esfera_navidad('Esfera oro', (-1.62, -1.32, .15), .15, '#f0c566', .85, .2, giro=(62, 20, 0)); esfera_navidad('Esfera roja', (1.36, -1.18, .13), .13, '#f0596c', .1, .15, giro=(70, -30, 40)); esfera_navidad('Esfera lila', (1.13, -1.46, .10), .10, '#9f8af5', .1, .15, giro=(75, 10, 200))
+    esfera_navidad('Esfera oro', (-1.62, -1.32, .15), .15, '#f0c566', .85, .2, giro=(62, 20, 0)); esfera_navidad('Esfera roja', (.86, -1.72, .13), .13, '#f0596c', .1, .15, giro=(70, -30, 40)); esfera_navidad('Esfera lila', (.62, -1.90, .10), .10, '#9f8af5', .1, .15, giro=(75, 10, 200))
     b = baston('Bastón mesa', (-.62, -1.92, .05), (90, 0, 62), .62); esfera_navidad('Esfera blanca', (.42, -1.98, .085), .085, '#ffffff', .1, .12, giro=(80, 0, 120))
-    mas = mascota((2.06, -1.62, 0), -24, .92)
-    def m_anim(t): s = max(0, t - 4.15); br = math.exp(-s * 3.2) * abs(math.sin(s * 8.5)) if s > 0 else 0; mas.location.z = .26 * br; mas.rotation_euler = (0, math.radians(-5 * math.sin(t * 1.7) - 6 * br), math.radians(-24 - 8 * suave(4.1, 4.7, t))); mas.location.x = 2.30 - .52 * suave(3.9, 4.7, t)
+    mas = mascota((1.62, -1.60, 0), -24, .80)
+    def m_anim(t): s = max(0, t - 4.15); br = math.exp(-s * 3.2) * abs(math.sin(s * 8.5)) if s > 0 else 0; mas.location.z = .26 * br; mas.rotation_euler = (0, math.radians(-5 * math.sin(t * 1.7) - 6 * br), math.radians(-24 - 8 * suave(4.1, 4.7, t))); mas.location.x = 1.62 - .22 * suave(3.9, 4.7, t)
     ANIM.append((mas, m_anim))
     # --- ventanas: primero dentro de la pantalla, después salen hacia la cámara
     #      nombre, entra, (u, v, ancho en la pantalla), (x, z, adelante, ancho afuera)
