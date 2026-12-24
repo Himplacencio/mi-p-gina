@@ -23,7 +23,8 @@ public final class Inicio extends Activity {
         apps = new Apps(this, this::cambioApps); fondo = new Fondo(this); esc = new Escritorio(this); cajon = new Cajon(this); dock = new Dock(this); fondos = new Fondos(this); centro = new Centro(this); fiesta = new Fiesta(this); ajustes = new Ajustes(this); barra = new Barra(this); menu = new Menu(this); burbuja = new Burbuja(this);
         fondo.cambio = () -> { esc.tinta(); barra.tinta(); repinta(); }; raiz = new FrameLayout(this); raiz.setClipChildren(false); for (View v : new View[]{fondo, esc, cajon, cajon.busca}) raiz.addView(v, -1, v == cajon.busca ? U.r(46) : -1);
         raiz.addView(dock, new FrameLayout.LayoutParams(-1, U.r(200), Gravity.BOTTOM)); for (View v : new View[]{fondos, centro, fiesta}) raiz.addView(v, -1, -1); raiz.addView(barra, new FrameLayout.LayoutParams(-1, U.r(170), Gravity.TOP)); for (View v : new View[]{ajustes, menu, burbuja}) raiz.addView(v, -1, -1);
-        raiz.setOnApplyWindowInsetsListener(this::bordes); raiz.setFocusableInTouchMode(true); setContentView(raiz); esc.llega.a(1); capas();
+        raiz.setOnApplyWindowInsetsListener(this::bordes); raiz.setFocusableInTouchMode(true); for (View v : new View[]{raiz, cajon.busca}) v.setDefaultFocusHighlightEnabled(false);          // sin esto, Android deja un velo claro encima después de usar el teclado
+        setContentView(raiz); esc.llega.a(1); capas();
     }
     @SuppressLint("InternalInsetResource") private WindowInsets bordes(View v, WindowInsets i) {
         int id = getResources().getIdentifier("status_bar_height", "dimen", "android"); float s = id > 0 ? getResources().getDimensionPixelSize(id) : U.dp(24), a = s, z; muesca = null;

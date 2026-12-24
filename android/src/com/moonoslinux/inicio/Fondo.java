@@ -14,7 +14,7 @@ import java.util.concurrent.Executors;
 /** El fondo de pantalla. También guarda su versión desenfocada, que se usa de vidrio en todas las ventanitas. */
 final class Fondo extends View {
     static final String[][] LISTA = {{"dunas", "Dunas de plata", "gris"}, {"eclipse", "Eclipse", "azul"}, {"cumbre", "Cumbre con niebla", "gris"}, {"aurora", "Aurora", "verde"}, {"atardecer", "Atardecer", "naranjo"}, {"panal", "Panal", "gris"}, {"bosque", "Bosque", "verde"}, {"rojo", "Dunas rojas", "rojo"}, {"abismo", "Abismo", "azul"}};
-    private Bitmap nitido, borroso, nuevo, nuevoBorroso; private int[] luz = new int[0]; private int lw, lh; private int[] luzNueva;
+    private Bitmap primero, nitido, borroso, nuevo, nuevoBorroso; private int[] luz = new int[0]; private int lw, lh; private int[] luzNueva;
     private final Paint p = U.pinta(-1), pv = U.pinta(-1), pt = U.pinta(0), pb = U.pinta(0), pr = U.pinta(-1); private final Matrix m = new Matrix(); private BitmapShader vidrio;
     private final ExecutorService hilo = Executors.newSingleThreadExecutor(); private final Handler mano = new Handler(Looper.getMainLooper());
     String actual; Runnable cambio; float velo, oscuro; private float zoom = 1.06f; private float rx, ry; private final RectF caja = new RectF(); private final Path corte = new Path();
@@ -26,7 +26,11 @@ final class Fondo extends View {
     void zoom(float z) { if (z != zoom) { zoom = z; invalidate(); } }
     void velo(float v, float o) { if (v != velo || o != oscuro) { velo = v; oscuro = o; invalidate(); } }
 
-    @Override protected void onSizeChanged(int w, int h, int a, int b) { if (w > 0 && h > 0) carga(actual, false, 0, 0); }
+    @Override protected void onSizeChanged(int w, int h, int a, int b) {
+        if (w <= 0 || h <= 0) return;
+        if (nitido == null && !actual.equals("propio")) try (InputStream i = getContext().getAssets().open("mini/" + actual + ".jpg")) { primero = BitmapFactory.decodeStream(i); } catch (IOException e) { /* se espera al grande */ }   // la miniatura, mientras se lee el fondo grande
+        carga(actual, false, 0, 0);
+    }
 
     void elige(String n, float x, float y) { U.pref.edit().putString("fondo", n).apply(); carga(n, true, x, y); }
 
@@ -48,7 +52,7 @@ final class Fondo extends View {
             for (int i = 0; i < px.length; i++) l[i] = (Color.red(px[i]) * 54 + Color.green(px[i]) * 183 + Color.blue(px[i]) * 19) >> 8;
             for (int i = 0; i < 3; i++) desenfoca(px, cw, ch, 3); Bitmap chico = Bitmap.createBitmap(px, cw, ch, Bitmap.Config.ARGB_8888); int gw = w / 5, gh = h / 5; Bitmap bo = Bitmap.createScaledBitmap(chico, gw, gh, true).copy(Bitmap.Config.ARGB_8888, true); int[] pg = new int[gw * gh]; bo.getPixels(pg, 0, gw, 0, 0, gw, gh); desenfoca(pg, gw, gh, 5); bo.setPixels(pg, 0, gw, 0, 0, gw, gh);
             mano.post(() -> {
-                if (getWidth() != w) return; actual = n; rx = x; ry = y; luz = l; lw = cw; lh = ch;
+                if (getWidth() != w) return; primero = null; actual = n; rx = x; ry = y; luz = l; lw = cw; lh = ch;
                 if (nitido == null || !anima || !U.mov()) { nitido = r; borroso = bo; nuevo = null; vidrio(); revela.fija(0); }
                 else { nuevo = r; nuevoBorroso = bo; revela.fija(0); revela.fin = () -> { nitido = nuevo; borroso = nuevoBorroso; nuevo = nuevoBorroso = null; vidrio(); revela.fija(0); if (cambio != null) cambio.run(); }; revela.a(1); }
                 invalidate(); if (cambio != null) cambio.run();
@@ -74,7 +78,7 @@ final class Fondo extends View {
     }
 
     @Override protected void onDraw(Canvas c) {
-        int w = getWidth(), h = getHeight(); if (nitido == null) { c.drawColor(0xFF0B0A14); return; }
+        int w = getWidth(), h = getHeight(); if (nitido == null) { c.drawColor(0xFF0B0A14); if (primero != null) { float s = zoom * Math.max(w / (float) primero.getWidth(), h / (float) primero.getHeight()), lw2 = primero.getWidth() * s / 2, lh2 = primero.getHeight() * s / 2; caja.set(w / 2f - lw2, h / 2f - lh2, w / 2f + lw2, h / 2f + lh2); c.drawBitmap(primero, null, caja, p); } return; }
         c.save(); c.scale(zoom, zoom, w / 2f, h / 2f); if (velo < .995f) c.drawBitmap(nitido, 0, 0, p); caja.set(0, 0, w, h);
         if (velo > .005f) { pt.setAlpha((int) (255 * U.lim(velo))); c.drawBitmap(borroso, null, caja, pt); }
         if (nuevo != null) {                                                                           // el fondo nuevo entra como una burbuja
