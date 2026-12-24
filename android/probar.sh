@@ -33,7 +33,7 @@ fi
 t tap 420 2250; sleep 2; abre app-abierta; t keyevent HOME; vuelve app-abierta; foto de-vuelta
 t swipe 300 1300 300 1300 700; abre menu; t keyevent BACK; vuelve menu
 t swipe 800 1300 300 1300 160; abre fondos; t swipe 760 1050 380 1050 140; sleep 1.5; foto fondos-2; t tap 540 1050; sleep 3.5; foto fondo-nuevo; base
-t tap 800 60; abre controles; t tap 540 210; sleep 1.2; foto monitor; t tap 860 210; sleep 1.2; foto juegos; t tap 540 1700; vuelve controles
+t tap 960 60; abre controles; t tap 540 210; sleep 1.2; foto monitor; t tap 860 210; sleep 1.2; foto juegos; t tap 540 1700; vuelve controles
 t tap $ISLA 75; abre isla; vuelve isla          # se cierra sola a los 7 segundos
 adb shell "input tap $ISLA 75; sleep 2; input tap $ISLA 240"; sleep 1; abre cuenta; t tap 540 1840; sleep 3.2; foto fuegos; t keyevent BACK; vuelve cuenta
 t swipe 300 1000 300 1000 700; sleep 1.2; t tap 420 1560; sleep .6; abre ajustes; t keyevent BACK; vuelve ajustes; t swipe 300 900 300 1500 160; abre notificaciones; t keyevent BACK; sleep .8

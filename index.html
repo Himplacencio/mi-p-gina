@@ -189,6 +189,17 @@ ol.pasos .hash code { user-select: all; white-space: pre-wrap; }
 pre.cmd { margin: 0; font-family: var(--font-mono); font-size: 0.82rem; padding: 12px 14px; border-radius: 8px; background: var(--sky); border: 1px solid var(--line); overflow-x: auto; color: var(--ink-soft); }
 .small { font-size: 0.88rem; color: var(--ink-faint); }
 
+/* MoonOS para Android */
+.droid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 48px; align-items: center; }
+.droid-copy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }
+.droid-copy ul { margin: 0; padding-left: 18px; color: var(--ink-soft); display: grid; gap: 6px; }
+.droid-copy li::marker { color: var(--lavender); }
+.phones { display: flex; justify-content: center; gap: 14px; min-width: 0; }
+.phones img { flex: 0 1 200px; width: 32%; min-width: 0; height: auto; border-radius: clamp(12px, 2.4vw, 26px); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), 0 0 0 5px rgba(10, 9, 28, 0.9); }
+.phones img:nth-child(2) { transform: translateY(-18px); }
+.droid details { background: rgba(26, 22, 64, 0.6); }
+.droid details ol { margin: 0; padding: 0 0 18px 20px; display: grid; gap: 8px; color: var(--ink-soft); }
+
 /* Support */
 .support { position: relative; overflow: hidden; border-radius: 20px; border: 1px solid rgba(244, 236, 208, 0.22); background: radial-gradient(ellipse 70% 120% at 100% 0%, rgba(244, 236, 208, 0.12), transparent 60%), var(--card); padding: 40px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 36px; align-items: center; }
 .support h2 { margin: 10px 0 14px; }
@@ -258,7 +269,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
 footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
 
 @media (max-width: 900px) {
-  .hero .wrap, .dl, .support { grid-template-columns: minmax(0, 1fr); }
+  .hero .wrap, .dl, .support, .droid { grid-template-columns: minmax(0, 1fr); }
   .screen { transform: none; }
   .big-moon { width: 280px; top: -110px; right: -90px; opacity: .3; }
   .moon-glow { width: 520px; right: -170px; top: -200px; }
@@ -292,6 +303,7 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
       <a href="#caracteristicas">Características</a>
       <a href="#requisitos">Requisitos</a>
       <a href="#instalar">Instalar</a>
+      <a href="#android">Android</a>
       <a href="https://discord.gg/aM3cs5Bpw" target="_blank" rel="noopener">Discord</a>
       <a href="perigeo/" title="Perigeo: optimizador para Windows, de los creadores de MoonOS">Perigeo</a>
       <a class="donate-link" href="#apoyar">Apoyar</a>
@@ -318,6 +330,7 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
           <a class="btn btn-ghost" href="moonos/demo/">Probar la demo en el navegador</a>
         </div>
         <p class="hero-meta"><a href="https://discord.gg/aM3cs5Bpw" target="_blank" rel="noopener" style="color:var(--lavender)">💬 Únete a la comunidad en Discord</a></p>
+        <p class="hero-meta"><a href="#android" style="color:var(--lavender)">📱 Nuevo: MoonOS para tu celular Android</a></p>
         <p class="hero-meta" id="hero-meta">Gratis · 64 bits (x86_64) · Imagen ISO para USB</p>
       </div>
       <div class="screen-stage">
@@ -477,6 +490,42 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
           <p class="small">En Windows (PowerShell):</p>
           <pre class="cmd"><code>Get-FileHash .\moonos-*.iso</code></pre>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="android">
+    <div class="wrap droid">
+      <div class="droid-copy">
+        <span class="eyebrow">En tu celular</span>
+        <h2>MoonOS para Android</h2>
+        <p class="lead">Deja la pantalla de inicio de tu celular como el escritorio de MoonOS. No reemplaza a Android ni borra nada: puedes volver a tu inicio de antes cuando quieras.</p>
+        <ul>
+          <li>El día gigante, el dock que crece con el dedo y la isla de arriba</li>
+          <li>Los fondos de MoonOS en carrusel, o una foto tuya</li>
+          <li>Todas tus apps con buscador, y el centro de control</li>
+          <li>Sin anuncios y sin permiso de internet</li>
+        </ul>
+        <span class="status wait">Versión de prueba 0.1.1</span>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="descargas/MoonOS-Android-0.1.1.apk" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Descargar el APK</a>
+          <span class="hero-meta">Gratis · 2,6 MB · Android 8 o más nuevo</span>
+        </div>
+        <details><summary>Cómo se instala y cómo se quita</summary>
+          <ol>
+            <li>Descarga el APK en tu celular y ábrelo.</li>
+            <li>Como no viene de Play Store, Android te pide permiso para instalar apps desde tu navegador. Dale permiso solo si lo bajaste de esta página.</li>
+            <li>Abre MoonOS y toca «Poner MoonOS como tu inicio».</li>
+            <li>Para volver a tu inicio de antes: mantén presionado el fondo → Ajustes de MoonOS → Pantalla de inicio. También puedes desinstalarla como cualquier app.</li>
+          </ol>
+        </details>
+        <p class="small">Es la primera versión y puede tener fallas; si encuentras una, cuéntanos en <a href="https://discord.gg/aM3cs5Bpw" target="_blank" rel="noopener">Discord</a>. Huella SHA-256 del archivo:</p>
+        <div class="hash"><code id="sha-apk">ebadffa2172692bf0cf22f405621d3fac12b72c7d469d3cb7b8b9920070f143c</code><button type="button" data-copiar="sha-apk">Copiar</button></div>
+      </div>
+      <div class="phones">
+        <img src="moonos/web/android-1.jpg" width="540" height="1202" loading="lazy" alt="Pantalla de inicio con el día gigante y el dock de MoonOS">
+        <img src="moonos/web/android-2.jpg" width="540" height="1202" loading="lazy" alt="Carrusel de fondos de MoonOS">
+        <img src="moonos/web/android-3.jpg" width="540" height="1202" loading="lazy" alt="Cuenta regresiva a 2027">
       </div>
     </div>
   </section>

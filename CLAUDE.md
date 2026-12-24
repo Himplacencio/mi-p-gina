@@ -216,7 +216,12 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   íconos dibujados por nosotros, no los de Apple). Prueba: `moonos-android.yml` (Android 8, 11 y 14).
   - La barra de arriba **dentro** de otras apps es de Android: cambiarla exige el permiso de accesibilidad. No está hecho.
   - El toque justo sobre la cámara (la muesca) lo absorbe Android: la isla se abre tocando a los lados.
-  - **No anunciarla** en videos hasta que el dueño la pruebe en su celular. La llave con que se firma nunca va en el repositorio.
+  - Está en la página (sección «MoonOS para Android», lo pidió el dueño el 24 de diciembre) como **versión de prueba**. El archivo va en `descargas/` con la versión en
+    el nombre; al cambiarlo hay que actualizar en `index.html` el enlace, la versión y la huella SHA-256, y subir `versionCode` en el manifiesto.
+  - **No anunciarla** en videos hasta que el dueño la pruebe en su celular. La llave con que se firma nunca va en el repositorio; si se pierde, quien ya
+    tenga la app debe desinstalarla para poner una versión nueva.
+  - `probar.sh` compara la pantalla antes y después de cada toque: falla si algo no se abre o no se cierra, no solo si la app se cae.
+  - Si se abre desde su ícono y después se pone de inicio, Android crea **dos** pantallas de MoonOS: `solaUna()` deja solo la de inicio.
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
   prometer un día exacto.
