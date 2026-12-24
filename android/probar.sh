@@ -8,10 +8,20 @@ base() { adb exec-out screencap > "$T/base"; }                       # así se v
 cambio() { adb exec-out screencap > "$T/ahora"; python3 "$AQUI/comparar.py" "$T/base" "$T/ahora"; }
 abre() { local c; for _ in $(seq 1 14); do c=$(cambio); [ "$c" -ge 6 ] && { sleep 1.2; foto "$1"; return; }; sleep .4; done; foto "$1"; MAL+=("no se abrió: $1 (cambió $c %)"); }
 vuelve() { local c; for _ in $(seq 1 14); do c=$(cambio); [ "$c" -le 3 ] && return; sleep .4; done; foto "sin-cerrar-$1"; MAL+=("no se cerró: $1 (queda $c %)"); }
+texto() {          # toca lo que diga ese texto en una ventana de Android
+    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; local p; p=$(adb exec-out cat /sdcard/u.xml | python3 -c 'import re,sys
+for n in re.findall(r"<node [^>]*>", sys.stdin.read()):
+    a = dict(re.findall(r"([a-z-]+)=\"([^\"]*)\"", n))
+    if a.get("text", "").lower() == sys.argv[1].lower():
+        x, y, z, w = map(int, re.findall(r"\d+", a["bounds"])); print((x + z) // 2, (y + w) // 2); break' "$1"); [ -n "$p" ] && t tap $p; }
 adb install -r "$APK" || exit 1
 adb shell wm size 1080x2404; adb shell wm density 440; adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall >/dev/null 2>&1; sleep 3; adb logcat -c; adb logcat -b crash -c
 # recién instalada: se abre desde su ícono, sale el aviso para ponerla de inicio y se pone
 adb shell cmd uimode night yes >/dev/null; adb shell am start -W -n $P/.Inicio >/dev/null; sleep 4; foto recien-instalada
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then          # como lo haría una persona: tocar el aviso y elegir MoonOS
+    t tap 480 1960; sleep 3; foto elegir-inicio; texto MoonOS; sleep 1.5; texto "Set as default"; sleep 5; foto elegida
+    adb shell cmd role holders android.app.role.HOME 2>/dev/null | grep -q "$P" || adb shell cmd role get-role-holders android.app.role.HOME 2>/dev/null | grep -q "$P" || adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | grep -q "$P" || MAL+=("tocar el aviso no dejó a MoonOS como inicio")
+fi
 adb shell cmd package set-home-activity $P/.Inicio; t keyevent HOME; sleep 5; foto escritorio; base
 v=$(adb shell dumpsys activity activities | grep -oE "ActivityRecord\{[0-9a-f]+ u0 $P/\.Inicio" | sort -u | wc -l); [ "$v" = 1 ] || MAL+=("hay $v pantallas de MoonOS abiertas en vez de una")
 read -r r _ < <(python3 "$AQUI/comparar.py" --punto 335 40 "$T/base"); ISLA=420; [ "${r:-99}" -lt 12 ] && ISLA=335; echo "Isla en x=$ISLA"          # con muesca es más ancha
