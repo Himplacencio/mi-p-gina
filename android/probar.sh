@@ -4,7 +4,8 @@
 APK=$1; S=$2; mkdir -p "$S"; P=com.moonoslinux.inicio; n=0; AQUI=$(cd "$(dirname "$0")" && pwd); T=$(mktemp -d); MAL=()
 foto() { n=$((n + 1)); adb exec-out screencap -p > "$S/$(printf %02d $n)-$1.png"; }
 t() { adb shell input "$@"; }
-base() { adb exec-out screencap > "$T/base"; }                       # así se ve el escritorio sin nada abierto
+# así se ve el escritorio sin nada abierto; espera a que la pantalla quede quieta (dos capturas iguales), por si algo se sigue animando
+base() { adb exec-out screencap > "$T/base"; for _ in $(seq 1 12); do sleep .8; [ "$(cambio)" -le 1 ] && return; mv "$T/ahora" "$T/base"; done; MAL+=("la pantalla no se queda quieta"); }
 cambio() { adb exec-out screencap > "$T/ahora"; python3 "$AQUI/comparar.py" "$T/base" "$T/ahora"; }
 abre() { local c; for _ in $(seq 1 14); do c=$(cambio); [ "$c" -ge 6 ] && { sleep 1.2; foto "$1"; return; }; sleep .4; done; foto "$1"; MAL+=("no se abrió: $1 (cambió $c %)"); }
 vuelve() { local c; for _ in $(seq 1 14); do c=$(cambio); [ "$c" -le 3 ] && return; sleep .4; done; foto "sin-cerrar-$1"; MAL+=("no se cerró: $1 (queda $c %)"); }
