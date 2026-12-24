@@ -54,10 +54,7 @@ efecto scale false no; efecto slidingpopups false no
 efecto moonos-burbuja true si; efecto moonos-menu true si
 pildoras true
 # el día gigante, centrado y arriba, en cada pantalla (si ya estaba, no se agrega otro ni se mueve)
-[[ -d /usr/share/plasma/plasmoids/org.moonos.dia ]] && js "var ds = desktops(), g = gridUnit; for (var i = 0; i < ds.length; i++) { var d = ds[i];
-    if (d.screen < 0 || d.widgets('org.moonos.dia').length) continue;
-    var r = screenGeometry(d.screen), an = Math.min(g * 46, r.width * .8), al = an * 14 / 46;
-    d.addWidget('org.moonos.dia', Math.round((r.width - an) / 2), Math.round(r.height * .14), Math.round(an), Math.round(al)); }"
+[[ -d /usr/share/plasma/plasmoids/org.moonos.dia ]] && /usr/local/bin/moonos-fondos --dia >/dev/null 2>&1
 # bloqueo: mismo fondo que el escritorio; la hora la dibuja MoonOS, así que se apaga el reloj de Plasma
 bloqueo --key WallpaperPlugin org.moonos.bloqueo
 bloqueo --group LnF --group General --key alwaysShowClock false

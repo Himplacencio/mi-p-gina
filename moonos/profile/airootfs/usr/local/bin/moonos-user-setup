@@ -129,6 +129,12 @@ if [[ -e "$flag" ]]; then
     # Ya configurado antes: solo cambiar el dock viejo por el nuevo (una vez), con las mismas apps.
     # (Encendido desde el 14 de diciembre de 2026, ya probado en un PC real; MOONOS_DOCK_NUEVO=0 lo apaga)
     [[ "${MOONOS_DOCK_NUEVO:-1}" == 1 && -x /usr/local/bin/moonos-dock-nuevo ]] && /usr/local/bin/moonos-dock-nuevo
+    # Día gigante del Estilo fluido: si cambió la resolución (al instalar los drivers, otro monitor), se vuelve a centrar
+    if [[ -e "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-fluido" && -x /usr/local/bin/moonos-fondos ]]; then
+        ( for _ in $(seq 1 60); do busctl --user list 2>/dev/null | grep -q '^org.kde.plasmashell ' && break; sleep 1; done
+          sleep 6; /usr/local/bin/moonos-fondos --acomodar-dia ) >/dev/null 2>&1 &
+        disown
+    fi
     # Estilo macOS (íconos, cursor y botones de ventana WhiteSur) para quien ya tenía MoonOS,
     # una sola vez. Apagado hasta que salga el video que lo muestra: MOONOS_ESTILO_MAC=1
     mac="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-mac-hecho"

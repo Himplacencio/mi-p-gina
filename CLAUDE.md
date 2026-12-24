@@ -204,5 +204,9 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     al abrir, sale rota. Por eso la burbuja espera 70 ms invisible antes de empezar. No usar `set()` para esconder ventanas: si algo falla, quedan invisibles.
   - Un ícono propio llamado `clip.svg` salía como un cuadro blanco porque el tema de íconos tiene otro con ese nombre: usar nombres únicos.
   - KDE avisa a las apps antes de guardar el color de detalles (se quedaban con el anterior): por eso se avisa dos veces.
+  - Día gigante: tamaño y lugar en proporción a la pantalla (`moonos-fondos --dia`), color de letras medido justo donde cae cada parte (`contraste()`),
+    y al iniciar sesión se vuelve a centrar si cambió la resolución (`--acomodar-dia`), salvo que la persona lo haya movido.
+  - `gamemoded -r` solo suelta el Modo juego al instante con SIGINT (con SIGTERM tarda unos 5 s): por eso va `-p KillSignal=SIGINT`.
+  - Sin tarjeta de video KWin no carga los efectos `moonos-burbuja` y `moonos-menu`: en la prueba de la ISO salen en «false» y es normal.
   - No se puede en KWin: el escritorio infinito con zoom del segundo video (es otro compositor, driftwm).
   - Se vio en una copia de la ISO sin tarjeta de video. **Falta probarlo en un PC real** (temperaturas, gráfica, Modo juego, bloqueo de verdad).

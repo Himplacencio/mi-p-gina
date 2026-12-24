@@ -105,7 +105,7 @@ PlasmoidItem {
         } else if (nombre === "modojuego") {
             // GameMode queda pedido mientras viva este servicio (energía al máximo, sin indexar archivos)
             const on = !root.modoJuego, nm = cargaNoMolestar.item; root.modoJuego = on
-            correr(on ? "systemd-run --user --collect --quiet --unit=moonos-modo-juego gamemoded -r" : "systemctl --user stop moonos-modo-juego.service",
+            correr(on ? "systemd-run --user --collect --quiet -p KillSignal=SIGINT --unit=moonos-modo-juego gamemoded -r" : "systemctl --user stop moonos-modo-juego.service",
                    function () { leerEstado() })
             if (on && nm && !nm.activo) { nm.alternar(); root.callado = true }
             else if (!on && nm && nm.activo && root.callado) { nm.alternar(); root.callado = false }

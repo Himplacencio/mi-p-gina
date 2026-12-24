@@ -1,6 +1,7 @@
 /* Día gigante (MoonOS): JUEVES, con la fecha y la hora debajo. La letra «MoonOS Dia» es propia (moonos/fondos/hacer-letra.py).
  * Solo se dibuja de nuevo cuando cambia el minuto; las letras entran una por una al iniciar y al cambiar el día. */
 import QtQuick
+import QtQuick.Window
 import QtQuick.Layouts
 import QtQuick.Effects
 import org.kde.plasma.plasmoid
@@ -20,14 +21,30 @@ PlasmoidItem {
     preferredRepresentation: fullRepresentation
     // se carga directo del archivo: sirve aunque la letra se haya instalado con la sesión ya abierta
     FontLoader { id: fuente; source: "file:///usr/share/fonts/moonos/MoonOSDia.ttf" }
+    // el día y lo de abajo (fecha y hora) eligen su color por separado: pueden caer sobre partes distintas del fondo
     readonly property bool oscuras: Plasmoid.configuration.letrasOscuras
+    readonly property bool abajoOscuras: Plasmoid.configuration.abajoOscuras
     property color tinta: oscuras ? "#17181b" : "#ffffff"
+    property color tintaAbajo: abajoOscuras ? "#17181b" : "#ffffff"
     Behavior on tinta { ColorAnimation { duration: 700 } }
+    Behavior on tintaAbajo { ColorAnimation { duration: 700 } }
+
+    // sombra suave del color contrario; «mezcla» (0 a 1) la refuerza donde el fondo tiene partes claras y oscuras
+    component Sombra: MultiEffect {
+        property bool oscuro: false
+        property real mezcla: 0
+        readonly property real base: oscuro ? .28 : .42
+        autoPaddingEnabled: true
+        shadowEnabled: true; shadowBlur: .9 - .35 * mezcla; shadowVerticalOffset: 3 * (1 - mezcla)
+        shadowColor: oscuro ? "#ffffff" : "#000000"; shadowOpacity: base + (1 - base) * mezcla
+    }
 
     fullRepresentation: Item {
         id: caja
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 44
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 14
+        // en proporción a la pantalla: ocupa lo mismo en un notebook chico que en un monitor 4K
+        Layout.preferredHeight: Screen.height * .235
+        // (un poco menos que lo que pide moonos-fondos: Plasma redondea hacia arriba y quedaba corrido del centro)
+        Layout.preferredWidth: Math.min(Screen.height * .235 * 46 / 14, Screen.width * .8) * .95
         Layout.minimumWidth: Kirigami.Units.gridUnit * 12
         Layout.minimumHeight: Kirigami.Units.gridUnit * 5
 
@@ -41,15 +58,11 @@ PlasmoidItem {
             id: todo
             anchors.centerIn: parent
             spacing: caja.letra * .06
-            layer.enabled: true
-            layer.effect: MultiEffect {      // sombra suave para que se lea sobre cualquier fondo
-                autoPaddingEnabled: true
-                shadowEnabled: true; shadowBlur: .9; shadowVerticalOffset: 3
-                shadowColor: root.oscuras ? "#ffffff" : "#000000"; shadowOpacity: root.oscuras ? .28 : .42
-            }
             Row {
                 id: letras
                 anchors.horizontalCenter: parent.horizontalCenter
+                layer.enabled: true
+                layer.effect: Sombra { oscuro: root.oscuras; mezcla: Plasmoid.configuration.mezclaArriba }
                 Repeater {
                     model: caja.dia.length
                     delegate: Text {
@@ -72,21 +85,20 @@ PlasmoidItem {
                     }
                 }
             }
-            Text {
-                visible: Plasmoid.configuration.mostrarFecha
+            Column {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: caja.fecha
-                color: root.tinta; opacity: .92
-                font.family: fuente.name; font.pixelSize: Math.max(11, caja.letra * .235); font.letterSpacing: caja.letra * .024
-                renderType: Text.CurveRendering
-            }
-            Text {
-                visible: Plasmoid.configuration.mostrarHora
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: "- " + Qt.formatTime(root.ahora, "hh:mm") + " -"
-                color: root.tinta; opacity: .92
-                font.family: fuente.name; font.pixelSize: Math.max(11, caja.letra * .235); font.letterSpacing: caja.letra * .024
-                renderType: Text.CurveRendering
+                spacing: todo.spacing
+                layer.enabled: true
+                layer.effect: Sombra { oscuro: root.abajoOscuras; mezcla: Plasmoid.configuration.mezclaAbajo }
+                component Linea: Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.horizontalCenterOffset: font.letterSpacing / 2      // la última letra también trae su espacio
+                    color: root.tintaAbajo; opacity: .94
+                    font.family: fuente.name; font.pixelSize: Math.max(11, caja.letra * .235); font.letterSpacing: caja.letra * .024
+                    renderType: Text.CurveRendering
+                }
+                Linea { visible: Plasmoid.configuration.mostrarFecha; text: caja.fecha }
+                Linea { visible: Plasmoid.configuration.mostrarHora; text: "- " + Qt.formatTime(root.ahora, "hh:mm") + " -" }
             }
         }
     }
