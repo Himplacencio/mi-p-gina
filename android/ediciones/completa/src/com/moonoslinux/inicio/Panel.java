@@ -61,7 +61,7 @@ final class Panel extends View {
     /** El borde de la hoja sigue al dedo. */
     void arrastra(float d) { if (!puesto) return; float x = suelto + d / alto(); if (x > 1) x = 1 + (x - 1) * .10f; ap.fija(Math.max(0, x)); }
     void suelta(float v) { agarrado = false; if (!puesto) return; float q = v / alto(); boolean si = q > .5f || q > -.5f && ap.x > (suelto > .5f ? .86f : .30f);          // para abrirlo basta un tercio; para cerrarlo, empujarlo un poco
-         toque(si); abierto = si; if (si) desde = Math.min(desde, SystemClock.uptimeMillis()); ap.a(si ? 1 : 0, U.lim(q, -8, 8)); }
+         if (!si) cerro = SystemClock.uptimeMillis(); toque(si); abierto = si; if (si) desde = Math.min(desde, SystemClock.uptimeMillis()); ap.a(si ? 1 : 0, U.lim(q, -8, 8)); }
     /** Se abrió otra app: el panel se quita solo. */
     void otraVentana() { if (abierto && SystemClock.uptimeMillis() - desde > 500) cierra(); }
     private float alto() { return Math.max(1, (H > 0 ? H : getResources().getDisplayMetrics().heightPixels) * .78f); }

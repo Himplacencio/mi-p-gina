@@ -8,7 +8,8 @@ sis() { adb shell dumpsys activity service $P/.Sistema 2>/dev/null | grep -oE "M
 es() { local e; for _ in $(seq 1 16); do e=$(sis); [[ " $e " == *" $1 "* ]] && return 0; sleep .4; done; MAL+=("$2: se esperaba «$1» y está «$e»"); return 1; }
 donde() { sis | grep -oE " $1=[0-9]+,[0-9]+" | cut -d= -f2 | tr , ' '; }
 vale() { local v; for _ in $(seq 1 16); do v=$(adb shell settings get $1 $2 | tr -d '\r'); [ "$v" != "$3" ] && return 0; sleep .4; done; MAL+=("tocar $4 no cambió nada ($2 sigue en $v)"); return 1; }
-solo() { local f; for _ in 1 2 3 4 5 6; do f=$(adb shell dumpsys window | tr -d "\r" | grep -m1 mCurrentFocus); case "$f" in *NotificationShade*|*StatusBar*) sleep .5;; *) return;; esac; done; MAL+=("$1: el panel de Android quedó abierto detrás"); foto "sombra-$n"; }
+como() { { echo "== $1  $(adb shell date +%T | tr -d '\r')"; adb shell dumpsys window | tr -d '\r' | grep -m1 mCurrentFocus; [ "$API" -ge 33 ] && adb shell dumpsys activity service com.android.systemui/.SystemUIService NotificationPanelViewController 2>/dev/null | tr -d '\r' | grep -E "^ *(mExpandedFraction|mTracking|mClosing|mExpandedHeight|mBarState|isFullyCollapsed|mIsFullWidth|mTouchDisabled|mPanelExpanded|mExpanding|isFullyExpanded)" | tr -s ' ' | paste -sd' '; } >> "$S/sombra.txt"; }
+solo() { como "$1"; local f; for _ in 1 2 3 4 5 6; do f=$(adb shell dumpsys window | tr -d "\r" | grep -m1 mCurrentFocus); case "$f" in *NotificationShade*|*StatusBar*) sleep .5;; *) return;; esac; done; MAL+=("$1: el panel de Android quedó abierto detrás"); foto "sombra-$n"; }
 baja() { t swipe 540 12 540 1700 260; }
 adb install -r "$APK" || exit 1
 bash "$AQUI/prueba/construir.sh" "$T/prueba.apk" && adb install -r "$T/prueba.apk" || exit 1
@@ -20,14 +21,14 @@ if [ "$API" -ge 30 ]; then for k in "Ana|¿Jugamos en la noche? Ya instalé Moon
 adb shell screenrecord --bit-rate 12000000 --time-limit 170 /sdcard/v.mp4 & V=$!; sleep 2
 es "tira=2" "en la pantalla de inicio, solo el borde"; es "oculta=1" "en el inicio no se ve la barra de Android"
 adb shell am start -W -a android.settings.SETTINGS >/dev/null; es "tira=1" "la barra de MoonOS encima de otra app"; es "oculta=0" "sabe que la app no está en pantalla completa"; sleep 1.5; foto barra-en-otra-app
-baja; es "panel=1" "deslizar desde arriba abre el panel de MoonOS"; es "x=100" "el panel baja entero"; sleep 1.2; foto panel
+baja; es "panel=1" "deslizar desde arriba abre el panel de MoonOS"; es "x=100" "el panel baja entero"; como "primer panel"; sleep 1.2; foto panel
 a=$(adb shell settings get global wifi_on | tr -d '\r'); t tap $(donde wifi); vale global wifi_on "$a" "Wi-Fi"; sleep 1; foto panel-wifi; t tap $(donde wifi)
 if [ "$API" -ge 33 ]; then a=$(adb shell settings get global bluetooth_on | tr -d '\r'); t tap $(donde bluetooth); vale global bluetooth_on "$a" "Bluetooth"; t tap $(donde bluetooth); fi
 a=$(adb shell settings get system accelerometer_rotation | tr -d '\r'); t tap $(donde giro); vale system accelerometer_rotation "$a" "Giro"
 read -r x y < <(donde brillo); a=$(adb shell settings get system screen_brightness | tr -d '\r'); t swipe $((x - 150)) $y $((x + 120)) $y 300; vale system screen_brightness "$a" "el brillo"; sleep 1; foto panel-cambiado
 if [ "$API" -ge 30 ]; then c=$(sis | grep -oE "avisos=[0-9]+" | cut -d= -f2); [ "${c:-0}" -ge 3 ] || MAL+=("los avisos no llegan al panel (hay ${c:-0})"); read -r x y < <(donde aviso); t swipe 300 $y 1000 $y 160; es "avisos=$((c - 1))" "deslizar un aviso lo borra"; sleep .8; foto aviso-borrado; fi
 t keyevent BACK; es "puesto=0" "la tecla atrás cierra el panel"; solo "al cerrar con atrás"
-baja; es "x=100" "el panel se vuelve a abrir"; read -r x y < <(donde tirador); t swipe $x $y $x 700 260; es "puesto=0" "empujarlo hacia arriba desde el borde lo cierra"
+baja; es "x=100" "el panel se vuelve a abrir"; como "segundo panel"; read -r x y < <(donde tirador); t swipe $x $y $x 700 260; es "puesto=0" "empujarlo hacia arriba desde el borde lo cierra"
 baja; es "x=100" "el panel se abre otra vez"; read -r x y < <(donde brillo); t swipe 540 $((y - 110)) 540 $((y - 700)) 400; es "puesto=0" "empujarlo un poco hacia arriba también lo cierra"
 if [ "$API" -ge 28 ]; then adb shell cmd statusbar expand-notifications; es "panel=1" "si se abre el panel de Android, sale el nuestro"; sleep 1.5; foto en-vez-del-de-android; t keyevent BACK; es "puesto=0" "cerrar ese panel"; solo "después de cambiarlo por el nuestro"; fi
 t keyevent HOME; es "tira=2" "al volver al inicio"; sleep 2; foto inicio; baja; es "panel=1" "el panel en la pantalla de inicio"; sleep 1.5; foto panel-en-inicio; t keyevent HOME; es "puesto=0" "la tecla de inicio lo cierra"; solo "en el inicio"
@@ -41,6 +42,6 @@ adb shell locksettings set-disabled false >/dev/null; adb shell locksettings set
 adb shell wm dismiss-keyguard; sleep 2; t text 1234; t keyevent 66; sleep 2; adb shell am start -W -a android.settings.SETTINGS >/dev/null; es "tira=1" "al desbloquear vuelve"; adb shell locksettings clear --old 1234 >/dev/null; sleep 1
 adb shell am start -W -n $P/.Inicio >/dev/null; sleep 2; t swipe 300 1000 300 1000 700; sleep 1.5; t tap 420 1560; sleep 2; t tap 420 630; sleep 2.5; foto guia-lista
 adb shell pkill -2 screenrecord; wait $V; sleep 1; adb pull /sdcard/v.mp4 "$S/recorrido.mp4" >/dev/null
-adb shell dumpsys meminfo $P | grep -E "TOTAL PSS|TOTAL:" | tee "$S/fluidez.txt"; adb logcat -d -b crash > "$S/caidas.txt"; adb logcat -d | grep -E "$P|AndroidRuntime" | tail -150 > "$S/registro.txt"; [ -f "$T/pegados" ] && while read -r l; do MAL+=("$l"); done < "$T/pegados"; printf '%s\n' "${MAL[@]}" > "$S/fallas.txt"
+adb shell dumpsys meminfo $P | grep -E "TOTAL PSS|TOTAL:" | tee "$S/fluidez.txt"; adb logcat -d -b crash > "$S/caidas.txt"; adb logcat -d | grep -E "$P|AndroidRuntime| MoonOS *:|transfer touch" | tail -150 > "$S/registro.txt"; [ -f "$T/pegados" ] && while read -r l; do MAL+=("$l"); done < "$T/pegados"; printf '%s\n' "${MAL[@]}" > "$S/fallas.txt"
 if grep -q "$P" "$S/caidas.txt"; then echo "La app se cayó:"; head -40 "$S/caidas.txt"; exit 1; fi
 [ ${#MAL[@]} = 0 ] || { echo "Algo no respondió:"; printf ' - %s\n' "${MAL[@]}"; exit 1; }; echo "El panel propio funciona y no se cae"

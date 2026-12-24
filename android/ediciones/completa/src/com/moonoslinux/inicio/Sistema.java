@@ -55,15 +55,20 @@ public final class Sistema extends AccessibilityService implements Casa {
     @SuppressWarnings("deprecation") @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         if (yo != this || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return; acomoda(); tira.mira(); String p = String.valueOf(e.getPackageName()), t = String.valueOf(e.getText());
         if (p.equals("com.android.systemui")) {          // se abrió el panel de Android por otro camino: se guarda y sale el nuestro
-            if (!bloqueado() && (!sombra.isEmpty() && t.contains(sombra) || !rapidos.isEmpty() && t.contains(rapidos))) enVezDelDeAndroid(!panel.recienCerrado());
+            if (!bloqueado() && (!sombra.isEmpty() && t.contains(sombra) || !rapidos.isEmpty() && t.contains(rapidos))) { nota("se abrió el panel de Android"); enVezDelDeAndroid(!panel.recienCerrado()); }
         } else if (!p.equals(getPackageName()) && !String.valueOf(e.getClassName()).startsWith("android.inputmethodservice")) panel.otraVentana();
     }
-    /** Guarda el panel de Android y saca el nuestro. Insiste un poco, porque el dedo puede seguir moviendo el de Android. */
-    @SuppressWarnings("deprecation") void enVezDelDeAndroid(boolean abre) {
-        if (bloqueado()) return; if (abre) panel.abre(); if (Build.VERSION.SDK_INT < 31) { sendBroadcast(new Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)); return; }
-        mano.removeCallbacks(quita); quita.run(); mano.postDelayed(quita, 350); mano.postDelayed(quita, 1000);
-    }
-    private final Handler mano = new Handler(Looper.getMainLooper()); private final Runnable quita = () -> performGlobalAction(15);          // GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE
+    /**
+     * Guarda el panel de Android y saca el nuestro. Mientras el dedo mueve el de Android, el sistema no hace caso, y no hay cómo saber cuándo lo
+     * suelta: por eso se insiste un rato. Si el panel ya está guardado, no pasa nada.
+     */
+    void enVezDelDeAndroid(boolean abre) { if (bloqueado()) return; veces = 0; mano.removeCallbacks(quita); quita.run(); if (abre) panel.abre(); }
+    private final Handler mano = new Handler(Looper.getMainLooper()); private int veces;
+    @SuppressWarnings("deprecation") private final Runnable quita = new Runnable() { public void run() {
+        if (bloqueado()) return; boolean b = true; if (Build.VERSION.SDK_INT >= 31) b = performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE); else if (veces == 0) sendBroadcast(new Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)); nota("guarda el de Android, vez " + veces + ": " + b); if (++veces < 6) mano.postDelayed(this, 200 + 150 * veces);
+    } };
+    /** Registro corto para entender qué pasó en la prueba. No lleva nada de la persona. */
+    static void nota(String q) { android.util.Log.i("MoonOS", q); }
     void va(String... accion) { panel.cierra(); Apps.ir(this, accion); }
 
     /** Para la prueba: cómo está todo y dónde está cada cosa. */
