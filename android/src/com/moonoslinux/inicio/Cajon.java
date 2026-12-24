@@ -17,7 +17,7 @@ final class Cajon extends Capa {
 
     Cajon(Inicio in) {
         super(in, 130, .94f); slop = ViewConfiguration.get(in).getScaledTouchSlop(); nom.setTextAlign(Paint.Align.CENTER); nada.setTextAlign(Paint.Align.CENTER); nom.setShadowLayer(U.dp(4), 0, U.dp(1), 0x77000000);
-        busca = new EditText(in); busca.setBackground(new android.graphics.drawable.ColorDrawable(0)); busca.setStateListAnimator(null); busca.setImportantForAutofill(IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS); busca.setHighlightColor(0x55A996FF); busca.setContentDescription("Buscar apps"); busca.setTextColor(-1); busca.setTypeface(U.media); busca.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.dp(15.5f)); busca.setSingleLine(true); busca.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS); busca.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN); busca.setPadding(U.r(44), 0, U.r(16), 0); busca.setVisibility(GONE); busca.setGravity(Gravity.CENTER_VERTICAL);
+        busca = new EditText(in); busca.setBackground(new android.graphics.drawable.ColorDrawable(0)); busca.setStateListAnimator(null); busca.setImportantForAutofill(IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS); busca.setHighlightColor(0x55A996FF); busca.setContentDescription("Buscar apps"); busca.setTextColor(-1); busca.setTypeface(U.media); busca.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.dp(15.5f)); busca.setSingleLine(true); busca.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS); busca.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN); busca.setPadding(U.r(44), 0, U.r(16), 0); busca.setVisibility(INVISIBLE); busca.setGravity(Gravity.CENTER_VERTICAL);
         busca.addTextChangedListener(new TextWatcher() { public void beforeTextChanged(CharSequence s, int a, int b, int c) { } public void onTextChanged(CharSequence s, int a, int b, int c) { } public void afterTextChanged(Editable s) { filtra(); } });
         busca.setOnEditorActionListener((v, a, e) -> { if (!ver.isEmpty() && busca.length() > 0) lanza(0); return true; });
     }
@@ -37,8 +37,8 @@ final class Cajon extends Capa {
     void suelta(float v) { boolean si = v > 1.2f || v > -1.2f && ap.x > .38f; abierta = si; if (si) ap.a(1, U.lim(v, -6, 9)); else { ap.a(0, U.lim(v, -9, 3)); teclado(false); } }
     @Override void abre() { mide(); super.abre(); }
     @Override void cierra() { teclado(false); super.cierra(); }
-    @Override void alCerrar() { busca.setText(""); hoja.para(); hoja.x = 0; busca.setVisibility(GONE); }
-    @Override void mueve(float x) { busca.setVisibility(x > .02f ? VISIBLE : GONE); busca.setAlpha(U.suave(.35f, .95f, x)); busca.setTranslationY((1 - U.lim(x)) * U.dp(26)); }
+    @Override void alCerrar() { busca.setText(""); hoja.para(); hoja.x = 0; busca.setVisibility(INVISIBLE); }
+    @Override void mueve(float x) { busca.setVisibility(x > .02f ? VISIBLE : INVISIBLE); busca.setAlpha(U.suave(.35f, .95f, x)); busca.setTranslationY((1 - U.lim(x)) * U.dp(26)); }
     void teclado(boolean s) { InputMethodManager m = (InputMethodManager) in.getSystemService(android.content.Context.INPUT_METHOD_SERVICE); if (s) { busca.requestFocus(); m.showSoftInput(busca, 0); } else { m.hideSoftInputFromWindow(getWindowToken(), 0); busca.clearFocus(); } }
 
     @Override protected void onDraw(Canvas c) {

@@ -9,7 +9,7 @@ base() { adb exec-out screencap > "$T/base"; for _ in $(seq 1 12); do sleep .8; 
 cambio() { adb exec-out screencap > "$T/ahora"; python3 "$AQUI/comparar.py" "$T/base" "$T/ahora"; }
 abre() { local c; for _ in $(seq 1 14); do c=$(cambio); [ "$c" -ge 6 ] && { sleep 1.2; foto "$1"; return; }; sleep .4; done; foto "$1"; MAL+=("no se abrió: $1 (cambió $c %)"); }
 vuelve() { local c; for _ in $(seq 1 14); do c=$(cambio); [ "$c" -le 3 ] && return; sleep .4; done; foto "sin-cerrar-$1"; MAL+=("no se cerró: $1 (queda $c %)"); }
-estado() { adb shell dumpsys activity $P/.Inicio | grep -oE "MoonOS barra=[0-9]+ android=[01] levantado=[01]" | head -1; }
+estado() { adb shell dumpsys activity $P/.Inicio | grep -oE "MoonOS barra=[0-9]+ android=[01] levantado=[01] centro=[01]" | head -1; }
 barra() { local e; for _ in $(seq 1 20); do e=$(estado); case "$e" in *"$1"*) return;; esac; sleep .4; done; MAL+=("barra de arriba, $2: «$e» en vez de «$1»"); }          # cuál de las dos barras se ve
 claro() { local a b c; adb exec-out screencap > "$T/p"; read -r a b c < <(python3 "$AQUI/comparar.py" --punto $1 $2 "$T/p"); [ "${a:-0}" -gt 215 ] && [ "${b:-0}" -gt 215 ] && [ "${c:-0}" -gt 215 ] && MAL+=("$3 está en blanco ($a $b $c)"); return 0; }
 texto() {          # toca lo que diga ese texto en una ventana de Android
@@ -34,7 +34,10 @@ v=$(adb shell dumpsys activity activities | grep -oE "ActivityRecord\{[0-9a-f]+ 
 read -r r _ < <(python3 "$AQUI/comparar.py" --punto 335 40 "$T/base"); ISLA=420; [ "${r:-99}" -lt 12 ] && ISLA=335; echo "Isla en x=$ISLA"          # con muesca es más ancha
 adb shell screenrecord --bit-rate 12000000 --time-limit 170 /sdcard/v.mp4 & V=$!; sleep 1
 # al deslizar desde el borde de arriba, Android baja su barra: la de MoonOS se quita y después vuelve (nunca las dos juntas)
-barra "barra=100 android=0" "en el escritorio"; t swipe 940 3 940 600 150; barra "barra=0 android=1" "al deslizar desde arriba"; foto una-sola-barra; barra "barra=100 android=0" "un rato después"; foto barra-de-vuelta; t keyevent BACK; vuelve controles-desde-arriba
+barra "barra=100 android=0" "en el escritorio"
+adb shell "input swipe 940 3 940 600 150; for i in 1 2 3 4 5 6 7 8 9 10; do dumpsys activity $P/.Inicio | grep MoonOS; [ \$i = 3 ] && screencap /sdcard/u.raw; done" > "$T/barras"; cat "$T/barras"; adb pull /sdcard/u.raw "$T/u" >/dev/null 2>&1; python3 "$AQUI/comparar.py" --png "$T/u" "$S/una-sola-barra.png"
+grep -q "barra=0 android=1" "$T/barras" || MAL+=("al deslizar desde arriba, la barra de MoonOS no le dejó el lugar a la de Android")
+barra "barra=100 android=0 levantado=0 centro=1" "un rato después de deslizar desde arriba"; foto barra-de-vuelta; t keyevent BACK; vuelve controles-desde-arriba
 t swipe 540 1500 540 700 180; abre apps; t tap 540 185; sleep 1.2; foto teclado; claro 30 12 "la barra de arriba con el teclado"; claro 850 185 "el buscador con el teclado"; t text se; sleep 1.5; foto buscar; claro 30 12 "la barra de arriba al escribir"; claro 850 185 "el buscador al escribir"; barra "barra=100 android=0" "con el teclado abierto"; t keyevent BACK; sleep .8; t keyevent BACK; sleep .8; t keyevent BACK; vuelve apps
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then          # antes de Android 11 no se puede dejar el dedo puesto desde aquí
     adb shell "input motionevent DOWN 130 2250; for x in 190 250 320 390 460 530 600 680 760 840 900 820 740 660 600; do input motionevent MOVE \$x 2250; done"; sleep .4; foto dock; adb shell input motionevent UP 600 1500; vuelve dock

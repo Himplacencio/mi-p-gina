@@ -3,10 +3,10 @@ package com.moonoslinux.inicio;
 import android.graphics.*;
 import android.view.*;
 
-/** Algo que se abre encima del escritorio y se cierra con peso, como un resorte. */
+/** Algo que se abre encima del escritorio y se cierra con peso, como un resorte. Cerrada queda INVISIBLE y no GONE: así siempre está medida y abre al instante. */
 abstract class Capa extends View {
     final Inicio in; final Resorte ap; boolean abierta; final Paint p = U.pinta(-1); final RectF t = new RectF();
-    Capa(Inicio in, float k, float z) { super(in); this.in = in; ap = new Resorte(0, k, z, x -> { if (!abierta && x <= .002f) { if (getVisibility() != GONE) { setVisibility(GONE); alCerrar(); } } else if (getVisibility() != VISIBLE) setVisibility(VISIBLE); this.in.capas(); mueve(x); invalidate(); }); setVisibility(GONE); }
+    Capa(Inicio in, float k, float z) { super(in); this.in = in; ap = new Resorte(0, k, z, x -> { if (!abierta && x <= .002f) { if (getVisibility() != INVISIBLE) { setVisibility(INVISIBLE); alCerrar(); } } else if (getVisibility() != VISIBLE) setVisibility(VISIBLE); this.in.capas(); mueve(x); invalidate(); }); setVisibility(INVISIBLE); }
     @Override public boolean hasOverlappingRendering() { return false; }
     void abre() { abierta = true; setVisibility(VISIBLE); ap.a(1); }
     void cierra() { abierta = false; ap.a(0); }

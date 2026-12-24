@@ -17,7 +17,7 @@ import java.util.ArrayList;
 
 /** MoonOS como pantalla de inicio del celular. */
 public final class Inicio extends Activity {
-    Apps apps; Fondo fondo; Escritorio esc; Cajon cajon; Dock dock; Fondos fondos; Centro centro; Fiesta fiesta; Ajustes ajustes; Barra barra; Menu menu; Burbuja burbuja; boolean ofrece; float arriba, abajo; RectF muesca; boolean adelante; private FrameLayout raiz; private boolean suya; private int tinte = 1; private final Resorte cede = new Resorte(0, 260, 1f, x -> capas()); private final Runnable guarda = this::barra, regresa = () -> cede.a(0), suelta = () -> { if (adelante && burbuja.abierta) burbuja.cierra(); }; private final Resorte sube = new Resorte(0, 90, .86f, x -> capas());
+    Apps apps; Fondo fondo; Escritorio esc; Cajon cajon; Dock dock; Fondos fondos; Centro centro; Fiesta fiesta; Ajustes ajustes; Barra barra; Menu menu; Burbuja burbuja; boolean ofrece; float arriba, abajo; RectF muesca; boolean adelante; private FrameLayout raiz; private boolean suya; private int tinte = 1; private final Resorte cede = new Resorte(0, 260, 1f, x -> capas()); private final Runnable guarda = this::barra, regresa = () -> cede.a(0), suelta = () -> { if (adelante && burbuja.abierta) { burbuja.cierra(); if (!suya) cede.a(0); } }; private final Resorte sube = new Resorte(0, 90, .86f, x -> capas());
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b); U.prepara(this); if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
@@ -35,11 +35,12 @@ public final class Inicio extends Activity {
     }
     private void pasaAInicio() { if (getIntent().hasCategory(Intent.CATEGORY_HOME) || isFinishing()) return; startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
     @SuppressLint("InternalInsetResource") private WindowInsets bordes(View v, WindowInsets i) {
-        int id = getResources().getIdentifier("status_bar_height", "dimen", "android"); float s = id > 0 ? getResources().getDimensionPixelSize(id) : U.dp(24), a = s, z; muesca = null;
+        int id = getResources().getIdentifier("status_bar_height", "dimen", "android"); float s = id > 0 ? getResources().getDimensionPixelSize(id) : U.dp(24), a = s, z; RectF antes = muesca; muesca = null;
         if (Build.VERSION.SDK_INT >= 30) { a = Math.max(s, i.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()).top); z = i.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom; } else z = i.getStableInsetBottom();
         if (Build.VERSION.SDK_INT < 28 && z == 0) { android.util.DisplayMetrics t = new android.util.DisplayMetrics(), u = new android.util.DisplayMetrics(); getWindowManager().getDefaultDisplay().getRealMetrics(t); getWindowManager().getDefaultDisplay().getMetrics(u); z = Math.max(0, t.heightPixels - u.heightPixels); }          // Android 8 no siempre avisa del alto de sus botones
         if (Build.VERSION.SDK_INT >= 28 && i.getDisplayCutout() != null) for (Rect r : i.getDisplayCutout().getBoundingRects()) if (r.top <= U.dp(4) && r.centerX() > ancho() * .3f && r.centerX() < ancho() * .7f && r.width() < ancho() * .5f) muesca = new RectF(r);
-        arriba = a; abajo = z; if (Build.VERSION.SDK_INT >= 30) deAndroid(i.isVisible(WindowInsets.Type.statusBars())); ((FrameLayout.LayoutParams) dock.getLayoutParams()).height = U.r(140) + (int) abajo; dock.requestLayout(); cajon.mide(); barra.invalidate(); esc.invalidate(); return i;
+        if (Build.VERSION.SDK_INT >= 30 && i.isVisible(WindowInsets.Type.statusBars()) != suya) deAndroid(!suya);
+        if (a != arriba || z != abajo || !java.util.Objects.equals(muesca, antes)) { arriba = a; abajo = z; raiz.post(() -> { ((FrameLayout.LayoutParams) dock.getLayoutParams()).height = U.r(140) + (int) abajo; dock.requestLayout(); cajon.mide(); barra.invalidate(); esc.invalidate(); }); } return i;          // solo si algo cambió, y fuera de este aviso: pedir medidas aquí adentro puede perderse
     }
     float ancho() { return raiz != null && raiz.getWidth() > 0 ? raiz.getWidth() : getResources().getDisplayMetrics().widthPixels; }
     float alto() { return raiz != null && raiz.getHeight() > 0 ? raiz.getHeight() : getResources().getDisplayMetrics().heightPixels; }
@@ -58,7 +59,7 @@ public final class Inicio extends Activity {
     private void cambioApps() { if (cajon == null) return; cajon.filtra(); dock.invalidate(); esc.invalidate(); if (sube.meta == 0) sube.a(1); centro.invalidate(); }
 
     // ---- abrir y volver
-    void lanza(Apps.App a, RectF de, Dock d, int i) { if (burbuja.abierta) return; burbuja.sale(a, de, d, i); raiz.removeCallbacks(suelta); if (apps.abre(this, a, raiz, de)) raiz.postDelayed(suelta, 6000); else { burbuja.cierra(); aviso("No se pudo abrir " + a.nombre); } }
+    void lanza(Apps.App a, RectF de, Dock d, int i) { if (burbuja.abierta) return; burbuja.sale(a, de, d, i); raiz.removeCallbacks(suelta); if (U.mov()) cede.a(1); if (apps.abre(this, a, raiz, de)) raiz.postDelayed(suelta, 6000); else { burbuja.cierra(); cede.a(0); aviso("No se pudo abrir " + a.nombre); } }
     private boolean cerrarTodo(boolean uno) { Capa[] l = {menu, ajustes, fiesta, centro, fondos, cajon}; boolean s = false; if (barra.abierta) { barra.abre(false); s = true; if (uno) return true; } for (Capa c : l) if (c.abierta) { c.cierra(); s = true; if (uno) return true; } return s; }
     @Override public void onBackPressed() { if (cajon.abierta && cajon.busca.length() > 0 && !menu.abierta) { cajon.busca.setText(""); return; } cerrarTodo(true); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (Intent.ACTION_MAIN.equals(i.getAction())) cerrarTodo(false); revisaInicio(); }
@@ -68,7 +69,7 @@ public final class Inicio extends Activity {
         super.onResume(); adelante = true; barra(); revisaInicio(); if (burbuja.abierta) { if (cajon.abierta) { cajon.abierta = false; cajon.ap.fija(0); } centro.cierra(); burbuja.cierra(); } if (!suya) raiz.postDelayed(regresa, 160);
         java.util.Calendar h = java.util.Calendar.getInstance(); if (Barra.falta() == null && h.get(java.util.Calendar.YEAR) == 2027 && h.get(java.util.Calendar.DAY_OF_YEAR) <= 3 && !U.si("feliz2027", false)) { U.pon("feliz2027", true); fiesta.fuegos(30); }
     }
-    @Override protected void onPause() { adelante = false; raiz.removeCallbacks(suelta); if (burbuja.abierta) cede.a(1); super.onPause(); }
+    @Override protected void onPause() { adelante = false; raiz.removeCallbacks(suelta); super.onPause(); }
     @Override protected void onDestroy() { apps.cierra(); centro.termina(); super.onDestroy(); }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) barra(); }
 
@@ -80,21 +81,24 @@ public final class Inicio extends Activity {
         colorAndroid();
     }
     /** Mientras se ve la barra de Android, la de MoonOS le deja el lugar; al rato se guarda y vuelve la nuestra. */
-    private void deAndroid(boolean s) { suya = s; raiz.removeCallbacks(guarda); raiz.removeCallbacks(regresa); if (s) { barra.abre(false); cede.a(1); if (!U.si("barra", false)) raiz.postDelayed(guarda, 2600); } else raiz.postDelayed(regresa, 160); }
+    private void deAndroid(boolean s) { suya = s; raiz.removeCallbacks(guarda); raiz.removeCallbacks(regresa); if (s) { barra.abre(false); cede.a(1); raiz.postDelayed(borde, 320); if (!U.si("barra", false)) raiz.postDelayed(guarda, 2600); } else raiz.postDelayed(regresa, 160); }
     /** Los íconos de la barra de Android, claros u oscuros según lo que haya detrás. */
     @SuppressWarnings("deprecation") private void colorAndroid() {
         Window w = getWindow(); boolean osc = !capasOscuras() && barra.tinta != -1;
         if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController k = w.getInsetsController(); if (k != null) k.setSystemBarsAppearance(osc ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS : 0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS); return; }
         w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | (osc ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0) | (U.si("barra", false) ? 0 : View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY));
     }
-    private float bajaY = -1;
+    private float bajaX, bajaY = -1; private long bajaT; private boolean viejo; private final Runnable borde = this::desdeElBorde;
+    /** Si Android se quedó con el gesto (deslizar desde el borde de arriba) y no abrió nada, se abre lo de MoonOS. */
+    private void desdeElBorde() { if (bajaY < 0 || bajaY > arriba || android.os.SystemClock.uptimeMillis() - bajaT > 900 || !adelante || !hasWindowFocus() || centro.abierta) return; bajaY = -1; if (bajaX > ancho() * .6f) centro.abre(); else avisos(); }
     /** Antes de Android 11 el celular no avisa cuando baja su barra: se reconoce el mismo gesto (deslizar desde el borde de arriba). */
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
-        if (Build.VERSION.SDK_INT < 30 && !U.si("barra", false)) { if (e.getActionMasked() == MotionEvent.ACTION_DOWN) bajaY = e.getY() <= arriba ? e.getY() : -1; else if (bajaY >= 0 && e.getY() - bajaY > arriba) { bajaY = -1; deAndroid(true); } }
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { bajaX = e.getX(); bajaY = e.getY(); bajaT = e.getEventTime(); viejo = Build.VERSION.SDK_INT < 30 && bajaY <= arriba && !U.si("barra", false); }
+        else if (viejo && e.getY() - bajaY > arriba) { viejo = false; deAndroid(true); }
         return super.dispatchTouchEvent(e);
     }
     /** Para la prueba: cuál de las dos barras se ve. */
-    @Override public void dump(String pre, java.io.FileDescriptor fd, java.io.PrintWriter w, String[] a) { w.println(pre + "MoonOS barra=" + Math.round(barra.getAlpha() * 100) + " android=" + (suya ? 1 : 0) + " levantado=" + (burbuja.abierta ? 1 : 0)); }
+    @Override public void dump(String pre, java.io.FileDescriptor fd, java.io.PrintWriter w, String[] a) { w.println(pre + "MoonOS barra=" + Math.round(barra.getAlpha() * 100) + " android=" + (suya ? 1 : 0) + " levantado=" + (burbuja.abierta ? 1 : 0) + " centro=" + (centro.abierta ? 1 : 0)); }
     /** Baja el panel de notificaciones de Android. */
     @SuppressLint("WrongConstant") void avisos() { try { Class.forName("android.app.StatusBarManager").getMethod("expandNotificationsPanel").invoke(getSystemService("statusbar")); } catch (Exception e) { aviso("Desliza desde el borde de arriba para ver tus notificaciones"); } }
     void aviso(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
