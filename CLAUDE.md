@@ -221,6 +221,11 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - Con el celular bloqueado o la pantalla apagada, la completa no deja nada encima. Lo prueba `probar-completa.sh` con un PIN de verdad.
   - Lo que se aprendió: las capas cerradas van en `INVISIBLE` y no en `GONE` (si no, quedan sin medida); no pedir otra medida dentro del aviso de los
     bordes (`post`); Android 12 en adelante no les dice a las ventanas que van encima de su barra si esa barra se ve (`Tira.oculta()` lo pregunta).
+  - Android 12 en adelante se lleva el gesto rápido desde arriba y abre también su panel, salvo que la ventana con el foco use `setSystemBarsBehavior(2)`: por
+    eso la tira toma el foco mientras la tocan (`Tira.foco`). Si igual se lo lleva, `enVezDelDeAndroid()` guarda el de Android (insiste, porque no hace caso
+    mientras el dedo lo mueve) y abre el nuestro: en el primer gesto puede asomarse un instante.
+  - `android/prueba/` es una app de mentira (juego a pantalla completa con música) que solo usa `probar-completa.sh`; no se publica.
+  - La edición completa se le mandó al dueño el 24 de diciembre (0.1.3). **Falta que la pruebe en su celular** (vivo, con su propia versión de Android).
   - El toque justo sobre la cámara (la muesca) lo absorbe Android: la isla se abre tocando a los lados.
   - Está en la página (sección «MoonOS para Android», lo pidió el dueño el 24 de diciembre) como **versión de prueba**. El archivo va en `descargas/` con la versión en
     el nombre; al cambiarlo hay que actualizar en `index.html` el enlace, la versión y la huella SHA-256, y subir `versionCode` en el manifiesto.
