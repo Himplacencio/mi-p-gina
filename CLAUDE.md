@@ -189,3 +189,18 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   táctil), pero a través de RustDesk sigue invertido. Falta revisar.
 - **Licencia:** el dueño confirmó la **GPL-3.0** el 20 de diciembre de 2026 (`LICENSE` en la raíz, «o posterior», como ya decía
   `hacer-paquete.sh`). Guía para colaboradores en `CONTRIBUTING.md`; las partes de terceros están en `README.md`.
+- **Escritorio fluido (24 de diciembre de 2026):** el dueño mandó 4 videos de escritorios (estilo Mac, driftwm y GNOME) y pidió traer
+  a MoonOS lo que se ve ahí. Todo es propio: no se copió código, fondos ni logos de esos videos.
+  - `moonos-estilo-fluido [quitar]`: día gigante (`org.moonos.dia`, con la letra propia «MoonOS Dia»), ventanas como burbuja (efecto de KWin
+    `moonos-burbuja`), menús que crecen (`moonos-menu`), RAM y temperatura en la barra (`pildoras` en `org.moonos.control`) y bloqueo con música
+    (`org.moonos.bloqueo`, un «fondo» para el bloqueo de Plasma: la contraseña sigue siendo la de Plasma). Puesto en instalaciones nuevas; en los
+    PCs ya instalados **no** se pone solo (casilla en Bienvenida → «Hazlo tuyo»). Sobre «Cápsulas» el día no se lee: pasa a «Dunas de plata».
+  - `moonos-fondos` (Meta + F): carrusel de fondos con filtro por color y «Colores según el fondo». Los 8 fondos nuevos y la letra se dibujan con
+    `moonos/fondos/hacer-fondos.py` y `hacer-letra.py`.
+  - Isla: disco que gira y letra sincronizada (`moonos-letra`, busca en lrclib.net; **viene apagada**: manda afuera el nombre de la canción).
+  - Centro de control: pestañas Controles, Monitor y Juegos (Modo juego = servicio de usuario `moonos-modo-juego` con `gamemoded -r`).
+  - `moonos-menu` nunca se había visto porque `fadingpopups` de KDE le ganaba el turno: hay que usar `effect.grab(w, rol, true)`.
+  - Un ícono propio llamado `clip.svg` salía como un cuadro blanco porque el tema de íconos tiene otro con ese nombre: usar nombres únicos.
+  - KDE avisa a las apps antes de guardar el color de detalles (se quedaban con el anterior): por eso se avisa dos veces.
+  - No se puede en KWin: el escritorio infinito con zoom del segundo video (es otro compositor, driftwm).
+  - Se vio en una copia de la ISO sin tarjeta de video. **Falta probarlo en un PC real** (temperaturas, gráfica, Modo juego, bloqueo de verdad).

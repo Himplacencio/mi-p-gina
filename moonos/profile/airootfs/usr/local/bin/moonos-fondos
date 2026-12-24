@@ -176,8 +176,28 @@ def fondo_actual():
     return ""
 
 
+def acento_propio():
+    """El color de detalles que trae el esquema puesto (azul en el Estilo Noche, lavanda en MoonOS…)."""
+    try:
+        n = subprocess.run(["kreadconfig6", "--file", "kdeglobals", "--group", "General", "--key", "ColorScheme"], capture_output=True, text=True, timeout=10).stdout.strip()
+        for c in (CASA / ".local/share/color-schemes", Path("/usr/share/color-schemes")):
+            f = c / f"{n}.colors"
+            if n and f.is_file():
+                grupo = ""
+                for l in f.read_text(encoding="utf-8", errors="replace").split("\n"):
+                    if l.startswith("["):
+                        grupo = l.strip()
+                    elif grupo == "[Colors:View]" and l.startswith("DecorationFocus="):
+                        return "#%02x%02x%02x" % tuple(int(x) for x in l.split("=", 1)[1].split(",")[:3])
+    except (OSError, ValueError, TypeError, subprocess.TimeoutExpired):
+        pass
+    return "#8b7bff"
+
+
 def acento(color):
-    subprocess.Popen(["plasma-apply-colorscheme", "--accent-color", color], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    """Pone el color de detalles. KDE avisa a las apps antes de terminar de guardarlo (se veía el color anterior): se avisa otra vez."""
+    subprocess.Popen(["sh", "-c", 'plasma-apply-colorscheme --accent-color "$1"; sleep 1; busctl --user emit /KGlobalSettings org.kde.KGlobalSettings notifyChange ii 0 0',
+                      "sh", color], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 def ajustar(f):
@@ -256,7 +276,7 @@ class Datos(QObject):
     def ponerColores(self, si, color):
         self._colores = si
         c = leer(CONF, {}); c["colores"] = si; guardar(CONF, c)
-        acento(color if si else "#8b7bff")
+        acento(color if si else acento_propio())
         self.cambio.emit()
 
     @pyqtSlot("QVariantMap", result=bool)
@@ -269,10 +289,15 @@ class Datos(QObject):
 
 
 def agregar():
-    r = subprocess.run(["kdialog", "--title", "Agregar fondos a MoonOS", "--multiple", "--separate-output", "--getopenfilename", str(CASA),
-                        "Imágenes (*.jpg *.jpeg *.png *.webp *.avif *.jxl *.bmp)"], capture_output=True, text=True)
+    """Copia las fotos elegidas a la carpeta de fondos de la persona y vuelve a abrir el carrusel."""
+    from PyQt6.QtWidgets import QApplication, QFileDialog
+    QGuiApplication.setDesktopFileName("moonos-fondos")
+    app = QApplication(sys.argv[:1])      # noqa: F841 (Qt lo necesita vivo)
+    fotos = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.PicturesLocation)
+    elegidas, _ = QFileDialog.getOpenFileNames(None, "Agregar fondos a MoonOS", fotos if os.path.isdir(fotos) else str(CASA),
+                                               "Imágenes (*.jpg *.jpeg *.png *.webp *.avif *.jxl *.bmp)")
     MIOS.mkdir(parents=True, exist_ok=True)
-    for f in filter(None, r.stdout.split("\n")):
+    for f in elegidas:
         o = Path(f)
         if o.is_file() and o.suffix.lower() in TIPOS and not (MIOS / o.name).exists():
             shutil.copy2(o, MIOS / o.name)
@@ -286,7 +311,7 @@ def main():
     if a[:1] == ["--colores"]:
         c = leer(CONF, {}); c["colores"] = a[1:] == ["si"]; guardar(CONF, c)
         if not c["colores"]:
-            acento("#8b7bff")
+            acento(acento_propio())
             return 0
         a = ["--poner", fondo_actual()]
     solo_ajustar = a[:1] == ["--ajustar"]      # no cambia el fondo: acomoda las letras y el bloqueo al que ya está puesto
