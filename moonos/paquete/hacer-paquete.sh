@@ -32,7 +32,7 @@ incluir=(
   usr/share/kglobalaccel/moonos-barra-juego.desktop usr/lib/systemd/user/barra-clips.service etc/xdg/autostart/moonos-barra-juego.desktop etc/xdg/plasma-workspace/env/moonos-atajos.sh
   usr/share/applications/moonos-actualizar.desktop usr/share/applications/moonos-bienvenida.desktop
   usr/share/applications/moonos-luna.desktop usr/share/applications/moonos-tienda.desktop
-  usr/share/applications/moonos-novedades.desktop usr/share/applications/moonos-turbo.desktop usr/share/moonos/novedades.json
+  usr/share/applications/moonos-novedades.desktop usr/share/applications/moonos-turbo.desktop usr/share/moonos/novedades.json usr/share/moonos/MangoHud.conf
   usr/share/color-schemes/MoonOS.colors usr/share/color-schemes/MoonOSNoche.colors usr/share/kglobalaccel/moonos-luna.desktop
   usr/share/icons/MoonOS-Sur usr/share/moonos/estilos usr/share/moonos/fastfetch-logo.txt usr/share/moonos/iconos usr/share/moonos/vidrio
   usr/share/pixmaps/moonos.png usr/share/pixmaps/moonos-luna.png usr/share/pixmaps/moonos-eclipse.png

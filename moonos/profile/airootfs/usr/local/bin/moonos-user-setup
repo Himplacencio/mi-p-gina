@@ -73,6 +73,19 @@ JSON
     plasma-apply-desktoptheme moonos-vidrio >/dev/null 2>&1 || true
 }
 
+# MangoHud (los FPS encima de los juegos) trae las temperaturas apagadas: se deja con temperaturas, RAM y memoria de
+# video. Una sola vez, y solo si la persona no tenía su propia configuración. No va en /etc/MangoHud.conf porque
+# MangoHud lee ese archivo antes que el de la persona, y le taparía lo que ella elija.
+poner_mangohud() {
+    local conf="${XDG_CONFIG_HOME:-$HOME/.config}" base="${MOONOS_MANGOHUD:-/usr/share/moonos/MangoHud.conf}"
+    [[ -f "$base" && ! -e "$conf/moonos-mangohud-listo" ]] || return 0
+    if [[ ! -e "$conf/MangoHud/MangoHud.conf" ]]; then
+        mkdir -p "$conf/MangoHud" && cp "$base" "$conf/MangoHud/MangoHud.conf" || return 0
+    fi
+    touch "$conf/moonos-mangohud-listo"
+}
+poner_mangohud
+
 if [[ -e "$flag" ]]; then
     # Ya configurado antes: solo cambiar el dock viejo por el nuevo (una vez), con las mismas apps.
     # (Encendido desde el 14 de diciembre de 2026, ya probado en un PC real; MOONOS_DOCK_NUEVO=0 lo apaga)
