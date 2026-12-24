@@ -2,6 +2,7 @@ package com.moonoslinux.inicio;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.role.RoleManager;
 import android.content.*;
 import android.content.pm.ResolveInfo;
@@ -24,11 +25,18 @@ public final class Inicio extends Activity {
         fondo.cambio = () -> { esc.tinta(); barra.tinta(); repinta(); }; raiz = new FrameLayout(this); raiz.setClipChildren(false); for (View v : new View[]{fondo, esc, cajon, cajon.busca}) raiz.addView(v, -1, v == cajon.busca ? U.r(46) : -1);
         raiz.addView(dock, new FrameLayout.LayoutParams(-1, U.r(200), Gravity.BOTTOM)); for (View v : new View[]{fondos, centro, fiesta}) raiz.addView(v, -1, -1); raiz.addView(barra, new FrameLayout.LayoutParams(-1, U.r(170), Gravity.TOP)); for (View v : new View[]{ajustes, menu, burbuja}) raiz.addView(v, -1, -1);
         raiz.setOnApplyWindowInsetsListener(this::bordes); raiz.setFocusableInTouchMode(true); for (View v : new View[]{raiz, cajon.busca}) v.setDefaultFocusHighlightEnabled(false);          // sin esto, Android deja un velo claro encima después de usar el teclado
-        setContentView(raiz); esc.llega.a(1); capas();
+        setContentView(raiz); esc.llega.a(1); capas(); solaUna();
     }
+    /** Si se abrió desde su ícono y después quedó como inicio, Android deja dos pantallas de MoonOS: se queda solo la de inicio. */
+    private void solaUna() {
+        if (!getIntent().hasCategory(Intent.CATEGORY_HOME)) return; int yo = getTaskId();
+        for (ActivityManager.AppTask t : getSystemService(ActivityManager.class).getAppTasks()) try { ActivityManager.RecentTaskInfo i = t.getTaskInfo(); if (i != null && (Build.VERSION.SDK_INT >= 29 ? i.taskId : i.persistentId) != yo) t.finishAndRemoveTask(); } catch (RuntimeException e) { /* ya se había cerrado */ }
+    }
+    private void pasaAInicio() { if (getIntent().hasCategory(Intent.CATEGORY_HOME) || isFinishing()) return; startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
     @SuppressLint("InternalInsetResource") private WindowInsets bordes(View v, WindowInsets i) {
         int id = getResources().getIdentifier("status_bar_height", "dimen", "android"); float s = id > 0 ? getResources().getDimensionPixelSize(id) : U.dp(24), a = s, z; muesca = null;
         if (Build.VERSION.SDK_INT >= 30) { a = Math.max(s, i.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()).top); z = i.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom; } else z = i.getStableInsetBottom();
+        if (Build.VERSION.SDK_INT < 28 && z == 0) { android.util.DisplayMetrics t = new android.util.DisplayMetrics(), u = new android.util.DisplayMetrics(); getWindowManager().getDefaultDisplay().getRealMetrics(t); getWindowManager().getDefaultDisplay().getMetrics(u); z = Math.max(0, t.heightPixels - u.heightPixels); }          // Android 8 no siempre avisa del alto de sus botones
         if (Build.VERSION.SDK_INT >= 28 && i.getDisplayCutout() != null) for (Rect r : i.getDisplayCutout().getBoundingRects()) if (r.top <= U.dp(4) && r.centerX() > ancho() * .3f && r.centerX() < ancho() * .7f && r.width() < ancho() * .5f) muesca = new RectF(r);
         arriba = a; abajo = z; ((FrameLayout.LayoutParams) dock.getLayoutParams()).height = U.r(140) + (int) abajo; dock.requestLayout(); cajon.mide(); barra.invalidate(); esc.invalidate(); return i;
     }
@@ -65,6 +73,7 @@ public final class Inicio extends Activity {
 
     @SuppressWarnings("deprecation") private void barra() {
         boolean ver = U.si("barra", false); Window w = getWindow(); int f = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION; if (!ver) f |= View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY; w.getDecorView().setSystemUiVisibility(f);
+        if (Build.VERSION.SDK_INT < 30) { if (ver) w.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); else w.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); }          // si no, con el teclado abierto vuelve la barra de Android
         if (Build.VERSION.SDK_INT >= 30 && w.getInsetsController() != null) { WindowInsetsController k = w.getInsetsController(); k.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); if (ver) k.show(WindowInsets.Type.statusBars()); else k.hide(WindowInsets.Type.statusBars()); }
         barra.setTranslationY(ver ? arriba : 0);
     }
@@ -82,7 +91,7 @@ public final class Inicio extends Activity {
         if (!Apps.ir(this, Settings.ACTION_HOME_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) aviso("Búscalo en Ajustes del celular → Apps → Apps predeterminadas");
     }
     void pideFoto() { try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 1); } catch (ActivityNotFoundException e) { aviso("Este celular no tiene un selector de fotos"); } }
-    @Override protected void onActivityResult(int q, int r, Intent d) { super.onActivityResult(q, r, d); if (q == 1 && r == RESULT_OK && d != null && d.getData() != null) { fondo.foto(d.getData(), () -> aviso("No se pudo leer esa foto")); fondos.cierra(); } if (q == 2) revisaInicio(); }
+    @Override protected void onActivityResult(int q, int r, Intent d) { super.onActivityResult(q, r, d); if (q == 1 && r == RESULT_OK && d != null && d.getData() != null) { fondo.foto(d.getData(), () -> aviso("No se pudo leer esa foto")); fondos.cierra(); } if (q == 2) { revisaInicio(); if (esInicio()) pasaAInicio(); } }
 
     // ---- menús
     void menuEscritorio(float x, float y) {
