@@ -180,6 +180,9 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     NVIDIA (la gráfica se despierta al abrir cada app) hay que medirlo en un PC real.
   - Una animación sin fin en una ventana tapada hace que KWin redibuje todo sin parar (pasaba con la luna de «Conoce a Luna»: 70 % de un
     núcleo en la VM). Las animaciones «quietas» solo se dibujan si su ventana se está usando.
+- **Steam en español desde el inicio (24 de diciembre):** Steam no mira el idioma del sistema y la primera vez abre en inglés.
+  `poner_idioma_steam` (en `moonos-user-setup`) anota el idioma en `~/.steam/registry.vdf` antes del primer uso; si ya se usó, no lo toca.
+  Comprobado en la máquina virtual: la ventana dice «Iniciar sesión en Steam».
 - **MangoHud:** la configuración con temperaturas se copia a la carpeta de cada persona (`poner_mangohud` en `moonos-user-setup`).
   `/etc/MangoHud.conf` **no** sirve para esto: MangoHud lo lee antes que el de la persona y le taparía lo que elija.
 - **Mouse invertido con RustDesk** (lo reportó un tester): en local ya funciona (se arregló desactivando el panel
