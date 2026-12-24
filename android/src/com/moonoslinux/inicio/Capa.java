@@ -46,23 +46,22 @@ final class Menu extends Capa {
     @Override void cierra() { super.cierra(); if (luego != null) { Runnable r = luego; luego = null; r.run(); } }
 }
 
-/** La burbuja: al abrir una app, su ícono se agranda hasta ser la pantalla; al volver, regresa a su lugar. */
+/** Al abrir una app, su ícono se levanta y la ventana crece desde ahí; al volver, el ícono regresa a su lugar. Nada tapa la pantalla: si la app se demora, se sigue viendo el escritorio. */
 final class Burbuja extends Capa {
-    private Apps.App app; private final RectF de = new RectF(), r = new RectF(); private Dock dock; private int cual = -1; private final Paint borde = U.pinta(-1); private LinearGradient tono; private boolean yendo;
-    Burbuja(Inicio in) { super(in, 175, .90f); borde.setStyle(Paint.Style.STROKE); }
-    void sale(Apps.App a, RectF d, Dock dock, int i) { app = a; de.set(d); this.dock = dock; cual = i; tono = new LinearGradient(0, 0, 0, in.alto(), U.mezcla(a.tono, 0xFF0B0A12, .30f), U.mezcla(a.tono, 0xFF0B0A12, .72f), Shader.TileMode.CLAMP); yendo = true; if (!abierta) ap.fija(0); abre(); }
-    /** El ícono del dock no se dibuja mientras está convertido en burbuja. */
+    private Apps.App app; private final RectF de = new RectF(); private Dock dock; private int cual = -1; private boolean yendo; private long desde; private RadialGradient luz;
+    Burbuja(Inicio in) { super(in, 330, .72f); }
+    void sale(Apps.App a, RectF d, Dock dock, int i) { app = a; de.set(d); this.dock = dock; cual = i; desde = android.os.SystemClock.uptimeMillis(); luz = new RadialGradient(0, 0, 1, new int[]{U.alfa(U.mezcla(a.tono, -1, .25f), .55f), U.alfa(U.mezcla(a.tono, -1, .25f), 0)}, null, Shader.TileMode.CLAMP); yendo = true; if (!abierta) ap.fija(0); abre(); }
+    /** El ícono no se dibuja en su lugar mientras está levantado. */
     boolean tapa(int i, Dock d) { return getVisibility() == VISIBLE && d == dock && i == cual; }
     boolean tapa(Apps.App a) { return getVisibility() == VISIBLE && dock == null && a == app; }
     @Override void cierra() { yendo = false; super.cierra(); }
     @Override void alCerrar() { if (dock != null) { dock.aterriza(cual); dock.invalidate(); } else in.cajon.invalidate(); app = null; dock = null; }
     @Override void mueve(float x) { if (x < .1f) { if (dock != null) dock.invalidate(); else if (in.cajon.getVisibility() == VISIBLE) in.cajon.invalidate(); } }
     @Override protected void onDraw(Canvas c) {
-        if (app == null) return; float x = ap.x, W = getWidth(), H = getHeight(), u = U.lim(x, 0, 1.03f), v = U.lim((float) Math.pow(U.lim(x), yendo ? .86f : 1.12f)), l0 = de.width();
-        // crece un poco más rápido a lo alto: se siente como una gota y no como una foto que se estira
-        r.set(U.mez(de.left, 0, u), U.mez(de.top, 0, v), U.mez(de.right, W, u), U.mez(de.bottom, H, v)); float ra = U.mez(l0 * .30f, U.dp(36), U.suave(0, .5f, x)), f = U.suave(.0f, .20f, x), ic = U.mez(l0, U.dp(92), U.suave(0, .7f, x)), ai = 1 - U.suave(.72f, 1f, x) * .15f;
-        p.setShader(tono); p.setAlpha((int) (255 * f)); c.drawRoundRect(r, ra, ra, p); p.setShader(null); float g = U.dp(1.4f); borde.setStrokeWidth(g); borde.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom, new int[]{0xAAFFFFFF, 0x10FFFFFF, 0x55FFFFFF}, null, Shader.TileMode.CLAMP)); borde.setAlpha((int) (255 * f * (1 - U.suave(.75f, 1, x)))); t.set(r); t.inset(g / 2, g / 2); c.drawRoundRect(t, ra, ra, borde);
-        float gris = dock != null && U.si("gris", true) ? 1 - U.suave(0, .22f, x) : 0; t.set(r.centerX() - ic / 2, r.centerY() - ic / 2, r.centerX() + ic / 2, r.centerY() + ic / 2); p.setColor(-1); if (app.color == null) return; if (gris > 0) { c.drawBitmap(app.gris, null, t, p); p.setAlpha((int) (255 * (1 - gris))); } else p.setAlpha((int) (255 * ai)); c.drawBitmap(app.color, null, t, p); p.setAlpha(255);
+        if (app == null || app.color == null) return; float x = Math.max(0, ap.x), s = (android.os.SystemClock.uptimeMillis() - desde) / 1000f, late = yendo && U.mov() ? .035f * (float) Math.sin((s - .4f) * 5.2f) * U.suave(.4f, .9f, s) : 0, l = de.width() * (1 + .20f * x + late), cx = de.centerX(), cy = de.centerY() - U.dp(9) * x;
+        c.save(); c.translate(cx, cy); c.scale(l * .95f, l * .95f); p.setShader(luz); p.setAlpha((int) (255 * U.lim(x))); c.drawCircle(0, 0, 1, p); p.setShader(null); c.restore();
+        float gris = dock != null && U.si("gris", true) ? 1 - U.suave(0, .5f, x) : 0; t.set(cx - l / 2, cy - l / 2, cx + l / 2, cy + l / 2); p.setAlpha(255); if (gris > 0) { c.drawBitmap(app.gris, null, t, p); p.setAlpha((int) (255 * (1 - gris))); } c.drawBitmap(app.color, null, t, p); p.setAlpha(255);
+        if (yendo && in.adelante && U.mov()) postInvalidateOnAnimation();          // si la app se demora, el ícono respira: se nota que está abriendo
     }
     @Override public boolean onTouchEvent(MotionEvent e) { return abierta; }
 }

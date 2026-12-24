@@ -21,7 +21,7 @@ final class Barra extends View {
     private final Inicio in; private final AudioManager audio; private final ActivityManager act;
     private final Paint hora = U.texto(14.5f, U.semi, -1), chico = U.texto(12, U.media, -1), titulo = U.texto(15.5f, U.semi, -1), sub = U.texto(12.5f, U.normal, 0xB3FFFFFF), num = U.texto(27, U.dia, -1), p = U.pinta(-1);
     private final Bitmap luna; private final RectF r = new RectF(), t = new RectF(), isla = new RectF(), der = new RectF(), izq = new RectF(); private final Path corte = new Path();
-    int bateria = 100; float grados; boolean carga, musica, abierta; private String ram = "", reloj = "", ramLarga = ""; private float giro; private long antes; private int apretado = -1; private int tinta = -1;
+    int bateria = 100; float grados; boolean carga, musica, abierta; private String ram = "", reloj = "", ramLarga = ""; private float giro; private long antes; private int apretado = -1; int tinta = -1;
     private final Resorte crece = new Resorte(0, 210, .78f, x -> invalidate()), late = new Resorte(0, 240, .6f, x -> invalidate()), suena = new Resorte(0, 160, .85f, x -> invalidate());
     private final Runnable cadaRato = new Runnable() { public void run() { mideRam(); postDelayed(this, 5000); } }, cierraSola = () -> abre(false);
     private final AudioManager.AudioPlaybackCallback oido = new AudioManager.AudioPlaybackCallback() { @Override public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> l) { postDelayed(() -> musica(audio.isMusicActive()), 250); } };

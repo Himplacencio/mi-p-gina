@@ -27,7 +27,7 @@ final class Apps {
     }
     final ArrayList<App> todas = new ArrayList<>(); final ArrayList<App> dock = new ArrayList<>();
     private final Context c; private final Runnable cambio; private final ExecutorService hilo = Executors.newSingleThreadExecutor(); private final Handler mano = new Handler(Looper.getMainLooper());
-    private final LauncherApps la; private final LauncherApps.Callback oye; private int vuelta;
+    private final LauncherApps la; private final LauncherApps.Callback oye; private int vuelta; private boolean cerrada;
 
     Apps(Context c, Runnable cambio) {
         this.c = c; this.cambio = cambio; la = (LauncherApps) c.getSystemService(Context.LAUNCHER_APPS_SERVICE);
@@ -37,12 +37,13 @@ final class Apps {
         };
         la.registerCallback(oye, mano); carga();
     }
-    void cierra() { la.unregisterCallback(oye); hilo.shutdownNow(); }
+    /** Un aviso de Android ya en camino puede llegar después de cerrar la pantalla: desde aquí no se carga ni se muestra nada más. */
+    void cierra() { cerrada = true; vuelta++; la.unregisterCallback(oye); mano.removeCallbacksAndMessages(null); hilo.shutdown(); }
 
     static String limpio(String s) { return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT); }
 
     void carga() {
-        final int esta = ++vuelta; final int lado = Math.round(U.dp(76)); final HashMap<String, App> antes = new HashMap<>(); for (App a : todas) antes.put(a.clave, a);
+        if (cerrada) return; final int esta = ++vuelta; final int lado = Math.round(U.dp(76)); final HashMap<String, App> antes = new HashMap<>(); for (App a : todas) antes.put(a.clave, a);
         hilo.execute(() -> {
             PackageManager pm = c.getPackageManager(); Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER); ArrayList<App> n = new ArrayList<>(); Paint med = U.texto(12, U.media, -1); float cabe = U.dp(80);
             for (ResolveInfo r : pm.queryIntentActivities(i, 0)) {
@@ -101,9 +102,11 @@ final class Apps {
 
     List<App> juegos() { ArrayList<App> l = new ArrayList<>(); for (App a : todas) if (a.juego) l.add(a); return l; }
 
-    boolean abre(android.app.Activity ac, App a) {
+    boolean abre(android.app.Activity ac, App a, android.view.View v, RectF de) {
         Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(a.comp).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
-        try { ac.startActivity(i, U.mov() ? ActivityOptions.makeCustomAnimation(ac, R.anim.abre, R.anim.quieto).toBundle() : null); return true; } catch (Exception e) { return false; }
+        ActivityOptions o = U.mov() ? ActivityOptions.makeClipRevealAnimation(v, Math.round(de.left), Math.round(de.top), Math.round(de.width()), Math.round(de.height())) : ActivityOptions.makeBasic();
+        if (android.os.Build.VERSION.SDK_INT >= 33) o.setSplashScreenStyle(android.window.SplashScreen.SPLASH_SCREEN_STYLE_ICON);
+        try { ac.startActivity(i, o.toBundle()); return true; } catch (Exception e) { return false; }
     }
     void info(App a) { la.startAppDetailsActivity(a.comp, android.os.Process.myUserHandle(), null, null); }
     void desinstala(App a) { try { c.startActivity(new Intent(Intent.ACTION_DELETE, Uri.fromParts("package", a.comp.getPackageName(), null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { info(a); } }

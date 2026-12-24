@@ -23,6 +23,7 @@ final class Centro extends Capa {
         try { for (String s : camara.getCameraIdList()) { Boolean f = camara.getCameraCharacteristics(s).get(CameraCharacteristics.FLASH_INFO_AVAILABLE); if (f != null && f) { flash = s; break; } } } catch (Exception e) { /* sin linterna */ }
         if (flash != null) camara.registerTorchCallback(oye, new Handler(Looper.getMainLooper()));
     }
+    void termina() { removeCallbacks(mide); if (flash != null) try { camara.unregisterTorchCallback(oye); } catch (RuntimeException e) { /* ya estaba suelto */ } }
     void cambia(int q) { if (abierta && pes == q) cierra(); else { pes = q; if (!abierta) cam.fija(q); else cam.a(q); abre(); } }
     @Override void abre() { volumen = audio.getStreamVolume(AudioManager.STREAM_MUSIC) / (float) audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC); if (!abierta) cam.fija(pes); super.abre(); removeCallbacks(mide); mide.run(); }
     private void mide() { ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo(); ((ActivityManager) in.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(m); ramT = m.totalMem / 1073741824f; ram = (m.totalMem - m.availMem) / 1073741824f; StatFs s = new StatFs(Environment.getDataDirectory().getPath()); discoT = s.getTotalBytes() / 1e9f; disco = discoT - s.getAvailableBytes() / 1e9f; invalidate(); }

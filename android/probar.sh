@@ -9,6 +9,9 @@ base() { adb exec-out screencap > "$T/base"; for _ in $(seq 1 12); do sleep .8; 
 cambio() { adb exec-out screencap > "$T/ahora"; python3 "$AQUI/comparar.py" "$T/base" "$T/ahora"; }
 abre() { local c; for _ in $(seq 1 14); do c=$(cambio); [ "$c" -ge 6 ] && { sleep 1.2; foto "$1"; return; }; sleep .4; done; foto "$1"; MAL+=("no se abrió: $1 (cambió $c %)"); }
 vuelve() { local c; for _ in $(seq 1 14); do c=$(cambio); [ "$c" -le 3 ] && return; sleep .4; done; foto "sin-cerrar-$1"; MAL+=("no se cerró: $1 (queda $c %)"); }
+estado() { adb shell dumpsys activity $P/.Inicio | grep -oE "MoonOS barra=[0-9]+ android=[01] levantado=[01]" | head -1; }
+barra() { local e; for _ in $(seq 1 20); do e=$(estado); case "$e" in *"$1"*) return;; esac; sleep .4; done; MAL+=("barra de arriba, $2: «$e» en vez de «$1»"); }          # cuál de las dos barras se ve
+claro() { local a b c; adb exec-out screencap > "$T/p"; read -r a b c < <(python3 "$AQUI/comparar.py" --punto $1 $2 "$T/p"); [ "${a:-0}" -gt 215 ] && [ "${b:-0}" -gt 215 ] && [ "${c:-0}" -gt 215 ] && MAL+=("$3 está en blanco ($a $b $c)"); return 0; }
 texto() {          # toca lo que diga ese texto en una ventana de Android
     adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; local p; p=$(adb exec-out cat /sdcard/u.xml | python3 -c 'import re,sys
 for n in re.findall(r"<node [^>]*>", sys.stdin.read()):
@@ -20,18 +23,23 @@ adb shell wm size 1080x2404; adb shell wm density 440; adb shell cmd overlay ena
 # recién instalada: se abre desde su ícono, sale el aviso para ponerla de inicio y se pone
 adb shell cmd uimode night yes >/dev/null; adb shell am start -W -n $P/.Inicio >/dev/null; sleep 4; foto recien-instalada
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then          # como lo haría una persona: tocar el aviso y elegir MoonOS
-    t tap 480 1960; sleep 3; foto elegir-inicio; texto MoonOS; sleep 1.5; texto "Set as default"; sleep 5; foto elegida
+    t tap 480 1960; sleep 3; foto elegir-inicio; texto MoonOS; sleep 1.5
+    # apps que cambian justo mientras se cierra la primera pantalla de MoonOS (así se caía la 0.1.1)
+    adb shell 'for i in 1 2 3 4 5 6 7 8 9 10 11 12; do pm disable-user --user 0 com.google.android.youtube; pm enable com.google.android.youtube; done' >/dev/null 2>&1 & C=$!
+    texto "Set as default"; wait $C; sleep 4; foto elegida
     adb shell cmd role holders android.app.role.HOME 2>/dev/null | grep -q "$P" || adb shell cmd role get-role-holders android.app.role.HOME 2>/dev/null | grep -q "$P" || adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | grep -q "$P" || MAL+=("tocar el aviso no dejó a MoonOS como inicio")
 fi
 adb shell cmd package set-home-activity $P/.Inicio; t keyevent HOME; sleep 5; foto escritorio; base
 v=$(adb shell dumpsys activity activities | grep -oE "ActivityRecord\{[0-9a-f]+ u0 $P/\.Inicio" | sort -u | wc -l); [ "$v" = 1 ] || MAL+=("hay $v pantallas de MoonOS abiertas en vez de una")
 read -r r _ < <(python3 "$AQUI/comparar.py" --punto 335 40 "$T/base"); ISLA=420; [ "${r:-99}" -lt 12 ] && ISLA=335; echo "Isla en x=$ISLA"          # con muesca es más ancha
 adb shell screenrecord --bit-rate 12000000 --time-limit 170 /sdcard/v.mp4 & V=$!; sleep 1
-t swipe 540 1500 540 700 180; abre apps; t tap 540 185; sleep 1.2; t text se; sleep 1.5; foto buscar; t keyevent BACK; sleep .8; t keyevent BACK; sleep .8; t keyevent BACK; vuelve apps
+# al deslizar desde el borde de arriba, Android baja su barra: la de MoonOS se quita y después vuelve (nunca las dos juntas)
+barra "barra=100 android=0" "en el escritorio"; t swipe 940 3 940 600 150; barra "barra=0 android=1" "al deslizar desde arriba"; foto una-sola-barra; barra "barra=100 android=0" "un rato después"; foto barra-de-vuelta; t keyevent BACK; vuelve controles-desde-arriba
+t swipe 540 1500 540 700 180; abre apps; t tap 540 185; sleep 1.2; foto teclado; claro 30 12 "la barra de arriba con el teclado"; claro 850 185 "el buscador con el teclado"; t text se; sleep 1.5; foto buscar; claro 30 12 "la barra de arriba al escribir"; claro 850 185 "el buscador al escribir"; barra "barra=100 android=0" "con el teclado abierto"; t keyevent BACK; sleep .8; t keyevent BACK; sleep .8; t keyevent BACK; vuelve apps
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then          # antes de Android 11 no se puede dejar el dedo puesto desde aquí
     adb shell "input motionevent DOWN 130 2250; for x in 190 250 320 390 460 530 600 680 760 840 900 820 740 660 600; do input motionevent MOVE \$x 2250; done"; sleep .4; foto dock; adb shell input motionevent UP 600 1500; vuelve dock
 fi
-t tap 420 2250; sleep 2; abre app-abierta; t keyevent HOME; vuelve app-abierta; foto de-vuelta
+t tap 420 2250; sleep 2; abre app-abierta; t keyevent HOME; vuelve app-abierta; foto de-vuelta; barra "barra=100 android=0 levantado=0" "al volver de una app"
 t swipe 300 1300 300 1300 700; abre menu; t keyevent BACK; vuelve menu
 t swipe 800 1300 300 1300 160; abre fondos; t swipe 760 1050 380 1050 140; sleep 1.5; foto fondos-2; t tap 540 1050; sleep 3.5; foto fondo-nuevo; base
 t tap 960 60; abre controles; t tap 540 210; sleep 1.2; foto monitor; t tap 860 210; sleep 1.2; foto juegos; t tap 540 1700; vuelve controles
