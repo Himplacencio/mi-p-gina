@@ -7,8 +7,13 @@ After=network-online.target NetworkManager.service
 
 [Service]
 Type=oneshot
+# Actualiza el sistema y arma los drivers: que no le quite velocidad a las apps que la persona está abriendo
+Slice=moonosfondo.slice
+Nice=15
+IOSchedulingClass=idle
 ExecStart=/usr/local/bin/moonos-drivers
-TimeoutStartSec=1h
+# con prioridad baja puede tardar más si se está jugando; cortarlo a medias sería peor
+TimeoutStartSec=4h
 
 [Install]
 WantedBy=multi-user.target

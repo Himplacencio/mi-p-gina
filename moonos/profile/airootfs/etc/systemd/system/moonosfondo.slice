@@ -1,0 +1,10 @@
+# MoonOS: lo que trabaja en segundo plano sin apuro (los drivers y la actualización del primer arranque).
+# Tiene que ser una «rebanada» aparte: dentro de system.slice, la prioridad de un servicio solo se compara con la de los
+# otros servicios, y el conjunto se reparte el procesador mitad y mitad con las apps de la persona.
+# (Sin guion en el nombre: «moonos-fondo.slice» quedaría dentro de «moonos.slice», con el peso normal.)
+[Unit]
+Description=MoonOS: trabajos en segundo plano sin apuro
+
+[Slice]
+CPUWeight=10
+IOWeight=10

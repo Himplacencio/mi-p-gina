@@ -42,7 +42,7 @@ incluir=(
   usr/share/plasma/wallpapers/org.moonos.lunaanimada usr/share/plasma/wallpapers/org.moonos.video
   usr/share/sddm/themes/moonos usr/share/wallpapers/MoonOS usr/share/wallpapers/MoonOS-Seda usr/share/wallpapers/MoonOS-Marea usr/share/wallpapers/MoonOS-Capsulas
   etc/systemd/user/moonos-actualizar.service etc/systemd/user/moonos-actualizar.timer
-  etc/systemd/system/moonos-drivers.service etc/systemd/system/moonos-firewall.service
+  etc/systemd/system/moonosfondo.slice etc/systemd/system/moonos-drivers.service etc/systemd/system/moonos-firewall.service
   usr/local/bin/moonos-reparar-actualizacion etc/systemd/system/moonos-reparar-temprano.service etc/systemd/system/moonos-reparar-actualizacion.service
   etc/systemd/system/moonos-drivers-revisar.service
   usr/share/kwin/effects/moonos-menu

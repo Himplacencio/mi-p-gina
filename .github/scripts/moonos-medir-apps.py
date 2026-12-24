@@ -6,13 +6,14 @@ del disco, y qué parte del tiempo estuvo ocupado el procesador o esperando el d
 la app está esperando otra cosa (un servicio que no contesta, por ejemplo).
 «frío» = con la memoria de archivos vacía, como la primera vez después de encender. «tibio» = las veces siguientes.
 
-Uso: moonos-medir-apps.py [salida.json]      (usa sudo sin clave para vaciar la memoria de archivos)
+Modos: general (tal cual y quitando cosas de a una) o primerdia (mientras MoonOS actualiza y arma los drivers).
+Uso: moonos-medir-apps.py <modo> <salida.json>      (usa sudo sin clave para vaciar la memoria de archivos)
 """
 import json, os, shutil, signal, statistics, subprocess, sys, threading, time
 from PyQt6.QtCore import QCoreApplication, QObject, pyqtClassInfo, pyqtSlot
 from PyQt6.QtDBus import QDBusConnection
 
-SALIDA = sys.argv[1] if len(sys.argv) > 1 else "/tmp/medidas.json"
+MODO, SALIDA = sys.argv[1], sys.argv[2]
 APPS = [("Firefox", ["firefox"], "firefox"), ("Cenit", ["cenit"], "cenit"), ("Archivos", ["dolphin", "--new-window"], "dolphin"),
         ("Konsole", ["konsole"], "konsole"), ("Tienda", ["/usr/local/bin/moonos-tienda"], ""),
         ("Spotify", ["flatpak", "run", "com.spotify.Client"], "spotify")]
@@ -85,6 +86,19 @@ def ronda(nombre, apps, todo, n=3):
               + ("" if len(f) == n and len(t) == n else f"   (ventanas: {len(f)}+{len(t)} de {2 * n})"), flush=True)
 
 
+def primer_dia(todo):
+    """La misma carga que moonos-drivers.service en un PC con NVIDIA recién instalado, sin parar mientras se mide."""
+    pq = "linux-zen linux-zen-headers nvidia-open-dkms nvidia-utils lib32-nvidia-utils"
+    print(sh(f"sudo -n pacman -Sy --noconfirm --needed {pq} 2>&1 | tail -4", 900), flush=True)
+    print(sh("printf '[Slice]\\nCPUWeight=10\\nIOWeight=10\\n' | sudo -n tee /etc/systemd/system/moonosfondo.slice; sudo -n systemctl daemon-reload"))
+    for nombre, op in (("Primer día, como estaba", ""),
+                       ("Primer día, con la preparación en segundo plano", "--slice=moonosfondo.slice -p Nice=15 -p IOSchedulingClass=idle")):
+        sh(f"sudo -n systemd-run --collect --unit=carga {op} bash -c 'while :; do pacman -S --noconfirm linux-zen nvidia-open-dkms; done'")
+        time.sleep(12); ronda(nombre, [a for a in APPS if a[0] in ("Firefox", "Archivos", "Spotify")], todo, 4)
+        print("carga:", sh("systemctl show carga -p CPUUsageNSec -p Slice -p ActiveState | tr '\\n' ' '; cat /proc/loadavg"), flush=True)
+        sh("sudo -n systemctl stop carga; sudo -n rm -f /var/lib/pacman/db.lck"); time.sleep(5)
+
+
 def medir():
     todo = {}
     try:
@@ -95,6 +109,8 @@ def medir():
                 r = abrir(o, c, False); print(f"primera vez {a}: {r}", flush=True)
         print("ventanas vistas:", sorted({v[1] for v in ventanas}))
         ronda("MoonOS tal cual", APPS, todo)
+        if MODO == "primerdia":
+            primer_dia(todo); raise SystemExit
         print(sh("pkill -f moonos-tiempo; pkill -f barra-de-juego; pkill -f moonos-barra-juego; pkill -f moonos-luna; pkill -f moonos-volver; sleep 2; ps aux --sort=-%mem | head -8 | cut -c1-120"))
         ronda("Sin los programas de MoonOS en segundo plano", APPS[:3], todo)
         print(sh("busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects unloadEffect s blur"))
@@ -106,8 +122,10 @@ def medir():
         sh(f"rm -rf {d}/distribution {d}/browser/extensions/* {d}/cenit.cfg {d}/defaults/pref/cenit.js; mkdir -p /tmp/pf")
         abrir([d + "/firefox", "--profile", "/tmp/pf"], "firefox", False)
         ronda("Firefox pelado (sin uBlock ni Cenit)", [("Firefox", [d + "/firefox", "--profile", "/tmp/pf"], "firefox")], todo)
+    except SystemExit:
+        pass
     except Exception as e:
-        print("FALLA:", repr(e), flush=True)
+        print("FALLA:", repr(e), flush=True); os._exit(1)
     json.dump(todo, open(SALIDA, "w"), ensure_ascii=False, indent=1)
     print("MEDIDAS-LISTAS", flush=True)
     os._exit(0)

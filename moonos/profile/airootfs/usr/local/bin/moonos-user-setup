@@ -86,6 +86,26 @@ poner_mangohud() {
 }
 poner_mangohud
 
+# Recién instalado sin internet, el primer arranque con internet actualiza el sistema y arma los drivers
+# (moonos-drivers.service). Antes no se avisaba y parecía que MoonOS era lento para abrir las apps.
+avisar_preparacion() {
+    local listo=/var/lib/moonos/drivers-configured ahora=/run/moonos-preparando i
+    [[ -e "$listo" || -e /run/archiso ]] && return 0
+    for ((i = 0; i < 180; i++)); do                    # hasta media hora: quizás conecta el Wi-Fi más tarde
+        [[ -e "$ahora" ]] && break
+        [[ -e "$listo" ]] && return 0
+        sleep 10
+    done
+    [[ -e "$ahora" ]] || return 0
+    notify-send -a MoonOS -i system-software-update -t 25000 "MoonOS está terminando de prepararse" \
+        "Está instalando los drivers y las mejoras más nuevas. Puedes usar el PC, aunque algunas apps pueden tardar más en abrir. No lo apagues todavía: te avisamos cuando termine."
+    while [[ -e "$ahora" ]]; do sleep 5; done
+    [[ -e "$listo" ]] && notify-send -a MoonOS -i system-software-update -t 25000 "Tu PC está listo" \
+        "MoonOS terminó de prepararse. Reinicia cuando puedas para usar los drivers y las mejoras nuevas."
+}
+avisar_preparacion >/dev/null 2>&1 &
+disown
+
 if [[ -e "$flag" ]]; then
     # Ya configurado antes: solo cambiar el dock viejo por el nuevo (una vez), con las mismas apps.
     # (Encendido desde el 14 de diciembre de 2026, ya probado en un PC real; MOONOS_DOCK_NUEVO=0 lo apaga)

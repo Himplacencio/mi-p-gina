@@ -24,6 +24,7 @@ jobs:
       matrix:
         # la velocidad de lectura del disco: un SSD común y un disco duro
         disco: [ssd, hdd]
+        modo: [general, primerdia]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,7 +51,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-instalar-test.py" instalar serie.sock instalacion.log bios || { tail -60 instalacion.log; exit 1; }
           for i in $(seq 30); do sudo kill -0 "$(sudo cat qemu.pid)" 2>/dev/null || break; sleep 2; done
           sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true; sleep 2; sudo rm -f serie.sock
-      - name: Medir (${{ matrix.disco }})
+      - name: Medir (${{ matrix.modo }}, ${{ matrix.disco }})
         run: |
           cd /tmp/vm; (cd "$GITHUB_WORKSPACE/.github/scripts" && python3 -m http.server 8000 >/dev/null 2>&1 &)
           LIM=throttling.bps-read=500000000,throttling.iops-read=60000
@@ -60,14 +61,14 @@ jobs:
             -monitor unix:/tmp/vm/monitor.sock,server,nowait -boot c -daemonize -pidfile qemu.pid
           sudo chmod 666 serie.sock monitor.sock
           (for k in 1 2 3 4 5 6; do sleep 150; echo "screendump /tmp/vm/p$k.ppm" | socat - UNIX-CONNECT:/tmp/vm/monitor.sock >/dev/null; done) &
-          python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-medir-test.py" serie.sock medir.log | tee r.txt; R=${PIPESTATUS[0]}
-          { echo "### Disco: ${{ matrix.disco }}"; echo '```'; grep -vE "^\s*$" r.txt | cut -c1-170 | tail -90; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-medir-test.py" serie.sock medir.log ${{ matrix.modo }} | tee r.txt; R=${PIPESTATUS[0]}
+          { echo "### ${{ matrix.modo }}, disco ${{ matrix.disco }}"; echo '```'; grep -vE "^\s*$" r.txt | cut -c1-170 | tail -90; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           for f in p*.ppm; do sudo python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[1][:-4]+'.png')" "$f" || true; done
           exit $R
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: medidas-${{ matrix.disco }}
+          name: medidas-${{ matrix.modo }}-${{ matrix.disco }}
           path: |
             /tmp/vm/*.log
             /tmp/vm/*.png
