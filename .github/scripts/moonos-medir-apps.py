@@ -6,7 +6,8 @@ del disco, y qué parte del tiempo estuvo ocupado el procesador o esperando el d
 la app está esperando otra cosa (un servicio que no contesta, por ejemplo).
 «frío» = con la memoria de archivos vacía, como la primera vez después de encender. «tibio» = las veces siguientes.
 
-Modos: general (tal cual y quitando cosas de a una) o primerdia (mientras MoonOS actualiza y arma los drivers).
+Modos: general (tal cual y quitando cosas de a una), primerdia (mientras MoonOS actualiza y arma los drivers), reposo (qué
+gasta el escritorio sin que nadie toque nada) o steam (en qué idioma abre Steam la primera vez).
 Uso: moonos-medir-apps.py <modo> <salida.json>      (usa sudo sin clave para vaciar la memoria de archivos)
 """
 import json, os, shutil, signal, statistics, subprocess, sys, threading, time
@@ -109,20 +110,66 @@ def primer_dia(todo):
     todo["primer día"] = junto
 
 
+def gasto(patron, seg=8):
+    """% de un núcleo que usan los procesos cuyo comando calza con el patrón."""
+    def ticks():
+        t = 0
+        for p in sh(f"pgrep -f '{patron}'").split():
+            try:
+                t += sum(map(int, open(f"/proc/{p}/stat").read().rsplit(")", 1)[1].split()[11:13]))
+            except OSError:
+                pass
+        return t
+    a = ticks(); time.sleep(seg); return round((ticks() - a) / seg, 1)
+
+
+def reposo(todo):
+    raiz = "http://10.0.2.2:8001/moonos/profile/airootfs/usr/local/bin"
+    def ver(que):
+        time.sleep(3); k, l = gasto("^(/usr/bin/)?kwin_wayland "), gasto("moonos-luna(-nueva)? --primera"); todo[que] = [k, l]
+        print(f"{que:<62} KWin {k:>5} %   Luna {l:>4} %", flush=True)
+    print(sh("ps -eo pid,args | grep -E 'kwin_wayland|moonos-' | grep -v grep | cut -c1-150"))
+    ver("tal cual (Conoce a Luna y Bienvenida abiertas)"); ver("tal cual, otra vez")
+    sh("pkill -f 'moonos-luna --primera'"); ver("sin Luna")
+    sh("pkill -f moonos-bienvenida"); ver("sin Luna ni Bienvenida")
+    sh(f"curl -sf {raiz}/moonos-luna -o /tmp/moonos-luna && sudo -n install -m755 /tmp/moonos-luna /usr/local/bin/moonos-luna-nueva")
+    for que, prog in (("Luna de antes", "moonos-luna"), ("Luna arreglada", "moonos-luna-nueva")):
+        p = subprocess.Popen([prog, "--primera-vez"], start_new_session=True); ver(f"{que}, usándola")
+        k = subprocess.Popen(["konsole"], start_new_session=True); ver(f"{que}, con otra ventana delante")
+        for q in (p, k):
+            q.terminate()
+        time.sleep(2)
+
+
+def idioma_steam(todo):
+    def abrir_steam(que):
+        with hay:
+            ventanas.clear()
+        subprocess.Popen(["steam"], stdout=open("/tmp/steam.log", "a"), stderr=subprocess.STDOUT, start_new_session=True)
+        fin = time.monotonic() + 420
+        while time.monotonic() < fin and not any("steam" in v[1] and ("sign" in v[2].lower() or "ses" in v[2].lower()) for v in ventanas):
+            time.sleep(2)
+        time.sleep(12); todo[que] = [v[1:] for v in ventanas]
+        print(f"{que}: ventanas {todo[que]}", flush=True)
+        print(sh("grep -i -m5 language ~/.steam/registry.vdf; ls -la ~/.steam | head -20"), flush=True)
+        sh(f"spectacle -b -n -f -o '/tmp/{que.split()[0]}.png'; curl -s -T '/tmp/{que.split()[0]}.png' http://10.0.2.2:8002/{que.split()[0]}.png")
+        sh("steam -shutdown", 40) if shutil.which("steam") else None
+        time.sleep(15); sh("pkill -9 -f steam; true"); time.sleep(3)
+    print(sh("locale | head -3; ls -la ~/.steam ~/.local/share/Steam 2>&1 | head"))
+    abrir_steam("antes (Steam tal cual)")
+    sh("rm -rf ~/.steam ~/.steampath ~/.steampid ~/.local/share/Steam")
+    print(sh("curl -sf http://10.0.2.2:8001/moonos/profile/airootfs/usr/local/bin/moonos-user-setup -o /tmp/us; sed -n '/^poner_idioma_steam()/,/^}/p' /tmp/us > /tmp/f.sh; "
+             "bash -c '. /tmp/f.sh; poner_idioma_steam'; cat ~/.steam/registry.vdf"))
+    abrir_steam("despues (con el idioma puesto)")
+
+
 def medir():
     todo = {}
     try:
         # que la pantalla no se apague a mitad de la medición (apagada, KWin no dibuja y todo sale más rápido)
         print(sh("systemctl --user stop plasma-powerdevil; cat /sys/block/vda/queue/scheduler"))
-        efectos = "busctl --user get-property org.kde.KWin /Effects org.kde.kwin.Effects activeEffects"
-        kwin = lambda: sh("top -b -n 2 -d 4 -p $(pgrep -x kwin_wayland) | tail -1 | awk '{print $9}'")
-        for k in range(8):                        # ¿KWin dibuja sin parar con el PC en reposo? ¿Qué efecto lo hace?
-            print(f"reposo {k}: KWin {kwin()} %  {sh(efectos)}", flush=True)
-        for que, orden in (("sin Bienvenida", "pkill -f moonos-bienvenida"), ("sin Luna", "pkill -f moonos-luna"),
-                           ("sin desenfoque", "busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects unloadEffect s blur"),
-                           ("sin plasmashell", "systemctl --user stop plasma-plasmashell")):
-            sh(orden); time.sleep(2); print(f"{que}: KWin {kwin()} %", flush=True)
-        sh("systemctl --user start plasma-plasmashell; busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects loadEffect s blur"); time.sleep(10)
+        if MODO in ("reposo", "steam"):
+            (reposo if MODO == "reposo" else idioma_steam)(todo); raise SystemExit
         print("CPU en reposo (15 s), lo que más usa:")
         print(sh("top -b -n 2 -d 15 -w 160 | awk '/^top/{n++} n==2' | sed -n '3,4p;7,17p'"), flush=True)
         for a, o, c in APPS:                      # la primera vez cada app arma su perfil: no se cuenta
@@ -156,7 +203,8 @@ app = QCoreApplication([])
 bus, oido = QDBusConnection.sessionBus(), Oido()
 print("servicio:", bus.registerService("org.moonos.medir"), bus.registerObject("/m", oido, QDBusConnection.RegisterOption.ExportAllSlots))
 open("/tmp/medir.js", "w").write('workspace.windowAdded.connect(function (w) { callDBus("org.moonos.medir", "/m", "org.moonos.medir", "ventana", '
-                                 'String(w.resourceClass), String(w.caption)); });')
+                                 'String(w.resourceClass), String(w.caption));' + (' w.captionChanged.connect(function () { callDBus("org.moonos.medir", "/m", '
+                                 '"org.moonos.medir", "ventana", String(w.resourceClass), String(w.caption)); });' if MODO == "steam" else "") + ' });')
 print(sh("busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting loadScript ss /tmp/medir.js medir; "
          "busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting start"), flush=True)
 threading.Thread(target=medir, daemon=True).start()

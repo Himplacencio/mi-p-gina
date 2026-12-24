@@ -86,6 +86,25 @@ poner_mangohud() {
 }
 poner_mangohud
 
+# Steam abre en inglés la primera vez, aunque el sistema esté en español (lo contó alguien en Discord). Antes de que se
+# abra por primera vez se le deja anotado el idioma del sistema. Si Steam ya se usó, no se toca nada: se cambia en
+# Steam → Configuración → Interfaz.
+poner_idioma_steam() {
+    local datos="${XDG_DATA_HOME:-$HOME/.local/share}/Steam" idioma
+    [[ -e "$HOME/.steam" || -e "$datos" || -e "$HOME/.var/app/com.valvesoftware.Steam" ]] && return 0
+    case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
+        es_ES*) idioma=spanish ;;
+        es*)    idioma=latam ;;
+        pt_BR*) idioma=brazilian ;;
+        pt*)    idioma=portuguese ;;
+        *)      return 0 ;;
+    esac
+    mkdir -p "$HOME/.steam" || return 0
+    printf '"Registry"\n{\n\t"HKCU"\n\t{\n\t\t"Software"\n\t\t{\n\t\t\t"Valve"\n\t\t\t{\n\t\t\t\t"Steam"\n\t\t\t\t{\n\t\t\t\t\t"language"\t\t"%s"\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n' \
+        "$idioma" > "$HOME/.steam/registry.vdf"
+}
+poner_idioma_steam
+
 # Recién instalado sin internet, el primer arranque con internet actualiza el sistema y arma los drivers
 # (moonos-drivers.service). Antes no se avisaba y parecía que MoonOS era lento para abrir las apps.
 avisar_preparacion() {

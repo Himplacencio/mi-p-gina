@@ -1493,7 +1493,8 @@ class Orbe(QWidget):
         self.nivel = 0.0
         self.t = 0.0
         # 30 cuadros por segundo cuando escucha, piensa o habla; quieta solo «respira» despacio y
-        # le bastan 12 (gasta menos procesador). Oculta, no se dibuja.
+        # le bastan 12 (gasta menos procesador). Oculta, o quieta en una ventana que no se está usando, no se
+        # dibuja: la presentación abierta detrás de otra ventana hacía que el escritorio se redibujara sin parar.
         self.reloj = QTimer(self); self.reloj.timeout.connect(self._paso); self.reloj.start(33)
 
     def _paso(self):
@@ -1502,7 +1503,7 @@ class Orbe(QWidget):
             self.reloj.setInterval(ms)
         self.t += ms / 1000
         self.nivel *= 0.86 ** (ms / 33)
-        if self.isVisible():
+        if self.isVisible() and (ms == 33 or self.window().isActiveWindow()):
             self.update()
 
     def paintEvent(self, _):

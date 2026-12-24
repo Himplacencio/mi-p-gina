@@ -24,11 +24,17 @@ jobs:
       matrix:
         # la velocidad de lectura del disco: un SSD común y un disco duro
         disco: [ssd, hdd]
-        modo: [general, primerdia]
+        # con [reposo] o [steam] en el mensaje del commit se prueba solo eso (no hace falta repetir todo)
+        modo: ${{ fromJSON(contains(github.event.head_commit.message, '[reposo]') && '["reposo","steam"]' || contains(github.event.head_commit.message, '[steam]') && '["steam"]' || '["general","primerdia","reposo","steam"]') }}
+        exclude:
+          - {disco: hdd, modo: reposo}
+          - {disco: hdd, modo: steam}
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: .github
+          sparse-checkout: |
+            .github
+            moonos/profile/airootfs/usr/local/bin
       - uses: actions/download-artifact@v4
         with:
           name: moonos-iso
@@ -54,6 +60,8 @@ jobs:
       - name: Medir (${{ matrix.modo }}, ${{ matrix.disco }})
         run: |
           cd /tmp/vm; (cd "$GITHUB_WORKSPACE/.github/scripts" && python3 -m http.server 8000 >/dev/null 2>&1 &)
+          (cd "$GITHUB_WORKSPACE" && python3 -m http.server 8001 >/dev/null 2>&1 &)
+          (python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-medir-recibir.py" >/dev/null 2>&1 &)   # recibe las capturas
           LIM=throttling.bps-read=500000000,throttling.iops-read=60000
           COLAS=4   # un disco SATA de verdad tiene una sola cola: así Linux elige el mismo planificador que en un PC
           [ "${{ matrix.disco }}" = hdd ] && COLAS=1 && LIM=throttling.bps-read=130000000,throttling.iops-read=180
