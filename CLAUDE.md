@@ -170,6 +170,18 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   referencia a una tarea (`activeTask`, `makeModelIndex`): pedirla en el momento.** Prueba: `moonos-caidas.yml` (varias máquinas a la
   vez, porque la falla no sale siempre). El cambio del dock del 15 de diciembre (31a7223, la lupa como hija de la barra) se deshizo
   por sospecha, pero no era la causa: se puede volver a poner.
+- **Apps lentas el primer día (24 de diciembre de 2026):** si MoonOS se instala sin internet, el primer arranque con internet hace un
+  `pacman -Syu` y arma los drivers (`moonos-drivers.service`), y mientras tanto todo abre lento. Ahora corre en `moonosfondo.slice` (un
+  slice propio de primer nivel: dentro de `system.slice` el peso no compite con las apps), y `moonos-user-setup` avisa al empezar y al
+  terminar. En la VM con SSD, Firefox recién encendido: 3,5 s antes, 2,5 s ahora; en disco duro, 19 s y 14 s. **Falta probarlo en un PC real.**
+  - Se mide con `moonos-medir-apps.yml` (general, primerdia, reposo y steam; `[reposo]` o `[steam]` en el commit corre solo eso).
+    En un día normal: Firefox 2 s recién encendido y 1,2 s después (SSD); en disco duro, unos 7,5 s recién encendido.
+  - La compresión de btrfs, el desenfoque, uBlock y Cenit casi no influyen. La máquina virtual no tiene tarjeta de video: un notebook con
+    NVIDIA (la gráfica se despierta al abrir cada app) hay que medirlo en un PC real.
+  - Una animación sin fin en una ventana tapada hace que KWin redibuje todo sin parar (pasaba con la luna de «Conoce a Luna»: 70 % de un
+    núcleo en la VM). Las animaciones «quietas» solo se dibujan si su ventana se está usando.
+- **MangoHud:** la configuración con temperaturas se copia a la carpeta de cada persona (`poner_mangohud` en `moonos-user-setup`).
+  `/etc/MangoHud.conf` **no** sirve para esto: MangoHud lo lee antes que el de la persona y le taparía lo que elija.
 - **Mouse invertido con RustDesk** (lo reportó un tester): en local ya funciona (se arregló desactivando el panel
   táctil), pero a través de RustDesk sigue invertido. Falta revisar.
 - **Licencia:** el dueño confirmó la **GPL-3.0** el 20 de diciembre de 2026 (`LICENSE` en la raíz, «o posterior», como ya decía
