@@ -28,14 +28,16 @@ final class Barra extends View {
     private final BroadcastReceiver avisos = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) {
         if (Intent.ACTION_BATTERY_CHANGED.equals(i.getAction())) { int n = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 100) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)); boolean k = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0; if (k && !carga && visible) { late.v = 9; late.a(0); } bateria = n; carga = k; grados = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f; }
         else in.minuto(); reloj(); } };
-    private boolean visible;
+    private boolean visible; private final Red red; private final Paint grande = U.texto(16.5f, U.semi, -1), dentro_ = U.texto(11.5f, U.negrita, -1); private final Path cuerpo = new Path();
+    static boolean iphone() { return U.si("iphone", true); }
 
     Barra(Inicio in) {
         super(in); this.in = in; audio = (AudioManager) in.getSystemService(Context.AUDIO_SERVICE); act = (ActivityManager) in.getSystemService(Context.ACTIVITY_SERVICE); luna = BitmapFactory.decodeResource(getResources(), R.drawable.luna_barra);
+        red = new Red(in, this::postInvalidate); grande.setTextAlign(Paint.Align.CENTER); grande.setFontFeatureSettings("tnum"); dentro_.setTextAlign(Paint.Align.CENTER); dentro_.setFontFeatureSettings("tnum");
         num.setTextAlign(Paint.Align.CENTER); hora.setFontFeatureSettings("tnum"); chico.setFontFeatureSettings("tnum");
     }
-    void empieza() { visible = true; IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED); f.addAction(Intent.ACTION_TIME_TICK); f.addAction(Intent.ACTION_TIME_CHANGED); f.addAction(Intent.ACTION_TIMEZONE_CHANGED); f.addAction(Intent.ACTION_DATE_CHANGED); in.registerReceiver(avisos, f); audio.registerAudioPlaybackCallback(oido, getHandler()); removeCallbacks(cadaRato); cadaRato.run(); musica(audio.isMusicActive()); reloj(); }
-    void termina() { visible = false; in.unregisterReceiver(avisos); audio.unregisterAudioPlaybackCallback(oido); removeCallbacks(cadaRato); abre(false); }
+    void empieza() { visible = true; IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED); f.addAction(Intent.ACTION_TIME_TICK); f.addAction(Intent.ACTION_TIME_CHANGED); f.addAction(Intent.ACTION_TIMEZONE_CHANGED); f.addAction(Intent.ACTION_DATE_CHANGED); in.registerReceiver(avisos, f); audio.registerAudioPlaybackCallback(oido, getHandler()); removeCallbacks(cadaRato); cadaRato.run(); musica(audio.isMusicActive()); reloj(); red.empieza(); }
+    void termina() { visible = false; in.unregisterReceiver(avisos); audio.unregisterAudioPlaybackCallback(oido); removeCallbacks(cadaRato); red.termina(); abre(false); }
 
     private void reloj() { reloj = android.text.format.DateFormat.getTimeFormat(getContext()).format(new Date()); invalidate(); }
     private void mideRam() { ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo(); act.getMemoryInfo(m); ram = String.format(new Locale("es"), "%.1f GB", (m.totalMem - m.availMem) / 1073741824.0); invalidate(); }
@@ -51,17 +53,19 @@ final class Barra extends View {
 
     @Override protected void onDraw(Canvas c) {
         int w = getWidth(); float h = alto(), cy = h / 2 + U.dp(1), m = U.dp(16); int col = in.capasOscuras() ? -1 : tinta; float libre = in.muesca == null ? U.dp(14) : in.muesca.width() + U.dp(8), mcx = in.muesca == null ? w / 2f : in.muesca.centerX();
+        long[] f = falta(); boolean cuenta = f != null && U.si("cuenta", true), ip = iphone(); float s = U.lim(suena.x, 0, 1.1f), lado = U.dp(cuenta || musica ? 40 : 14) + U.dp(4) * s, g = crece.x, wc = libre + 2 * lado + U.dp(14) * late.x;
+        if (ip) comoIphone(c, w, cy, col, mcx - wc / 2, mcx + wc / 2); else {
         // izquierda: la luna y la RAM
         float l = U.dp(19); t.set(m, cy - l / 2, m + l, cy + l / 2); p.setColor(-1); c.drawBitmap(luna, null, t, p); chico.setColor(U.alfa(col, .92f)); float x = m + l + U.dp(8), a = chico.measureText(ram); pildora(c, x, cy, a + U.dp(16), col); texto(c, ram, x + U.dp(8), cy, chico); izq.set(0, 0, x + a + U.dp(20), h + U.dp(6));
         // derecha: la hora y la batería
         hora.setColor(col); float hx = w - m - hora.measureText(reloj); texto(c, reloj, hx, cy, hora); String b = bateria + "%"; float bw = chico.measureText(b), pw = bw + U.dp(16) + (carga ? U.dp(9) : 0), px = hx - U.dp(8) - pw; pildora(c, px, cy, pw, col);
         r.set(px, cy - U.dp(10), px + pw, cy + U.dp(10)); corte.rewind(); corte.addRoundRect(r, U.dp(10), U.dp(10), Path.Direction.CW); c.save(); c.clipPath(corte); p.setColor(carga ? U.alfa(U.VERDE, .34f) : bateria <= 15 ? U.alfa(U.ROJO, .6f) : U.alfa(col, .13f)); c.drawRect(px, r.top, px + pw * bateria / 100f, r.bottom, p); c.restore(); texto(c, b, px + U.dp(8), cy, chico);
-        if (carga) rayo(c, px + pw - U.dp(11), cy, col); der.set(px - U.dp(8), 0, w, h + U.dp(8));
+        if (carga) rayo(c, px + pw - U.dp(11), cy, col); der.set(px - U.dp(8), 0, w, h + U.dp(8)); }
         // la isla
-        long[] f = falta(); boolean cuenta = f != null && U.si("cuenta", true); float s = U.lim(suena.x, 0, 1.1f), lado = U.dp(cuenta || musica ? 40 : 14) + U.dp(4) * s, g = crece.x, ha = Math.min(h - U.dp(3), U.dp(34)), wc = libre + 2 * lado + U.dp(14) * late.x, wa = Math.min(w - U.dp(20), U.dp(350)), hAb = h + U.dp(musica ? 104 : 94);
-        float iw = U.mez(wc, wa, g), ih = U.mez(ha, hAb, g), ic = U.mez(mcx, w / 2f, U.lim(g)), top = U.dp(2); if (in.muesca != null) { top = Math.min(U.dp(2), in.muesca.bottom - ha + U.dp(3)); top = Math.max(0, top); }
-        isla.set(ic - iw / 2, top, ic + iw / 2, top + ih); float ra = U.mez(ha / 2, U.dp(32), U.lim(g)); p.setColor(0xFF000000); if (g > .02f) p.setShadowLayer(U.dp(22) * U.lim(g), 0, U.dp(8), 0x66000000); c.drawRoundRect(isla, ra, ra, p); p.clearShadowLayer();
-        corte.rewind(); corte.addRoundRect(isla, ra, ra, Path.Direction.CW); c.save(); c.clipPath(corte);
+        boolean pegada = ip && in.muesca != null; float ha = Math.min(h - U.dp(3), U.dp(34)), wa = Math.min(w - U.dp(20), U.dp(350)), hAb = h + U.dp(musica ? 104 : 94);
+        float iw = U.mez(wc, wa, g), ih = U.mez(ha, hAb, g), ic = U.mez(mcx, w / 2f, U.lim(g)), top = U.dp(2); if (in.muesca != null) { top = Math.min(U.dp(2), in.muesca.bottom - ha + U.dp(3)); top = Math.max(0, top); } if (pegada) { top = 0; ha = Math.max(ha, in.muesca.bottom + U.dp(2)); ih = U.mez(ha, hAb, g); }
+        isla.set(ic - iw / 2, top, ic + iw / 2, top + ih); float ra = U.mez(ha / 2, U.dp(32), U.lim(g)); p.setColor(0xFF000000); if (g > .02f) p.setShadowLayer(U.dp(22) * U.lim(g), 0, U.dp(8), 0x66000000); if (pegada) { cejas(ra); c.drawPath(cuerpo, p); } else c.drawRoundRect(isla, ra, ra, p); p.clearShadowLayer();
+        corte.rewind(); if (pegada) corte.set(cuerpo); else corte.addRoundRect(isla, ra, ra, Path.Direction.CW); c.save(); c.clipPath(corte);
         float ce = 1 - U.suave(0, .35f, g), icy = top + ha / 2;
         if (ce > .01f && lado > U.dp(20)) {
             float iz = mcx - libre / 2 - lado / 2 + U.dp(2), de = mcx + libre / 2 + lado / 2 - U.dp(2);
@@ -81,6 +85,20 @@ final class Barra extends View {
         c.restore();
         if (musica && visible) { long n = SystemClock.uptimeMillis(); if (antes > 0) giro += Math.min(100, n - antes) * .11f; antes = n; postInvalidateDelayed(U.mov() ? 24 : 1000); }
     }
+    /** La muesca de siempre: pegada al borde de arriba, con las esquinas curvas hacia afuera. */
+    private void cejas(float ra) { float e = Math.min(U.dp(9), isla.left), r = Math.min(ra, isla.height() - e - 1); cuerpo.rewind(); cuerpo.moveTo(isla.left - e, 0); cuerpo.quadTo(isla.left, 0, isla.left, e); cuerpo.lineTo(isla.left, isla.bottom - r); cuerpo.quadTo(isla.left, isla.bottom, isla.left + r, isla.bottom); cuerpo.lineTo(isla.right - r, isla.bottom); cuerpo.quadTo(isla.right, isla.bottom, isla.right, isla.bottom - r); cuerpo.lineTo(isla.right, e); cuerpo.quadTo(isla.right, 0, isla.right + e, 0); cuerpo.close(); }
+    /** Barra al estilo iPhone: la hora a un lado; la señal, el Wi-Fi y la batería al otro. Los íconos son dibujos propios. */
+    private void comoIphone(Canvas c, int w, float cy, int col, float iz, float de) {
+        String b = reloj.replaceAll("[^0-9:]", ""); grande.setColor(col); texto(c, b, iz / 2 + U.dp(4), cy, grande); izq.set(0, 0, iz - U.dp(4), alto() + U.dp(8)); der.set(de + U.dp(4), 0, w, alto() + U.dp(8));
+        boolean wi = red.wifi >= 0; float sw = red.avion ? U.dp(17) : U.dp(18), ww = wi ? U.dp(17) + U.dp(6) : 0, bw = U.dp(27), tot = sw + ww + U.dp(6) + bw, x = de + (w - de - tot) / 2 - U.dp(3);
+        if (red.avion) avion(c, x + sw / 2, cy, col); else for (int i = 0; i < 4; i++) { float al = U.dp(4.6f + i * 2.5f), l = x + i * U.dp(4.8f); r.set(l, cy + U.dp(6) - al, l + U.dp(3.3f), cy + U.dp(6)); p.setColor(U.alfa(col, !red.sinChip && i < red.barras ? 1 : .30f)); c.drawRoundRect(r, U.dp(1.1f), U.dp(1.1f), p); }
+        x += sw + U.dp(6);
+        if (wi) { float cx = x + U.dp(8.5f), by = cy + U.dp(6); p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT); for (int i = 2; i > 0; i--) { float ra = U.dp(4.6f * i + 1.2f); p.setStrokeWidth(U.dp(2.7f)); p.setColor(U.alfa(col, red.wifi > i ? 1 : .30f)); r.set(cx - ra, by - ra, cx + ra, by + ra); c.drawArc(r, 225, 90, false, p); } p.setStyle(Paint.Style.FILL); p.setColor(col); float ra = U.dp(4.1f); r.set(cx - ra, by - ra, cx + ra, by + ra); c.drawArc(r, 225, 90, true, p); x += ww; }
+        // la batería: se llena de a poco, con el número adentro
+        float bh = U.dp(13.4f); r.set(x, cy - bh / 2, x + bw - U.dp(3), cy + bh / 2); corte.rewind(); corte.addRoundRect(r, U.dp(4.4f), U.dp(4.4f), Path.Direction.CW); int lleno = carga ? 0xFF34C759 : bateria <= 20 ? 0xFFFF453A : col; c.save(); c.clipPath(corte); p.setColor(U.alfa(col, .36f)); c.drawRect(r, p); p.setColor(lleno); c.drawRect(r.left, r.top, r.left + r.width() * bateria / 100f, r.bottom, p); c.restore();
+        p.setColor(U.alfa(bateria >= 99 ? lleno : col, bateria >= 99 ? 1 : .40f)); t.set(r.right + U.dp(1), cy - U.dp(2.2f), r.right + U.dp(2.6f), cy + U.dp(2.2f)); c.drawRoundRect(t, U.dp(1), U.dp(1), p); boolean claro = lleno == -1; dentro_.setColor(claro ? 0xFF000000 : -1); if (bateria == 100) dentro_.setTextSize(U.dp(10)); else dentro_.setTextSize(U.dp(11.3f)); texto(c, "" + bateria, r.centerX(), cy, dentro_);
+    }
+    private void avion(Canvas c, float x, float y, int col) { float e = U.dp(1); corte.rewind(); corte.moveTo(x + 8 * e, y); corte.quadTo(x + 7.5f * e, y - 1.5f * e, x + 5 * e, y - 1.5f * e); corte.lineTo(x + 2.5f * e, y - 1.5f * e); corte.lineTo(x - 1.8f * e, y - 7.4f * e); corte.lineTo(x - 3.6f * e, y - 7.4f * e); corte.lineTo(x - 1.6f * e, y - 1.5f * e); corte.lineTo(x - 5 * e, y - 1.4f * e); corte.lineTo(x - 6.6f * e, y - 3.6f * e); corte.lineTo(x - 7.9f * e, y - 3.6f * e); corte.lineTo(x - 7.1f * e, y); corte.lineTo(x - 7.9f * e, y + 3.6f * e); corte.lineTo(x - 6.6f * e, y + 3.6f * e); corte.lineTo(x - 5 * e, y + 1.4f * e); corte.lineTo(x - 1.6f * e, y + 1.5f * e); corte.lineTo(x - 3.6f * e, y + 7.4f * e); corte.lineTo(x - 1.8f * e, y + 7.4f * e); corte.lineTo(x + 2.5f * e, y + 1.5f * e); corte.lineTo(x + 5 * e, y + 1.5f * e); corte.quadTo(x + 7.5f * e, y + 1.5f * e, x + 8 * e, y); corte.close(); p.setColor(col); c.drawPath(corte, p); }
     private void pildora(Canvas c, float x, float cy, float w, int col) { r.set(x, cy - U.dp(10), x + w, cy + U.dp(10)); p.setColor(U.alfa(col, .15f)); c.drawRoundRect(r, U.dp(10), U.dp(10), p); }
     private static void texto(Canvas c, String s, float x, float cy, Paint q) { Paint.FontMetrics f = q.getFontMetrics(); c.drawText(s, x, cy - (f.ascent + f.descent) / 2 - q.getTextSize() * .02f, q); }
     private void rayo(Canvas c, float x, float y, int col) { corte.rewind(); float e = U.dp(1); corte.moveTo(x + 1.2f * e, y - 5.4f * e); corte.lineTo(x - 3 * e, y + .8f * e); corte.lineTo(x - .3f * e, y + .8f * e); corte.lineTo(x - 1.2f * e, y + 5.4f * e); corte.lineTo(x + 3 * e, y - .8f * e); corte.lineTo(x + .3f * e, y - .8f * e); corte.close(); p.setColor(col); c.drawPath(corte, p); }

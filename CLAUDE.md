@@ -210,3 +210,13 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - Sin tarjeta de video KWin no carga los efectos `moonos-burbuja` y `moonos-menu`: en la prueba de la ISO salen en «false» y es normal.
   - No se puede en KWin: el escritorio infinito con zoom del segundo video (es otro compositor, driftwm).
   - Se vio en una copia de la ISO sin tarjeta de video. **Falta probarlo en un PC real** (temperaturas, gráfica, Modo juego, bloqueo de verdad).
+- **MoonOS para Android (24 de diciembre de 2026):** el dueño pidió regalar una app que deje el celular como MoonOS. Es una pantalla de
+  inicio (launcher) propia en `android/`, en Java sin librerías ni Gradle (`construir.sh`), sin permiso de internet. Trae el día gigante, el
+  dock, la isla, los fondos en carrusel, el centro de control, la cuenta regresiva a 2027 y la barra de arriba «estilo iPhone» (la pidió él:
+  íconos dibujados por nosotros, no los de Apple). Prueba: `moonos-android.yml` (Android 8, 11 y 14).
+  - La barra de arriba **dentro** de otras apps es de Android: cambiarla exige el permiso de accesibilidad. No está hecho.
+  - El toque justo sobre la cámara (la muesca) lo absorbe Android: la isla se abre tocando a los lados.
+  - **No anunciarla** en videos hasta que el dueño la pruebe en su celular. La llave con que se firma nunca va en el repositorio.
+- **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
+  dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
+  prometer un día exacto.

@@ -19,6 +19,7 @@ jobs:
         api: [26, 30, 34]
     env:
       API: ${{ matrix.api }}
+      ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -29,14 +30,17 @@ jobs:
           S="$ANDROID_HOME/cmdline-tools/latest/bin"; IMG="system-images;android-$API;google_apis;x86_64"
           yes | "$S/sdkmanager" --licenses >/dev/null 2>&1 || true
           "$S/sdkmanager" --install "platform-tools" "emulator" "platforms;android-36" "build-tools;36.0.0" "$IMG" >/dev/null
-          echo no | "$S/avdmanager" create avd -n cel -k "$IMG" -d pixel_5 >/dev/null
+          mkdir -p "$ANDROID_AVD_HOME"; echo no | "$S/avdmanager" create avd -n cel -k "$IMG" -d pixel_5 >/dev/null; ls "$ANDROID_AVD_HOME"; ls -la /dev/kvm
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
       - name: Compilar
         run: mkdir -p ~/.android; bash android/construir.sh /tmp/moonos-android.apk
       - name: Encender el celular virtual
         run: |
           nohup emulator -avd cel -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 -cores 4 > /tmp/emu.log 2>&1 &
-          timeout 400 adb wait-for-device; for i in $(seq 1 120); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 15; adb shell getprop ro.build.version.release
+          for i in $(seq 1 100); do
+            [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { sleep 15; adb shell getprop ro.build.version.release; exit 0; }
+            pgrep -f 'qemu-system|emulator' >/dev/null || break; sleep 3
+          done; echo 'El celular virtual no encendió:'; tail -40 /tmp/emu.log; exit 1
       - name: Probar
         run: bash android/probar.sh /tmp/moonos-android.apk /tmp/resultado
       - if: always()

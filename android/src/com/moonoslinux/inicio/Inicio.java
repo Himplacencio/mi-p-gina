@@ -16,14 +16,14 @@ import java.util.ArrayList;
 
 /** MoonOS como pantalla de inicio del celular. */
 public final class Inicio extends Activity {
-    Apps apps; Fondo fondo; Escritorio esc; Cajon cajon; Dock dock; Fondos fondos; Centro centro; Fiesta fiesta; Ajustes ajustes; Barra barra; Menu menu; Burbuja burbuja; boolean ofrece; float arriba, abajo; RectF muesca; private FrameLayout raiz; private boolean salio, adelante;
+    Apps apps; Fondo fondo; Escritorio esc; Cajon cajon; Dock dock; Fondos fondos; Centro centro; Fiesta fiesta; Ajustes ajustes; Barra barra; Menu menu; Burbuja burbuja; boolean ofrece; float arriba, abajo; RectF muesca; private FrameLayout raiz; private boolean adelante; private final Resorte sube = new Resorte(0, 90, .86f, x -> capas());
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b); U.prepara(this); if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         apps = new Apps(this, this::cambioApps); fondo = new Fondo(this); esc = new Escritorio(this); cajon = new Cajon(this); dock = new Dock(this); fondos = new Fondos(this); centro = new Centro(this); fiesta = new Fiesta(this); ajustes = new Ajustes(this); barra = new Barra(this); menu = new Menu(this); burbuja = new Burbuja(this);
         fondo.cambio = () -> { esc.tinta(); barra.tinta(); repinta(); }; raiz = new FrameLayout(this); raiz.setClipChildren(false); for (View v : new View[]{fondo, esc, cajon, cajon.busca}) raiz.addView(v, -1, v == cajon.busca ? U.r(46) : -1);
         raiz.addView(dock, new FrameLayout.LayoutParams(-1, U.r(200), Gravity.BOTTOM)); for (View v : new View[]{fondos, centro, fiesta}) raiz.addView(v, -1, -1); raiz.addView(barra, new FrameLayout.LayoutParams(-1, U.r(170), Gravity.TOP)); for (View v : new View[]{ajustes, menu, burbuja}) raiz.addView(v, -1, -1);
-        raiz.setOnApplyWindowInsetsListener(this::bordes); raiz.setFocusableInTouchMode(true); setContentView(raiz); esc.llega.a(1);
+        raiz.setOnApplyWindowInsetsListener(this::bordes); raiz.setFocusableInTouchMode(true); setContentView(raiz); esc.llega.a(1); capas();
     }
     @SuppressLint("InternalInsetResource") private WindowInsets bordes(View v, WindowInsets i) {
         int id = getResources().getIdentifier("status_bar_height", "dimen", "android"); float s = id > 0 ? getResources().getDimensionPixelSize(id) : U.dp(24), a = s, z; muesca = null;
@@ -40,12 +40,12 @@ public final class Inicio extends Activity {
         if (burbuja == null) return; float k = cajon.a(), f = fondos.a(), c = centro.a(), y = fiesta.a(), m = menu.a(), j = ajustes.a(), b = burbuja.a(), h = 1 - (1 - k) * (1 - f) * (1 - y);
         fondo.velo(Math.max(k, Math.max(f, y * .6f)), Math.min(.72f, .30f * k + .34f * f + .22f * c + .16f * m + .42f * j + .5f * b)); fondo.zoom(1.06f - .03f * k + .05f * b);
         esc.setAlpha(1 - U.lim(h * 2.8f)); float z = 1 - .06f * h - .07f * b; esc.setScaleX(z); esc.setScaleY(z); float d = 1 - .10f * b; cajon.setScaleX(d); cajon.setScaleY(d); cajon.setAlpha(1 - U.suave(.05f, .6f, b));
-        float g = Math.max(f, y); dock.setTranslationY(g * U.dp(130) + b * U.dp(20)); dock.setAlpha(1 - U.suave(.1f, .8f, g)); dock.setVisibility(g > .97f ? View.INVISIBLE : View.VISIBLE); barra.setAlpha(1 - U.suave(.35f, .9f, b)); barra.invalidate();
+        float g = Math.max(Math.max(f, y), 1 - Math.min(1, sube.x)); dock.setTranslationY(g * U.dp(130) + b * U.dp(20) - Math.max(0, sube.x - 1) * U.dp(60)); dock.setAlpha(1 - U.suave(.1f, .8f, g)); dock.setVisibility(g > .97f ? View.INVISIBLE : View.VISIBLE); barra.setAlpha(1 - U.suave(.35f, .9f, b)); barra.invalidate();
     }
     boolean capasOscuras() { return cajon.a() > .5f || fondos.a() > .5f || fiesta.a() > .4f || ajustes.a() > .5f; }
     void repinta() { barra(); for (View v : new View[]{fondo, esc, dock, barra, cajon}) v.invalidate(); }
     void minuto() { esc.minuto(); long[] f = Barra.falta(); if (f != null && f[4] < 75 && adelante && !fiesta.abierta && U.si("cuenta", true)) fiesta.abre(); }
-    private void cambioApps() { if (cajon == null) return; cajon.filtra(); dock.invalidate(); centro.invalidate(); }
+    private void cambioApps() { if (cajon == null) return; cajon.filtra(); dock.invalidate(); if (sube.meta == 0) sube.a(1); centro.invalidate(); }
 
     // ---- abrir y volver
     void lanza(Apps.App a, RectF de, Dock d, int i) { if (burbuja.abierta) return; burbuja.sale(a, de, d, i); raiz.postDelayed(() -> { if (!apps.abre(this, a)) { burbuja.cierra(); aviso("No se pudo abrir " + a.nombre); } }, U.mov() ? 60 : 0); }
