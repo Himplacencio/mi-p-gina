@@ -21,7 +21,9 @@ class Burbuja {
     static sirve(w) {
         const clase = String(w.windowClass);
         if (clase.indexOf("plasmashell") === 0) return w.hasDecoration;
-        if (/^(ksmserver|ksplash|spectacle|moonos-fondos)/.test(clase)) return false;
+        if (/^(ksmserver|ksplash|spectacle)/.test(clase)) return false;
+        // lo que se dibuja encima de toda la pantalla y ya trae su propia animación
+        if (/moonos-fondos|moonos-luna-rapida|moonos-brillo|barra/.test(clase)) return false;
         if (w.popupWindow || w.lockScreen || w.outline || !w.managed) return false;
         return w.hasDecoration || w.normalWindow || w.dialog;
     }
