@@ -214,7 +214,13 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   inicio (launcher) propia en `android/`, en Java sin librerías ni Gradle (`construir.sh`), sin permiso de internet. Trae el día gigante, el
   dock, la isla, los fondos en carrusel, el centro de control, la cuenta regresiva a 2027 y la barra de arriba «estilo iPhone» (la pidió él:
   íconos dibujados por nosotros, no los de Apple). Prueba: `moonos-android.yml` (Android 8, 11 y 14).
-  - La barra de arriba **dentro** de otras apps es de Android: cambiarla exige el permiso de accesibilidad. No está hecho.
+  - **Dos ediciones** (`android/ediciones/`, misma firma, una se instala encima de la otra). La **básica** es la de la página. La **completa**
+    (`EDICION=completa`, la pidió el dueño: «que no parezca Android») cambia el panel de notificaciones y la barra de arriba por los de MoonOS en
+    todas las apps, con un servicio de accesibilidad que no puede leer la pantalla y un lector de avisos. No ponerla en la página: Play Protect
+    no deja instalar desde el navegador las apps que piden esos permisos, y **no hay que buscarle la vuelta** ni pedirle a la gente que lo apague.
+  - Con el celular bloqueado o la pantalla apagada, la completa no deja nada encima. Lo prueba `probar-completa.sh` con un PIN de verdad.
+  - Lo que se aprendió: las capas cerradas van en `INVISIBLE` y no en `GONE` (si no, quedan sin medida); no pedir otra medida dentro del aviso de los
+    bordes (`post`); Android 12 en adelante no les dice a las ventanas que van encima de su barra si esa barra se ve (`Tira.oculta()` lo pregunta).
   - El toque justo sobre la cámara (la muesca) lo absorbe Android: la isla se abre tocando a los lados.
   - Está en la página (sección «MoonOS para Android», lo pidió el dueño el 24 de diciembre) como **versión de prueba**. El archivo va en `descargas/` con la versión en
     el nombre; al cambiarlo hay que actualizar en `index.html` el enlace, la versión y la huella SHA-256, y subir `versionCode` en el manifiesto.
