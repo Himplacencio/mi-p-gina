@@ -65,7 +65,7 @@ final class Apps {
     private void pone(ArrayList<App> n) { todas.clear(); todas.addAll(n); armaDock(); cambio.run(); }
 
     /** El ícono completo: cuadrado de esquinas suaves, a color y en gris, con el tono que usa la burbuja al abrir. */
-    private static void dibuja(App a, Drawable i, int lado) {
+    static void dibuja(App a, Drawable i, int lado) {
         Bitmap b = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888); Canvas k = new Canvas(b); Paint p = U.pinta(-1); float m = lado * .045f; Path forma = U.cuadro(m, m, lado - 2 * m); Bitmap den = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888); Canvas q = new Canvas(den);
         if (i instanceof AdaptiveIconDrawable) {
             AdaptiveIconDrawable d = (AdaptiveIconDrawable) i; int e = Math.round(lado * .235f);                  // el dibujo mide 108 y se ven 72

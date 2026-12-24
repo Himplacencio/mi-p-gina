@@ -61,7 +61,7 @@ final class Fondo extends View {
     }
     private void vidrio() { vidrio = new BitmapShader(borroso, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP); m.setScale(getWidth() / (float) borroso.getWidth(), getHeight() / (float) borroso.getHeight()); vidrio.setLocalMatrix(m); pv.setShader(vidrio); }
 
-    private static void desenfoca(int[] p, int w, int h, int r) {
+    static void desenfoca(int[] p, int w, int h, int r) {
         int[] t = new int[p.length];
         for (int paso = 0; paso < 2; paso++) {                                                         // a lo ancho y a lo alto
             int n = paso == 0 ? w : h, k = paso == 0 ? h : w, sal = paso == 0 ? 1 : w, fil = paso == 0 ? w : 1; int[] de = paso == 0 ? p : t, a = paso == 0 ? t : p;

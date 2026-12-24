@@ -1,5 +1,5 @@
 name: MoonOS para Android
-# Compila la app (android/) y la prueba en celulares virtuales con Android 8, 11 y 14.
+# Compila las dos ediciones de la app (android/) y las prueba en celulares virtuales con Android 8, 11 y 14.
 on:
   workflow_dispatch:
   push:
@@ -17,8 +17,10 @@ jobs:
       fail-fast: false
       matrix:
         api: [26, 30, 34]
+        edicion: [basica, completa]
     env:
       API: ${{ matrix.api }}
+      EDICION: ${{ matrix.edicion }}
       ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +44,7 @@ jobs:
             pgrep -f 'qemu-system|emulator' >/dev/null || break; sleep 3
           done; echo 'El celular virtual no encendió:'; tail -40 /tmp/emu.log; exit 1
       - name: Probar
-        run: bash android/probar.sh /tmp/moonos-android.apk /tmp/resultado
+        run: bash android/probar${{ matrix.edicion == 'completa' && '-completa' || '' }}.sh /tmp/moonos-android.apk /tmp/resultado
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'android-${{ matrix.api }}', path: /tmp/resultado, retention-days: 7 }
+        with: { name: 'android-${{ matrix.edicion }}-${{ matrix.api }}', path: /tmp/resultado, retention-days: 7 }

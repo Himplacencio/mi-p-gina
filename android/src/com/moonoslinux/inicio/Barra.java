@@ -18,7 +18,7 @@ import java.util.Locale;
 
 /** La barra de arriba y la isla. Si el celular tiene la cámara al centro, la isla la abraza y crece desde ahí. */
 final class Barra extends View {
-    private final Inicio in; private final AudioManager audio; private final ActivityManager act;
+    private final Casa in; private final AudioManager audio; private final ActivityManager act;
     private final Paint hora = U.texto(14.5f, U.semi, -1), chico = U.texto(12, U.media, -1), titulo = U.texto(15.5f, U.semi, -1), sub = U.texto(12.5f, U.normal, 0xB3FFFFFF), num = U.texto(27, U.dia, -1), p = U.pinta(-1);
     private final Bitmap luna; private final RectF r = new RectF(), t = new RectF(), isla = new RectF(), der = new RectF(), izq = new RectF(); private final Path corte = new Path();
     int bateria = 100; float grados; boolean carga, musica, abierta; private String ram = "", reloj = "", ramLarga = ""; private float giro; private long antes; private int apretado = -1; int tinta = -1;
@@ -31,28 +31,28 @@ final class Barra extends View {
     private boolean visible; private final Red red; private final Paint grande = U.texto(16.5f, U.semi, -1), dentro_ = U.texto(11.5f, U.negrita, -1); private final Path cuerpo = new Path();
     static boolean iphone() { return U.si("iphone", true); }
 
-    Barra(Inicio in) {
-        super(in); this.in = in; audio = (AudioManager) in.getSystemService(Context.AUDIO_SERVICE); act = (ActivityManager) in.getSystemService(Context.ACTIVITY_SERVICE); luna = BitmapFactory.decodeResource(getResources(), R.drawable.luna_barra);
-        red = new Red(in, this::postInvalidate); grande.setTextAlign(Paint.Align.CENTER); grande.setFontFeatureSettings("tnum"); dentro_.setTextAlign(Paint.Align.CENTER); dentro_.setFontFeatureSettings("tnum");
+    Barra(Context x, Casa in) {
+        super(x); this.in = in; audio = (AudioManager) x.getSystemService(Context.AUDIO_SERVICE); act = (ActivityManager) x.getSystemService(Context.ACTIVITY_SERVICE); luna = BitmapFactory.decodeResource(getResources(), R.drawable.luna_barra);
+        red = new Red(x, this::postInvalidate); grande.setTextAlign(Paint.Align.CENTER); grande.setFontFeatureSettings("tnum"); dentro_.setTextAlign(Paint.Align.CENTER); dentro_.setFontFeatureSettings("tnum");
         num.setTextAlign(Paint.Align.CENTER); hora.setFontFeatureSettings("tnum"); chico.setFontFeatureSettings("tnum");
     }
-    void empieza() { visible = true; IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED); f.addAction(Intent.ACTION_TIME_TICK); f.addAction(Intent.ACTION_TIME_CHANGED); f.addAction(Intent.ACTION_TIMEZONE_CHANGED); f.addAction(Intent.ACTION_DATE_CHANGED); in.registerReceiver(avisos, f); audio.registerAudioPlaybackCallback(oido, getHandler()); removeCallbacks(cadaRato); cadaRato.run(); musica(audio.isMusicActive()); reloj(); red.empieza(); }
-    void termina() { visible = false; in.unregisterReceiver(avisos); audio.unregisterAudioPlaybackCallback(oido); removeCallbacks(cadaRato); red.termina(); abre(false); }
+    void empieza() { visible = true; IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED); f.addAction(Intent.ACTION_TIME_TICK); f.addAction(Intent.ACTION_TIME_CHANGED); f.addAction(Intent.ACTION_TIMEZONE_CHANGED); f.addAction(Intent.ACTION_DATE_CHANGED); getContext().registerReceiver(avisos, f); audio.registerAudioPlaybackCallback(oido, getHandler()); removeCallbacks(cadaRato); cadaRato.run(); musica(audio.isMusicActive()); reloj(); red.empieza(); }
+    void termina() { visible = false; getContext().unregisterReceiver(avisos); audio.unregisterAudioPlaybackCallback(oido); removeCallbacks(cadaRato); red.termina(); abre(false); }
 
     private void reloj() { reloj = android.text.format.DateFormat.getTimeFormat(getContext()).format(new Date()); invalidate(); }
     private void mideRam() { ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo(); act.getMemoryInfo(m); ram = String.format(new Locale("es"), "%.1f GB", (m.totalMem - m.availMem) / 1073741824.0); invalidate(); }
     private void musica(boolean s) { if (s != musica) { musica = s; suena.a(s ? 1 : 0); antes = 0; invalidate(); } }
-    void abre(boolean s) { removeCallbacks(cierraSola); if (s) { postDelayed(cierraSola, 7000); in.centro.cierra(); } if (s != abierta) { abierta = s; crece.a(s ? 1 : 0); in.capas(); } }
-    void tinta() { r.set(0, 0, getWidth(), alto()); tinta = in.fondo.claridad(r)[0] > .47f ? 0xFF16141F : -1; invalidate(); }
+    void abre(boolean s) { removeCallbacks(cierraSola); if (s) { postDelayed(cierraSola, 7000); in.cierraCentro(); } if (s != abierta) { abierta = s; crece.a(s ? 1 : 0); in.capas(); } }
+    void tinta() { r.set(0, 0, getWidth(), alto()); tinta = in.claro(r) > .47f ? 0xFF16141F : -1; invalidate(); }
 
-    float alto() { return Math.max(in.arriba, U.dp(32)); }
+    float alto() { return Math.max(in.arriba(), U.dp(32)); }
     /** Días que faltan para 2027, o null si ya llegó. */
     static long[] falta() {
         Calendar c = Calendar.getInstance(); c.set(2027, Calendar.JANUARY, 1, 0, 0, 0); c.set(Calendar.MILLISECOND, 0); long s = (c.getTimeInMillis() - System.currentTimeMillis() + 999) / 1000; return s <= 0 ? null : new long[]{s / 86400, s / 3600 % 24, s / 60 % 60, s % 60, s};
     }
 
     @Override protected void onDraw(Canvas c) {
-        int w = getWidth(); float h = alto(), cy = h / 2 + U.dp(1), m = U.dp(16); int col = in.capasOscuras() ? -1 : tinta; float libre = in.muesca == null ? U.dp(14) : in.muesca.width() + U.dp(8), mcx = in.muesca == null ? w / 2f : in.muesca.centerX();
+        int w = getWidth(); float h = alto(), cy = h / 2 + U.dp(1), m = U.dp(16); int col = in.capasOscuras() ? -1 : tinta; float libre = in.muesca() == null ? U.dp(14) : in.muesca().width() + U.dp(8), mcx = in.muesca() == null ? w / 2f : in.muesca().centerX();
         long[] f = falta(); boolean cuenta = f != null && U.si("cuenta", true), ip = iphone(); float s = U.lim(suena.x, 0, 1.1f), lado = U.dp(cuenta || musica ? 40 : 14) + U.dp(4) * s, g = crece.x, wc = libre + 2 * lado + U.dp(14) * late.x;
         if (ip) comoIphone(c, w, cy, col, mcx - wc / 2, mcx + wc / 2); else {
         // izquierda: la luna y la RAM
@@ -62,8 +62,8 @@ final class Barra extends View {
         r.set(px, cy - U.dp(10), px + pw, cy + U.dp(10)); corte.rewind(); corte.addRoundRect(r, U.dp(10), U.dp(10), Path.Direction.CW); c.save(); c.clipPath(corte); p.setColor(carga ? U.alfa(U.VERDE, .34f) : bateria <= 15 ? U.alfa(U.ROJO, .6f) : U.alfa(col, .13f)); c.drawRect(px, r.top, px + pw * bateria / 100f, r.bottom, p); c.restore(); texto(c, b, px + U.dp(8), cy, chico);
         if (carga) rayo(c, px + pw - U.dp(11), cy, col); der.set(px - U.dp(8), 0, w, h + U.dp(8)); }
         // la isla
-        boolean pegada = ip && in.muesca != null; float ha = Math.min(h - U.dp(3), U.dp(34)), wa = Math.min(w - U.dp(20), U.dp(350)), hAb = h + U.dp(musica ? 104 : 94);
-        float iw = U.mez(wc, wa, g), ih = U.mez(ha, hAb, g), ic = U.mez(mcx, w / 2f, U.lim(g)), top = U.dp(2); if (in.muesca != null) { top = Math.min(U.dp(2), in.muesca.bottom - ha + U.dp(3)); top = Math.max(0, top); } if (pegada) { top = 0; ha = Math.max(ha, in.muesca.bottom + U.dp(2)); ih = U.mez(ha, hAb, g); }
+        boolean pegada = ip && in.muesca() != null; float ha = Math.min(h - U.dp(3), U.dp(34)), wa = Math.min(w - U.dp(20), U.dp(350)), hAb = h + U.dp(musica ? 104 : 94);
+        float iw = U.mez(wc, wa, g), ih = U.mez(ha, hAb, g), ic = U.mez(mcx, w / 2f, U.lim(g)), top = U.dp(2); if (in.muesca() != null) { top = Math.min(U.dp(2), in.muesca().bottom - ha + U.dp(3)); top = Math.max(0, top); } if (pegada) { top = 0; ha = Math.max(ha, in.muesca().bottom + U.dp(2)); ih = U.mez(ha, hAb, g); }
         isla.set(ic - iw / 2, top, ic + iw / 2, top + ih); float ra = U.mez(ha / 2, U.dp(32), U.lim(g)); p.setColor(0xFF000000); if (g > .02f) p.setShadowLayer(U.dp(22) * U.lim(g), 0, U.dp(8), 0x66000000); if (pegada) { cejas(ra); c.drawPath(cuerpo, p); } else c.drawRoundRect(isla, ra, ra, p); p.clearShadowLayer();
         corte.rewind(); if (pegada) corte.set(cuerpo); else corte.addRoundRect(isla, ra, ra, Path.Direction.CW); c.save(); c.clipPath(corte);
         float ce = 1 - U.suave(0, .35f, g), icy = top + ha / 2;
@@ -115,11 +115,11 @@ final class Barra extends View {
         float x = e.getX(), y = e.getY();
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: x0 = x; y0 = y; t.set(isla); t.inset(-U.dp(6), -U.dp(8)); dentro = t.contains(x, y); if (!dentro && !der.contains(x, y) && !izq.contains(x, y)) { if (abierta) abre(false); return false; } apretado = boton(x, y); if (dentro && !abierta) { late.a(1); } invalidate(); return true;
-            case MotionEvent.ACTION_MOVE: if (y - y0 > U.dp(26) && !dentro) { if (x0 > getWidth() * .6f) in.centro.abre(); else in.avisos(); e.setAction(MotionEvent.ACTION_CANCEL); y0 = 1e9f; } return true;
+            case MotionEvent.ACTION_MOVE: if (y - y0 > U.dp(26) && !dentro) { if (x0 > getWidth() * .6f) in.centro(-1); else in.avisos(); e.setAction(MotionEvent.ACTION_CANCEL); y0 = 1e9f; } return true;
             case MotionEvent.ACTION_UP: late.a(0); if (y0 > 1e8f) return true;
                 if (apretado >= 0) { performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); tecla(apretado == 0 ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : apretado == 1 ? KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE : KeyEvent.KEYCODE_MEDIA_NEXT); apretado = -1; abre(true); }
-                else if (dentro) { performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); if (abierta && !musica) { abre(false); in.fiesta.abre(); } else abre(!abierta); }
-                else in.centro.cambia(izq.contains(x, y) ? 1 : 0); invalidate(); return true;
+                else if (dentro) { performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); if (abierta && !musica) { abre(false); in.fiesta(); } else abre(!abierta); }
+                else in.centro(izq.contains(x, y) ? 1 : 0); invalidate(); return true;
             case MotionEvent.ACTION_CANCEL: late.a(0); apretado = -1; invalidate(); return true;
         }
         return true;

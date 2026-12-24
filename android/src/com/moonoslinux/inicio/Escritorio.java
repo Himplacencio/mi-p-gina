@@ -48,7 +48,7 @@ final class Escritorio extends View {
     /** También se llama al levantar el dedo: en un gesto muy rápido, el último tramo llega recién ahí. */
     private void mueve(float x, float y) {
         if (modo == 0 && Math.hypot(x - x0, y - y0) > slop) { removeCallbacks(largo); if (Math.abs(y - y0) > Math.abs(x - x0)) { modo = y < y0 ? 1 : 2; if (modo == 1) { y0 -= slop; in.cajon.toma(); } } else modo = 3; }
-        if (modo == 1) in.cajon.arrastra((y0 - y) / (getHeight() * .42f)); if (modo == 2 && y - y0 > U.dp(44)) { modo = 9; if (x0 > getWidth() * .66f) in.centro.abre(); else in.avisos(); } if (modo == 3 && Math.abs(x - x0) > U.dp(90)) { modo = 9; in.fondos.abre(); }
+        if (modo == 1) in.cajon.arrastra((y0 - y) / (getHeight() * .42f)); if (modo == 2 && y - y0 > U.dp(44)) { modo = 9; if (x0 > getWidth() * .66f) in.centro(-1); else in.avisos(); } if (modo == 3 && Math.abs(x - x0) > U.dp(90)) { modo = 9; in.fondos.abre(); }
     }
     private void fin() { modo = 0; if (vel != null) { vel.recycle(); vel = null; } }
     private void toca(float x, float y) { if (in.ofrece && aviso.contains(x, y)) { if (equis.contains(x, y)) { U.pon("noofrecer", true); in.revisaInicio(); } else in.pideInicio(); } else if (U.si("dia", true) && zona.contains(x, y)) Apps.ir(getContext(), android.provider.AlarmClock.ACTION_SHOW_ALARMS); }
