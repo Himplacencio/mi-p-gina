@@ -25,12 +25,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Descargar la última ISO publicada
+      - name: Descargar la ISO más nueva publicada
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/iso && cd /tmp/iso
-          gh release download -R "$GITHUB_REPOSITORY" --pattern '*.iso*'
+          # la ISO más nueva (Beta o Estable): sin etiqueta, gh bajaría solo la Estable («latest»)
+          TAG="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq \
+            '[.[] | select((.tag_name | startswith("moonos-")) and any(.assets[]; .name | test("\\.iso")))][0].tag_name')"
+          echo "Versión: $TAG"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" --pattern '*.iso*'
           if ls *.iso.part* >/dev/null 2>&1; then
             ISO="$(ls *.iso.part0 | sed 's/\.part0$//')"
             cat "$ISO".part* > "$ISO" && rm -f "$ISO".part*

@@ -19,7 +19,7 @@ RAIZ="$TMP/raiz"; mkdir -p "$RAIZ"
 
 # Qué va en el paquete (rutas dentro de airootfs). Lo exclusivo del modo Live no va.
 incluir=(
-  usr/local/bin/moonos-actualizar usr/local/bin/moonos-bienvenida usr/local/bin/moonos-branding
+  usr/local/bin/moonos-actualizar usr/local/bin/moonos-canal usr/local/bin/moonos-bienvenida usr/local/bin/moonos-branding
   usr/local/bin/moonos-dock-nuevo usr/local/bin/moonos-estilo-mac usr/local/bin/moonos-estilo-noche usr/local/bin/moonos-drivers usr/local/bin/moonos-firewall usr/local/bin/moonos-gamemode
   usr/local/bin/moonos-gamemode-config usr/local/bin/moonos-luna usr/local/bin/moonos-hola usr/share/moonos/fuentes usr/local/bin/moonos-luna-rapida usr/local/bin/moonos-brillo usr/local/bin/moonos-novedades usr/local/bin/moonos-postinstall
   usr/local/bin/moonos-steam-gamemode usr/local/bin/moonos-tienda usr/local/bin/moonos-acerca usr/local/bin/moonos-tiempo usr/local/bin/moonos-eclipse usr/local/bin/moonos-clima usr/local/bin/moonos-musica
@@ -32,7 +32,7 @@ incluir=(
   usr/share/kglobalaccel/moonos-barra-juego.desktop usr/lib/systemd/user/barra-clips.service etc/xdg/autostart/moonos-barra-juego.desktop etc/xdg/plasma-workspace/env/moonos-atajos.sh
   usr/share/applications/moonos-actualizar.desktop usr/share/applications/moonos-bienvenida.desktop
   usr/share/applications/moonos-luna.desktop usr/share/applications/moonos-tienda.desktop
-  usr/share/applications/moonos-novedades.desktop usr/share/applications/moonos-turbo.desktop usr/share/moonos/novedades.json
+  usr/share/applications/moonos-novedades.desktop usr/share/applications/moonos-turbo.desktop usr/share/moonos/novedades.json usr/share/moonos/MangoHud.conf
   usr/share/color-schemes/MoonOS.colors usr/share/color-schemes/MoonOSNoche.colors usr/share/kglobalaccel/moonos-luna.desktop
   usr/share/icons/MoonOS-Sur usr/share/moonos/estilos usr/share/moonos/fastfetch-logo.txt usr/share/moonos/iconos usr/share/moonos/vidrio
   usr/share/pixmaps/moonos.png usr/share/pixmaps/moonos-luna.png usr/share/pixmaps/moonos-eclipse.png
@@ -42,10 +42,15 @@ incluir=(
   usr/share/plasma/wallpapers/org.moonos.lunaanimada usr/share/plasma/wallpapers/org.moonos.video
   usr/share/sddm/themes/moonos usr/share/wallpapers/MoonOS usr/share/wallpapers/MoonOS-Seda usr/share/wallpapers/MoonOS-Marea usr/share/wallpapers/MoonOS-Capsulas
   etc/systemd/user/moonos-actualizar.service etc/systemd/user/moonos-actualizar.timer
-  etc/systemd/system/moonos-drivers.service etc/systemd/system/moonos-firewall.service
+  etc/systemd/system/moonosfondo.slice etc/systemd/system/moonos-drivers.service etc/systemd/system/moonos-firewall.service
   usr/local/bin/moonos-reparar-actualizacion etc/systemd/system/moonos-reparar-temprano.service etc/systemd/system/moonos-reparar-actualizacion.service
   etc/systemd/system/moonos-drivers-revisar.service
-  usr/share/kwin/effects/moonos-menu
+  usr/share/kwin/effects/moonos-menu usr/share/kwin/effects/moonos-burbuja
+  usr/local/bin/moonos-estilo-fluido usr/local/bin/moonos-letra usr/local/bin/moonos-fondos usr/share/moonos/fondos usr/share/fonts/moonos
+  usr/share/applications/moonos-fondos.desktop usr/share/kglobalaccel/moonos-fondos.desktop
+  usr/share/plasma/plasmoids/org.moonos.dia usr/share/plasma/wallpapers/org.moonos.bloqueo
+  usr/share/wallpapers/MoonOS-Dunas usr/share/wallpapers/MoonOS-Cumbre usr/share/wallpapers/MoonOS-Panal usr/share/wallpapers/MoonOS-Bosque
+  usr/share/wallpapers/MoonOS-Rojo usr/share/wallpapers/MoonOS-Aurora usr/share/wallpapers/MoonOS-Atardecer usr/share/wallpapers/MoonOS-Abismo
   usr/local/bin/moonos-copias usr/local/bin/moonos-volver etc/systemd/system/moonos-copias.service usr/share/applications/moonos-volver.desktop etc/xdg/autostart/moonos-volver.desktop
   etc/xdg/autostart/moonos-bienvenida.desktop etc/xdg/autostart/moonos-luna-presentacion.desktop etc/xdg/autostart/moonos-luna-saludo.desktop
   etc/xdg/autostart/moonos-user-setup.desktop etc/xdg/autostart/moonos-novedades.desktop
@@ -88,7 +93,7 @@ pkgdesc="Lo propio de MoonOS: Bienvenida, Luna, Tienda, Actualizaciones, diseño
 arch=(any)
 url="https://moonoslinux.com/"
 license=(GPL-3.0-or-later)
-depends=(poppler ffmpeg snapper snap-pac grub-btrfs inotify-tools python python-pyqt6 firefox firefox-i18n-es-mx firefox-ublock-origin qt6-multimedia qt6-multimedia-ffmpeg python-mutagen flatpak pacman-contrib fakeroot libnotify krename
+depends=(poppler unrar ffmpeg snapper snap-pac grub-btrfs inotify-tools python python-pyqt6 firefox firefox-i18n-es-mx firefox-ublock-origin qt6-multimedia qt6-multimedia-ffmpeg python-mutagen flatpak pacman-contrib fakeroot libnotify krename
          cups cups-filters print-manager system-config-printer hplip avahi nss-mdns plasma-systemmonitor
          llama-cpp ggml-vulkan gpu-screen-recorder layer-shell-qt)
 install=moonos-base.install

@@ -1,0 +1,85 @@
+name: Medir cuánto tardan en abrir las apps
+
+# Instala MoonOS en un disco virtual y mide cuánto tarda cada app en mostrar su ventana, en frío (como recién encendido) y
+# después, tal cual y quitando cosas de a una, para ver qué las frena. La gente dijo que Firefox y Spotify tardan (24-12-2026).
+# Ojo: la máquina virtual no tiene tarjeta de video; lo que dependa de ella hay que medirlo en un PC real.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths:
+      - '.github/workflows/moonos-medir-apps.yml'
+      - '.github/scripts/moonos-medir-*.py'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        # la velocidad de lectura del disco: un SSD común y un disco duro
+        disco: [ssd, hdd]
+        # con [reposo] o [steam] en el mensaje del commit se prueba solo eso (no hace falta repetir todo)
+        modo: ${{ fromJSON(contains(github.event.head_commit.message, '[reposo]') && '["reposo","steam"]' || contains(github.event.head_commit.message, '[steam]') && '["steam"]' || '["general","primerdia","reposo","steam"]') }}
+        exclude:
+          - {disco: hdd, modo: reposo}
+          - {disco: hdd, modo: steam}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github
+            moonos/profile/airootfs/usr/local/bin
+      - uses: actions/download-artifact@v4
+        with:
+          name: moonos-iso
+          path: /tmp/iso
+          run-id: '51259848516'
+          github-token: ${{ github.token }}
+      - name: Instalar
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 qemu-utils xorriso socat python3-pil >/dev/null
+          mkdir -p /tmp/vm; cd /tmp/vm; ISO="$(ls /tmp/iso/*.iso | head -1)"
+          LABEL="$(xorriso -indev "$ISO" -pvd_info 2>/dev/null | sed -n 's/^Volume Id *: *//p')"
+          xorriso -osirrox on -indev "$ISO" -extract /arch/boot/x86_64/vmlinuz-linux-zen vmlinuz \
+            -extract /arch/boot/x86_64/initramfs-linux-zen.img initrd.img
+          qemu-img create -f qcow2 disco.qcow2 40G
+          sudo qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 8192 -device virtio-vga -display none -nic user,model=virtio-net-pci \
+            -drive file=disco.qcow2,if=virtio,format=qcow2,cache=unsafe -serial unix:/tmp/vm/serie.sock,server,nowait \
+            -kernel vmlinuz -initrd initrd.img -append "archisobasedir=arch archisolabel=$LABEL cow_spacesize=50% console=tty0 console=ttyS0,115200" \
+            -drive file="$ISO",media=cdrom,readonly=on -daemonize -pidfile qemu.pid
+          sudo chmod 666 serie.sock
+          python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-instalar-test.py" instalar serie.sock instalacion.log bios || { tail -60 instalacion.log; exit 1; }
+          for i in $(seq 30); do sudo kill -0 "$(sudo cat qemu.pid)" 2>/dev/null || break; sleep 2; done
+          sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true; sleep 2; sudo rm -f serie.sock
+      - name: Medir (${{ matrix.modo }}, ${{ matrix.disco }})
+        run: |
+          cd /tmp/vm; (cd "$GITHUB_WORKSPACE/.github/scripts" && python3 -m http.server 8000 >/dev/null 2>&1 &)
+          (cd "$GITHUB_WORKSPACE" && python3 -m http.server 8001 >/dev/null 2>&1 &)
+          (python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-medir-recibir.py" >/dev/null 2>&1 &)   # recibe las capturas
+          LIM=throttling.bps-read=500000000,throttling.iops-read=60000
+          COLAS=4   # un disco SATA de verdad tiene una sola cola: así Linux elige el mismo planificador que en un PC
+          [ "${{ matrix.disco }}" = hdd ] && COLAS=1 && LIM=throttling.bps-read=130000000,throttling.iops-read=180
+          sudo qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 8192 -device virtio-vga,xres=1920,yres=1080 -display none -nic user,model=virtio-net-pci \
+            -drive "file=disco.qcow2,if=none,id=d,format=qcow2,cache=none,$LIM" -device virtio-blk-pci,drive=d,num-queues=$COLAS -serial unix:/tmp/vm/serie.sock,server,nowait \
+            -monitor unix:/tmp/vm/monitor.sock,server,nowait -boot c -daemonize -pidfile qemu.pid
+          sudo chmod 666 serie.sock monitor.sock
+          (for k in 1 2 3 4 5 6; do sleep 90; echo "screendump /tmp/vm/p$k.ppm" | socat - UNIX-CONNECT:/tmp/vm/monitor.sock >/dev/null; done) &
+          python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-medir-test.py" serie.sock medir.log ${{ matrix.modo }} | tee r.txt; R=${PIPESTATUS[0]}
+          { echo "### ${{ matrix.modo }}, disco ${{ matrix.disco }}"; echo '```'; grep -vE "^\s*$" r.txt | cut -c1-170 | tail -130; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          for f in p*.ppm; do sudo python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[1][:-4]+'.png')" "$f" || true; done
+          exit $R
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: medidas-${{ matrix.modo }}-${{ matrix.disco }}
+          path: |
+            /tmp/vm/*.log
+            /tmp/vm/*.png
+            /tmp/vm/r.txt
+          retention-days: 7

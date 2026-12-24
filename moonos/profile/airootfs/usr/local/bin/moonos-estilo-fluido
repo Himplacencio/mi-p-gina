@@ -1,0 +1,71 @@
+#!/bin/bash
+# Estilo fluido de MoonOS: el día gigante en el escritorio, las ventanas que se abren como una burbuja, los menús que
+# crecen al abrirse, las píldoras de RAM y temperatura en la barra y la pantalla de bloqueo con la música.
+# Uso:  moonos-estilo-fluido          → lo pone
+#       moonos-estilo-fluido quitar   → vuelve todo a como estaba
+#       moonos-estilo-fluido --nuevo  → instalación nueva: igual, sin avisos ni preguntas
+# No cambia los colores ni el fondo (eso se elige en «Fondos», moonos-fondos), con una excepción: sobre «Cápsulas» el día
+# gigante no se lee, así que ese fondo pasa a «Dunas de plata» (y vuelve al quitar el estilo).
+set -u
+conf="${XDG_CONFIG_HOME:-$HOME/.config}"
+marca="$conf/moonos-estilo-fluido"         # existe mientras el estilo está puesto (guarda el bloqueo y el fondo de antes)
+DUNAS=/usr/share/wallpapers/MoonOS-Dunas/
+fondo_de() { grep -m1 '^Image=' "$conf/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null | cut -d= -f2-; }
+
+js() {
+    busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$1" >/dev/null 2>&1 \
+        || qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1" >/dev/null 2>&1 || true
+}
+efecto() {   # $1 = nombre, $2 = true | false | igual (como viene de fábrica); $3 = si queda cargado ahora
+    if [[ "$2" == igual ]]; then kwriteconfig6 --file kwinrc --group Plugins --key "$1Enabled" --delete >/dev/null 2>&1
+    else kwriteconfig6 --file kwinrc --group Plugins --key "$1Enabled" "$2" >/dev/null 2>&1; fi
+    local orden=unloadEffect; [[ "$3" == si ]] && orden=loadEffect
+    busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects "$orden" s "$1" >/dev/null 2>&1 || true
+}
+bloqueo() { kwriteconfig6 --file kscreenlockerrc --group Greeter "$@" >/dev/null 2>&1 || true; }
+pildoras() {   # $1 = true o false
+    js "var ps = panels(); for (var i = 0; i < ps.length; i++) { var ws = ps[i].widgets('org.moonos.control');
+        for (var j = 0; j < ws.length; j++) { ws[j].currentConfigGroup = ['General']; ws[j].writeConfig('pildoras', $1); } }"
+}
+
+if [[ "${1:-}" == quitar ]]; then
+    efecto moonos-burbuja igual no; efecto moonos-menu igual no
+    efecto scale igual si; efecto slidingpopups igual si
+    pildoras false
+    js "var ds = desktops(); for (var i = 0; i < ds.length; i++) { var ws = ds[i].widgets('org.moonos.dia'); for (var j = 0; j < ws.length; j++) ws[j].remove(); }"
+    if [[ "$(kreadconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin 2>/dev/null)" == org.moonos.bloqueo ]]; then
+        antes="$(sed -n 's/^bloqueo=//p' "$marca" 2>/dev/null)"
+        if [[ -n "$antes" ]]; then bloqueo --key WallpaperPlugin "$antes"; else bloqueo --key WallpaperPlugin --delete; fi
+        bloqueo --group LnF --group General --key alwaysShowClock --delete
+    fi
+    fondo="$(sed -n 's/^fondo=//p' "$marca" 2>/dev/null)"
+    [[ -n "$fondo" && "$(fondo_de)" == *MoonOS-Dunas* ]] && /usr/local/bin/moonos-fondos --poner "${fondo#file://}" >/dev/null 2>&1
+    rm -f "$marca"
+    exit 0
+fi
+
+if [[ ! -f "$marca" ]]; then
+    antes="$(kreadconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin 2>/dev/null)"
+    [[ "$antes" == org.moonos.bloqueo ]] && antes=""
+    printf 'bloqueo=%s\n' "$antes" > "$marca"
+fi
+# KDE trae «Escala» y «Emergentes deslizantes» para lo mismo: va uno solo de cada uno
+efecto scale false no; efecto slidingpopups false no
+efecto moonos-burbuja true si; efecto moonos-menu true si
+pildoras true
+# el día gigante, centrado y arriba, en cada pantalla (si ya estaba, no se agrega otro ni se mueve)
+[[ -d /usr/share/plasma/plasmoids/org.moonos.dia ]] && /usr/local/bin/moonos-fondos --dia >/dev/null 2>&1
+# bloqueo: mismo fondo que el escritorio; la hora la dibuja MoonOS, así que se apaga el reloj de Plasma
+bloqueo --key WallpaperPlugin org.moonos.bloqueo
+bloqueo --group LnF --group General --key alwaysShowClock false
+# letras claras u oscuras según el fondo, y el mismo fondo para el bloqueo
+if [[ -x /usr/local/bin/moonos-fondos ]]; then
+    ahora="$(fondo_de)"
+    if [[ -d "$DUNAS" && ( "${1:-}" == --nuevo || "$ahora" == *MoonOS-Capsulas* ) ]]; then
+        [[ "$ahora" == *MoonOS-Capsulas* ]] && printf 'fondo=%s\n' "$ahora" >> "$marca"
+        /usr/local/bin/moonos-fondos --poner "$DUNAS" >/dev/null 2>&1
+    else
+        /usr/local/bin/moonos-fondos --ajustar >/dev/null 2>&1
+    fi
+fi
+exit 0

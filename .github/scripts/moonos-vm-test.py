@@ -124,7 +124,7 @@ echo '--- Memoria (MiB)'; free -m
 echo '--- Kernel y tarjeta gráfica'; lspci -k | grep -A3 -Ei 'vga|3d' | head -8
 echo '--- Modo juego'; head -20 /etc/gamemode.ini; ls -l /usr/local/share/applications/steam.desktop && grep '^Exec' /usr/local/share/applications/steam.desktop
 echo '--- Instalador'; ls /etc/calamares /etc/calamares/modules | head -40; command -v calamares
-echo '--- Paquetes clave'; pacman -Q linux-zen nvidia-open-dkms plasma-workspace steam gamemode calamares zram-generator; pacman -Qq | grep -i cachyos || echo 'sin paquetes de CachyOS'; swapon --show; sysctl vm.max_map_count 2>&1
+echo '--- Paquetes clave'; pacman -Q linux-zen nvidia-open-dkms plasma-workspace steam gamemode calamares zram-generator ark unrar; pacman -Qq | grep -i cachyos || echo 'sin paquetes de CachyOS'; swapon --show; sysctl vm.max_map_count 2>&1
 echo '--- Errores del arranque'; sudo journalctl -b -p err --no-pager | tail -40
 echo ===MOONOS-TEST-$((1+1))-END===
 """
@@ -244,8 +244,26 @@ if mon_path:
     time.sleep(6)
     shot("5d-centro-de-control")
     run("pkill -f 'plasmawindowed org.moonos.control'", 2)
+    # Estilo fluido (viene puesto en las instalaciones nuevas): efectos, Modo juego, carrusel de fondos y bloqueo
+    run("cat ~/.config/moonos-estilo-fluido; busctl --user get-property org.kde.KWin /Effects org.kde.kwin.Effects loadedEffects | tr ' ' '\\n' | grep -E 'moonos|scale|sliding'; "
+        "kreadconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin", 4)
+    run("systemd-run --user --collect -p KillSignal=SIGINT --unit=moonos-modo-juego gamemoded -r; sleep 2; gamemoded -s; systemctl --user stop moonos-modo-juego; sleep 1; gamemoded -s; tr -d ' \\n' < ~/.config/moonos/fondos.json", 7)
+    monitor("sendkey meta_l-f")
+    time.sleep(8)
+    shot("11-fondos")
+    monitor("sendkey right")
+    time.sleep(2)
+    monitor("sendkey ret")
+    time.sleep(5)
+    shot("11b-fondo-cambiado")
+    run("(timeout 14 systemd-run --user --collect /usr/lib/kscreenlocker_greet --testing >/dev/null 2>&1 &)", 9)
+    shot("12-bloqueo")
+    run("pkill -f 'kscreenlocker_greet --testing'; journalctl --user -b --no-pager -o cat | grep -iE 'org.moonos.(dia|bloqueo|control|isla)|moonos-(burbuja|menu)|moonos/fondos' | grep -iE 'error|undefined|cannot|unable|fail' | sort | uniq -c | tail -20", 6)
+    # las ventanas se cierran para ver el escritorio: el día gigante tiene que leerse entero sobre el fondo
+    run("pkill -f firefox; moonos-fondos --poner /usr/share/wallpapers/MoonOS-Dunas/", 7)
+    shot("13-dia-gigante")
     # Estilo Noche: barra y dock casi negros, íconos del dock en gris, colores grises y fondo «Cápsulas»
-    # (es el estilo de entrada: ya viene puesto; se prueba quitarlo y volver a ponerlo)
+    # (es el estilo de entrada: ya viene puesto; se prueba quitarlo y volver a ponerlo. Con el Estilo fluido no cambia el fondo)
     run("kreadconfig6 --file kdeglobals --group General --key ColorScheme; cat ~/.config/moonos-estilo-noche", 4)
     shot("5e-estilo-noche")
     run("moonos-estilo-noche quitar; kreadconfig6 --file kdeglobals --group General --key ColorScheme", 15)

@@ -391,6 +391,9 @@ class Bienvenida(QMainWindow):
         fija.clicked.connect(lambda: (run("plasma-apply-wallpaperimage", FONDO_ESTATICO), self.notify("Fondo clásico")))
         mia.clicked.connect(self.fondo_propio)
         video.clicked.connect(self.fondo_video)
+        if Path("/usr/local/bin/moonos-fondos").exists():
+            todos = QPushButton("🎨  Ver todos los fondos (Meta + F)"); todos.clicked.connect(lambda: run("/usr/local/bin/moonos-fondos"))
+            c.lay.addWidget(row(todos))
         c.lay.addWidget(row(seda, anim, fija))
         c.lay.addWidget(row(mia, video))   # los tuyos, en otra fila (en una sola no caben)
         v.addWidget(c)
@@ -424,6 +427,14 @@ class Bienvenida(QMainWindow):
             noche.toggled.connect(lambda on: (run("/usr/local/bin/moonos-estilo-noche", *([] if on else ["quitar"])),
                                               self.notify("Estilo Noche " + ("activado 🌑" if on else "quitado: vuelve el vidrio de MoonOS"))))
             c.lay.addWidget(noche)
+        if Path("/usr/local/bin/moonos-estilo-fluido").exists():
+            fluido = QCheckBox("Estilo fluido: el día gigante en el escritorio, ventanas que se abren como una burbuja, menús que crecen, "
+                               "RAM y temperatura en la barra, y la pantalla de bloqueo con la música (si tienes el fondo «Cápsulas», pasa a «Dunas de plata»)")
+            marca_f = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "moonos-estilo-fluido"
+            fluido.setChecked(marca_f.exists())
+            fluido.toggled.connect(lambda on: (run("/usr/local/bin/moonos-estilo-fluido", *([] if on else ["quitar"])),
+                                               self.notify("Estilo fluido " + ("activado ✨" if on else "quitado"))))
+            c.lay.addWidget(fluido)
         v.addWidget(c)
 
         # Detalles: íconos, letra, cursor, botones de ventana y tamaño del dock

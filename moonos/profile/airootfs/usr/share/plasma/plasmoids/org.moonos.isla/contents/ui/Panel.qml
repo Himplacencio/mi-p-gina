@@ -16,6 +16,12 @@ Rectangle {
     property real progreso: 0            // 0..1
     property string tiempo: ""
     property string falta: ""
+    property real msAhora: 0
+    property bool abierto: true
+    property string letraEstado: ""
+    property var letra: []
+    signal irA(real parte)
+    signal pedirLetra()
     property real volumen: -1            // -1: no se sabe (no se muestra la barra)
     property bool mudo: false
     property var wifi: undefined         // true / false / undefined (no se sabe)
@@ -24,7 +30,7 @@ Rectangle {
     signal accion(string nombre)
     signal volumenPedido(real nivel)
 
-    implicitWidth: 380; implicitHeight: col.implicitHeight + 32
+    implicitWidth: 400; implicitHeight: col.implicitHeight + 32
     radius: 28
     color: conFondo ? "#f2000000" : "transparent"
     border.width: conFondo ? 1 : 0; border.color: "#1fffffff"
@@ -70,8 +76,18 @@ Rectangle {
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
         spacing: 12
 
-        // ---------- música ----------
+        // ---------- música: con el disco y la letra si algo suena ----------
+        Musica {
+            Layout.fillWidth: true; visible: panel.track !== ""
+            track: panel.track; artist: panel.artist; art: panel.art; playing: panel.playing; abierto: panel.abierto
+            progreso: panel.progreso; msAhora: panel.msAhora; tiempo: panel.tiempo; falta: panel.falta
+            letraEstado: panel.letraEstado; letra: panel.letra
+            onAccion: (nombre) => panel.accion(nombre)
+            onIrA: (parte) => panel.irA(parte)
+            onPedirLetra: panel.pedirLetra()
+        }
         Tarjeta {
+            visible: panel.track === ""
             Layout.fillWidth: true; implicitHeight: musica.implicitHeight + 24
             ColumnLayout {
                 id: musica
@@ -97,29 +113,6 @@ Rectangle {
                         Text { Layout.fillWidth: true; elide: Text.ElideRight; color: "#b3ffffff"; font.pixelSize: 13
                                text: panel.track !== "" ? panel.artist : "Abre Música o Spotify" }
                     }
-                    Row {
-                        spacing: 4; visible: panel.track !== ""
-                        Repeater {
-                            model: [["anterior", 18], [panel.playing ? "pausa" : "play", 22], ["siguiente", 18]]
-                            Item {
-                                width: 34; height: 34
-                                Rectangle { anchors.fill: parent; radius: 17; color: mb.containsMouse ? "#2affffff" : "transparent" }
-                                Icono { anchors.centerIn: parent; width: modelData[1]; height: width; nombre: modelData[0] }
-                                MouseArea { id: mb; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                            onClicked: panel.accion(modelData[0] === "play" ? "pausa" : modelData[0]) }
-                            }
-                        }
-                    }
-                }
-                RowLayout {
-                    visible: panel.track !== "" && panel.tiempo !== ""
-                    spacing: 8
-                    Text { text: panel.tiempo; color: "#b3ffffff"; font.pixelSize: 11; font.family: "monospace" }
-                    Rectangle {
-                        Layout.fillWidth: true; height: 4; radius: 2; color: "#26ffffff"
-                        Rectangle { height: parent.height; radius: 2; color: "white"; width: parent.width * Math.max(0, Math.min(1, panel.progreso)) }
-                    }
-                    Text { text: panel.falta; color: "#b3ffffff"; font.pixelSize: 11; font.family: "monospace" }
                 }
             }
         }

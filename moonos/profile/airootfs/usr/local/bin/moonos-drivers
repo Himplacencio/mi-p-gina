@@ -73,6 +73,9 @@ if [[ $online -ne 1 ]]; then
     exit 0
 fi
 
+# mientras existe este archivo, moonos-user-setup avisa en pantalla que el PC se está preparando
+if [[ "$mode" != "--install" ]]; then trap 'rm -f /run/moonos-preparando' EXIT; touch /run/moonos-preparando; fi
+
 echo "-> Actualizando el sistema"
 pacman -Syu --noconfirm || { echo "Fallo al actualizar; se reintentará."; exit 0; }
 

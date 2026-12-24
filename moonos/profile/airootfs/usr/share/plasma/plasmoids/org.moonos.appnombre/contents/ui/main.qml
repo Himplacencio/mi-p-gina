@@ -2,6 +2,7 @@
    Sin ventanas activas dice «Escritorio». Clic: muestra u oculta las ventanas de esa app. */
 import QtQuick
 import QtQuick.Layouts
+import QtQml
 import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
@@ -21,17 +22,31 @@ PlasmoidItem {
         filterByActivity: true
         virtualDesktop: escritorios.currentDesktop
         activity: actividades.currentActivity
-        onDataChanged: root.cambios++      // el nombre de la app a veces llega un poco después
     }
-    property int cambios: 0
-
-    readonly property var activa: tareas.activeTask
-    readonly property string nombre: {
-        root.cambios;
-        if (!activa || !activa.valid) return "Escritorio";
-        var n = tareas.data(activa, TaskManager.AbstractTasksModel.AppName)
-             || tareas.data(activa, Qt.DisplayRole) || "";
-        return n.length > 0 ? n : "Escritorio";
+    // OJO: no guardar «tareas.activeTask» para leerlo después con tareas.data(): es una referencia que deja
+    // de servir en cuanto la lista de ventanas cambia (al cerrar una, por ejemplo), y usarla hacía caer a
+    // todo el escritorio (plasmashell, SEGV en TasksModel::data; 23 de diciembre de 2026). Cada ventana lee
+    // aquí sus propios datos, que Qt mantiene al día.
+    property string nombre: "Escritorio"
+    function revisar() {
+        for (var i = 0; i < ventanas.count; i++) {
+            var v = ventanas.objectAt(i);
+            if (v && v.activa) { nombre = v.nombre || "Escritorio"; return }
+        }
+        nombre = "Escritorio";
+    }
+    Instantiator {
+        id: ventanas
+        model: tareas
+        delegate: QtObject {
+            required property var model
+            readonly property bool activa: model ? model.IsActive === true : false
+            readonly property string nombre: model ? String(model.AppName || model.display || "") : ""
+            onActivaChanged: Qt.callLater(root.revisar)
+            onNombreChanged: Qt.callLater(root.revisar)
+        }
+        onObjectAdded: Qt.callLater(root.revisar)
+        onObjectRemoved: Qt.callLater(root.revisar)
     }
 
     Layout.minimumWidth: texto.implicitWidth + Kirigami.Units.smallSpacing * 2
@@ -51,6 +66,9 @@ PlasmoidItem {
         textFormat: Text.PlainText
     }
     TapHandler {
-        onTapped: if (root.activa && root.activa.valid) tareas.requestToggleMinimized(root.activa)
+        onTapped: {
+            var ahora = tareas.activeTask;     // se pide en el momento, nunca guardada
+            if (ahora && ahora.valid) tareas.requestToggleMinimized(ahora);
+        }
     }
 }

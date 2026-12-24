@@ -45,6 +45,11 @@ barras() {   # $1 = dibujo de la barra, $2 = dibujo de los menús
     plasma-apply-desktoptheme moonos-vidrio >/dev/null 2>&1 || true
 }
 
+acomodar() {   # con el Estilo fluido: letras del día gigante claras u oscuras según el fondo, y el mismo fondo en el bloqueo
+    [[ -e "$conf/moonos-estilo-fluido" && -x /usr/local/bin/moonos-fondos ]] || return 0
+    sleep 1; /usr/local/bin/moonos-fondos --poner "${antes#file://}" >/dev/null 2>&1 || true
+}
+
 if [[ "${1:-}" == quitar ]]; then
     barras "$V/panel-background.svg" "$V/dialog-background.svg"
     plasma-apply-colorscheme MoonOS >/dev/null 2>&1 || true
@@ -53,6 +58,7 @@ if [[ "${1:-}" == quitar ]]; then
     [[ -f "$marca" ]] && antes="$(sed -n 's/^fondo=//p' "$marca")"
     [[ -n "$antes" && -e "${antes#file://}" ]] || antes=/usr/share/wallpapers/MoonOS-Seda/
     fondo "${antes#file://}"
+    acomodar
     rm -f "$marca"
     exit 0
 fi
@@ -66,5 +72,6 @@ fi
 barras "$V/panel-background-noche.svg" "$V/dialog-background-noche.svg"
 plasma-apply-colorscheme MoonOSNoche >/dev/null 2>&1 || true
 dock_gris true
-[[ -d "$CAPSULAS" ]] && fondo "$CAPSULAS/"
+# con el Estilo fluido (el día gigante en el escritorio) se deja el fondo que hay: sobre «Cápsulas» el día no se lee
+if [[ -d "$CAPSULAS" && ! -e "$conf/moonos-estilo-fluido" ]]; then fondo "$CAPSULAS/"; fi
 exit 0

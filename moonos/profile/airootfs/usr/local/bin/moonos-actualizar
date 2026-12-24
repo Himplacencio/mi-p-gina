@@ -12,6 +12,9 @@ Actualiza dos cosas:
   - las apps de la Tienda (flatpak del usuario)       → sin contraseña
 Nunca reinicia: si una actualización lo necesita, lo dice y tú eliges cuándo.
 
+Canal (abajo en la ventana): «Estable» (lo probado, el de entrada) o «Beta» (lo más nuevo cada
+día, puede tener fallas). El cambio lo hace moonos-canal, como administrador.
+
 Pruebas: MOONOS_DRY=1 usa datos de ejemplo; MOONOS_SHOT=archivo guarda capturas y sale.
 """
 import datetime
@@ -52,23 +55,45 @@ def guardar_conf(**cambios):
         pass
 
 
+REPO = "https://github.com/Himplacencio/mi-p-gina/releases/download"
+CANALES = [("estable", "Estable (recomendado)"), ("beta", "Beta (lo más nuevo, puede tener fallas)")]
+
+
+def canal():
+    """«beta» si este PC usa el canal Beta ([moonos-beta] en pacman.conf); si no, «estable»."""
+    if DRY:
+        return os.environ.get("MOONOS_CANAL", "estable")
+    try:
+        return "beta" if re.search(r"^\[moonos-beta\]", Path("/etc/pacman.conf").read_text(), re.M) else "estable"
+    except OSError:
+        return "estable"
+
+
 def moonos_base_nuevo():
-    """(nombre, instalada, nueva) si el repositorio de MoonOS tiene un moonos-base más nuevo; si no, None."""
+    """(nombre, instalada, nueva) si el repositorio de MoonOS (del canal de este PC) tiene un moonos-base
+    más nuevo; si no, None. Con Beta manda [moonos-beta], igual que en pacman (va primero)."""
     import io, tarfile, urllib.request
     try:
         inst = subprocess.run(["pacman", "-Q", "moonos-base"], capture_output=True, text=True, timeout=20).stdout.split()
         if len(inst) < 2:
             return None
-        url = "https://github.com/Himplacencio/mi-p-gina/releases/download/repo/moonos.db"
-        datos = urllib.request.urlopen(url, timeout=30).read()
-        with tarfile.open(fileobj=io.BytesIO(datos)) as t:
-            for nombre in t.getnames():
-                m = re.match(r"^moonos-base-([^/]+-\d+)/?$", nombre)
-                if m:
-                    nueva = m.group(1)
-                    cmp = subprocess.run(["vercmp", nueva, inst[1]], capture_output=True, text=True, timeout=10).stdout.strip()
-                    if cmp.lstrip("-").isdigit() and int(cmp) > 0:
-                        return ("moonos-base", inst[1], nueva)
+        dbs = [f"{REPO}/repo/moonos.db"]
+        if canal() == "beta":
+            dbs.insert(0, f"{REPO}/repo-beta/moonos-beta.db")
+        for url in dbs:
+            try:
+                datos = urllib.request.urlopen(url, timeout=30).read()
+            except Exception:
+                continue
+            with tarfile.open(fileobj=io.BytesIO(datos)) as t:
+                for nombre in t.getnames():
+                    m = re.match(r"^moonos-base-([^/]+-\d+)/?$", nombre)
+                    if m:
+                        nueva = m.group(1)
+                        cmp = subprocess.run(["vercmp", nueva, inst[1]], capture_output=True, text=True, timeout=10).stdout.strip()
+                        if cmp.lstrip("-").isdigit() and int(cmp) > 0:
+                            return ("moonos-base", inst[1], nueva)
+                        return None  # el primer repositorio que lo tiene es el que usa pacman
     except Exception:
         pass
     return None
@@ -182,8 +207,8 @@ if len(sys.argv) > 1 and sys.argv[1] == "--revisar":
 # ---------------------------------------------------------------- ventana
 from PyQt6.QtCore import QProcess, Qt, QThread, QTimer, pyqtSignal
 from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import (QApplication, QCheckBox, QFrame, QHBoxLayout, QLabel, QListWidget, QMainWindow,
-                             QProgressBar, QPushButton, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QListWidget, QMainWindow,
+                             QMessageBox, QProgressBar, QPushButton, QVBoxLayout, QWidget)
 
 STYLE = """
 * { font-family: 'Noto Sans', sans-serif; color: #eeeaff; }
@@ -208,6 +233,11 @@ QListWidget::item { padding: 3px 4px; color: #cfc9f2; }
 QProgressBar { background: #2a2560; border: 0; border-radius: 4px; max-height: 8px; }
 QProgressBar::chunk { background: #a996ff; border-radius: 4px; }
 QCheckBox { font-size: 13px; color: #c8c2ec; spacing: 8px; }
+QLabel#canal { font-size: 13px; color: #c8c2ec; }
+QComboBox { background: #221d52; border: 1px solid #39337a; border-radius: 10px; padding: 7px 12px; font-size: 13px; }
+QComboBox:hover { border-color: #a996ff; }
+QComboBox QAbstractItemView { background: #1a1640; border: 1px solid #39337a; selection-background-color: #39337a; }
+QMessageBox { background: #0f0d26; }
 """
 
 
@@ -272,12 +302,72 @@ class Ventana(QMainWindow):
         pie.addWidget(self.buscar_btn)
         v.addLayout(pie)
 
+        # Canal: Estable (lo probado) o Beta (lo más nuevo cada día)
+        fila = QHBoxLayout()
+        t = QLabel("Canal de actualizaciones:"); t.setObjectName("canal"); fila.addWidget(t)
+        self.canal = QComboBox()
+        for clave, texto in CANALES:
+            self.canal.addItem(texto, clave)
+        self.canal_actual = canal()
+        self.canal.setCurrentIndex(0 if self.canal_actual == "estable" else 1)
+        self.canal.activated.connect(self.elegir_canal)
+        fila.addWidget(self.canal)
+        self.canal_info = QLabel(); self.canal_info.setObjectName("muted"); self.canal_info.setWordWrap(True)
+        fila.addWidget(self.canal_info, 1)
+        v.addLayout(fila)
+        self.explicar_canal()
+
         if EN_VIVO and not DRY:
+            self.canal.setEnabled(False)
             self.poner("🌙", "Estás probando MoonOS en modo Live",
                        "Las actualizaciones funcionan después de instalar MoonOS en tu PC.", boton=False)
             self.buscar_btn.setEnabled(False)
         else:
             self.buscar()
+
+    # -------- canal
+    def explicar_canal(self):
+        self.canal_info.setText("Recibes lo que ya se probó un tiempo en Beta." if self.canal_actual == "estable"
+                                else "Recibes lo más nuevo cada día. Si algo falla, usa «Volver atrás».")
+
+    def elegir_canal(self, _i):
+        nuevo = self.canal.currentData()
+        if nuevo == self.canal_actual:
+            return
+        if nuevo == "beta":
+            texto = ("En el canal Beta recibes las novedades de MoonOS apenas salen, casi todos los días. "
+                     "Pasaron las pruebas automáticas, pero todavía nadie las usó en su PC: alguna puede fallar.\n\n"
+                     "Antes de cada actualización se guarda una copia del sistema, así que siempre puedes "
+                     "«Volver atrás».\n\n¿Pasar al canal Beta?")
+        else:
+            texto = ("En el canal Estable recibes solo lo que ya estuvo un tiempo en Beta sin fallas.\n\n"
+                     "No se desinstala nada: te quedas con lo que ya tienes y las próximas novedades te llegan "
+                     "cuando Estable las alcance.\n\n¿Volver al canal Estable?")
+        si = QMessageBox.question(self, "Canal de actualizaciones", texto,
+                                  QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                                  QMessageBox.StandardButton.No)
+        if si != QMessageBox.StandardButton.Yes:
+            return self.canal.setCurrentIndex(0 if self.canal_actual == "estable" else 1)
+        if DRY:
+            return self.canal_cambiado(nuevo, 0, "")
+        self.canal.setEnabled(False)
+        self.proc_canal = QProcess(self)
+        self.proc_canal.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        self.proc_canal.finished.connect(lambda codigo, _e: self.canal_cambiado(
+            nuevo, codigo, bytes(self.proc_canal.readAll()).decode(errors="replace").strip()))
+        self.proc_canal.start("pkexec", ["/usr/local/bin/moonos-canal", nuevo])
+
+    def canal_cambiado(self, nuevo, codigo, salida):
+        self.canal.setEnabled(True)
+        if codigo == 0:
+            self.canal_actual = nuevo
+            self.explicar_canal()
+            return self.buscar()
+        self.canal.setCurrentIndex(0 if self.canal_actual == "estable" else 1)
+        if codigo in (126, 127):  # se canceló la contraseña
+            return
+        QMessageBox.warning(self, "Canal de actualizaciones",
+                            "No se pudo cambiar el canal." + (f"\n\n{salida.splitlines()[-1]}" if salida else ""))
 
     # -------- estado de la tarjeta
     def poner(self, icono, titulo, detalle, boton=True, texto_boton="Actualizar ahora"):
@@ -327,7 +417,7 @@ class Ventana(QMainWindow):
 
     # -------- actualizar
     def actualizar(self):
-        self.boton.setEnabled(False); self.buscar_btn.setEnabled(False); self.aviso.show()
+        self.boton.setEnabled(False); self.buscar_btn.setEnabled(False); self.canal.setEnabled(False); self.aviso.show()
         self.barra.show(); self.barra.setRange(0, 0)
         self.pasos = []
         if self.sistema:
@@ -372,6 +462,7 @@ class Ventana(QMainWindow):
 
     def terminado(self):
         self.barra.hide(); self.buscar_btn.setEnabled(True); self.boton.setEnabled(True); self.aviso.hide()
+        self.canal.setEnabled(not EN_VIVO or DRY)
         if self.errores:
             que = " y ".join("el sistema" if e == "sistema" else "las apps" for e in self.errores)
             self.poner("!", "No se pudo terminar",

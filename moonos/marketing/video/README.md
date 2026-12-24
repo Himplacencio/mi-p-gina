@@ -78,3 +78,24 @@ Las ventanas son capturas reales de las apps (en modo Live, Actualizaciones no a
     node montar-actualizar.js /tmp/c voz-actualizar.mp3 ../moonos-actualizar-luna-tiktok.mp4
 
 Actualizaciones usa datos de ejemplo (`MOONOS_DRY=1`) y el video lo dice debajo de la ventana.
+
+## Video: MoonOS es software libre (`montar-libre.js`, 16:9, sin voz)
+
+Mismo ritmo que un anuncio en motion design que mandó el dueño (20 de diciembre de 2026): medialuna sobre blanco,
+aspas 3D con «MoonOS ahora es software libre», el código real de `moonos-canal`, `git clone`, tarjetas con lo que
+MoonOS ya hace, la app Actualizaciones con el canal Beta (`canal-beta.png`), «Busco testers» y el logo con el nombre.
+Los cortes están en `E`, en los mismos segundos que ese video.
+
+    node montar-libre.js <sonido> salida.mp4
+    node montar-libre.js --vertical <sonido> salida.mp4   # 9:16 para TikTok
+
+El sonido no se guarda en el repositorio (es el de otro video): se pasa al armarlo.
+
+## Video: Fortnite en MoonOS, Epic respondió (`montar-fortnite-respuesta.js`, 9:16, sin voz)
+
+Sigue al video de la prueba en un PC real. Muestra lo que ya funciona (Secure Boot, kernel para el antitrampas,
+NVIDIA firmado), la respuesta real de Epic (por ahora solo aceptan distros grandes; más adelante quieren abrirse a
+las más pequeñas), qué significa y que mientras tanto Fortnite se juega en la nube. Sin logos de Fortnite ni de Epic.
+Las fotos no van en el repositorio: `correo.jpg` (con el logo, los nombres y el correo tapados) y `terminal.jpg`.
+
+    node montar-fortnite-respuesta.js <carpeta-fotos> salida.mp4 [--sonido archivo]

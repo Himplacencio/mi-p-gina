@@ -269,7 +269,7 @@ Item {
                 RowLayout {
                     spacing: centro.sep
                     Layout.alignment: Qt.AlignHCenter
-                    Circulo { icono: "weather-clear-night-symbolic"; claro: true; encendido: centro.oscuro; onTocado: centro.accion("oscuro") }
+                    Circulo { icono: Qt.resolvedUrl("../iconos/luna.svg"); claro: true; encendido: centro.oscuro; onTocado: centro.accion("oscuro") }
                     Circulo { icono: "system-lock-screen-symbolic"; onTocado: centro.accion("bloquear") }
                 }
             }

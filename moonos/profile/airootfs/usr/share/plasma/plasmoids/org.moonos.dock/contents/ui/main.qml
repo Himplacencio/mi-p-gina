@@ -144,20 +144,7 @@ PlasmoidItem {
         }
         return s;
     }
-    // La lupa es otra ventana: al pasar el mouse a ella, la barra (que se esconde sola cuando hay una ventana
-    // encima, por ejemplo en pantalla completa) creía que el mouse se había ido y se escondía, y los íconos
-    // grandes quedaban flotando. Plasma deja a la barra visible mientras se vea una ventana «hija» de ella:
-    // por eso la lupa se marca como hija de la ventana de la barra. (Sin enlaces que se evalúen al crearse,
-    // que es lo que hizo caer a Plasma con el intento anterior.)
-    readonly property var ventanaBarra: root.Window.window
-    onVentanaBarraChanged: atarLupa()
-    function atarLupa() {
-        try {
-            if (ventanaBarra && lupa.transientParent !== ventanaBarra) lupa.transientParent = ventanaBarra;
-        } catch (e) { console.log("moonos-dock: no se pudo atar la lupa a la barra:", e) }
-    }
     function ubicarLupa() {
-        atarLupa();
         var g = fila.mapToGlobal(0, 0);
         lupa.x = Math.round(g.x - extraLado);
         lupa.y = Math.round(g.y + fila.height - lupaCaja.height);
@@ -282,7 +269,8 @@ PlasmoidItem {
                 width: root.celda
                 height: fila.height
 
-                readonly property var indice: tareas.makeModelIndex(index)
+                // se pide en el momento del clic: guardada, deja de servir si la lista cambia y Plasma se cae
+                function indice() { return tareas.makeModelIndex(index) }
                 readonly property bool esLanzador: model.IsLauncher === true
                 readonly property bool activa: model.IsActive === true
                 // cuánto crece: 1 lejos del mouse, «zoom» justo debajo (curva suave hasta 2 celdas)
@@ -357,13 +345,13 @@ PlasmoidItem {
 
                 function clic() {
                         if (tarea.esLanzador || tarea.model.IsStartup)
-                            tareas.requestActivate(tarea.indice);
+                            tareas.requestActivate(tarea.indice());
                         else if (tarea.activa && tarea.model.ChildCount <= 1)
-                            tareas.requestToggleMinimized(tarea.indice);
+                            tareas.requestToggleMinimized(tarea.indice());
                         else
-                            tareas.requestActivate(tarea.indice);
+                            tareas.requestActivate(tarea.indice());
                 }
-                function clicMedio() { tareas.requestNewInstance(tarea.indice) }
+                function clicMedio() { tareas.requestNewInstance(tarea.indice()) }
                 function abrirMenu() { menu.openRelative() }
                 TapHandler {
                     acceptedButtons: Qt.LeftButton
@@ -385,7 +373,7 @@ PlasmoidItem {
                     PlasmaExtras.MenuItem {
                         text: "Nueva ventana"
                         icon: "list-add"
-                        onClicked: tareas.requestNewInstance(tarea.indice)
+                        onClicked: tareas.requestNewInstance(tarea.indice())
                     }
                     PlasmaExtras.MenuItem {
                         readonly property url url: tarea.model.LauncherUrlWithoutIcon
@@ -398,7 +386,7 @@ PlasmoidItem {
                         visible: !tarea.esLanzador
                         text: tarea.model.ChildCount > 1 ? "Cerrar todas" : "Cerrar"
                         icon: "window-close"
-                        onClicked: tareas.requestClose(tarea.indice)
+                        onClicked: tareas.requestClose(tarea.indice())
                     }
                 }
             }
