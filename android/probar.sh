@@ -5,8 +5,9 @@ APK=$1; S=$2; mkdir -p "$S"; P=com.moonoslinux.inicio; n=0
 foto() { n=$((n + 1)); adb exec-out screencap -p > "$S/$(printf %02d $n)-$1.png"; }
 t() { adb shell input "$@"; }
 adb install -r "$APK" || exit 1
-adb shell wm size 1080x2404; adb shell wm density 440; adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall >/dev/null 2>&1; sleep 3; adb shell cmd package set-home-activity $P/.Inicio; adb logcat -c; adb logcat -b crash -c
-adb shell cmd uimode night yes >/dev/null; t keyevent HOME; sleep 6; foto escritorio
+adb shell wm size 1080x2404; adb shell wm density 440; adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall >/dev/null 2>&1; sleep 3; adb logcat -c; adb logcat -b crash -c
+adb shell cmd uimode night yes >/dev/null; adb shell am start -W -n $P/.Inicio >/dev/null; sleep 4; foto recien-instalada          # con el aviso para ponerla de inicio
+adb shell cmd package set-home-activity $P/.Inicio; t keyevent HOME; sleep 4; foto escritorio
 adb shell screenrecord --bit-rate 12000000 --time-limit 100 /sdcard/v.mp4 & V=$!; sleep 1
 t swipe 540 1500 540 700 180; sleep 1.6; foto apps; t tap 540 185; sleep 1.2; t text se; sleep 1.2; foto buscar; t keyevent BACK; sleep .7; t keyevent BACK; sleep .7; t keyevent BACK; sleep 1.2
 adb shell "input motionevent DOWN 130 2250; for x in 190 250 320 390 460 530 600 680 760 840 900 820 740 660 600; do input motionevent MOVE \$x 2250; done"; sleep .4; foto dock; adb shell input motionevent UP 600 1500; sleep .8

@@ -52,7 +52,7 @@ public final class Inicio extends Activity {
     void lanza(Apps.App a, RectF de, Dock d, int i) { if (burbuja.abierta) return; burbuja.sale(a, de, d, i); raiz.postDelayed(() -> { if (!apps.abre(this, a)) { burbuja.cierra(); aviso("No se pudo abrir " + a.nombre); } }, U.mov() ? 60 : 0); }
     private boolean cerrarTodo(boolean uno) { Capa[] l = {menu, ajustes, fiesta, centro, fondos, cajon}; boolean s = false; if (barra.abierta) { barra.abre(false); s = true; if (uno) return true; } for (Capa c : l) if (c.abierta) { c.cierra(); s = true; if (uno) return true; } return s; }
     @Override public void onBackPressed() { if (cajon.abierta && cajon.busca.length() > 0 && !menu.abierta) { cajon.busca.setText(""); return; } cerrarTodo(true); }
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (Intent.ACTION_MAIN.equals(i.getAction())) cerrarTodo(false); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (Intent.ACTION_MAIN.equals(i.getAction())) cerrarTodo(false); revisaInicio(); }
     @Override protected void onStart() { super.onStart(); barra.empieza(); esc.minuto(); }
     @Override protected void onStop() { barra.termina(); super.onStop(); }
     @Override protected void onResume() {
@@ -73,7 +73,9 @@ public final class Inicio extends Activity {
     void aviso(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
 
     // ---- ser la pantalla de inicio
-    boolean esInicio() { ResolveInfo r = getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 65536); return r != null && r.activityInfo.packageName.equals(getPackageName()); }
+    boolean esInicio() {
+        if (Build.VERSION.SDK_INT >= 29) { RoleManager q = getSystemService(RoleManager.class); if (q != null && q.isRoleAvailable(RoleManager.ROLE_HOME)) return q.isRoleHeld(RoleManager.ROLE_HOME); }
+        ResolveInfo r = getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 65536); return r != null && r.activityInfo.packageName.equals(getPackageName()); }
     void revisaInicio() { boolean o = !esInicio() && !U.si("noofrecer", false); if (o != ofrece) { ofrece = o; esc.invalidate(); } }
     void pideInicio() {
         if (Build.VERSION.SDK_INT >= 29 && !esInicio()) { RoleManager r = getSystemService(RoleManager.class); if (r != null && r.isRoleAvailable(RoleManager.ROLE_HOME)) try { startActivityForResult(r.createRequestRoleIntent(RoleManager.ROLE_HOME), 2); return; } catch (Exception e) { /* se abre la página de ajustes */ } }
