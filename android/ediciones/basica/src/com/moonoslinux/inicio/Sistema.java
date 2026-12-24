@@ -3,6 +3,7 @@ package com.moonoslinux.inicio;
 /** La edición básica no toca el panel de Android: no pide ningún permiso especial. */
 final class Sistema {
     static boolean hay() { return false; }
+    static boolean activo() { return false; }
     static boolean abre() { return false; }
     static void inicio(boolean s) { }
     static void cierra() { }

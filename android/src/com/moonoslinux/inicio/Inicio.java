@@ -90,7 +90,7 @@ public final class Inicio extends Activity implements Casa {
         colorAndroid();
     }
     /** Mientras se ve la barra de Android, la de MoonOS le deja el lugar; al rato se guarda y vuelve la nuestra. */
-    private void deAndroid(boolean s) { suya = s; raiz.removeCallbacks(guarda); raiz.removeCallbacks(regresa); if (s) { barra.abre(false); cede.a(1); raiz.postDelayed(borde, 320); if (!U.si("barra", false)) raiz.postDelayed(guarda, 2600); } else raiz.postDelayed(regresa, 160); }
+    private void deAndroid(boolean s) { suya = s; raiz.removeCallbacks(guarda); raiz.removeCallbacks(regresa); boolean panel = Sistema.activo(); if (s) { barra.abre(false); if (!panel) { cede.fija(1); raiz.postDelayed(borde, 320); } if (!U.si("barra", false)) raiz.postDelayed(guarda, panel ? 40 : 2600); } else raiz.postDelayed(regresa, 320); }          // se quita de una vez, y vuelve cuando la otra ya se fue: nunca se ven juntas
     /** Los íconos de la barra de Android, claros u oscuros según lo que haya detrás. */
     @SuppressWarnings("deprecation") private void colorAndroid() {
         Window w = getWindow(); boolean osc = !capasOscuras() && barra.tinta != -1;

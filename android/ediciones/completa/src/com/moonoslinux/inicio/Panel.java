@@ -23,7 +23,7 @@ import java.util.*;
 final class Panel extends View {
     private static final String[] RED = {"Linterna", "Silencio", "Giro", "Datos", "Captura", "Bloquear"}; private static final int[] ICO = {R.drawable.ic_linterna, R.drawable.ic_luna, R.drawable.ic_girar, R.drawable.ic_datos, R.drawable.ic_captura, R.drawable.ic_candado};
     private final Sistema s; private final WindowManager wm; private final AudioManager audio; private final WifiManager wifi; private final BluetoothAdapter bt; private final CameraManager camara; private String flash; private boolean luz; private WindowManager.LayoutParams lp; private final int slop;
-    private final Resorte ap = new Resorte(0, 190, .94f, this::va); private final Desliza hoja = new Desliza(this::invalidate); boolean abierto; private boolean puesto; private long desde; private float suelto;
+    private final Resorte ap = new Resorte(0, 190, .94f, this::va); private final Desliza hoja = new Desliza(this::invalidate); boolean abierto; private boolean puesto, agarrado; private long desde; private float suelto;
     private Bitmap fondo; private String deFondo = ""; private final Handler mano = new Handler(Looper.getMainLooper());
     private float W, H, arriba, abajo, m, yLista; private final RectF[] zona = new RectF[12]; private final RectF t = new RectF(), brillo = new RectF(), volumen = new RectF(), cancion = new RectF(), borra = new RectF(), engranaje = new RectF(); private final Path corte = new Path(); private float vB = .5f, vV; private boolean esWifi, esBt, giro, callado, conRed; private int bateria = 100; private boolean carga; private final Red red;
     private final Paint p = U.pinta(-1), hora = U.texto(44, U.dia, -1), dia = U.texto(13.5f, U.media, 0xB3FFFFFF), tit = U.texto(15, U.semi, -1), sub = U.texto(12.5f, U.normal, 0xA6FFFFFF), mini = U.texto(11, U.media, 0xCCFFFFFF), chico = U.texto(12, U.media, 0x99FFFFFF); private final TextPaint cuerpo = new TextPaint(U.texto(13.5f, U.normal, 0xD9FFFFFF));
@@ -35,28 +35,35 @@ final class Panel extends View {
         super(s); this.s = s; wm = (WindowManager) s.getSystemService(Context.WINDOW_SERVICE); audio = (AudioManager) s.getSystemService(Context.AUDIO_SERVICE); wifi = (WifiManager) s.getSystemService(Context.WIFI_SERVICE); BluetoothManager b = (BluetoothManager) s.getSystemService(Context.BLUETOOTH_SERVICE); bt = b == null ? null : b.getAdapter(); camara = (CameraManager) s.getSystemService(Context.CAMERA_SERVICE); slop = ViewConfiguration.get(s).getScaledTouchSlop(); red = new Red(s, this::postInvalidate);
         for (int i = 0; i < zona.length; i++) zona[i] = new RectF(); mini.setTextAlign(Paint.Align.CENTER); hora.setFontFeatureSettings("tnum"); setFocusableInTouchMode(true); setDefaultFocusHighlightEnabled(false); m = U.dp(16);
         try { for (String q : camara.getCameraIdList()) if (Boolean.TRUE.equals(camara.getCameraCharacteristics(q).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))) { flash = q; break; } if (flash != null) camara.registerTorchCallback(oyeLuz, mano); } catch (Exception e) { /* sin linterna */ }
-        setOnApplyWindowInsetsListener((v, i) -> { arriba = Bordes.arriba(s, i); abajo = Build.VERSION.SDK_INT >= 30 ? i.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom : i.getStableInsetBottom(); post(() -> { mide(); invalidate(); }); return i; });
         Avisos.cambio = () -> { if (puesto) { arma(); invalidate(); } }; pideFondo();
     }
     private final CameraManager.TorchCallback oyeLuz = new CameraManager.TorchCallback() { @Override public void onTorchModeChanged(String id, boolean q) { if (id.equals(flash)) { luz = q; invalidate(); } } };
     void termina() { Avisos.cambio = null; if (flash != null) try { camara.unregisterTorchCallback(oyeLuz); } catch (RuntimeException e) { /* ya estaba suelto */ } }
 
     // ---- abrir y cerrar
-    private void pon() {
-        if (puesto) return; puesto = true; desde = SystemClock.uptimeMillis(); android.util.DisplayMetrics d = new android.util.DisplayMetrics(); wm.getDefaultDisplay().getRealMetrics(d); lp = Tira.ventana(d.heightPixels, 0); lp.setTitle("MoonOS: panel"); setVisibility(VISIBLE); pideFondo(); hoja.para(); hoja.x = 0; red.empieza(); lee(); arma(); wm.addView(this, lp); requestFocus(); mano.removeCallbacks(cadaRato); mano.postDelayed(cadaRato, 700);
+    /** Toda la pantalla; si el celular usa los tres botones de abajo, quedan a la vista para poder usarlos. */
+    @SuppressWarnings("deprecation") private int altoVentana() {
+        android.util.DisplayMetrics d = new android.util.DisplayMetrics(); Display q = wm.getDefaultDisplay(); q.getRealMetrics(d); android.content.res.Resources r = android.content.res.Resources.getSystem(); int botones = 0;
+        if (Build.VERSION.SDK_INT >= 30) { WindowInsets i = wm.getMaximumWindowMetrics().getWindowInsets(); arriba = Bordes.arriba(s, i); int b = i.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom; if (i.isVisible(WindowInsets.Type.navigationBars()) && i.getInsetsIgnoringVisibility(WindowInsets.Type.tappableElement()).bottom > 0) botones = b; abajo = b - botones; }
+        else { arriba = Bordes.arriba(s, null); Point p2 = new Point(); q.getSize(p2); int id = r.getIdentifier("navigation_bar_height", "dimen", "android"), gestos = r.getIdentifier("config_navBarInteractionMode", "integer", "android"), b = id == 0 ? 0 : r.getDimensionPixelSize(id); if (d.heightPixels - p2.y < b * .9f) b = 0; if (gestos == 0 || s.getResources().getInteger(gestos) != 2) botones = b; abajo = b - botones; }
+        return d.heightPixels - botones;
     }
-    void saca() { mano.removeCallbacks(cadaRato); abierto = false; if (!puesto) return; puesto = false; ap.fija(0); red.termina(); wm.removeViewImmediate(this); }
+    @Override protected void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); if (puesto) { lp.height = altoVentana(); wm.updateViewLayout(this, lp); post(this::mide); } }
+    private void pon() {
+        if (puesto) return; puesto = true; desde = SystemClock.uptimeMillis(); lp = Tira.ventana(altoVentana(), 0); if (Build.VERSION.SDK_INT < 30) setSystemUiVisibility(Sistema.sinBarra() ? SYSTEM_UI_FLAG_FULLSCREEN | SYSTEM_UI_FLAG_IMMERSIVE_STICKY | SYSTEM_UI_FLAG_LAYOUT_STABLE : 0); lp.setTitle("MoonOS: panel"); setVisibility(VISIBLE); pideFondo(); hoja.para(); hoja.x = 0; red.empieza(); lee(); arma(); wm.addView(this, lp); requestFocus(); mano.removeCallbacks(cadaRato); mano.postDelayed(cadaRato, 700);
+    }
+    void saca() { mano.removeCallbacks(cadaRato); abierto = agarrado = false; if (!puesto) return; puesto = false; ap.fija(0); red.termina(); wm.removeViewImmediate(this); }
     private void toque(boolean si) { int f = si ? lp.flags & ~(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) : lp.flags | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE; if (puesto && f != lp.flags) { lp.flags = f; wm.updateViewLayout(this, lp); } }
     void abre() { if (abierto) return; pon(); toque(true); abierto = true; ap.a(1); }
     void cierra() { if (!puesto) return; if (abierto) toque(false); abierto = false; ap.a(0); }
-    void toma() { if (s.bloqueado()) return; pon(); suelto = ap.x; ap.fija(ap.x); }
+    void toma() { if (s.bloqueado()) return; agarrado = true; pon(); suelto = ap.x; ap.fija(ap.x); }
     /** El borde de la hoja sigue al dedo. */
     void arrastra(float d) { if (!puesto) return; float x = suelto + d / alto(); if (x > 1) x = 1 + (x - 1) * .10f; ap.fija(Math.max(0, x)); }
-    void suelta(float v) { if (!puesto) return; float q = v / alto(); boolean si = q > .5f || q > -.5f && ap.x > .30f; toque(si); abierto = si; if (si) desde = Math.min(desde, SystemClock.uptimeMillis()); ap.a(si ? 1 : 0, U.lim(q, -8, 8)); }
+    void suelta(float v) { agarrado = false; if (!puesto) return; float q = v / alto(); boolean si = q > .5f || q > -.5f && ap.x > .30f; toque(si); abierto = si; if (si) desde = Math.min(desde, SystemClock.uptimeMillis()); ap.a(si ? 1 : 0, U.lim(q, -8, 8)); }
     /** Se abrió otra app: el panel se quita solo. */
     void otraVentana() { if (abierto && SystemClock.uptimeMillis() - desde > 500) cierra(); }
     private float alto() { return Math.max(1, (H > 0 ? H : getResources().getDisplayMetrics().heightPixels) * .78f); }
-    private void va(float x) { if (!abierto && x <= .002f && puesto && !tocando) { mano.post(() -> { if (!abierto && ap.x <= .002f) saca(); }); return; } invalidate(); }
+    private void va(float x) { if (!abierto && x <= .002f && puesto && !tocando && !agarrado) { mano.post(() -> { if (!abierto && !agarrado && ap.x <= .002f) saca(); }); return; } invalidate(); }
     @Override public boolean dispatchKeyEvent(KeyEvent e) { if (e.getKeyCode() == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) cierra(); return true; } return super.dispatchKeyEvent(e); }
 
     // ---- el estado del celular
@@ -74,15 +81,16 @@ final class Panel extends View {
     }
 
     private static String en(String n, RectF z) { return " " + n + "=" + Math.round(z.centerX()) + "," + Math.round(z.centerY()); }
-    String estado() { return "panel=" + (abierto ? 1 : 0) + " x=" + Math.round(ap.x * 100) + " puesto=" + (puesto ? 1 : 0) + en("wifi", zona[0]) + en("bluetooth", zona[1]) + en("giro", zona[4]) + en("brillo", brillo) + " aviso=" + Math.round(W / 2) + "," + Math.round(yLista + U.dp(26)); }
+    String estado() { return "panel=" + (abierto ? 1 : 0) + " x=" + Math.round(ap.x * 100) + " puesto=" + (puesto ? 1 : 0) + en("wifi", zona[0]) + en("bluetooth", zona[1]) + en("giro", zona[4]) + en("brillo", brillo) + " aviso=" + Math.round(cancion.centerX()) + "," + Math.round(yLista + U.dp(26)); }
 
     // ---- medidas
     @Override protected void onSizeChanged(int w, int h, int a, int b) { mide(); }
     private void mide() {
-        W = getWidth(); H = getHeight(); if (W == 0) return; float an = Math.min(W - 2 * m, U.dp(440)), x0 = (W - an) / 2, g = U.dp(10), y = Math.max(arriba, U.dp(30)) + U.dp(12); engranaje.set(x0 + an - U.dp(44), y + U.dp(6), x0 + an, y + U.dp(50)); y += U.dp(84);
+        W = getWidth(); H = getHeight(); if (W == 0) return; boolean lado = W > H * 1.15f;          // con el celular de lado: los controles a la izquierda y los avisos a la derecha
+        float an = lado ? Math.min(W / 2 - U.dp(54), U.dp(420)) : Math.min(W - 2 * m, U.dp(440)), x0 = lado ? W / 2 - U.dp(14) - an : (W - an) / 2, g = U.dp(10), y = lado ? U.dp(22) : Math.max(arriba, U.dp(30)) + U.dp(12); engranaje.set(x0 + an - U.dp(44), y + U.dp(6), x0 + an, y + U.dp(50)); y += U.dp(84);
         for (int i = 0; i < 2; i++) zona[i].set(x0 + i * (an + g) / 2, y, x0 + i * (an + g) / 2 + (an - g) / 2, y + U.dp(66)); y += U.dp(66) + U.dp(16);
         float c = an / 6; for (int i = 0; i < 6; i++) zona[2 + i].set(x0 + i * c, y, x0 + (i + 1) * c, y + U.dp(74)); y += U.dp(74) + U.dp(12);
-        brillo.set(x0, y, x0 + (an - g) / 2, y + U.dp(50)); volumen.set(x0 + (an + g) / 2, y, x0 + an, y + U.dp(50)); y += U.dp(50) + U.dp(12); cancion.set(x0, y, x0 + an, y + U.dp(72)); if (hayMusica()) y += U.dp(72) + U.dp(12); borra.set(x0 + an - U.dp(96), y, x0 + an, y + U.dp(34)); yLista = y + U.dp(38); arma();
+        brillo.set(x0, y, x0 + (an - g) / 2, y + U.dp(50)); volumen.set(x0 + (an + g) / 2, y, x0 + an, y + U.dp(50)); y += U.dp(50) + U.dp(12); if (lado) { x0 = W / 2 + U.dp(14); y = engranaje.top; } cancion.set(x0, y, x0 + an, y + U.dp(72)); if (hayMusica()) y += U.dp(72) + U.dp(12); borra.set(x0 + an - U.dp(96), y, x0 + an, y + U.dp(34)); yLista = y + U.dp(38); arma();
     }
     private boolean hayMusica() { return Avisos.musica != null && !Avisos.cancion.isEmpty(); }
     private boolean conMusica;
@@ -99,12 +107,12 @@ final class Panel extends View {
     private float e(int i) { return U.suave(.22f + i * .055f, .72f + i * .045f, ap.x); }
     @Override protected void onDraw(Canvas c) {
         if (W == 0) return; float x = Math.max(0, ap.x), yb = Math.min(1.04f, x) * H, r = U.dp(38) * (1 - U.suave(.90f, 1, x)); c.drawColor(U.alfa(0xFF000000, .55f * U.lim(x))); c.save(); corte.rewind(); corte.addRoundRect(0, -U.dp(60), W, yb, r, r, Path.Direction.CW); c.clipPath(corte);
-        t.set(0, 0, W, H); if (fondo != null) { p.setColor(-1); c.drawBitmap(fondo, null, t, p); } else c.drawColor(0xFF15131F); c.drawColor(0xB00A0912); c.translate(0, (yb - H) * .42f); int col = -1;
+        t.set(0, 0, W, H); if (fondo != null) { p.setColor(-1); c.drawBitmap(fondo, null, t, p); } else c.drawColor(0xFF15131F); c.drawColor(0x9C0A0912); c.translate(0, (yb - H) * .42f); int col = -1;
         // la hora y el día
-        float v = e(0), y = engranaje.top; Date ya = new Date(); String h = android.text.format.DateFormat.getTimeFormat(s).format(ya).replaceAll("[^0-9:]", ""); hora.setColor(U.alfa(-1, v)); c.drawText(h, cancion.left, y + U.dp(36), hora); Locale es = new Locale("es"); dia.setColor(U.alfa(0xB3FFFFFF, v)); c.drawText(new java.text.SimpleDateFormat("EEEE d 'de' MMMM", es).format(ya) + "  ·  " + (carga ? "cargando " : "") + bateria + " %", cancion.left + U.dp(1), y + U.dp(60), dia);
+        float v = e(0), y = engranaje.top; Date ya = new Date(); String h = android.text.format.DateFormat.getTimeFormat(s).format(ya).replaceAll("[^0-9:]", ""); hora.setColor(U.alfa(-1, v)); c.drawText(h, brillo.left, y + U.dp(36), hora); Locale es = new Locale("es"); dia.setColor(U.alfa(0xB3FFFFFF, v)); c.drawText(new java.text.SimpleDateFormat("EEEE d 'de' MMMM", es).format(ya) + "  ·  " + bateria + " %" + (carga ? ", cargando" : ""), brillo.left + U.dp(1), y + U.dp(60), dia);
         p.setColor(U.alfa(en == 20 ? 0x40FFFFFF : 0x1FFFFFFF, v)); c.drawOval(engranaje, p); U.icono(c, s, R.drawable.ic_ajustes, engranaje.centerX(), engranaje.centerY(), U.dp(22), U.alfa(-1, v));
         grande(c, 0, R.drawable.ic_wifi, "Wi-Fi", !esWifi ? "Apagado" : conRed ? "Conectado" : "Encendido", esWifi, e(1)); grande(c, 1, R.drawable.ic_bluetooth, "Bluetooth", bt == null ? "No tiene" : esBt ? "Encendido" : "Apagado", esBt, e(1));
-        boolean[] on = {luz, callado, giro, false, false, false}; for (int i = 0; i < 6; i++) { RectF z = zona[2 + i]; float a = e(2), l = U.dp(25) * (en == 2 + i ? .90f : 1), cx = z.centerX(), cy = z.top + U.dp(25); p.setColor(U.alfa(on[i] ? 0xF2FFFFFF : 0x21FFFFFF, a)); c.drawCircle(cx, cy, l, p); U.icono(c, s, ICO[i], cx, cy, U.dp(22), U.alfa(on[i] ? 0xFF15131F : -1, a)); mini.setColor(U.alfa(0xCCFFFFFF, a)); c.drawText(RED[i], cx, z.top + U.dp(68), mini); }
+        boolean[] on = {luz, callado, giro, false, false, false}; for (int i = 0; i < 6; i++) { RectF z = zona[2 + i]; float a = e(2) * (i > 3 && Build.VERSION.SDK_INT < 28 ? .35f : 1), l = U.dp(25) * (en == 2 + i ? .90f : 1), cx = z.centerX(), cy = z.top + U.dp(25); p.setColor(U.alfa(on[i] ? 0xF2FFFFFF : 0x21FFFFFF, a)); c.drawCircle(cx, cy, l, p); U.icono(c, s, ICO[i], cx, cy, U.dp(22), U.alfa(on[i] ? 0xFF15131F : -1, a)); mini.setColor(U.alfa(0xCCFFFFFF, a)); c.drawText(RED[i], cx, z.top + U.dp(68), mini); }
         barra(c, brillo, vB, R.drawable.ic_sol, e(3)); barra(c, volumen, vV, R.drawable.ic_volumen, e(3)); if (conMusica) musica(c, e(4)); lista(c, e(conMusica ? 5 : 4)); c.restore();
         // el tirador, siempre en el borde de la hoja
         p.setColor(U.alfa(0x66FFFFFF, U.suave(.05f, .3f, x))); t.set(W / 2 - U.dp(22), yb - U.dp(12) - Math.max(0, abajo - U.dp(8)) * U.suave(.9f, 1, x), W / 2 + U.dp(22), 0); t.bottom = t.top + U.dp(4.5f); c.drawRoundRect(t, U.dp(3), U.dp(3), p);
@@ -138,7 +146,7 @@ final class Panel extends View {
     @Override public boolean onTouchEvent(MotionEvent e) {
         float x = e.getX(), y = e.getY(); if (vel == null) vel = VelocityTracker.obtain(); vel.addMovement(e);
         switch (e.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN: if (!abierto) return false; tocando = true; x0 = ax = x; y0 = ay = y; mueve = false; modo = 0; hoja.para(); en = cual(x, y); carta = null; if (y > yLista && en < 0) for (Carta k : cartas) { float q = yLista + k.y - hoja.x; if (y >= q && y < q + k.al) carta = k; } if (en >= 100) pone(x); if (en >= 0 && en < 8) mano.postDelayed(largo, 450); invalidate(); return true;
+            case MotionEvent.ACTION_DOWN: if (!abierto) return false; tocando = true; x0 = ax = x; y0 = ay = y; mueve = false; modo = 0; hoja.para(); en = cual(x, y); carta = null; if (y > yLista && x > cancion.left && en < 0) for (Carta k : cartas) { float q = yLista + k.y - hoja.x; if (y >= q && y < q + k.al) carta = k; } if (en >= 100) pone(x); if (en >= 0 && en < 8) mano.postDelayed(largo, 450); invalidate(); return true;
             case MotionEvent.ACTION_MOVE:
                 if (en >= 100) { pone(x); return true; }
                 if (!mueve && Math.hypot(x - x0, y - y0) > slop) { mueve = true; mano.removeCallbacks(largo); en = -1; boolean lado = Math.abs(x - x0) > Math.abs(y - y0); modo = lado && carta != null ? 1 : lado ? 9 : y0 > yLista && hoja.max > 0 && !(y < y0 && hoja.x >= hoja.max) ? 2 : 3; if (modo == 3) { suelto = ap.x; ap.fija(ap.x); y0 = y; } ay = y; ax = x; }
@@ -170,8 +178,8 @@ final class Panel extends View {
             case 3: if (Avisos.yo == null) { s.va("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"); return; } callado = !callado; Avisos.calla(callado); return;
             case 4: if (!Settings.System.canWrite(s)) { permiso(); return; } giro = !giro; Settings.System.putInt(s.getContentResolver(), Settings.System.ACCELEROMETER_ROTATION, giro ? 1 : 0); return;
             case 5: ajustes(5); return;
-            case 6: cierra(); if (Build.VERSION.SDK_INT >= 28) mano.postDelayed(() -> s.performGlobalAction(9), 700); return;          // captura
-            case 7: saca(); if (Build.VERSION.SDK_INT >= 28) s.performGlobalAction(8); return;                                       // bloquear
+            case 6: if (Build.VERSION.SDK_INT < 28) return; cierra(); mano.postDelayed(() -> s.performGlobalAction(9), 700); return;          // captura
+            case 7: if (Build.VERSION.SDK_INT < 28) return; saca(); s.performGlobalAction(8); return;                                       // bloquear
             case 20: s.va(Settings.ACTION_SETTINGS); return;
             case 21: Avisos.borraTodo(); arma(); return;
             case 30: case 31: case 32: if (Avisos.musica != null) { android.media.session.MediaController.TransportControls q = Avisos.musica.getTransportControls(); if (en == 30) q.skipToPrevious(); else if (en == 32) q.skipToNext(); else if (Avisos.suena) q.pause(); else q.play(); } return;

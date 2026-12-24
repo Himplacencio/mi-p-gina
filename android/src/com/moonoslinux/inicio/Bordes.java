@@ -11,7 +11,7 @@ import android.view.WindowInsets;
 final class Bordes {
     @SuppressLint("InternalInsetResource") static float arriba(Context c, WindowInsets i) {
         int id = c.getResources().getIdentifier("status_bar_height", "dimen", "android"); float s = id > 0 ? c.getResources().getDimensionPixelSize(id) : U.dp(24);
-        return Build.VERSION.SDK_INT >= 30 ? Math.max(s, i.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()).top) : s;
+        return Build.VERSION.SDK_INT >= 30 && i != null ? Math.max(s, i.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()).top) : s;
     }
     /** La cámara, solo si está arriba y al centro. */
     static RectF muesca(WindowInsets i, float ancho) {

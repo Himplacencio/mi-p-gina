@@ -7,13 +7,14 @@ import android.content.res.Resources;
 import android.graphics.RectF;
 import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.accessibility.AccessibilityEvent;
 
 /** El panel y la barra de MoonOS encima de todas las apps. Es un servicio de accesibilidad porque es la única forma que da Android; no puede leer la pantalla (ver res/xml/sistema.xml). */
 public final class Sistema extends AccessibilityService implements Casa {
-    static Sistema yo; private static boolean enInicio;
-    Panel panel; private Tira tira; private String sombra = "", rapidos = ""; private KeyguardManager bloqueo;
+    static Sistema yo; static boolean enInicio;
+    Panel panel; private Tira tira; private String sombra = "", rapidos = ""; private KeyguardManager bloqueo; private PowerManager energia;
     private final BroadcastReceiver pantalla = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) panel.saca(); acomoda(); } };
 
     // ---- lo que usa el resto de la app
@@ -21,8 +22,9 @@ public final class Sistema extends AccessibilityService implements Casa {
     static boolean activo() { return yo != null; }
     /** Abre el panel; falso si todavía no le dieron el permiso. */
     static boolean abre() { if (yo == null || yo.bloqueado()) return false; yo.panel.abre(); return true; }
-    /** Con MoonOS en pantalla la tira no hace falta: la pantalla de inicio ya tiene su barra. */
-    static void inicio(boolean s) { if (yo != null && s && !enInicio) yo.panel.otraVentana(); enInicio = s; if (yo != null) yo.acomoda(); }
+    static void inicio(boolean s) { if (yo != null && s && !enInicio) yo.panel.otraVentana(); enInicio = s; if (yo != null) { yo.acomoda(); yo.tira.inicio(); } }
+    /** ¿Lo que hay debajo esconde la barra de Android? */
+    static boolean sinBarra() { return enInicio || yo != null && yo.tira.llena(); }
     static void cierra() { if (yo != null) yo.panel.cierra(); }
     static Ajustes guia(Inicio in) {
         Ajustes a = new Ajustes(in, "Panel de MoonOS", "Reemplaza el panel y la barra de Android en todo el celular"); Uri yoMismo = Uri.fromParts("package", in.getPackageName(), null);
@@ -34,7 +36,7 @@ public final class Sistema extends AccessibilityService implements Casa {
     }
 
     @Override protected void onServiceConnected() {
-        U.prepara(this); yo = this; bloqueo = (KeyguardManager) getSystemService(KEYGUARD_SERVICE); panel = new Panel(this); tira = new Tira(this);
+        U.prepara(this); yo = this; bloqueo = (KeyguardManager) getSystemService(KEYGUARD_SERVICE); energia = (PowerManager) getSystemService(POWER_SERVICE); panel = new Panel(this); tira = new Tira(this);
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_SCREEN_ON); f.addAction(Intent.ACTION_USER_PRESENT); registerReceiver(pantalla, f);
         try { Resources r = getPackageManager().getResourcesForApplication("com.android.systemui"); sombra = texto(r, "accessibility_desc_notification_shade"); rapidos = texto(r, "accessibility_desc_quick_settings"); } catch (Exception e) { /* sin eso, no se reconoce el panel de Android y se deja */ }
         acomoda();
@@ -46,11 +48,12 @@ public final class Sistema extends AccessibilityService implements Casa {
     @Override public void onInterrupt() { }
 
     boolean bloqueado() { return bloqueo.isKeyguardLocked(); }
-    private void acomoda() { tira.pon(!enInicio && !bloqueado() && U.si("tira", true)); }
-    @Override public void onAccessibilityEvent(AccessibilityEvent e) {
-        if (yo != this || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return; acomoda(); String p = String.valueOf(e.getPackageName()), t = String.valueOf(e.getText());
+    /** Con la pantalla apagada o bloqueada no va nada nuestro encima. */
+    private void acomoda() { tira.pon(energia.isInteractive() && !bloqueado()); tira.mide(); }
+    @SuppressWarnings("deprecation") @Override public void onAccessibilityEvent(AccessibilityEvent e) {
+        if (yo != this || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return; acomoda(); tira.mira(); String p = String.valueOf(e.getPackageName()), t = String.valueOf(e.getText());
         if (p.equals("com.android.systemui")) {          // se abrió el panel de Android por otro camino: se guarda y sale el nuestro
-            if (Build.VERSION.SDK_INT >= 31 && !bloqueado() && (!sombra.isEmpty() && t.contains(sombra) || !rapidos.isEmpty() && t.contains(rapidos))) { performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE); panel.abre(); }
+            if (!bloqueado() && (!sombra.isEmpty() && t.contains(sombra) || !rapidos.isEmpty() && t.contains(rapidos))) { if (Build.VERSION.SDK_INT >= 31) performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE); else sendBroadcast(new Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)); panel.abre(); }
         } else if (!p.equals(getPackageName()) && !String.valueOf(e.getClassName()).startsWith("android.inputmethodservice")) panel.otraVentana();
     }
     void va(String... accion) { panel.cierra(); Apps.ir(this, accion); }

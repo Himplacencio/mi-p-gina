@@ -10,12 +10,12 @@ baja() { t swipe 540 12 540 1700 260; }
 adb install -r "$APK" || exit 1
 adb shell wm size 1080x2404; adb shell wm density 440; adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall >/dev/null 2>&1; sleep 3; adb logcat -c; adb logcat -b crash -c; adb shell cmd uimode night yes >/dev/null
 # los permisos que la persona da en los ajustes del celular
-adb shell cmd package set-home-activity $P/.Inicio; adb shell am start -W -n $P/.Inicio >/dev/null; sleep 3; t swipe 300 1300 300 1300 700; sleep 1.5; t tap 420 1560; sleep 2; foto ajustes; t tap 420 1010; sleep 2.5; foto guia-sin-permisos; t keyevent BACK; sleep 1; t keyevent BACK
+adb shell cmd package set-home-activity $P/.Inicio; adb shell am start -W -n $P/.Inicio >/dev/null; sleep 3; t swipe 300 1000 300 1000 700; sleep 1.5; t tap 420 1560; sleep 2; foto ajustes; t tap 420 630; sleep 2.5; foto guia-sin-permisos; t keyevent BACK; sleep 1; t keyevent BACK
 adb shell settings put secure enabled_accessibility_services $P/$P.Sistema; adb shell settings put secure accessibility_enabled 1; adb shell appops set $P WRITE_SETTINGS allow; if [ "$API" -ge 28 ]; then adb shell cmd notification allow_listener $P/$P.Avisos; else adb shell settings put secure enabled_notification_listeners $P/$P.Avisos; fi; sleep 4
 if [ "$API" -ge 30 ]; then for k in "Ana|¿Jugamos en la noche? Ya instalé MoonOS en el notebook y quedó buenísimo, después te muestro" "Correo|Tu pedido va en camino" "Discord|Quantum: subí la barra nueva"; do adb shell "cmd notification post -S bigtext -t '${k%%|*}' 'n${k%%|*}' '${k#*|}'" >/dev/null 2>&1; done; fi
 adb shell screenrecord --bit-rate 12000000 --time-limit 170 /sdcard/v.mp4 & V=$!; sleep 2
-es "tira=0" "en la pantalla de inicio la tira no hace falta"
-adb shell am start -W -a android.settings.SETTINGS >/dev/null; es "tira=1" "la barra de MoonOS encima de otra app"; sleep 1.5; foto barra-en-otra-app
+es "tira=2" "en la pantalla de inicio, solo el borde"; es "oculta=1" "en el inicio no se ve la barra de Android"
+adb shell am start -W -a android.settings.SETTINGS >/dev/null; es "tira=1" "la barra de MoonOS encima de otra app"; es "oculta=0" "sabe que la app no está en pantalla completa"; sleep 1.5; foto barra-en-otra-app
 baja; es "panel=1" "deslizar desde arriba abre el panel de MoonOS"; es "x=100" "el panel baja entero"; sleep 1.2; foto panel
 a=$(adb shell settings get global wifi_on | tr -d '\r'); t tap $(donde wifi); vale global wifi_on "$a" "Wi-Fi"; sleep 1; foto panel-wifi; t tap $(donde wifi)
 if [ "$API" -ge 33 ]; then a=$(adb shell settings get global bluetooth_on | tr -d '\r'); t tap $(donde bluetooth); vale global bluetooth_on "$a" "Bluetooth"; t tap $(donde bluetooth); fi
@@ -24,11 +24,13 @@ read -r x y < <(donde brillo); a=$(adb shell settings get system screen_brightne
 if [ "$API" -ge 30 ]; then c=$(sis | grep -oE "avisos=[0-9]+" | cut -d= -f2); [ "${c:-0}" -ge 3 ] || MAL+=("los avisos no llegan al panel (hay ${c:-0})"); read -r x y < <(donde aviso); t swipe 300 $y 1000 $y 160; es "avisos=$((c - 1))" "deslizar un aviso lo borra"; sleep .8; foto aviso-borrado; fi
 t keyevent BACK; es "puesto=0" "la tecla atrás cierra el panel"
 baja; es "x=100" "el panel se vuelve a abrir"; t swipe 540 2100 540 700 200; es "puesto=0" "deslizar hacia arriba lo cierra"
-if [ "$API" -ge 31 ]; then adb shell cmd statusbar expand-notifications; es "panel=1" "si se abre el panel de Android, sale el nuestro"; sleep 1.5; foto en-vez-del-de-android; t keyevent BACK; es "puesto=0" "cerrar ese panel"; fi
-t keyevent HOME; es "tira=0" "al volver al inicio"; sleep 2; foto inicio; baja; es "panel=1" "el panel en la pantalla de inicio"; sleep 1.5; foto panel-en-inicio; t keyevent HOME; es "puesto=0" "la tecla de inicio lo cierra"
-adb shell am start -W -a android.settings.SETTINGS >/dev/null; es "tira=1" "otra vez en una app"; t keyevent 223; sleep 2; es "tira=0" "con el celular bloqueado no va nada nuestro encima"; t keyevent 224; sleep 1.5; foto bloqueado; adb shell wm dismiss-keyguard; es "tira=1" "al desbloquear vuelve"
-t swipe 300 1300 300 1300 700
-adb shell am start -W -n $P/.Inicio >/dev/null; sleep 2; t swipe 300 1300 300 1300 700; sleep 1.5; t tap 420 1560; sleep 2; t tap 420 1010; sleep 2.5; foto guia-lista
+if [ "$API" -ge 28 ]; then adb shell cmd statusbar expand-notifications; es "panel=1" "si se abre el panel de Android, sale el nuestro"; sleep 1.5; foto en-vez-del-de-android; t keyevent BACK; es "puesto=0" "cerrar ese panel"; fi
+t keyevent HOME; es "tira=2" "al volver al inicio"; sleep 2; foto inicio; baja; es "panel=1" "el panel en la pantalla de inicio"; sleep 1.5; foto panel-en-inicio; t keyevent HOME; es "puesto=0" "la tecla de inicio lo cierra"
+adb shell am start -W -a android.settings.SETTINGS >/dev/null; es "tira=1" "otra vez en una app"; a=$(adb shell settings get system accelerometer_rotation | tr -d '\r'); adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3; foto app-de-lado; t swipe 1200 6 1200 900 260; es "x=100" "el panel con el celular de lado"; sleep 1.2; foto panel-de-lado; t keyevent BACK; es "puesto=0" "cerrar el panel de lado"; adb shell settings put system user_rotation 0; sleep 3
+# bloqueado con un PIN de verdad: nada nuestro puede quedar encima
+adb shell locksettings set-disabled false >/dev/null; adb shell locksettings set-pin 1234 >/dev/null; sleep 1; t keyevent 26; sleep 2; es "tira=0" "con la pantalla apagada no va nada nuestro encima"; t keyevent 224; sleep 2.5; foto bloqueado; es "tira=0" "con el celular bloqueado no va nada nuestro encima"; t swipe 540 12 540 1700 260; sleep 1.5; es "puesto=0" "bloqueado, el panel no se abre"; foto bloqueado-deslizando
+t keyevent BACK; adb shell locksettings clear --old 1234 >/dev/null; sleep 1; adb shell wm dismiss-keyguard; sleep 2; es "tira=1" "al desbloquear vuelve"
+adb shell am start -W -n $P/.Inicio >/dev/null; sleep 2; t swipe 300 1000 300 1000 700; sleep 1.5; t tap 420 1560; sleep 2; t tap 420 630; sleep 2.5; foto guia-lista
 adb shell pkill -2 screenrecord; wait $V; sleep 1; adb pull /sdcard/v.mp4 "$S/recorrido.mp4" >/dev/null
 adb shell dumpsys meminfo $P | grep -E "TOTAL PSS|TOTAL:" | tee "$S/fluidez.txt"; adb logcat -d -b crash > "$S/caidas.txt"; adb logcat -d | grep -E "$P|AndroidRuntime" | tail -150 > "$S/registro.txt"; printf '%s\n' "${MAL[@]}" > "$S/fallas.txt"
 if grep -q "$P" "$S/caidas.txt"; then echo "La app se cayó:"; head -40 "$S/caidas.txt"; exit 1; fi
