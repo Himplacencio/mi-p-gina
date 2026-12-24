@@ -12,12 +12,12 @@ import java.util.ArrayList;
 
 /** «Launchpad»: todas las apps en páginas, con buscador. */
 final class Cajon extends Capa {
-    private static final int COL = 4; final EditText busca; private ArrayList<Apps.App> ver = new ArrayList<>(); private final Paint nom = U.texto(12, U.media, -1), nada = U.texto(15, U.media, 0xCCFFFFFF); private final Desliza hoja = new Desliza(this::invalidate);
+    private static final int COL = 4; final EditText busca; private ArrayList<Apps.App> ver = new ArrayList<>(); private final Paint nom = U.texto(12, U.media, -1), nada = U.texto(15, U.media, 0xCCFFFFFF), pista = U.texto(15.5f, U.media, 0x99FFFFFF); private final Desliza hoja = new Desliza(this::invalidate);
     private int fil = 5, pag = 1; private float cel, celH, arr, ico; private Apps.App tocada; private final Resorte hunde = new Resorte(0, 420, .7f, x -> invalidate()), cambia = new Resorte(1, 260, .9f, x -> invalidate()); private float x0, y0, ax; private int modo; private VelocityTracker vel; private final int slop; private final Runnable largo = this::sostiene; private float suelto; private final RectF caja = new RectF();
 
     Cajon(Inicio in) {
         super(in, 130, .94f); slop = ViewConfiguration.get(in).getScaledTouchSlop(); nom.setTextAlign(Paint.Align.CENTER); nada.setTextAlign(Paint.Align.CENTER); nom.setShadowLayer(U.dp(4), 0, U.dp(1), 0x77000000);
-        busca = new EditText(in); busca.setBackground(null); busca.setHint("Buscar apps"); busca.setHintTextColor(0x99FFFFFF); busca.setTextColor(-1); busca.setTypeface(U.media); busca.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.dp(15.5f)); busca.setSingleLine(true); busca.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS); busca.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI); busca.setPadding(U.r(44), 0, U.r(16), 0); busca.setVisibility(GONE); busca.setGravity(Gravity.CENTER_VERTICAL);
+        busca = new EditText(in); busca.setBackground(null); busca.setContentDescription("Buscar apps"); busca.setTextColor(-1); busca.setTypeface(U.media); busca.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.dp(15.5f)); busca.setSingleLine(true); busca.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS); busca.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI); busca.setPadding(U.r(44), 0, U.r(16), 0); busca.setVisibility(GONE); busca.setGravity(Gravity.CENTER_VERTICAL);
         busca.addTextChangedListener(new TextWatcher() { public void beforeTextChanged(CharSequence s, int a, int b, int c) { } public void onTextChanged(CharSequence s, int a, int b, int c) { } public void afterTextChanged(Editable s) { filtra(); } });
         busca.setOnEditorActionListener((v, a, e) -> { if (!ver.isEmpty() && busca.length() > 0) lanza(0); return true; });
     }
@@ -42,7 +42,8 @@ final class Cajon extends Capa {
     void teclado(boolean s) { InputMethodManager m = (InputMethodManager) in.getSystemService(android.content.Context.INPUT_METHOD_SERVICE); if (s) { busca.requestFocus(); m.showSoftInput(busca, 0); } else { m.hideSoftInputFromWindow(getWindowToken(), 0); busca.clearFocus(); } }
 
     @Override protected void onDraw(Canvas c) {
-        int w = getWidth(); float x = ap.x, a = U.suave(.35f, .95f, x); if (w == 0 || x <= .002f) return; float m = U.dp(14); c.save(); c.translate(0, (1 - U.lim(x)) * U.dp(26)); in.fondo.vidrio(c, caja, caja.height() / 2, 0x4A000000, a); U.icono(c, getContext(), R.drawable.ic_buscar, caja.left + U.dp(24), caja.centerY(), U.dp(20), U.alfa(0xB3FFFFFF, a)); c.restore();
+        int w = getWidth(); float x = ap.x, a = U.suave(.35f, .95f, x); if (w == 0 || x <= .002f) return; float m = U.dp(14); c.save(); c.translate(0, (1 - U.lim(x)) * U.dp(26)); in.fondo.vidrio(c, caja, caja.height() / 2, 0x4A000000, a); U.icono(c, getContext(), R.drawable.ic_buscar, caja.left + U.dp(24), caja.centerY(), U.dp(20), U.alfa(0xB3FFFFFF, a));
+        if (busca.length() == 0) { pista.setColor(U.alfa(0x99FFFFFF, a)); c.drawText("Buscar apps", caja.left + U.dp(44), caja.centerY() - (pista.ascent() + pista.descent()) / 2, pista); } c.restore();          // la pista propia del campo salía corrida, debajo de la lupa
         if (ver.isEmpty()) { nada.setColor(U.alfa(0xCCFFFFFF, a)); c.drawText(in.apps.todas.isEmpty() ? "Buscando tus apps…" : "No hay ninguna app con ese nombre", w / 2f, arr + U.dp(80), nada); return; }
         int por = COL * fil, p0 = (int) Math.floor(hoja.x / w), n = ver.size(); float en = cambia.x;
         for (int g = Math.max(0, p0); g <= Math.min(pag - 1, p0 + 1); g++) for (int i = g * por; i < Math.min(n, (g + 1) * por); i++) {
