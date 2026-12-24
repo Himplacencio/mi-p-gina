@@ -172,8 +172,8 @@ if [[ -e "$flag" ]]; then
             "$(cat /usr/share/moonos/estilos/agregar-control.js)" >/dev/null 2>&1 && touch "$control"
     fi
     # Menús de vidrio esmerilado (diciembre de 2026): se rehace el tema «MoonOS Vidrio» una vez, solo si
-    # lo está usando (si eligió otro tema, no se toca)
-    menus="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-menus-vidrio-hecho"
+    # lo está usando (si eligió otro tema, no se toca). El «2» (24 de diciembre) quita unas franjas oscuras en los bordes.
+    menus="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-menus-vidrio2-hecho"
     if [[ ! -e "$menus" ]]; then
         tema="$(kreadconfig6 --file plasmarc --group Theme --key name 2>/dev/null)"
         if [[ "$tema" == moonos-vidrio ]]; then armar_vidrio && touch "$menus"; else touch "$menus"; fi
@@ -294,6 +294,14 @@ touch "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-mac-hecho"
 sleep 4
 reparar_dock
 
+# Estilo fluido (24 de diciembre de 2026): día gigante, ventanas como burbuja, menús que crecen, píldoras y bloqueo con
+# la música. En instalaciones nuevas viene puesto; a los PCs que ya tenían MoonOS no se les cambia: tienen la casilla
+# en Bienvenida → Hazlo tuyo. Tampoco va en los videos con la luna animada.
+if [[ "$estilo" != clasico && -x /usr/local/bin/moonos-estilo-fluido ]] \
+   && ! grep -qE 'moonos.demo=(musica|luna|recorrido)' /proc/cmdline 2>/dev/null; then
+    /usr/local/bin/moonos-estilo-fluido --nuevo
+fi
+
 # Panel táctil de notebook: desplazamiento natural (mueves los dedos hacia abajo y la página sube,
 # como en el celular). Solo el panel táctil integrado; el mouse (también USB o inalámbrico, aunque
 # diga ser «panel táctil») queda como siempre.
@@ -307,7 +315,7 @@ done
 touch "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-raton-arreglado"
 
 mkdir -p "$(dirname "$flag")"
-touch "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-isla-hecha"
+touch "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-isla-hecha" "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-menus-vidrio2-hecho"
 # (en una instalación nueva, la IA de Luna se ofrece en su presentación)
 touch "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-ia-preguntada"
 touch "$flag"

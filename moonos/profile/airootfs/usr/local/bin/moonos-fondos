@@ -1,0 +1,335 @@
+#!/usr/bin/env python3
+"""MoonOS · Fondos: un carrusel de tarjetas inclinadas para elegir el fondo del escritorio.
+
+Uso: moonos-fondos                 abre el carrusel (si ya está abierto, lo cierra)
+     moonos-fondos --agregar       elige una imagen del PC y la suma al carrusel
+     moonos-fondos --poner <ruta>  pone un fondo sin abrir nada
+     moonos-fondos --colores si|no el color de MoonOS sigue (o no) al fondo
+
+Los fondos salen de /usr/share/wallpapers, ~/.local/share/wallpapers y las carpetas «Fondos» o «Wallpapers» de Imágenes.
+"""
+import colorsys
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from PyQt6.QtCore import QObject, QSize, QStandardPaths, Qt, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtGui import QGuiApplication, QImage, QImageReader
+from PyQt6.QtNetwork import QLocalServer, QLocalSocket
+
+CASA = Path.home()
+CONF = Path(os.environ.get("XDG_CONFIG_HOME") or CASA / ".config") / "moonos" / "fondos.json"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME") or CASA / ".cache") / "moonos" / "fondos"
+MIOS = Path(os.environ.get("XDG_DATA_HOME") or CASA / ".local/share") / "wallpapers"
+QML = Path(__file__).resolve().parent.parent.parent / "share/moonos/fondos/Fondos.qml"
+if not QML.exists():
+    QML = Path("/usr/share/moonos/fondos/Fondos.qml")
+TIPOS = {".jpg", ".jpeg", ".png", ".webp", ".avif", ".jxl", ".bmp"}
+ALTO_MINI = 720          # alto de las miniaturas guardadas
+VERSION = 5              # cambia si cambia la forma de analizar los colores
+# primero los de MoonOS, en este orden
+ORDEN = ["Dunas", "Cumbre", "Panal", "Bosque", "Abismo", "Aurora", "Marea", "Seda", "Atardecer", "Rojo", "Capsulas"]
+
+
+def leer(f, si_no):
+    try:
+        return json.loads(Path(f).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return si_no
+
+
+def guardar(f, datos):
+    Path(f).parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(str(f) + ".nuevo")
+    tmp.write_text(json.dumps(datos, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(f)
+
+
+def mejor_imagen(carpeta):
+    """La imagen más grande de un paquete de fondos de Plasma."""
+    mejor, area = None, 0
+    try:
+        for f in (carpeta / "contents/images").iterdir():
+            if f.suffix.lower() in TIPOS:
+                n = f.stem.split("x")
+                a = int(n[0]) * int(n[1]) if len(n) == 2 and n[0].isdigit() and n[1].isdigit() else 1
+                if a > area:
+                    mejor, area = f, a
+    except OSError:
+        pass
+    return mejor
+
+
+def buscar():
+    """[(imagen, ruta para Plasma, nombre)] sin repetir."""
+    salida, vistos = [], set()
+
+    def sumar(imagen, ruta, nombre):
+        r = os.path.realpath(imagen)
+        if r not in vistos:
+            vistos.add(r)
+            salida.append((str(imagen), str(ruta), nombre))
+
+    def orden(p):
+        n = p.name.removeprefix("MoonOS-")
+        return (0, ORDEN.index(n), "") if p.name.startswith("MoonOS-") and n in ORDEN else (2 if p.name != "MoonOS" else 1, 0, p.name.lower())
+
+    fotos = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.PicturesLocation) or CASA / "Pictures")
+    carpetas = [MIOS] + [fotos / n for n in ("Fondos", "fondos", "Wallpapers", "wallpapers")] + [Path("/usr/share/wallpapers")]
+    for c in carpetas:
+        try:
+            cosas = sorted(c.iterdir(), key=orden)
+        except OSError:
+            continue
+        for p in cosas:
+            if p.name.startswith("WhiteSur"):      # vienen con el tema de íconos: imitan a los de Apple
+                continue
+            if p.is_dir() and (p / "contents/images").is_dir():
+                im = mejor_imagen(p)
+                if im:
+                    datos = leer(p / "metadata.json", {}).get("KPlugin", {})
+                    sumar(im, str(p) + "/", datos.get("Name[es]") or datos.get("Name") or p.name)
+            elif p.is_file() and p.suffix.lower() in TIPOS:
+                sumar(p, p, p.stem.replace("_", " ").replace("-", " "))
+    return salida
+
+
+def analizar(im):
+    """Mira los colores: en qué grupo va, qué color de acento le queda y si es claro donde va el día gigante."""
+    chica = im.scaled(48, 27, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation).convertToFormat(QImage.Format.Format_RGB32)
+    grupos, total, vivos = {}, 0.0, 0.0
+    claro, n = 0.0, 0
+    for y in range(chica.height()):
+        for x in range(chica.width()):
+            c = chica.pixelColor(x, y)
+            r, g, b = c.redF(), c.greenF(), c.blueF()
+            if 12 <= x < 36 and 5 <= y < 11:      # donde va el día gigante
+                claro += .299 * r + .587 * g + .114 * b; n += 1
+            h, l, s = colorsys.rgb_to_hls(r, g, b)
+            fuerza = (max(r, g, b) - min(r, g, b))
+            total += 1
+            vivos += fuerza
+            if fuerza > .06:
+                grado = h * 360
+                nombre = ("rojo" if grado < 9 or grado >= 344 else "naranja" if grado < 66 else "verde" if grado < 165
+                          else "azul" if grado < 248 else "morado")
+                v = grupos.setdefault(nombre, [0.0, 0.0, 0.0, 0.0])
+                v[0] += fuerza; v[1] += r * fuerza; v[2] += g * fuerza; v[3] += b * fuerza
+    claro = claro / max(n, 1)
+    if vivos / total < .075 or not grupos:
+        return {"grupo": "gris", "acento": "#aeb4c0", "claro": round(claro, 3)}
+    nombre, v = max(grupos.items(), key=lambda kv: kv[1][0])
+    h, l, s = colorsys.rgb_to_hls(v[1] / v[0], v[2] / v[0], v[3] / v[0])
+    r, g, b = colorsys.hls_to_rgb(h, .60 if nombre != "naranja" else .58, max(.55, min(.85, s * 1.25)))
+    return {"grupo": nombre, "acento": "#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255)), "claro": round(claro, 3)}
+
+
+def ficha(imagen, ruta, nombre, datos):
+    """Miniatura y colores de un fondo (se guardan para no repetir el trabajo)."""
+    try:
+        est = os.stat(imagen)
+    except OSError:
+        return None
+    clave = hashlib.md5(f"{imagen}|{est.st_mtime_ns}|{est.st_size}|{VERSION}".encode()).hexdigest()
+    mini = CACHE / f"{clave}.jpg"
+    d = datos.get(clave)
+    if not d or not mini.exists():
+        lector = QImageReader(imagen)
+        lector.setAutoTransform(True)
+        t = lector.size()
+        if t.isValid() and t.height() > ALTO_MINI:
+            lector.setScaledSize(QSize(round(t.width() * ALTO_MINI / t.height()), ALTO_MINI))
+        im = lector.read()
+        if im.isNull():
+            return None
+        CACHE.mkdir(parents=True, exist_ok=True)
+        im.convertToFormat(QImage.Format.Format_RGB32).save(str(mini), "JPG", 90)
+        d = analizar(im)
+        datos[clave] = d
+    return {"imagen": QUrl.fromLocalFile(imagen).toString(), "mini": QUrl.fromLocalFile(str(mini)).toString(),
+            "ruta": ruta, "nombre": nombre, **d}
+
+
+def js(codigo):
+    for orden in (["busctl", "--user", "call", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell", "evaluateScript", "s", codigo],
+                  ["qdbus6", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript", codigo]):
+        try:
+            if subprocess.run(orden, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15).returncode == 0:
+                return True
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    return False
+
+
+def fondo_actual():
+    f = Path(os.environ.get("XDG_CONFIG_HOME") or CASA / ".config") / "plasma-org.kde.plasma.desktop-appletsrc"
+    try:
+        for l in f.read_text(encoding="utf-8", errors="replace").split("\n"):
+            if l.startswith("Image="):
+                return l[6:].removeprefix("file://")
+    except OSError:
+        pass
+    return ""
+
+
+def acento(color):
+    subprocess.Popen(["plasma-apply-colorscheme", "--accent-color", color], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def ajustar(f):
+    """Lo que acompaña al fondo: letras claras u oscuras del día gigante y la misma foto en la pantalla de bloqueo de MoonOS."""
+    oscuro = "true" if f.get("claro", 0) > .52 else "false"
+    js("var ds = desktops(); for (var i = 0; i < ds.length; i++) { var ws = ds[i].widgets('org.moonos.dia'); for (var j = 0; j < ws.length; j++) {"
+       f"ws[j].currentConfigGroup = ['General']; ws[j].writeConfig('letrasOscuras', {oscuro}); }} }}")
+    try:
+        subprocess.run(["kwriteconfig6", "--file", "kscreenlockerrc", "--group", "Greeter", "--group", "Wallpaper", "--group", "org.moonos.bloqueo",
+                        "--group", "General", "--key", "Image", f["imagen"]], timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def poner(f):
+    """Pone el fondo en todas las pantallas."""
+    ruta = json.dumps("file://" + f["ruta"])
+    ok = js("var ds = desktops(); for (var i = 0; i < ds.length; i++) { var d = ds[i];"
+            "d.wallpaperPlugin = 'org.kde.image'; d.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];"
+            f"d.writeConfig('Image', {ruta}); }}")
+    ajustar(f)
+    c = leer(CONF, {})
+    if c.get("colores"):
+        acento(f["acento"])
+    c["ultimo"] = f["ruta"]
+    guardar(CONF, c)
+    return ok
+
+
+class Datos(QObject):
+    listo = pyqtSignal()
+    cambio = pyqtSignal()
+    cerrar = pyqtSignal()
+
+    def __init__(self):
+        super().__init__()
+        self._fondos, self._cola = [], []
+        self._colores = bool(leer(CONF, {}).get("colores"))
+        self._cache = leer(CACHE / "colores.json", {})
+        self._antes = len(self._cache)
+
+    def empezar(self):
+        self._cola = buscar()
+        self._fondos = []
+        self._seguir()
+
+    def _seguir(self):
+        """Los que ya tienen miniatura salen al tiro; los nuevos se van sumando sin trabar la ventana."""
+        import time
+        t = time.monotonic()
+        while self._cola and time.monotonic() - t < .10:
+            f = ficha(*self._cola.pop(0), self._cache)
+            if f:
+                self._fondos.append(f)
+        self.cambio.emit()
+        if self._cola:
+            QTimer.singleShot(0, self._seguir)
+        else:
+            if len(self._cache) != self._antes:
+                guardar(CACHE / "colores.json", self._cache)
+            self.listo.emit()
+
+    @pyqtProperty("QVariantList", notify=cambio)
+    def fondos(self):
+        return self._fondos
+
+    @pyqtProperty(str, constant=True)
+    def actual(self):
+        return fondo_actual()
+
+    @pyqtProperty(bool, notify=cambio)
+    def colores(self):
+        return self._colores
+
+    @pyqtSlot(bool, str)
+    def ponerColores(self, si, color):
+        self._colores = si
+        c = leer(CONF, {}); c["colores"] = si; guardar(CONF, c)
+        acento(color if si else "#8b7bff")
+        self.cambio.emit()
+
+    @pyqtSlot("QVariantMap", result=bool)
+    def poner(self, f):
+        return poner(f)
+
+    @pyqtSlot()
+    def agregar(self):
+        subprocess.Popen([sys.executable, os.path.abspath(__file__), "--agregar"], start_new_session=True)
+
+
+def agregar():
+    r = subprocess.run(["kdialog", "--title", "Agregar fondos a MoonOS", "--multiple", "--separate-output", "--getopenfilename", str(CASA),
+                        "Imágenes (*.jpg *.jpeg *.png *.webp *.avif *.jxl *.bmp)"], capture_output=True, text=True)
+    MIOS.mkdir(parents=True, exist_ok=True)
+    for f in filter(None, r.stdout.split("\n")):
+        o = Path(f)
+        if o.is_file() and o.suffix.lower() in TIPOS and not (MIOS / o.name).exists():
+            shutil.copy2(o, MIOS / o.name)
+    os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)])
+
+
+def main():
+    a = sys.argv[1:]
+    if a[:1] == ["--agregar"]:
+        return agregar()
+    if a[:1] == ["--colores"]:
+        c = leer(CONF, {}); c["colores"] = a[1:] == ["si"]; guardar(CONF, c)
+        if not c["colores"]:
+            acento("#8b7bff")
+            return 0
+        a = ["--poner", fondo_actual()]
+    solo_ajustar = a[:1] == ["--ajustar"]      # no cambia el fondo: acomoda las letras y el bloqueo al que ya está puesto
+    if solo_ajustar:
+        a = ["--poner", fondo_actual()]
+    if a[:1] == ["--poner"] and len(a) == 2 and a[1]:
+        app = QGuiApplication(sys.argv[:1]) if os.environ.get("WAYLAND_DISPLAY") else None      # noqa: F841 (Qt lo necesita vivo)
+        p = Path(a[1])
+        im = mejor_imagen(p) if p.is_dir() else p
+        f = ficha(str(im), str(p) + ("/" if p.is_dir() else ""), p.name, {}) if im else None
+        if solo_ajustar:
+            if f:
+                ajustar(f)
+            return 0 if f else 1
+        return 0 if f and poner(f) else 1
+    if a[:1] == ["--poner"]:
+        return 1
+
+    QGuiApplication.setDesktopFileName("moonos-fondos")
+    app = QGuiApplication(sys.argv)
+    # si ya está abierto, el mismo atajo lo cierra
+    nombre = f"moonos-fondos-{os.getuid()}"
+    s = QLocalSocket(); s.connectToServer(nombre)
+    if s.waitForConnected(200):
+        s.write(b"cerrar"); s.waitForBytesWritten(300)
+        return 0
+    QLocalServer.removeServer(nombre)
+    servidor = QLocalServer()
+    servidor.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
+    servidor.listen(nombre)
+
+    from PyQt6.QtQml import QQmlApplicationEngine
+    datos = Datos()
+    servidor.newConnection.connect(datos.cerrar.emit)
+    motor = QQmlApplicationEngine()
+    motor.setInitialProperties({"datos": datos})
+    datos.empezar()
+    motor.load(QUrl.fromLocalFile(str(QML)))
+    if not motor.rootObjects():
+        return 1
+    motor.quit.connect(app.quit)
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

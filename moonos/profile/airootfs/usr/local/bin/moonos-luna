@@ -951,6 +951,10 @@ def charla_extra(t, r, tiene):
         if tiene(r"\b(quita|saca|desactiva|apaga)\b"):
             return r("Listo: vuelve el vidrio de MoonOS.", run=["/usr/local/bin/moonos-estilo-noche", "quitar"])
         return r("Estilo Noche activado: barra y dock negros y el fondo «Cápsulas».", run=["/usr/local/bin/moonos-estilo-noche"])
+    if tiene(r"estilo fluido|ventanas? (de |como )?burbuja") and os.path.exists("/usr/local/bin/moonos-estilo-fluido"):
+        if tiene(r"\b(quita|saca|desactiva|apaga)\b"):
+            return r("Listo: quité el estilo fluido.", run=["/usr/local/bin/moonos-estilo-fluido", "quitar"])
+        return r("Estilo fluido activado.", run=["/usr/local/bin/moonos-estilo-fluido"])
     m = re.search(r"\b(color|tine|tiñe|pinta|pon)\b.*\b(" + "|".join(COLORES) + r")\b", t)
     if m:
         nombre = m.group(2)
@@ -963,6 +967,8 @@ def charla_extra(t, r, tiene):
         return r("Modo claro activado.", run=["plasma-apply-colorscheme", "BreezeLight"])
     if tiene(r"renombra(r)? .*archivos|renombrar en masa|cambiar (el )?nombre de (varios|muchos|todos)"):
         return r("Te abro KRename: agrega los archivos y elige cómo nombrarlos.", abrir="org.kde.krename.desktop")
+    if tiene(r"cambia(r)? (el |los )?fondo|fondos? de pantalla|(abre|muestra|ver) (los )?fondos") and os.path.exists("/usr/share/applications/moonos-fondos.desktop"):
+        return r("Te abro los fondos: elige con las flechas y pulsa Enter.", abrir="moonos-fondos.desktop")
     if tiene(r"cambia(r)? (el )?fondo|fondo de pantalla"):
         return r("Te abro la Bienvenida, en «Hazlo tuyo» eliges el fondo.", abrir="moonos-bienvenida.desktop")
     if tiene(r"novedades|que hay de nuevo|que trae la actualizacion"):

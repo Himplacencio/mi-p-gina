@@ -29,7 +29,28 @@ PlasmoidItem {
         return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
     }
     function call(name) { if (player && typeof player[name] === "function") player[name]() }
-    Timer { interval: 1000; repeat: true; running: root.playing && root.expanded; onTriggered: root.call("updatePosition") }
+    Timer { interval: root.letraEstado === "ok" ? 400 : 1000; repeat: true; triggeredOnStart: true; running: root.playing && root.expanded; onTriggered: root.call("updatePosition") }
+
+    // ---------- la letra (moonos-letra): solo si la persona la activó, y se busca al abrir el panel ----------
+    property string letraEstado: ""
+    property var letra: []
+    property string letraDe: ""
+    function comillas(t) { return "'" + String(t).replace(/'/g, "'\\''") + "'" }
+    function buscarLetra() {
+        const clave = track + "|" + artist
+        if (!expanded || track === "" || artist === "") { if (track === "" || artist === "") letraEstado = ""; return }
+        if (clave === letraDe && letraEstado !== "apagada" && letraEstado !== "sin-internet") return
+        letraDe = clave; letra = []; letraEstado = "buscando"
+        correr("moonos-letra --cancion=" + comillas(track) + " --artista=" + comillas(artist) + " --album=" + comillas(player.album || "")
+               + " --segundos=" + Math.round(lengthUs / 1000000), function (s) {
+            if (root.letraDe !== clave) return
+            let d = { estado: "", lineas: [] }
+            try { d = JSON.parse(s) } catch (e) {}
+            root.letra = d.lineas || []; root.letraEstado = d.estado || "" })
+    }
+    onTrackChanged: esperaLetra.restart()
+    onArtistChanged: esperaLetra.restart()
+    Timer { id: esperaLetra; interval: 300; onTriggered: root.buscarLetra() }      // el título y el artista no siempre cambian a la vez
 
     // ---------- avisos (duran 2,2 s) ----------
     property string avisoTipo: ""
@@ -67,7 +88,7 @@ PlasmoidItem {
         correr("timeout 3 bluetoothctl show 2>&1 || true", function (salida) {
             root.bluetooth = /Powered: yes/.test(salida) ? true : /Powered: no/.test(salida) ? false : null })
     }
-    onExpandedChanged: if (expanded) leerEstado()
+    onExpandedChanged: () => { if (root.expanded) { leerEstado(); buscarLetra() } }
     function hacer(nombre) {
         const abrir = { "captura": "spectacle -r", "musica": "moonos-musica", "clima": "moonos-clima", "ajustes": "systemsettings",
                         "bloquear": "loginctl lock-session",
@@ -122,6 +143,8 @@ PlasmoidItem {
         Layout.preferredHeight: panel.implicitHeight
         Layout.minimumWidth: panel.implicitWidth
         Layout.minimumHeight: panel.implicitHeight
+        Layout.maximumWidth: panel.implicitWidth
+        Layout.maximumHeight: panel.implicitHeight
         Panel {
             id: panel
             anchors.fill: parent
@@ -130,6 +153,10 @@ PlasmoidItem {
             progreso: root.lengthUs > 0 ? root.positionUs / root.lengthUs : 0
             tiempo: root.lengthUs > 0 ? root.fmt(root.positionUs) : ""
             falta: root.lengthUs > 0 ? "-" + root.fmt(root.lengthUs - root.positionUs) : ""
+            msAhora: root.positionUs / 1000; abierto: root.expanded
+            letraEstado: root.letraEstado; letra: root.letra
+            onIrA: (parte) => { if (root.player && root.lengthUs > 0) { root.player.position = Math.round(parte * root.lengthUs); root.call("updatePosition") } }
+            onPedirLetra: root.correr("moonos-letra --activar", function () { root.buscarLetra() })
             volumen: cargaVolumen.item ? cargaVolumen.item.nivel : -1
             mudo: cargaVolumen.item ? cargaVolumen.item.mudo : false
             wifi: root.wifi; bluetooth: root.bluetooth

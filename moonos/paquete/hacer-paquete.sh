@@ -45,7 +45,12 @@ incluir=(
   etc/systemd/system/moonosfondo.slice etc/systemd/system/moonos-drivers.service etc/systemd/system/moonos-firewall.service
   usr/local/bin/moonos-reparar-actualizacion etc/systemd/system/moonos-reparar-temprano.service etc/systemd/system/moonos-reparar-actualizacion.service
   etc/systemd/system/moonos-drivers-revisar.service
-  usr/share/kwin/effects/moonos-menu
+  usr/share/kwin/effects/moonos-menu usr/share/kwin/effects/moonos-burbuja
+  usr/local/bin/moonos-estilo-fluido usr/local/bin/moonos-letra usr/local/bin/moonos-fondos usr/share/moonos/fondos usr/share/fonts/moonos
+  usr/share/applications/moonos-fondos.desktop usr/share/kglobalaccel/moonos-fondos.desktop
+  usr/share/plasma/plasmoids/org.moonos.dia usr/share/plasma/wallpapers/org.moonos.bloqueo
+  usr/share/wallpapers/MoonOS-Dunas usr/share/wallpapers/MoonOS-Cumbre usr/share/wallpapers/MoonOS-Panal usr/share/wallpapers/MoonOS-Bosque
+  usr/share/wallpapers/MoonOS-Rojo usr/share/wallpapers/MoonOS-Aurora usr/share/wallpapers/MoonOS-Atardecer usr/share/wallpapers/MoonOS-Abismo
   usr/local/bin/moonos-copias usr/local/bin/moonos-volver etc/systemd/system/moonos-copias.service usr/share/applications/moonos-volver.desktop etc/xdg/autostart/moonos-volver.desktop
   etc/xdg/autostart/moonos-bienvenida.desktop etc/xdg/autostart/moonos-luna-presentacion.desktop etc/xdg/autostart/moonos-luna-saludo.desktop
   etc/xdg/autostart/moonos-user-setup.desktop etc/xdg/autostart/moonos-novedades.desktop

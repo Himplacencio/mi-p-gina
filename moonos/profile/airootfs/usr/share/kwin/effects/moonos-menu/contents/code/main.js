@@ -21,7 +21,9 @@ var menuMoonOS = {
     },
     abierta: function (w) {
         if (effects.hasActiveFullScreenEffect || !menuMoonOS.esMenu(w) || !w.visible) return;
-        if (effect.isGrabbed(w, Effect.WindowAddedGrabRole)) return;
+        // «true»: le quita el turno a «Ventanas emergentes que se desvanecen» de KDE. Sin esto ese efecto ganaba y
+        // el menú solo se fundía, sin crecer (se descubrió el 24 de diciembre de 2026).
+        if (!effect.grab(w, Effect.WindowAddedGrabRole, true)) return;
         w.setData(Effect.WindowForceBlurRole, true);
         w.setData(Effect.WindowForceBackgroundContrastRole, true);
         w.moonosEntrada = animate({
@@ -37,7 +39,7 @@ var menuMoonOS = {
     },
     cerrada: function (w) {
         if (effects.hasActiveFullScreenEffect || !menuMoonOS.esMenu(w) || !w.visible) return;
-        if (effect.isGrabbed(w, Effect.WindowClosedGrabRole)) return;
+        if (!effect.grab(w, Effect.WindowClosedGrabRole, true)) return;
         if (w.moonosEntrada) { cancel(w.moonosEntrada); delete w.moonosEntrada; }
         w.setData(Effect.WindowForceBlurRole, true);
         w.setData(Effect.WindowForceBackgroundContrastRole, true);
