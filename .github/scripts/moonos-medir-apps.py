@@ -154,7 +154,7 @@ def idioma_steam(todo):
         print(sh("grep -i -m5 language ~/.steam/registry.vdf; ls -la ~/.steam | head -20"), flush=True)
         sh(f"spectacle -b -n -f -o '/tmp/{que.split()[0]}.png'; curl -s -T '/tmp/{que.split()[0]}.png' http://10.0.2.2:8002/{que.split()[0]}.png")
         sh("steam -shutdown", 40) if shutil.which("steam") else None
-        time.sleep(15); sh("pkill -9 -f steam; true"); time.sleep(3)
+        time.sleep(15); sh("pkill -9 -x steam; pkill -9 -x steamwebhelper; pkill -9 -f '[.]local/share/Steam/'"); time.sleep(3)
     print(sh("locale | head -3; ls -la ~/.steam ~/.local/share/Steam 2>&1 | head"))
     abrir_steam("antes (Steam tal cual)")
     sh("rm -rf ~/.steam ~/.steampath ~/.steampid ~/.local/share/Steam")
