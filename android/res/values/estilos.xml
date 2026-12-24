@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="noche">#0B0A14</color>
+    <style name="Inicio" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/noche</item>
+        <item name="android:colorAccent">#A996FF</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowContentTransitions">false</item>
+        <item name="android:windowAnimationStyle">@style/Movimiento</item>
+    </style>
+    <!-- cómo entra MoonOS al volver de una app (los celulares que imponen sus propias animaciones lo ignoran) -->
+    <style name="Movimiento" parent="@android:style/Animation.Activity">
+        <item name="android:taskToFrontEnterAnimation">@anim/vuelve</item>
+        <item name="android:taskToFrontExitAnimation">@anim/quieto</item>
+        <item name="android:taskOpenEnterAnimation">@anim/vuelve</item>
+        <item name="android:taskCloseEnterAnimation">@anim/vuelve</item>
+        <item name="android:wallpaperOpenEnterAnimation">@anim/vuelve</item>
+    </style>
+</resources>
