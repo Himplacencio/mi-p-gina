@@ -10,9 +10,9 @@ adb shell settings put secure enabled_accessibility_services '""'; adb uninstall
 bash "$AQUI/prueba/construir.sh" "$T/prueba.apk" >/dev/null && adb install -r "$T/prueba.apk" >/dev/null || exit 1; [ "$API" -ge 33 ] && adb shell pm grant $Q android.permission.POST_NOTIFICATIONS
 adb shell wm size 1080x2404; adb shell wm density 440; sleep 2; adb logcat -c; adb logcat -b crash -c; adb shell cmd package set-home-activity $P/.Inicio; adb shell am start -W -n $P/.Inicio >/dev/null
 adb shell settings put secure enabled_accessibility_services $P/$P.Sistema; adb shell settings put secure accessibility_enabled 1; if [ "$API" -ge 28 ]; then adb shell cmd notification allow_listener $P/$P.Avisos; else adb shell settings put secure enabled_notification_listeners $P/$P.Avisos; fi; sleep 5; es "panel=0" "el servicio está puesto"
-adb shell am broadcast -n $Q/.Manda --ei importa 2 --es titulo Nada --es texto Nada >/dev/null; sleep 1          # la primera vez Android tarda en encender la app
+adb shell am broadcast -f 0x10000020 -n $Q/.Manda --ei importa 2 --es titulo Nada --es texto Nada >/dev/null; sleep 1          # la primera vez Android tarda en encender la app
 donde() { if [ "$1" = app ]; then adb shell am start -W -n $Q/.Juego --ez normal true >/dev/null; else t keyevent HOME; fi; sleep 2.5; }
-manda() { adb shell "am broadcast -n $Q/.Manda --ei importa $1 --ei id $2 --es titulo '$3' --es texto '$4' $5" >/dev/null; }
+manda() { adb shell "am broadcast -f 0x10000020 -n $Q/.Manda --ei importa $1 --ei id $2 --es titulo '$3' --es texto '$4' $5" >/dev/null; }
 # cuánto cambió la parte de arriba de la pantalla, debajo de la barra, en cada momento
 mira() { adb shell 'for i in 1 2 3 4; do screencap /sdcard/a$i.raw; sleep .6; done'; local r= i; for i in 1 2 3 4; do adb pull /sdcard/a$i.raw "$T/a$i" >/dev/null 2>&1; r="$r $(python3 "$AQUI/comparar.py" --franja 180 330 "$T/sin" "$T/a$i" | cut -d. -f1)"; done; echo $r; }
 id=10
