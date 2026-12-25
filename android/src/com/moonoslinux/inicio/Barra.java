@@ -29,6 +29,7 @@ final class Barra extends View {
         if (Intent.ACTION_BATTERY_CHANGED.equals(i.getAction())) { int n = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 100) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)); boolean k = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0; if (k && !carga && visible) { late.v = 9; late.a(0); } bateria = n; carga = k; grados = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f; }
         else in.minuto(); reloj(); } };
     private boolean visible; private final Red red; private final Paint grande = U.texto(16.5f, U.semi, -1), dentro_ = U.texto(11.5f, U.negrita, -1); private final Path cuerpo = new Path();
+    static boolean hayIsla() { return U.si("isla", true); }
     static boolean iphone() { return U.si("iphone", true); }
 
     Barra(Context x, Casa in) {
@@ -44,7 +45,7 @@ final class Barra extends View {
     /** Android sigue diciendo que hay música unos segundos después de la pausa: también se mira si alguna app está sonando de verdad. */
     private boolean suenaYa() { return audio.isMusicActive() && !audio.getActivePlaybackConfigurations().isEmpty(); }
     private void musica(boolean s) { if (s != musica) { musica = s; suena.a(s ? 1 : 0); antes = 0; invalidate(); } }
-    void abre(boolean s) { removeCallbacks(cierraSola); if (s) { postDelayed(cierraSola, 7000); in.cierraCentro(); } if (s != abierta) { abierta = s; crece.a(s ? 1 : 0); in.capas(); } }
+    void abre(boolean s) { s &= hayIsla(); removeCallbacks(cierraSola); if (s) { postDelayed(cierraSola, 7000); in.cierraCentro(); } if (s != abierta) { abierta = s; crece.a(s ? 1 : 0); in.capas(); } }
     /** Encima de otras apps, o en el inicio si nadie toca la pantalla, la isla cerrada no se mueve: animarla todo el rato que suena algo (un video también cuenta) gasta batería. */
     private boolean quieta() { return !abierta && crece.x < .02f && (!(in instanceof Inicio) || SystemClock.uptimeMillis() - ((Inicio) in).toque > 8000); }
     void tinta() { r.set(0, 0, getWidth(), alto()); tinta = in.claro(r) > .47f ? 0xFF16141F : -1; invalidate(); }
@@ -66,7 +67,8 @@ final class Barra extends View {
         hora.setColor(col); float hx = w - m - hora.measureText(reloj); texto(c, reloj, hx, cy, hora); String b = bateria + "%"; float bw = chico.measureText(b), pw = bw + U.dp(16) + (carga ? U.dp(9) : 0), px = hx - U.dp(8) - pw; pildora(c, px, cy, pw, col);
         r.set(px, cy - U.dp(10), px + pw, cy + U.dp(10)); corte.rewind(); corte.addRoundRect(r, U.dp(10), U.dp(10), Path.Direction.CW); c.save(); c.clipPath(corte); p.setColor(carga ? U.alfa(U.VERDE, .34f) : bateria <= 15 ? U.alfa(U.ROJO, .6f) : U.alfa(col, .13f)); c.drawRect(px, r.top, px + pw * bateria / 100f, r.bottom, p); c.restore(); texto(c, b, px + U.dp(8), cy, chico);
         if (carga) rayo(c, px + pw - U.dp(11), cy, col); der.set(px - U.dp(8), 0, w, h + U.dp(8)); }
-        // la isla
+        // la isla, si la persona no la quitó
+        if (!hayIsla()) { isla.setEmpty(); return; }
         boolean pegada = ip && in.muesca() != null; float ha = Math.min(h - U.dp(3), U.dp(34)), wa = Math.min(w - U.dp(20), U.dp(350)), hAb = h + U.dp(musica ? 104 : 94);
         float iw = U.mez(wc, wa, g), ih = U.mez(ha, hAb, g), ic = U.mez(mcx, w / 2f, U.lim(g)), top = U.dp(2); if (in.muesca() != null) { top = Math.min(U.dp(2), in.muesca().bottom - ha + U.dp(3)); top = Math.max(0, top); } if (pegada) { top = 0; ha = Math.max(ha, in.muesca().bottom + U.dp(2)); ih = U.mez(ha, hAb, g); }
         isla.set(ic - iw / 2, top, ic + iw / 2, top + ih); float ra = U.mez(ha / 2, U.dp(32), U.lim(g)); p.setColor(0xFF000000); if (g > .02f) p.setShadowLayer(U.dp(22) * U.lim(g), 0, U.dp(8), 0x66000000); if (pegada) { cejas(ra); c.drawPath(cuerpo, p); } else c.drawRoundRect(isla, ra, ra, p); p.clearShadowLayer();
@@ -119,7 +121,7 @@ final class Barra extends View {
     @Override public boolean onTouchEvent(MotionEvent e) {
         float x = e.getX(), y = e.getY();
         switch (e.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN: x0 = x; y0 = y; t.set(isla); t.inset(-U.dp(6), -U.dp(8)); dentro = t.contains(x, y); if (!dentro && !der.contains(x, y) && !izq.contains(x, y)) { if (abierta) abre(false); return false; } apretado = boton(x, y); if (dentro && !abierta) { late.a(1); } invalidate(); return true;
+            case MotionEvent.ACTION_DOWN: x0 = x; y0 = y; t.set(isla); t.inset(-U.dp(6), -U.dp(8)); dentro = hayIsla() && t.contains(x, y); if (!dentro && !der.contains(x, y) && !izq.contains(x, y)) { if (abierta) abre(false); return false; } apretado = boton(x, y); if (dentro && !abierta) { late.a(1); } invalidate(); return true;
             case MotionEvent.ACTION_MOVE: if (y - y0 > U.dp(26) && !dentro) { if (x0 > getWidth() * .6f) in.centro(-1); else in.avisos(); e.setAction(MotionEvent.ACTION_CANCEL); y0 = 1e9f; }
                 else if (dentro && Math.abs(y - y0) > U.dp(18) && y0 < 1e8f) { if (y < y0 && abierta) abre(false); late.a(0); apretado = -1; y0 = 1e9f; } return true;          // deslizar sobre la isla no es tocarla; hacia arriba la cierra
             case MotionEvent.ACTION_UP: late.a(0); if (y0 > 1e8f) return true;
