@@ -234,6 +234,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - «Buscar actualización» abre la página con `?app=versión`; la página lo compara con `data-version` de `#app-version`: **subirlo junto con el enlace del APK**.
   - Android 14 a veces no ofrece la orden de guardar su panel aunque esté abierto (responde que no): por eso también se usa el aviso de antes
     (`ACTION_CLOSE_SYSTEM_DIALOGS`), que sigue permitido con un servicio de accesibilidad y destino Android 11 o menor.
+  - **Isla (0.1.8):** se puede quitar en Ajustes de MoonOS → «Isla» (lo pidió la gente); viene encendida. Sin ella tampoco están los controles de música ni la cuenta regresiva de arriba.
+    En una corrida la barra encima de otra app se redibujó 12 veces en 8 segundos (Android 14) y no se repitió: no se encontró la causa.
   - **Barras mezcladas (0.1.7):** al llegar un aviso o al volver al inicio se veían juntas la barra de Android y la nuestra. `Techo.tapa()` pone la copia encima y la tira negra se queda hasta que
     esa copia está dibujada. Con los avisos solo se hace en marcas con Android casi puro (`ASOMA` en `Sistema.java`): en las demás podría esconder un pedazo del aviso, y en Android 8 lo tapa el aviso mismo.
   - **Batería (25 de diciembre):** el dueño avisó que la 0.1.5 completa le gastaba batería en su vivo. En el celular virtual, quieta casi no gasta, así que se quitó lo que
