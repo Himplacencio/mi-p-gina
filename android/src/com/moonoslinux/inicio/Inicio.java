@@ -17,7 +17,7 @@ import java.util.ArrayList;
 
 /** MoonOS como pantalla de inicio del celular. */
 public final class Inicio extends Activity implements Casa {
-    Apps apps; Fondo fondo; Escritorio esc; Cajon cajon; Dock dock; Fondos fondos; Centro centro; Fiesta fiesta; Ajustes ajustes, guia; Ligero ligero; Barra barra; Menu menu; Burbuja burbuja; boolean ofrece; float arriba, abajo; RectF muesca; boolean adelante; private FrameLayout raiz; private boolean suya; private int tinte = 1; private final Resorte cede = new Resorte(0, 260, 1f, x -> capas()); private final Runnable guarda = this::barra, regresa = () -> cede.a(0), suelta = () -> { if (adelante && burbuja.abierta) { burbuja.cierra(); if (!suya) cede.a(0); } }; private final Resorte sube = new Resorte(0, 90, .86f, x -> capas());
+    Apps apps; Fondo fondo; Escritorio esc; Cajon cajon; Dock dock; Fondos fondos; Centro centro; Fiesta fiesta; Ajustes ajustes, guia; Ligero ligero; Barra barra; Menu menu; Burbuja burbuja; boolean ofrece, ofrecePanel; float arriba, abajo; RectF muesca; boolean adelante; private FrameLayout raiz; private boolean suya; private int tinte = 1; private final Resorte cede = new Resorte(0, 260, 1f, x -> capas()); private final Runnable guarda = this::barra, regresa = () -> cede.a(0), suelta = () -> { if (adelante && burbuja.abierta) { burbuja.cierra(); if (!suya) cede.a(0); } }; private final Resorte sube = new Resorte(0, 90, .86f, x -> capas());
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b); U.prepara(this); if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
@@ -109,7 +109,7 @@ public final class Inicio extends Activity implements Casa {
         return super.dispatchTouchEvent(e);
     }
     /** Para la prueba: cuál de las dos barras se ve. */
-    @Override public void dump(String pre, java.io.FileDescriptor fd, java.io.PrintWriter w, String[] a) { w.println(pre + "MoonOS barra=" + Math.round(barra.getAlpha() * 100) + " android=" + (suya ? 1 : 0) + " levantado=" + (burbuja.abierta ? 1 : 0) + " centro=" + (centro.abierta ? 1 : 0) + ligero.estado() + ajustes.estado()); }
+    @Override public void dump(String pre, java.io.FileDescriptor fd, java.io.PrintWriter w, String[] a) { w.println(pre + "MoonOS barra=" + Math.round(barra.getAlpha() * 100) + " android=" + (suya ? 1 : 0) + " levantado=" + (burbuja.abierta ? 1 : 0) + " centro=" + (centro.abierta ? 1 : 0) + ligero.estado() + ajustes.estado() + (guia == null ? "" : guia.estado())); }
     /** Baja el panel de notificaciones de Android. */
     @Override @SuppressLint("WrongConstant") public void avisos() { if (Sistema.abre()) return; try { Class.forName("android.app.StatusBarManager").getMethod("expandNotificationsPanel").invoke(getSystemService("statusbar")); } catch (Exception e) { aviso("Desliza desde el borde de arriba para ver tus notificaciones"); } }
     void aviso(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
@@ -118,7 +118,8 @@ public final class Inicio extends Activity implements Casa {
     boolean esInicio() {
         if (Build.VERSION.SDK_INT >= 29) { RoleManager q = getSystemService(RoleManager.class); if (q != null && q.isRoleAvailable(RoleManager.ROLE_HOME)) return q.isRoleHeld(RoleManager.ROLE_HOME); }
         ResolveInfo r = getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 65536); return r != null && r.activityInfo.packageName.equals(getPackageName()); }
-    void revisaInicio() { boolean o = !esInicio() && !U.si("noofrecer", false); if (o != ofrece) { ofrece = o; esc.invalidate(); } }
+    /** Lo que falta para que MoonOS quede entero: ser la pantalla de inicio y, en la edición completa, el permiso del panel (sin él se sigue viendo todo lo de Android). */
+    void revisaInicio() { boolean ya = esInicio(), o = !ya && !U.si("noofrecer", false), q = ya && Sistema.hay() && !Sistema.activo() && !U.si("nopanel", false); if (o != ofrece || q != ofrecePanel) { ofrece = o; ofrecePanel = q; esc.invalidate(); } }
     void pideInicio() {
         if (Build.VERSION.SDK_INT >= 29 && !esInicio()) { RoleManager r = getSystemService(RoleManager.class); if (r != null && r.isRoleAvailable(RoleManager.ROLE_HOME)) try { startActivityForResult(r.createRequestRoleIntent(RoleManager.ROLE_HOME), 2); return; } catch (Exception e) { /* se abre la página de ajustes */ } }
         if (!Apps.ir(this, Settings.ACTION_HOME_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) aviso("Búscalo en Ajustes del celular → Apps → Apps predeterminadas");

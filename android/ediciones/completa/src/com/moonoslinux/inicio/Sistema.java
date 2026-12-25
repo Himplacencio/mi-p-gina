@@ -60,12 +60,13 @@ public final class Sistema extends AccessibilityService implements Casa {
     }
     /**
      * Guarda el panel de Android y saca el nuestro. Mientras el dedo mueve el de Android, el sistema no hace caso, y no hay cómo saber cuándo lo
-     * suelta: por eso se insiste un rato. Si el panel ya está guardado, no pasa nada.
+     * suelta: por eso se insiste un rato. Si el panel ya está guardado, no pasa nada. A veces Android 14 olvida ofrecer la orden de guardarlo (responde
+     * que no aunque esté abierto): entonces se le pide por el otro camino, el de antes.
      */
     void enVezDelDeAndroid(boolean abre) { if (bloqueado()) return; veces = 0; mano.removeCallbacks(quita); quita.run(); if (abre) panel.abre(); }
     private final Handler mano = new Handler(Looper.getMainLooper()); private int veces;
     @SuppressWarnings("deprecation") private final Runnable quita = new Runnable() { public void run() {
-        if (bloqueado()) return; boolean b = true; if (Build.VERSION.SDK_INT >= 31) b = performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE); else if (veces == 0) sendBroadcast(new Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)); nota("guarda el de Android, vez " + veces + ": " + b); if (++veces < 6) mano.postDelayed(this, 200 + 150 * veces);
+        if (bloqueado()) return; boolean b = true; if (Build.VERSION.SDK_INT >= 31) b = performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE); if (Build.VERSION.SDK_INT >= 31 ? !b : veces == 0) sendBroadcast(new Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)); nota("guarda el de Android, vez " + veces + ": " + b); if (++veces < 6) mano.postDelayed(this, 200 + 150 * veces);
     } };
     /** Registro corto para entender qué pasó en la prueba. No lleva nada de la persona. */
     static void nota(String q) { android.util.Log.i("MoonOS", q); }

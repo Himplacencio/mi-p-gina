@@ -29,8 +29,8 @@ final class Escritorio extends View {
             float y = h * .235f, a = sub.getTextSize(), k = 1 - U.lim(e); c.save(); c.translate(0, k * U.dp(26)); int d0 = dia.getColor(), s0 = sub.getColor(); dia.setColor(U.alfa(d0, e)); sub.setColor(U.alfa(s0, e)); dia.setLetterSpacing(.13f + .10f * k);
             c.drawText(s1, w / 2f + dia.getTextSize() * .06f, y, dia); c.drawText(s2, w / 2f + a * .14f, y + a * 2.1f, sub); c.drawText(s3, w / 2f + a * .14f, y + a * 4.0f, sub); dia.setColor(d0); sub.setColor(s0); c.restore();
         }
-        if (in.ofrece) {                                                                // todavía no es la pantalla de inicio
-            String t = "Poner MoonOS como tu inicio"; float tw = bot.measureText(t), al = U.dp(46), an = tw + U.dp(80), y = in.dock.arribaDe() - U.dp(26) - al; aviso.set((w - an) / 2, y, (w + an) / 2, y + al); in.fondo.vidrio(c, aviso, al / 2, U.VIDRIO, e); U.icono(c, getContext(), R.drawable.ic_casa, aviso.left + U.dp(25), aviso.centerY(), U.dp(20), U.alfa(U.LILA, e)); bot.setColor(U.alfa(-1, e)); c.drawText(t, aviso.left + U.dp(42), aviso.centerY() + U.dp(5), bot); equis.set(aviso.right - U.dp(38), aviso.top, aviso.right, aviso.bottom); U.icono(c, getContext(), R.drawable.ic_cerrar, equis.centerX() - U.dp(2), equis.centerY(), U.dp(16), U.alfa(0x99FFFFFF, e));
+        if (in.ofrece || in.ofrecePanel) {
+            String t = in.ofrece ? "Poner MoonOS como tu inicio" : "Activar la barra y el panel de MoonOS"; float tw = bot.measureText(t), al = U.dp(46), an = tw + U.dp(80), y = in.dock.arribaDe() - U.dp(26) - al; aviso.set((w - an) / 2, y, (w + an) / 2, y + al); in.fondo.vidrio(c, aviso, al / 2, U.VIDRIO, e); U.icono(c, getContext(), in.ofrece ? R.drawable.ic_casa : R.drawable.ic_celular, aviso.left + U.dp(25), aviso.centerY(), U.dp(20), U.alfa(U.LILA, e)); bot.setColor(U.alfa(-1, e)); c.drawText(t, aviso.left + U.dp(42), aviso.centerY() + U.dp(5), bot); equis.set(aviso.right - U.dp(38), aviso.top, aviso.right, aviso.bottom); U.icono(c, getContext(), R.drawable.ic_cerrar, equis.centerX() - U.dp(2), equis.centerY(), U.dp(16), U.alfa(0x99FFFFFF, e));
         }
     }
 
@@ -51,5 +51,5 @@ final class Escritorio extends View {
         if (modo == 1) in.cajon.arrastra((y0 - y) / (getHeight() * .42f)); if (modo == 2 && y - y0 > U.dp(44)) { modo = 9; if (x0 > getWidth() * .66f) in.centro(-1); else in.avisos(); } if (modo == 3 && Math.abs(x - x0) > U.dp(90)) { modo = 9; in.fondos.abre(); }
     }
     private void fin() { modo = 0; if (vel != null) { vel.recycle(); vel = null; } }
-    private void toca(float x, float y) { if (in.ofrece && aviso.contains(x, y)) { if (equis.contains(x, y)) { U.pon("noofrecer", true); in.revisaInicio(); } else in.pideInicio(); } else if (U.si("dia", true) && zona.contains(x, y)) Apps.ir(getContext(), android.provider.AlarmClock.ACTION_SHOW_ALARMS); }
+    private void toca(float x, float y) { if ((in.ofrece || in.ofrecePanel) && aviso.contains(x, y)) { if (equis.contains(x, y)) { U.pon(in.ofrece ? "noofrecer" : "nopanel", true); in.revisaInicio(); } else if (in.ofrece) in.pideInicio(); else in.guia.abre(); } else if (U.si("dia", true) && zona.contains(x, y)) Apps.ir(getContext(), android.provider.AlarmClock.ACTION_SHOW_ALARMS); }
 }
