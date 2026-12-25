@@ -1,7 +1,7 @@
 """Música y efectos propios del video de la app: python sonido.py salida.wav
 Todo está hecho aquí con matemáticas: no usa ninguna grabación ni canción de otra persona. 124 golpes por minuto; los cortes del video caen en los golpes."""
 import sys, os, numpy as np
-from scipy.signal import butter, sosfilt, sosfiltfilt, fftconvolve
+from scipy.signal import resample_poly, butter, sosfilt, sosfiltfilt, fftconvolve
 from scipy.ndimage import minimum_filter1d, uniform_filter1d
 from scipy.io import wavfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -199,7 +199,8 @@ def lufs(x):
     """Volumen percibido (ITU-R BS.1770, con las dos puertas)."""
     y = sosfilt([[1.53512485958697, -2.69169618940638, 1.19839281085285, 1, -1.69065929318241, .73248077421585], [1., -2., 1., 1, -1.99004745483398, .99007225036621]], x, axis=0); w = int(.4 * SR); p = np.array([(y[i:i + w] ** 2).mean(0).sum() for i in range(0, len(y) - w, w // 4)]); l = -.691 + 10 * np.log10(p + 1e-12); q = p[l > -70]; u = -.691 + 10 * np.log10(q.mean()) - 10; return -.691 + 10 * np.log10(p[(l > -70) & (l > u)].mean())
 def limita(x, techo=.86):
-    p = np.abs(x).max(1); w = int(.004 * SR); g = np.minimum(1, techo / np.maximum(p, 1e-9)); g = minimum_filter1d(g, 2 * w + 1); g = uniform_filter1d(g, 2 * w + 1); r = np.empty_like(g); v = 1.; k = 1 - np.exp(-1 / (.060 * SR)); gl = g.tolist()
+    """Baja solo los picos. Los busca entre muestra y muestra (4 veces más fino): ahí se esconden los que después distorsionan al comprimir."""
+    p = np.abs(resample_poly(x, 4, 1, axis=0)[:4 * len(x)]).reshape(len(x), 4, -1).max((1, 2)); w = int(.004 * SR); g = np.minimum(1, techo / np.maximum(p, 1e-9)); g = minimum_filter1d(g, 2 * w + 1); g = uniform_filter1d(g, 2 * w + 1); r = np.empty_like(g); v = 1.; k = 1 - np.exp(-1 / (.060 * SR)); gl = g.tolist()
     for i, a in enumerate(gl): v = a if a < v else v + (a - v) * k; r[i] = v
     return x * r[:, None]
 meta = float(os.environ.get('LUFS', -13.5))

@@ -264,3 +264,11 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
   prometer un día exacto.
+- **Video de la app para Android, el regalo de Navidad (25 de diciembre de 2026):** `moonos/marketing/video/app/`, sin voz y con música propia, al ritmo del video que mandó el
+  dueño (tomas de un comercial con celulares 3D). El celular, la música y los textos son nuestros: no se copió nada de ese video.
+  - `grabar/` corre la app de verdad con Robolectric y su propio reloj, y guarda cada cuadro (60 por segundo exactos); `escena.py` y `celular.py` dibujan los celulares con
+    Blender; `montar.py` pone letras, acercamientos y nieve; `sonido.py` hace la música. Los tiempos de todo salen de `ritmo.py` (124 golpes por minuto).
+  - Se dibuja en GitHub con `moonos-video-app.yml` al cambiar `render.json`. Con `pantallas_de` y `tomas_de` (número de otra corrida) reutiliza lo ya hecho, y con `solo` redibuja
+    únicamente esas tomas. Los íconos de las otras apps salen del celular virtual en cada corrida: no se guardan en el repositorio.
+  - Muestra solo lo que tiene la edición de la página y dice «Versión de prueba»: no agregar promesas de batería ni de velocidad.
+  - Si un objeto gira con cuaterniones, `q` y `-q` son el mismo giro: si cambia el signo entre dos cuadros, la estela de movimiento da una vuelta entera.
