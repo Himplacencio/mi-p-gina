@@ -39,10 +39,10 @@ def lienzo(fondo=None):
         else: im[..., :3] = fondo
         im[..., 3] = 255
     su = skia.Surface(im); cv = su.getCanvas(); cv.scale(E, E); return im, cv, su
-def promedio(f, t, n=10, abre=.014):
-    """La estela del movimiento: promedia varios instantes."""
-    s = 0
-    for i in range(n): s = s + f(t + abre * ((i + .5) / n - .5)).astype(np.float32)
+def promedio(f, t, n=10, abre=.014, cortes=()):
+    """La estela del movimiento: promedia varios instantes, sin pasarse de un corte (si no, el cuadro sale mezclado)."""
+    s = 0; a = max([x for x in cortes if x <= t + 1e-4], default=-9); z = min([x for x in cortes if x > t + 1e-4], default=99)
+    for i in range(n): s = s + f(min(z - 1e-3, max(a, t + abre * ((i + .5) / n - .5)))).astype(np.float32)
     return s / n
 
 
@@ -136,9 +136,9 @@ def esquina(t):
 def atras(t):
     im = sobre(d3('atras', t), BLANCO)
     if t < 5.24: im = persiana(im, t, 5.03, 5.24)
-    return zoom_borroso(im, claves(t, [(5.50, 0), (5.66, .16), (5.80, .75), (5.84, .9)]), .5, .5, 18)
+    return zoom_borroso(im, claves(t, [(5.58, 0), (5.70, .18), (5.80, .75), (5.84, .9)]), .5, .5, 18)
 def dia(t):
-    ci = el_cielo(t); f = claves(t, [(5.82, .8), (5.92, .30), (6.02, .06), (6.10, 0)]); ci = zoom_borroso(ci, f * 1.2, .5, .5, 16); im = zoom_borroso(sobre(d3('dia', t), ci), f, .5, .5, 16); u = suave(7.52, 7.74, t)
+    ci = el_cielo(t); f = claves(t, [(5.82, .8), (5.92, .30), (6.02, .06), (6.10, 0)]); ci = zoom_borroso(ci, f * 1.2, .5, .5, 16); im = zoom_borroso(sobre(d3('dia', t), ci), f, .5, .5, 16); u = suave(7.52, 7.70, t)
     return im * (1 - u) + 253 * u if u else im
 
 
@@ -188,7 +188,7 @@ def marca(t):
         ti = w + 30 + 118; x0 = mez(-w / 2, -ti / 2, u); cv.save(); cv.clipRect(skia.Rect.MakeXYWH(-540, -130, 1080, 175), True); pon(cv, 'MoonOS', x0, 42 + 150 * (1 - sale(0, .20, s, 3.4)), 118, (255, 255, 255) if n else (10, 10, 11), lado=0); cv.restore()
         if n: l = 118 * e; icono(cv, x0 + w + 30 + 59 - l / 2, -l / 2 + 1, l)
         return im[..., :3]
-    return promedio(dib, t, 6, .012)
+    return promedio(dib, t, 6, .012, (b(35), b(35.9)))
 
 
 def fila(t):
@@ -268,7 +268,7 @@ def cierre(t):
             for x, a, z in (('Gratis.', 62.5, 63), ('Sin anuncios.', 63, 63.5), ('Sin cuentas.', 63.5, 64)):
                 if b(a) <= t < b(z): k = 74 * (1 + .03 * (t - b(a)) / (b(z) - b(a))); pon(cv, x, 540, 960 + k * .36, k)
         return im[..., :3]
-    return promedio(dib, t, 6, .012)
+    return promedio(dib, t, 6, .012, [b(x) for x in (60, 62, 62.25, 62.5, 63, 63.5)])
 
 
 AZ = np.random.default_rng(9); NIEVE = [(AZ.uniform(-60, 1140), AZ.uniform(0, 2100), AZ.uniform(.25, 1) ** 1.6, AZ.uniform(0, 6.3), AZ.uniform(.6, 1.5)) for _ in range(190)]

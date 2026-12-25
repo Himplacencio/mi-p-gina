@@ -119,13 +119,13 @@ def atras():
         m = bpy.data.materials[n]; nt = m.node_tree; p = nt.nodes['Principled BSDF']; tc = nt.nodes.new('ShaderNodeTexCoord'); im = nt.nodes.new('ShaderNodeTexImage'); im.image = bpy.data.images.load(os.path.join(PAN, 'cielo', '00001.jpg'), check_existing=True); im.name = 'Cielo'; im.extension = 'EXTEND'; mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs[1].default_value = (0, .24, 0); mp.inputs[3].default_value = (1, .76, 1); nt.links.new(tc.outputs['Window'], mp.inputs[0]); nt.links.new(mp.outputs[0], im.inputs[0])
         bw = nt.nodes.new('ShaderNodeRGBToBW'); nt.links.new(im.outputs[0], bw.inputs[0]); mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value = .10; mr.inputs[2].default_value = .75; nt.links.new(bw.outputs[0], mr.inputs[0]); nt.links.new(mr.outputs[0], p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value = 0; CIELO.append(p.inputs['Emission Strength'])
     L = grupo('Letras', g); L.rotation_quaternion = giro(('z', 180)); negro = luz_plana('Letra', '#0a0a0b'); x = -.47; pal = []
-    for w, t0 in (('Es', 5.10), ('una', 10.75 * T), ('sola', 11 * T), ('app.', 11.25 * T)):
+    for w, t0 in (('Es', 5.10), ('una', 5.14), ('sola', 10.75 * T), ('app.', 11 * T)):
         m = luz_plana('Letra ' + w, '#0a0a0b'); o = texto(w, w, .185, m, L, (x, 0, AL / 2 + .085)); x += ancho(o) + .050; pal.append((o, m.node_tree.nodes['Emission'].inputs[0], t0))
     pi = Vector((-C.MOD[0], 0, C.MOD[1] + .075))                             # el punto al que se acerca: entre las dos lentes (ya dado vuelta)
     def pone(t):
-        frente(); k = claves(t, [(5.10, 2.18), (5.22, 2.2), (5.36, 2.28), (5.48, 2.36), (5.56, 2.60), (5.64, 3.3), (5.72, 5.4), (5.79, 11), (5.84, 17)]); ro = claves(t, [(5.10, 2), (5.20, 1), (5.36, -7), (5.52, -14), (5.60, -22), (5.68, -33), (5.76, -52), (5.84, -75)])
-        d = claves(t, [(5.10, (-.60, .52)), (5.36, (-.70, .56)), (5.54, (-.66, .52)), (5.66, (-.22, .28)), (5.76, (0, 0)), (5.84, (0, 0))]); q = giro(('y', -ro)); g.scale = (k,) * 3; g.rotation_quaternion = q @ giro(('z', 180)); g.location = Vector((d[0], 0, d[1])) - k * (q @ pi)
-        for o, col, t0 in pal: o.hide_render = t < t0 - 1e-4; v = mez(.78, lin('#0a0a0b')[0], suave(t0, t0 + .10, t)); col.default_value = (v, v, v, 1)
+        frente(); k = claves(t, [(5.10, 2.18), (5.22, 2.2), (5.36, 2.28), (5.50, 2.35), (5.58, 2.46), (5.66, 3.1), (5.73, 5.2), (5.79, 10.5), (5.84, 17)]); ro = claves(t, [(5.10, 2), (5.20, 1), (5.36, -6), (5.54, -11), (5.62, -18), (5.69, -31), (5.76, -52), (5.84, -75)])
+        d = claves(t, [(5.10, (-.60, .52)), (5.36, (-.70, .56)), (5.56, (-.70, .54)), (5.67, (-.26, .30)), (5.76, (0, 0)), (5.84, (0, 0))]); q = giro(('y', -ro)); g.scale = (k,) * 3; g.rotation_quaternion = q @ giro(('z', 180)); g.location = Vector((d[0], 0, d[1])) - k * (q @ pi)
+        for o, col, t0 in pal: o.hide_render = t < t0 - 1e-4; v = mez(.78, lin('#0a0a0b')[0], suave(t0, t0 + .07, t)); col.default_value = (v, v, v, 1)
         for i, (a, f) in enumerate(ARCOS): a.default_value = 2.6 - 9.5 * (t - 5.1) + i * 1.9; f.default_value = 1.7 * suave(5.14, 5.24, t) * (1 - .7 * suave(5.6, 5.75, t))
         for i, x in enumerate(CIELO): x.default_value = (.85 if i < 2 else .45) * suave(5.26, 5.62, t)
     return pone
@@ -163,17 +163,18 @@ def ronda():
         a = claves(t, [(7.50, -800), (7.75, -560), (8.0, -375), (8.25, -245), (8.55, -140), (8.85, -52), (19 * T, 0), (19 * T + .05, 0)])
         for b in golpes[1:]: a += 120 * claves(t, [(b * T - .10, 0), (b * T + .05, .62), (b * T + .24, 1)])
         return a + 60 * suave(23 * T - .06, 24 * T - .06, t)
+    vuel = [(360 * round((fase(8.7) + o + 90) / 360), 360 * round((fase(9.05) + o) / 360)) for o in (0, 120, 240)]          # vueltas enteras de cada uno: así pasa de la rueda al carrusel sin saltos
     def pone(t):
         a0 = fase(t); u = suave(8.42, 9.12, t); v = entra(23 * T - .02, 24 * T + .02, t, 2.2); mira((.02 + .16 * math.sin(math.pi * v), mez(-D, -1.28, v), .10 * u * (1 - v)), (0, 1.5, 0), 42)
         be = 88 * u; R = mez(1.20, 1.30, u); k = mez(.42, 1., suave(8.45, 9.15, t)) * sale(7.45, 7.7, t, 2); cz = mez(0, -.42, u) * (1 - .9 * v)
         for i, g in enumerate(G):
-            a = a0 + (0, 120, 240)[i]; q = math.radians(a); p = Vector((R * math.sin(q), 0, R * math.cos(q))); p.rotate(Quaternion((1, 0, 0), math.radians(be))); g.location = p + Vector((0, 0, cz)); g.scale = (k,) * 3; w = 1 - suave(8.30, 9.05, t); ar = ((a + 180) % 360) - 180
-            g.rotation_quaternion = giro(('x', 46 * math.sin(q * .7 + i) * w), ('z', (38 * math.cos(q * .6 + 2 * i)) * w), ('y', (a + 90) * w if w == 1 else ((ar + 90) * w)), ('z', ar * (1 - w)))
+            a = a0 + (0, 120, 240)[i]; q = math.radians(a); p = Vector((R * math.sin(q), 0, R * math.cos(q))); p.rotate(Quaternion((1, 0, 0), math.radians(be))); g.location = p + Vector((0, 0, cz)); g.scale = (k,) * 3; w = 1 - suave(8.30, 9.05, t)
+            g.rotation_quaternion = giro(('x', 46 * math.sin(q * .7 + i) * w), ('z', (38 * math.cos(q * .6 + 2 * i)) * w), ('y', (a + 90) * w + vuel[i][0] * (1 - w)), ('z', (a - vuel[i][1]) * (1 - w)))
             n = sum(1 for b in golpes[1:] if t >= b * T - .02); al_frente = (i == {0: 0, 1: 2, 2: 1, 3: 0}[n])
-            if t < 9.0: prende(cel[i], 'casa-' + ('eclipse', 'atardecer', 'aurora')[i])
+            if t < 9.0: prende(cel[i], 'casa-' + ('dunas', 'atardecer', 'aurora')[i])
             elif al_frente: prende(cel[i], 'cambios@%.4f' % (n * .9 + min(.88, max(0, t - golpes[n] * T - .14))))
             else: prende(cel[i], 'casa-' + lista[(2 * n + 3 + i) % 9])
-        for o, a, b in pal: o.hide_render = not (a <= t < b); o.location = (0, 0, mez(-.17, 1.86, suave(8.35, 8.80, t))); o.scale = (1 + .10 * (t - a),) * 3
+        for j, (o, a, b) in enumerate(pal): o.hide_render = not (a <= t < b); o.location = (0, 0, (-.17, 1.86)[j]); o.scale = (max(.001, (.7 + .3 * sale(0, .12, t - a) + .10 * (t - a)) * (1 - entra(8.55, 8.67, t, 2) if j == 0 else 1)),) * 3
         for (g, casa), (vel, eje, spin) in zip(F, vuelo):
             s = max(0, t - 21 * T); g.hide_render = t < 19 * T; [setattr(h, 'hide_render', t < 19 * T or t > 11.35) for h in g.children]; e = 1 - math.exp(-3.4 * s); g.location = casa + Vector((vel.x * e, vel.y * e, vel.z * e - 1.5 * s * s)); g.rotation_quaternion = Quaternion(eje, math.radians(spin * e)); g.scale = (max(.001, 1 - .5 * suave(.5, 1.1, s)),) * 3
     return pone
@@ -183,10 +184,10 @@ def abanico():
     """11,61 a 14,52: tres celulares cruzados, vistos de canto. Crecen, giran y la cámara pasa rasante sobre las espaldas."""
     fz = estudio(CLARO); cel = [celular('Lila', 'lila'), celular('Negro', 'negro'), celular('Blanco', 'blanco')]; G = [x['g'] for x in cel]; MUEVE.extend(G)
     for i, x in enumerate(cel): prende(x, 'casa-' + ('atardecer', 'aurora', 'eclipse')[i])
-    gi = [[(11.6, 12), (12.1, 38), (12.5, 47), (13.0, 55), (13.6, 62), (14.52, 64)], [(11.6, 9), (12.1, 32), (12.5, 38), (13.0, 43), (13.6, 47), (14.52, 48)], [(11.6, 6), (12.1, 27), (12.5, 30), (13.0, 31), (13.6, 32), (14.52, 32)]]
+    gi = [[(11.6, 4), (12.1, 34), (12.5, 47), (13.0, 57), (13.6, 63), (14.52, 64)], [(11.6, 3), (12.1, 26), (12.5, 35), (13.0, 42), (13.6, 47), (14.52, 48)], [(11.6, 2), (12.1, 18), (12.5, 24), (13.0, 28), (13.6, 32), (14.52, 32)]]
     def pone(t):
         for i, g in enumerate(G): g.rotation_quaternion = giro(('z', -90), ('y', -claves(t, gi[i]))); g.location = (0, (-.42, .02, .46)[i], 0)
-        p = claves(t, [(11.60, (0, -62, 1.4)), (11.75, (0, -36, 1.2)), (12.0, (0, -17, 1.0)), (12.5, (0, -10.8, .85)), (13.0, (0, -8.6, .80)), (13.35, (0, -7.0, .82)), (13.62, (.10, -4.7, .95)), (13.86, (.30, -2.4, 1.02)), (14.05, (.46, -1.15, .98)), (14.25, (.62, -.42, .92)), (14.52, (.74, .06, .86))])
+        p = claves(t, [(11.60, (0, -60, 1.4)), (11.75, (0, -31, 1.2)), (12.0, (0, -13.5, .9)), (12.5, (0, -7.9, .70)), (13.0, (0, -6.5, .66)), (13.35, (0, -5.6, .74)), (13.62, (.10, -4.1, .92)), (13.86, (.30, -2.4, 1.02)), (14.05, (.46, -1.15, .98)), (14.25, (.62, -.42, .92)), (14.52, (.74, .06, .86))])
         m = claves(t, [(11.60, (0, 0, 0)), (13.35, (0, 0, .02)), (13.62, (0, .1, .10)), (13.86, (.02, .6, .16)), (14.05, (.02, 1.1, .12)), (14.25, (.05, 1.6, .02)), (14.52, (.08, 2.2, -.12))]); mira(p, m, claves(t, [(11.6, 100), (13.35, 88), (13.62, 66), (13.86, 42), (14.05, 32), (14.52, 28)]), claves(t, [(13.3, 0), (13.9, 6), (14.52, 14)]))
         fz.default_value = claves(t, [(13.2, 1), (13.8, .62), (14.5, .50)])
     return pone
@@ -279,9 +280,12 @@ if __name__ == '__main__':
         for o in MUEVE:
             if o.animation_data: o.animation_data_clear()
         # la estela: se anota dónde está cada cosa un poco antes y un poco después; Cycles dibuja el recorrido
+        antes = {}
         for d in (-1, -.5, 0, .5, 1):
             pone(t + d * ESTELA / 2)
             for o in MUEVE:
+                if o.rotation_mode == 'QUATERNION':                              # q y -q son el mismo giro: si cambia el signo, la estela daría una vuelta entera
+                    q = o.rotation_quaternion.copy(); q = -q if o.name in antes and antes[o.name].dot(q) < 0 else q; o.rotation_quaternion = antes[o.name] = q
                 for pr in ('location', 'scale', 'rotation_quaternion'): o.keyframe_insert(pr, frame=10 + d)
         pone(t)
         for o in MUEVE:

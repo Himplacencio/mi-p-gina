@@ -146,7 +146,7 @@ for x in (8, 16, 20, 36, 44, 48, 52):
 def corte(n, v=1.): pon(efe, b(n), trueno(1.5), .62 * v); pon(efe, b(n), choque(1.9), .34 * v); pon(eco, b(n), trueno(.6), .16 * v)
 corte(8); [pon(efe, t, aire(.34, 900, 3800, panza()), .40, p) for t, p in ((3.92, -.7), (4.02, .7))]; [pon(efe, t, clac(k), v, p) for t, k, v, p in ((4.300, 1.15, .42, -.4), (4.330, .95, .50, .4), (b(9), .8, .72, 0))]; pon(eco, b(9), clac(.8), .35)
 pon(efe, 4.40, aire(.24, 4200, 700, panza(.35)), .55); pon(efe, b(9.5), trueno(.8, 1.2), .50); pon(efe, 4.98, aire(.30, 1500, 8500, panza(.55)), .62, -.3); pon(efe, 5.09, aire(.26, 2100, 9000, panza(.5)), .42, .4)
-for i, n in enumerate((10.55, 10.75, 11, 11.25)): m = (72, 75, 79, 84)[i]; pon(mus, b(n), punteo(m, .5), .40, (-.3, -.1, .1, .3)[i]); pon(eco, b(n), punteo(m, .4), .16)
+for i, n in enumerate((10.54, 10.64, 10.75, 11)): m = (72, 75, 79, 84)[i]; pon(mus, b(n), punteo(m, .5), .40, (-.3, -.1, .1, .3)[i]); pon(eco, b(n), punteo(m, .4), .16)
 pon(efe, 5.42, aire(.42, 420, 7600, sube(2.4)), .95); corte(12, .75)
 for i in range(6): n = 12.5 + i / 2; m = (77, 79, 80, 82, 84, 87)[i]; pon(efe, b(n), tic(1500 + 90 * i), .50, .3 * (-1) ** i); pon(mus, b(n), marimba(m, .6), .40, .3 * (-1) ** i); pon(ret, b(n), marimba(m, .5), .16); pon(eco, b(n), marimba(m, .5), .20)
 pon(efe, 7.30, aire(.46, 900, 9500, sube(2.6)), .55)
