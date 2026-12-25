@@ -23,7 +23,7 @@ final class Barra extends View {
     private final Bitmap luna; private final RectF r = new RectF(), t = new RectF(), isla = new RectF(), der = new RectF(), izq = new RectF(); private final Path corte = new Path();
     int bateria = 100; float grados; boolean carga, musica, abierta; private String ram = "", reloj = "", ramLarga = ""; private float giro; private long antes; private int apretado = -1; int tinta = -1;
     private final Resorte crece = new Resorte(0, 210, .78f, x -> invalidate()), late = new Resorte(0, 240, .6f, x -> invalidate()), suena = new Resorte(0, 160, .85f, x -> invalidate());
-    private final Runnable cadaRato = new Runnable() { public void run() { mideRam(); postDelayed(this, 5000); } }, cierraSola = () -> abre(false);
+    private final Runnable cadaRato = new Runnable() { public void run() { if (!iphone() || ram.isEmpty()) mideRam(); if (musica) musica(audio.isMusicActive()); postDelayed(this, 5000); } }, cierraSola = () -> abre(false), gira = this::invalidate;
     private final AudioManager.AudioPlaybackCallback oido = new AudioManager.AudioPlaybackCallback() { @Override public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> l) { postDelayed(() -> musica(audio.isMusicActive()), 250); } };
     private final BroadcastReceiver avisos = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) {
         if (Intent.ACTION_BATTERY_CHANGED.equals(i.getAction())) { int n = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 100) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)); boolean k = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0; if (k && !carga && visible) { late.v = 9; late.a(0); } bateria = n; carga = k; grados = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f; }
@@ -43,6 +43,8 @@ final class Barra extends View {
     private void mideRam() { ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo(); act.getMemoryInfo(m); ram = String.format(new Locale("es"), "%.1f GB", (m.totalMem - m.availMem) / 1073741824.0); invalidate(); }
     private void musica(boolean s) { if (s != musica) { musica = s; suena.a(s ? 1 : 0); antes = 0; invalidate(); } }
     void abre(boolean s) { removeCallbacks(cierraSola); if (s) { postDelayed(cierraSola, 7000); in.cierraCentro(); } if (s != abierta) { abierta = s; crece.a(s ? 1 : 0); in.capas(); } }
+    /** Encima de otras apps, o en el inicio si nadie toca la pantalla, la isla cerrada casi no se mueve: animarla entera todo el rato que suena la música gasta batería. */
+    private boolean quieta() { return !abierta && crece.x < .02f && (!(in instanceof Inicio) || SystemClock.uptimeMillis() - ((Inicio) in).toque > 8000); }
     void tinta() { r.set(0, 0, getWidth(), alto()); tinta = in.claro(r) > .47f ? 0xFF16141F : -1; invalidate(); }
 
     float alto() { return Math.max(in.arriba(), U.dp(32)); }
@@ -83,7 +85,7 @@ final class Barra extends View {
             } else { titulo.setColor(U.alfa(-1, ab)); titulo.setTextAlign(Paint.Align.CENTER); c.drawText("Feliz 2027", isla.centerX(), y + U.dp(46), titulo); titulo.setTextAlign(Paint.Align.LEFT); }
         }
         c.restore();
-        if (musica && visible) { long n = SystemClock.uptimeMillis(); if (antes > 0) giro += Math.min(100, n - antes) * .11f; antes = n; postInvalidateDelayed(U.mov() ? 24 : 1000); }
+        if (musica && visible) { long n = SystemClock.uptimeMillis(); if (antes > 0) giro += Math.min(100, n - antes) * .11f; antes = n; removeCallbacks(gira); postDelayed(gira, !U.mov() ? 1000 : quieta() ? 250 : 33); }          // uno solo a la vez: si no, cada redibujo de más dejaba otra vuelta andando para siempre
     }
     /** La muesca de siempre: pegada al borde de arriba, con las esquinas curvas hacia afuera. */
     private void cejas(float ra) { float e = Math.min(U.dp(9), isla.left), r = Math.min(ra, isla.height() - e - 1); cuerpo.rewind(); cuerpo.moveTo(isla.left - e, 0); cuerpo.quadTo(isla.left, 0, isla.left, e); cuerpo.lineTo(isla.left, isla.bottom - r); cuerpo.quadTo(isla.left, isla.bottom, isla.left + r, isla.bottom); cuerpo.lineTo(isla.right - r, isla.bottom); cuerpo.quadTo(isla.right, isla.bottom, isla.right, isla.bottom - r); cuerpo.lineTo(isla.right, e); cuerpo.quadTo(isla.right, 0, isla.right + e, 0); cuerpo.close(); }
@@ -103,7 +105,7 @@ final class Barra extends View {
     private static void texto(Canvas c, String s, float x, float cy, Paint q) { Paint.FontMetrics f = q.getFontMetrics(); c.drawText(s, x, cy - (f.ascent + f.descent) / 2 - q.getTextSize() * .02f, q); }
     private void rayo(Canvas c, float x, float y, int col) { corte.rewind(); float e = U.dp(1); corte.moveTo(x + 1.2f * e, y - 5.4f * e); corte.lineTo(x - 3 * e, y + .8f * e); corte.lineTo(x - .3f * e, y + .8f * e); corte.lineTo(x - 1.2f * e, y + 5.4f * e); corte.lineTo(x + 3 * e, y - .8f * e); corte.lineTo(x + .3f * e, y - .8f * e); corte.close(); p.setColor(col); c.drawPath(corte, p); }
     private void disco(Canvas c, float x, float y, float r0, float a) {
-        c.save(); c.rotate(giro, x, y); p.setShader(new SweepGradient(x, y, new int[]{0xFF15141C, 0xFF4A4658, 0xFF15141C, 0xFF4A4658, 0xFF15141C}, null)); p.setAlpha((int) (255 * a)); c.drawCircle(x, y, r0, p); p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(U.dp(.6f)); p.setColor(U.alfa(0x22FFFFFF, a)); for (int i = 0; i < 3; i++) c.drawCircle(x, y, r0 * (.62f + .14f * i), p); p.setStyle(Paint.Style.FILL);
+        c.save(); c.rotate(quieta() ? 0 : giro, x, y); p.setShader(new SweepGradient(x, y, new int[]{0xFF15141C, 0xFF4A4658, 0xFF15141C, 0xFF4A4658, 0xFF15141C}, null)); p.setAlpha((int) (255 * a)); c.drawCircle(x, y, r0, p); p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(U.dp(.6f)); p.setColor(U.alfa(0x22FFFFFF, a)); for (int i = 0; i < 3; i++) c.drawCircle(x, y, r0 * (.62f + .14f * i), p); p.setStyle(Paint.Style.FILL);
         t.set(x - r0 * .46f, y - r0 * .46f, x + r0 * .46f, y + r0 * .46f); p.setColor(-1); p.setAlpha((int) (255 * a)); c.drawBitmap(luna, null, t, p); c.restore();
     }
     private void ondas(Canvas c, float x, float y, float a) { for (int i = 0; i < 4; i++) { float v = U.dp(3) + U.dp(8) * Math.abs((float) Math.sin(giro * .06f * (1 + i * .23f) + i * 1.7f)); r.set(x - U.dp(9) + i * U.dp(5), y - v / 2, x - U.dp(6) + i * U.dp(5), y + v / 2); p.setColor(U.alfa(U.LILA, a)); c.drawRoundRect(r, U.dp(1.5f), U.dp(1.5f), p); } }

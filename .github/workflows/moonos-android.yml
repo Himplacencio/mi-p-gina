@@ -45,6 +45,15 @@ jobs:
           done; echo 'El celular virtual no encendió:'; tail -40 /tmp/emu.log; exit 1
       - name: Probar
         run: bash android/probar${{ matrix.edicion == 'completa' && '-completa' || '' }}.sh /tmp/moonos-android.apk /tmp/resultado
+      - name: Medir contra la versión anterior
+        if: matrix.api == 34
+        env:
+          ANTES: 6a9f10f43ab1e0f70af16033fc84e297fe1ee5cf   # la 0.1.4
+        run: |
+          git fetch -q --depth 1 origin "$ANTES" && git worktree add -q /tmp/antes "$ANTES"
+          bash /tmp/antes/android/construir.sh /tmp/antes.apk; bash android/prueba/construir.sh /tmp/prueba.apk; adb install -r /tmp/prueba.apk
+          bash android/medir.sh /tmp/antes.apk 'Versión anterior' /tmp/resultado/medidas.txt
+          bash android/medir.sh /tmp/moonos-android.apk 'Esta versión' /tmp/resultado/medidas.txt
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'android-${{ matrix.edicion }}-${{ matrix.api }}', path: /tmp/resultado, retention-days: 7 }

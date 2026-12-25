@@ -32,6 +32,18 @@ final class Fondo extends View {
         carga(actual, false, 0, 0);
     }
 
+    /** La última pantalla que leyó un fondo: la otra lo usa sin leerlo ni guardarlo dos veces. */
+    private static java.lang.ref.WeakReference<Fondo> otro = new java.lang.ref.WeakReference<>(null);
+    private boolean comparte(String n) {
+        Fondo o = otro.get(); if (o == null || o == this || o.nitido == null || o.borroso == null || o.nuevo != null || !o.actual.equals(n) || !o.actual.equals(U.pref.getString("fondo", "dunas")) || o.nitido.getWidth() != getWidth() || o.nitido.getHeight() != getHeight()) return false;
+        nitido = o.nitido; borroso = o.borroso; luz = o.luz; lw = o.lw; lh = o.lh; primero = null; actual = n; vidrio(); invalidate(); if (cambio != null) cambio.run(); return true;
+    }
+    void cierra() { hilo.shutdown(); }
+
+    /** Atrás de otras apps y con el celular corto de memoria: el fondo grande se suelta, y al volver se lee de nuevo. */
+    void suelta() { if (nitido == null || nuevo != null) return; nitido = null; invalidate(); }
+    void vuelve() { if (nitido == null && borroso != null && getWidth() > 0) onSizeChanged(getWidth(), getHeight(), 0, 0); }
+
     void elige(String n, float x, float y) { U.pref.edit().putString("fondo", n).apply(); carga(n, true, x, y); }
 
     private Bitmap lee(String n) throws IOException {
@@ -42,7 +54,7 @@ final class Fondo extends View {
     }
 
     private void carga(final String n, final boolean anima, final float x, final float y) {
-        final int w = getWidth(), h = getHeight(); if (w == 0) return;
+        final int w = getWidth(), h = getHeight(); if (w == 0 || !anima && comparte(n)) return;
         hilo.execute(() -> {
             Bitmap b = null; try { b = lee(n); } catch (IOException | RuntimeException e) { /* foto borrada o dañada: se usa el de siempre */ }
             if (b == null) try { b = lee("dunas"); } catch (IOException e) { return; }
@@ -51,10 +63,11 @@ final class Fondo extends View {
             int cw = Math.max(8, w / 18), ch = Math.max(8, h / 18); Bitmap mini = Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(r, w / 4, h / 4, true), cw, ch, true); int[] px = new int[cw * ch]; mini.getPixels(px, 0, cw, 0, 0, cw, ch); final int[] l = new int[px.length];
             for (int i = 0; i < px.length; i++) l[i] = (Color.red(px[i]) * 54 + Color.green(px[i]) * 183 + Color.blue(px[i]) * 19) >> 8;
             for (int i = 0; i < 3; i++) desenfoca(px, cw, ch, 3); Bitmap chico = Bitmap.createBitmap(px, cw, ch, Bitmap.Config.ARGB_8888); int gw = w / 5, gh = h / 5; Bitmap bo = Bitmap.createScaledBitmap(chico, gw, gh, true).copy(Bitmap.Config.ARGB_8888, true); int[] pg = new int[gw * gh]; bo.getPixels(pg, 0, gw, 0, 0, gw, gh); desenfoca(pg, gw, gh, 5); bo.setPixels(pg, 0, gw, 0, 0, gw, gh);
+            Bitmap duro = null; try { duro = r.copy(Bitmap.Config.HARDWARE, false); } catch (RuntimeException | OutOfMemoryError e) { /* se queda la normal */ } final Bitmap fin; if (duro == null) fin = r; else { r.recycle(); fin = duro; }          // si no, quedaba una copia en la memoria y otra en la gráfica
             mano.post(() -> {
-                if (getWidth() != w) return; primero = null; actual = n; rx = x; ry = y; luz = l; lw = cw; lh = ch;
-                if (nitido == null || !anima || !U.mov()) { nitido = r; borroso = bo; nuevo = null; vidrio(); revela.fija(0); }
-                else { nuevo = r; nuevoBorroso = bo; revela.fija(0); revela.fin = () -> { nitido = nuevo; borroso = nuevoBorroso; nuevo = nuevoBorroso = null; vidrio(); revela.fija(0); if (cambio != null) cambio.run(); }; revela.a(1); }
+                if (getWidth() != w) return; primero = null; actual = n; otro = new java.lang.ref.WeakReference<>(this); rx = x; ry = y; luz = l; lw = cw; lh = ch;
+                if (nitido == null || !anima || !U.mov()) { nitido = fin; borroso = bo; nuevo = null; vidrio(); revela.fija(0); }
+                else { nuevo = fin; nuevoBorroso = bo; revela.fija(0); revela.fin = () -> { nitido = nuevo; borroso = nuevoBorroso; nuevo = nuevoBorroso = null; vidrio(); revela.fija(0); if (cambio != null) cambio.run(); }; revela.a(1); }
                 invalidate(); if (cambio != null) cambio.run();
             });
         });
@@ -78,7 +91,7 @@ final class Fondo extends View {
     }
 
     @Override protected void onDraw(Canvas c) {
-        int w = getWidth(), h = getHeight(); if (nitido == null) { c.drawColor(0xFF0B0A14); if (primero != null) { float s = zoom * Math.max(w / (float) primero.getWidth(), h / (float) primero.getHeight()), lw2 = primero.getWidth() * s / 2, lh2 = primero.getHeight() * s / 2; caja.set(w / 2f - lw2, h / 2f - lh2, w / 2f + lw2, h / 2f + lh2); c.drawBitmap(primero, null, caja, p); } return; }
+        int w = getWidth(), h = getHeight(); if (nitido == null) { c.drawColor(0xFF0B0A14); if (primero != null) { float s = zoom * Math.max(w / (float) primero.getWidth(), h / (float) primero.getHeight()), lw2 = primero.getWidth() * s / 2, lh2 = primero.getHeight() * s / 2; caja.set(w / 2f - lw2, h / 2f - lh2, w / 2f + lw2, h / 2f + lh2); c.drawBitmap(primero, null, caja, p); } else if (borroso != null) { caja.set(0, 0, w, h); c.drawBitmap(borroso, null, caja, p); } return; }
         c.save(); c.scale(zoom, zoom, w / 2f, h / 2f); if (velo < .995f) c.drawBitmap(nitido, 0, 0, p); caja.set(0, 0, w, h);
         if (velo > .005f) { pt.setAlpha((int) (255 * U.lim(velo))); c.drawBitmap(borroso, null, caja, pt); }
         if (nuevo != null) {                                                                           // el fondo nuevo entra como una burbuja
@@ -106,7 +119,7 @@ final class Fondo extends View {
         });
     }
     /** Pone el mismo fondo en la pantalla de bloqueo del celular. */
-    void bloqueo(final Runnable bien, final Runnable mal) { final Bitmap b = nitido; if (b == null) return; hilo.execute(() -> { try { WallpaperManager.getInstance(getContext()).setBitmap(b, null, true, WallpaperManager.FLAG_LOCK); mano.post(bien); } catch (Exception e) { mano.post(mal); } }); }
+    void bloqueo(final Runnable bien, final Runnable mal) { final Bitmap n = nitido; if (n == null) return; hilo.execute(() -> { try { Bitmap b = n.getConfig() == Bitmap.Config.HARDWARE ? n.copy(Bitmap.Config.ARGB_8888, false) : n; WallpaperManager.getInstance(getContext()).setBitmap(b, null, true, WallpaperManager.FLAG_LOCK); mano.post(bien); } catch (Exception e) { mano.post(mal); } }); }
 }
 
 final class ImageDecoderSeguro {

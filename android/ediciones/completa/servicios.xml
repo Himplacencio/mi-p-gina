@@ -5,3 +5,6 @@
         <service android:name=".Avisos" android:exported="true" android:label="MoonOS" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
         </service>
+        <!-- la pantalla de bloqueo: va encima de la de Android, que sigue pidiendo la clave -->
+        <activity android:name=".Bloqueo" android:exported="false" android:showWhenLocked="true" android:theme="@style/Bloqueo" android:launchMode="singleInstance" android:taskAffinity="com.moonoslinux.bloqueo" android:excludeFromRecents="true" android:screenOrientation="nosensor" android:resizeableActivity="false"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|navigation|fontScale|density"/>

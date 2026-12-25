@@ -1,5 +1,6 @@
 package com.moonoslinux.inicio;
 
+import android.app.ActivityOptions;
 import android.app.Notification;
 import android.app.PendingIntent;
 import android.content.ComponentName;
@@ -13,8 +14,8 @@ import java.util.*;
 
 /** Los avisos del celular y la música que suena, para mostrarlos en el panel de MoonOS. Quedan solo en la memoria: no se guardan ni salen del celular. */
 public final class Avisos extends NotificationListenerService {
-    static final class Uno { String clave, app, titulo, texto; long hora; boolean borrable, seVa; PendingIntent abre; Apps.App icono; }
-    static Avisos yo; static Runnable cambio; static List<Uno> lista = new ArrayList<>(); static MediaController musica; static String cancion = "", artista = ""; static Bitmap caratula; static boolean suena;
+    static final class Uno { String clave, app, titulo, texto; long hora; boolean borrable, seVa, secreto, publico; PendingIntent abre; Apps.App icono; }
+    static Avisos yo; static Runnable cambio, enBloqueo; static List<Uno> lista = new ArrayList<>(); static MediaController musica; static String cancion = "", artista = ""; static Bitmap caratula; static boolean suena;
     private final Handler mano = new Handler(Looper.getMainLooper()); private Handler fondo; private HandlerThread hilo; private final HashMap<String, Apps.App> iconos = new HashMap<>(); private final Runnable lee = this::lee; private MediaSessionManager sesiones;
     private final MediaSessionManager.OnActiveSessionsChangedListener oye = l -> elige(l);
     private final MediaController.Callback oyeMusica = new MediaController.Callback() { @Override public void onPlaybackStateChanged(PlaybackState s) { musica(); } @Override public void onMetadataChanged(MediaMetadata m) { musica(); } @Override public void onSessionDestroyed() { elige(null); } };
@@ -30,7 +31,7 @@ public final class Avisos extends NotificationListenerService {
     @Override public void onNotificationRemoved(StatusBarNotification n) { pide(90); }
     @Override public void onNotificationRankingUpdate(RankingMap r) { pide(200); }
     private void pide(long ms) { if (fondo == null) return; fondo.removeCallbacks(lee); fondo.postDelayed(lee, ms); }
-    private static void avisa() { if (cambio != null) cambio.run(); }
+    private static void avisa() { if (cambio != null) cambio.run(); if (enBloqueo != null) enBloqueo.run(); }
 
     private void lee() {
         StatusBarNotification[] t; RankingMap orden; try { t = getActiveNotifications(); orden = getCurrentRanking(); } catch (RuntimeException e) { return; } if (t == null) return; HashMap<String, Integer> grupo = new HashMap<>(); for (StatusBarNotification n : t) if (!resumen(n)) grupo.merge(n.getGroupKey(), 1, Integer::sum);
@@ -38,7 +39,7 @@ public final class Avisos extends NotificationListenerService {
         for (StatusBarNotification n : t) {
             Notification a = n.getNotification(); Bundle x = a.extras; if (n.getPackageName().equals(getPackageName()) || resumen(n) && grupo.containsKey(n.getGroupKey()) || x.containsKey(Notification.EXTRA_MEDIA_SESSION)) continue; if (orden != null && orden.getRanking(n.getKey(), k) && k.getImportance() <= android.app.NotificationManager.IMPORTANCE_MIN) continue;
             Uno u = new Uno(); u.clave = n.getKey(); u.titulo = una(x.getCharSequence(Notification.EXTRA_TITLE)); CharSequence g = x.getCharSequence(Notification.EXTRA_BIG_TEXT); u.texto = una(g != null && g.length() > 0 ? g : x.getCharSequence(Notification.EXTRA_TEXT)); u.icono = icono(n.getPackageName()); u.app = u.icono.nombre; if (u.titulo.isEmpty()) { u.titulo = u.app; if (u.texto.isEmpty()) continue; }
-            u.hora = n.getPostTime(); u.borrable = n.isClearable(); u.seVa = (a.flags & Notification.FLAG_AUTO_CANCEL) != 0; u.abre = a.contentIntent; l.add(u);
+            u.hora = n.getPostTime(); u.borrable = n.isClearable(); u.seVa = (a.flags & Notification.FLAG_AUTO_CANCEL) != 0; u.abre = a.contentIntent; int v = a.visibility; if (orden != null && orden.getRanking(n.getKey(), k)) { int w = -1000; if (Build.VERSION.SDK_INT >= 29) w = k.getLockscreenVisibilityOverride(); else if (k.getChannel() != null) w = k.getChannel().getLockscreenVisibility(); if (w != -1000) v = Math.min(v, w); } u.secreto = v == Notification.VISIBILITY_SECRET; u.publico = v == Notification.VISIBILITY_PUBLIC; l.add(u);          // lo que la app y la persona dejan ver con el celular bloqueado
         }
         mano.post(() -> { if (yo == this) { lista = l; avisa(); } });
     }
@@ -51,7 +52,14 @@ public final class Avisos extends NotificationListenerService {
     static void borra(Uno u) { lista.remove(u); if (yo != null) yo.cancelNotification(u.clave); }
     static void borraTodo() { lista.removeIf(u -> u.borrable); if (yo != null) yo.cancelAllNotifications(); }
 
+    /** Abre el aviso, como al tocarlo en el panel de Android. */
+    static void abre(android.content.Context c, Uno u) {
+        if (u.abre == null) return; try { ActivityOptions o = ActivityOptions.makeBasic(); if (Build.VERSION.SDK_INT >= 34) o.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED); u.abre.send(c, 0, null, null, null, null, o.toBundle()); if (u.seVa) borra(u); } catch (PendingIntent.CanceledException e) { borra(u); }
+    }
+
     // ---- la música
+    /** −1: la anterior; 0: pausa o sigue; 1: la siguiente. */
+    static void musica(int q) { if (musica == null) return; MediaController.TransportControls t = musica.getTransportControls(); if (q < 0) t.skipToPrevious(); else if (q > 0) t.skipToNext(); else if (suena) t.pause(); else t.play(); }
     private void elige(List<MediaController> l) {
         if (musica != null) musica.unregisterCallback(oyeMusica); musica = null; if (l != null) for (MediaController c : l) { PlaybackState s = c.getPlaybackState(); if (musica == null || s != null && s.getState() == PlaybackState.STATE_PLAYING) { musica = c; if (s != null && s.getState() == PlaybackState.STATE_PLAYING) break; } }
         if (musica != null) musica.registerCallback(oyeMusica, mano); musica();

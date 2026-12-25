@@ -22,9 +22,11 @@ import java.util.concurrent.Executors;
 /** Las apps del celular, con su ícono al estilo de MoonOS. */
 final class Apps {
     static final class App {
-        String nombre, busca, clave; ComponentName comp; boolean juego; Bitmap color, gris; int tono = 0xFF2A2640;
+        String nombre, busca, clave; ComponentName comp; boolean juego; Bitmap color; int tono = 0xFF2A2640;
         String corto; float cortoAncho;
     }
+    /** El ícono en gris. Se aplica al dibujar: guardar otra copia de cada ícono gastaba el doble de memoria. */
+    static final ColorFilter GRIS; static { ColorMatrix m = new ColorMatrix(); m.setSaturation(0); m.postConcat(new ColorMatrix(new float[]{.86f, 0, 0, 0, 0, 0, .86f, 0, 0, 0, 0, 0, .88f, 0, 0, 0, 0, 0, 1, 0})); GRIS = new ColorMatrixColorFilter(m); }
     final ArrayList<App> todas = new ArrayList<>(); final ArrayList<App> dock = new ArrayList<>();
     private final Context c; private final Runnable cambio; private final ExecutorService hilo = Executors.newSingleThreadExecutor(); private final Handler mano = new Handler(Looper.getMainLooper());
     private final LauncherApps la; private final LauncherApps.Callback oye; private int vuelta; private boolean cerrada;
@@ -55,7 +57,7 @@ final class Apps {
             }
             Collator o = Collator.getInstance(); o.setStrength(Collator.PRIMARY); Collections.sort(n, (a, b) -> o.compare(a.nombre, b.nombre));
             // primero la lista (con los íconos que ya estaban); después, los que faltan
-            for (App a : n) { App v = antes.get(a.clave); if (v != null && v.color != null) { a.color = v.color; a.gris = v.gris; a.tono = v.tono; } }
+            for (App a : n) { App v = antes.get(a.clave); if (v != null && v.color != null) { a.color = v.color; a.tono = v.tono; } }
             if (!antes.isEmpty()) mano.post(() -> { if (esta == vuelta) pone(n); });
             for (App a : n) { if (a.color != null && antes.isEmpty()) continue; try { dibuja(a, pm.getActivityIcon(a.comp), lado); } catch (Exception e) { dibuja(a, pm.getDefaultActivityIcon(), lado); } }
             mano.post(() -> { if (esta == vuelta) pone(n); });
@@ -64,7 +66,7 @@ final class Apps {
 
     private void pone(ArrayList<App> n) { todas.clear(); todas.addAll(n); armaDock(); cambio.run(); }
 
-    /** El ícono completo: cuadrado de esquinas suaves, a color y en gris, con el tono que usa la burbuja al abrir. */
+    /** El ícono completo: cuadrado de esquinas suaves, a color, con el tono que usa la burbuja al abrir. */
     static void dibuja(App a, Drawable i, int lado) {
         Bitmap b = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888); Canvas k = new Canvas(b); Paint p = U.pinta(-1); float m = lado * .045f; Path forma = U.cuadro(m, m, lado - 2 * m); Bitmap den = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888); Canvas q = new Canvas(den);
         if (i instanceof AdaptiveIconDrawable) {
@@ -72,13 +74,13 @@ final class Apps {
             for (Drawable x : new Drawable[]{d.getBackground(), d.getForeground()}) if (x != null) { x.setBounds(-e + Math.round(m), -e + Math.round(m), lado + e - Math.round(m), lado + e - Math.round(m)); x.draw(q); }
         } else {
             Bitmap s = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888); Canvas t = new Canvas(s); i.setBounds(0, 0, lado, lado); i.draw(t); int[] borde = {s.getPixel(lado / 2, 2), s.getPixel(2, lado / 2), s.getPixel(lado - 3, lado / 2), s.getPixel(lado / 2, lado - 3)}; boolean lleno = true; for (int x : borde) lleno &= (x >>> 24) > 240;
-            if (lleno) q.drawBitmap(s, 0, 0, p); else { p.setShader(new LinearGradient(0, 0, 0, lado, 0xFFFFFFFF, 0xFFE9E7F2, Shader.TileMode.CLAMP)); q.drawRect(0, 0, lado, lado, p); p.setShader(null); float f = lado * .15f; q.drawBitmap(s, null, new RectF(f, f, lado - f, lado - f), p); }
+            if (lleno) q.drawBitmap(s, 0, 0, p); else { p.setShader(new LinearGradient(0, 0, 0, lado, 0xFFFFFFFF, 0xFFE9E7F2, Shader.TileMode.CLAMP)); q.drawRect(0, 0, lado, lado, p); p.setShader(null); float f = lado * .15f; q.drawBitmap(s, null, new RectF(f, f, lado - f, lado - f), p); } s.recycle();
         }
         p.setShader(new BitmapShader(den, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)); k.drawPath(forma, p); p.setShader(null);
         // filo de luz arriba, como en los íconos de MoonOS
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, lado / 90f)); p.setShader(new LinearGradient(0, 0, 0, lado, 0x66FFFFFF, 0x10FFFFFF, Shader.TileMode.CLAMP)); k.drawPath(forma, p);
         a.color = b;
-        Bitmap g = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888); ColorMatrix cm = new ColorMatrix(); cm.setSaturation(0); cm.postConcat(new ColorMatrix(new float[]{.86f, 0, 0, 0, 0, 0, .86f, 0, 0, 0, 0, 0, .88f, 0, 0, 0, 0, 0, 1, 0})); Paint pg = U.pinta(-1); pg.setColorFilter(new ColorMatrixColorFilter(cm)); new Canvas(g).drawBitmap(b, 0, 0, pg); a.gris = g;
+        den.recycle();
         // el tono: el color promedio, dándole más peso a los colores vivos
         Bitmap ch = Bitmap.createScaledBitmap(b, 12, 12, true); double r = 0, v = 0, z = 0, w = 0; float[] hsv = new float[3];
         for (int y = 0; y < 12; y++) for (int x = 0; x < 12; x++) { int o = ch.getPixel(x, y); if ((o >>> 24) < 200) continue; Color.colorToHSV(o, hsv); double e = .04 + hsv[1] * hsv[2]; r += Color.red(o) * e; v += Color.green(o) * e; z += Color.blue(o) * e; w += e; }
