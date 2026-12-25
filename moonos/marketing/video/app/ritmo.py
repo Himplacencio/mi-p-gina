@@ -5,6 +5,11 @@ T = 60 / 124                                                                # un
 DUR = 74 * T                                                                # todo el video: 35,8 s
 
 
+def rejilla(fps):
+    """Con cuántos cuadros por segundo se numeran los cuadros 3D y se graban las pantallas: 60, o más si el video lleva más. La estela del movimiento se acorta igual."""
+    return max(60, int(fps))
+
+
 def lim(x): return min(1., max(0., x))
 def suave(a, b, t): s = lim((t - a) / (b - a)); return s * s * (3 - 2 * s)
 def sale(a, b, t, p=4): return 1 - (1 - lim((t - a) / (b - a))) ** p

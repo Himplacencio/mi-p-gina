@@ -86,7 +86,7 @@ public class Graba {
             t = 0; prende(P("fondo", "dunas"));
             switch (clip) {
                 case "inicio": abreClip(clip); sigue(2.4); break;
-                case "quieto": calla(3); abreClip(clip); sigue(1 / 60.0); break;
+                case "quieto": calla(3); abreClip(clip); sigue(1.0 / FPS); break;
                 case "dock": { calla(3); abreClip(clip); double y = .925; dedo(p(0.15, .16, y), p(1.05, .84, y), p(1.25, .84, y), p(2.0, .33, y), p(2.45, .60, y), p(2.7, .60, y - .2)); sigue(3.3); break; }
                 case "apps": calla(3); abreClip(clip); dedo(q(.12, .5, .80), q(.20, .5, .74), q(.32, .5, .56), q(.36, .5, .50)); sigue(1.6); break;
                 case "buscar": { calla(3); in.cajon.abre(); calla(2); abreClip(clip); String s = "ca"; sigue(.35); for (int i = 1; i <= s.length(); i++) { in.cajon.busca.setText(s.substring(0, i)); in.cajon.busca.setSelection(i); sigue(.32); } sigue(.6); break; }

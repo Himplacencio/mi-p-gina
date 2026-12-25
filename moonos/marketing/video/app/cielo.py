@@ -1,5 +1,5 @@
 # El cielo que anochece en cámara rápida (de 5,2 a 7,9 s del video). Se calcula con ruido: no es una filmación.
-#   python cielo.py <carpeta> [ancho=720] [cuadros por segundo=30]
+#   python cielo.py <carpeta> [ancho=720] [cuadros por segundo=30: mejor los mismos del video]
 import sys, os, numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image

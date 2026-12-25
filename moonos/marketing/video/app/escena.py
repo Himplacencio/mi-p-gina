@@ -6,11 +6,11 @@ import numpy as np
 from mathutils import Vector, Quaternion, Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import celular as C
-from ritmo import T, lim, suave, sale, entra, mez, resorte, claves
+from ritmo import T, rejilla, lim, suave, sale, entra, mez, resorte, claves
 from celular import mat, luz_plana, grupo, celular, silueta, luna, lin, AN, AL, GR, PW, PH
 
 A = sys.argv[1:]; op = {A[i][2:]: A[i + 1] for i in range(0, len(A) - 1, 2)}
-TOMA, PAN, SAL = op['toma'], op.get('pan', ''), op['sal']; os.makedirs(SAL, exist_ok=True); FPS = 60; random.seed(11); az = np.random.default_rng(11)
+TOMA, PAN, SAL = op['toma'], op.get('pan', ''), op['sal']; os.makedirs(SAL, exist_ok=True); FPS = rejilla(op.get('fps', 60)); random.seed(11); az = np.random.default_rng(11)
 LETRA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../android/assets/letra')
 
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = C.sc = bpy.context.scene; r = sc.render; cy = sc.cycles; r.engine = 'CYCLES'; cy.device = 'CPU'
@@ -18,7 +18,7 @@ cy.samples = int(op.get('muestras', 40)); cy.use_adaptive_sampling = True; cy.ad
 cy.max_bounces = 4; cy.diffuse_bounces = 1; cy.glossy_bounces = 3; cy.transmission_bounces = 0; cy.sample_clamp_indirect = 4; cy.caustics_reflective = cy.caustics_refractive = False
 W = int(op.get('ancho', 1080)); H = int(op.get('alto', W * 16 // 9)); r.resolution_x, r.resolution_y = W, H; r.film_transparent = True; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'; r.image_settings.compression = 30
 r.use_persistent_data = True; r.threads_mode = 'FIXED' if 'hilos' in op else 'AUTO'; r.threads = int(op.get('hilos', 4)); sc.view_settings.view_transform = 'Standard'; r.use_motion_blur = op.get('estela', '1') == '1'; r.motion_blur_shutter = .5
-ESTELA = float(op.get('exposicion', .014)) * 2                               # segundos que dura abierto el obturador (x2: cubre medio cuadro de Blender)
+ESTELA = float(op.get('exposicion', .84 / FPS)) * 2                               # segundos que dura abierto el obturador (x2: cubre medio cuadro de Blender)
 
 
 # ---------- movimiento ----------
@@ -47,7 +47,7 @@ OSCURO = [((-1, -.25, .15), (.10, 1.), 7, B, .10), ((1, -.10, .2), (.08, 1.), 9,
 IMG = {}
 def foto(n):
     """Una imagen de la app: «casa-aurora», «dia-lunes» o «apps@1.25» (el cuadro de ese segundo del clip)."""
-    if '@' in n: k, s = n.split('@'); f = os.path.join(PAN, k, '%05d.jpg' % max(1, min(len(os.listdir(os.path.join(PAN, k))), 1 + round(float(s) * 60))))
+    if '@' in n: k, s = n.split('@'); f = os.path.join(PAN, k, '%05d.jpg' % max(1, min(len(os.listdir(os.path.join(PAN, k))), 1 + round(float(s) * FPS))))
     else: f = os.path.join(PAN, n + '.png')
     if f not in IMG: IMG[f] = bpy.data.images.load(f)
     return IMG[f]
@@ -172,7 +172,7 @@ def ronda():
             g.rotation_quaternion = giro(('x', 46 * math.sin(q * .7 + i) * w), ('z', (38 * math.cos(q * .6 + 2 * i)) * w), ('y', (a + 90) * w + vuel[i][0] * (1 - w)), ('z', (a - vuel[i][1]) * (1 - w)))
             n = sum(1 for b in golpes[1:] if t >= b * T - .02); al_frente = (i == {0: 0, 1: 2, 2: 1, 3: 0}[n])
             if t < 9.0: prende(cel[i], 'casa-' + ('dunas', 'atardecer', 'aurora')[i])
-            elif al_frente: prende(cel[i], 'cambios@%.4f' % (n * .9 + min(.88, max(0, t - golpes[n] * T - .14))))
+            elif al_frente: prende(cel[i], 'cambios@%.5f' % (n * .9 + min(.88, max(0, t - golpes[n] * T - .14))))
             else: prende(cel[i], 'casa-' + lista[(2 * n + 3 + i) % 9])
         for j, (o, a, b) in enumerate(pal): o.hide_render = not (a <= t < b); o.location = (0, 0, (-.27, 1.92)[j]); o.scale = (max(.001, (.7 + .3 * sale(0, .12, t - a) + .10 * (t - a)) * (1 - entra(8.55, 8.67, t, 2) if j == 0 else 1)),) * 3
         for (g, casa), (vel, eje, spin) in zip(F, vuelo):
@@ -200,7 +200,7 @@ def fila():
         s = t - 36 * T; e = sale(0, 1.05, s, 3.2); f = suave(18.15, 19.36, t); z = entra(18.35, 19.42, t, 2.2); cx = mez(0, 1.62, suave(18.25, 19.40, t)); mira((cx * mez(1, .97, z), mez(-10, -4.1, z), mez(.0, -.10, z)), (cx, 0, mez(.0, -.12, z)), 100 * mez(1, .80, z)); k = mez(.62, 1.05, sale(-.05, 1.2, s, 3))
         for i, g in enumerate(G):
             j = i - 2; g.location = (j * (mez(.12, .70, e) + .40 * f) * k, (0 if j == 0 else abs(j) * mez(.34, .10, f)) - .3 * (1 - f), -.05 * abs(j) * k * (1 - f)); g.scale = (k,) * 3; g.rotation_quaternion = giro(('z', mez(0, 7, e) * j * .8 * (1 - f) + mez(-10, 6, suave(0, 1.6, s)) * (1 - .4 * f)))
-        prende(cel[0], 'apps@%.3f' % max(0, s - .05)); prende(cel[1], 'fondos@%.3f' % (.55 + s)); prende(cel[2], 'casa-atardecer'); prende(cel[3], 'centro@%.3f' % (.35 + s)); prende(cel[4], 'cuenta@%.3f' % (.9 + s))
+        prende(cel[0], 'apps@%.5f' % max(0, s - .05)); prende(cel[1], 'fondos@%.5f' % (.55 + s)); prende(cel[2], 'casa-atardecer'); prende(cel[3], 'centro@%.5f' % (.35 + s)); prende(cel[4], 'cuenta@%.5f' % (.9 + s))
     return pone
 
 
@@ -234,7 +234,7 @@ def rompe(cel, n=330):
 
 def gesto():
     """19,36 a 21,29: un celular grande a la derecha, sobre negro; las pantallas pasan una tras otra y al final se rompe en pedazos."""
-    fz = estudio(OSCURO, .16, .06); c = celular('Negro', 'negro'); g = c['g']; MUEVE.append(g); TR = 42.5 * T; nac = []; vistas = [('casa-aurora', 0), ('apps@%.3f', .50), ('centro@%.3f', .75), ('fondos@%.3f', 1.25), ('cuenta@%.3f', 1.5), ('casa-atardecer', 0)]
+    fz = estudio(OSCURO, .16, .06); c = celular('Negro', 'negro'); g = c['g']; MUEVE.append(g); TR = 42.5 * T; nac = []; vistas = [('casa-aurora', 0), ('apps@%.5f', .50), ('centro@%.5f', .75), ('fondos@%.5f', 1.25), ('cuenta@%.5f', 1.5), ('casa-atardecer', 0)]
     ped = rompe(c) if any(float(x) >= TR - .06 for x in op['t'].split(',')) else []; pad = grupo('Pedazos'); MUEVE.append(pad)
     for o, ce in ped:
         o.parent = pad; o.rotation_mode = 'QUATERNION'; MUEVE.append(o); r_ = Vector((ce.x, 0, ce.z)); f = r_.normalized() if r_.length > .01 else Vector((0, 0, 1)); nac.append((o, ce, f * az.uniform(.5, 1.9) + Vector((az.normal() * .55, -abs(az.normal()) * .9 + .15, az.normal() * .55)), Vector(az.normal(size=3)).normalized(), az.uniform(120, 560)))

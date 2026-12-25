@@ -1,7 +1,7 @@
 name: Video de la app para Android (Blender)
 # Dibuja moonos/marketing/video/app: graba la app de verdad, dibuja los celulares 3D en varias máquinas a la vez y junta el video.
 # Se lanza al cambiar render.json:
-#   ancho, muestras, fps, trabajos (cuántas máquinas) y calidad (la de x264: más chico es mejor).
+#   ancho, muestras, fps (60; o 90 y 120 para pantallas rápidas), trabajos (en cuántas partes) y calidad (la de x264: más chico es mejor).
 #   pantallas_de: número de otra corrida, para no volver a grabar la app si no cambió.
 #   tomas_de: números de otras corridas (con comas), para no volver a dibujar los celulares; con «solo» se redibujan esas tomas (lente, esquina, atras, dia…).
 on:
@@ -12,9 +12,6 @@ on:
 permissions:
   contents: read
   actions: read                      # para bajar lo que dejó otra corrida
-concurrency:
-  group: video-app-${{ github.ref }}
-  cancel-in-progress: true
 env:
   B: moonos/marketing/video/app
   GH_TOKEN: ${{ github.token }}
@@ -69,7 +66,8 @@ jobs:
         env: { TRABAJO: /tmp/robo, ICONOS: /tmp/iconos }
         run: |
           sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg; pip install -q numpy==2.5.5 pillow==13.0.0
-          bash $B/grabar/armar.sh android $TRABAJO; bash $B/grabar/todo.sh /tmp/pan; python $B/cielo.py /tmp/pan/cielo
+          bash $B/grabar/armar.sh android $TRABAJO; CPS=$(cd $B; python -c "import json; from ritmo import rejilla; print(rejilla(json.load(open('render.json'))['fps']))")
+          bash $B/grabar/todo.sh /tmp/pan "$CPS"; python $B/cielo.py /tmp/pan/cielo 720 "$CPS"
           ls /tmp/pan; test "$(ls /tmp/pan/casa-*.png | wc -l)" -eq 10; test "$(ls /tmp/pan/dia-*.png | wc -l)" -eq 7
           mkdir /tmp/cerca; mv /tmp/pan/cerca-* /tmp/pan/icono-* /tmp/pan/lista-* /tmp/cerca/; du -sh /tmp/pan /tmp/cerca
       - uses: actions/upload-artifact@v4

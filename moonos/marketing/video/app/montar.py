@@ -3,10 +3,11 @@
 import sys, os, math, functools
 import numpy as np, cv2, skia, uharfbuzz as hb
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ritmo import T, DUR, lim, suave, sale, entra, mez, resorte, claves
+from ritmo import T, DUR, rejilla, lim, suave, sale, entra, mez, resorte, claves
 A = sys.argv[1:]; op = {A[i][2:]: A[i + 1] for i in range(0, len(A) - 1, 2)}
 D3, PAN = op.get('d3', ''), op.get('pan', ''); W = int(op.get('ancho', 1080)); H = W * 16 // 9; E = W / 1080; cv2.setNumThreads(1)
 AQUI = os.path.dirname(os.path.abspath(__file__)); RAIZ = os.path.join(AQUI, '../../../..'); BLANCO = (253, 253, 253)
+CPS = rejilla(op.get('fps', 60))                                            # con cuántos cuadros por segundo están los cuadros 3D y las pantallas
 b = lambda n: n * T                                                         # el golpe n, en segundos
 
 
@@ -41,7 +42,7 @@ def lienzo(fondo=None):
     su = skia.Surface(im); cv = su.getCanvas(); cv.scale(E, E); return im, cv, su
 def promedio(f, t, n=10, abre=.014, cortes=()):
     """La estela del movimiento: promedia varios instantes, sin pasarse de un corte (si no, el cuadro sale mezclado)."""
-    s = 0; a = max([x for x in cortes if x <= t + 1e-4], default=-9); z = min([x for x in cortes if x > t + 1e-4], default=99)
+    s = 0; abre *= 60 / CPS; a = max([x for x in cortes if x <= t + 1e-4], default=-9); z = min([x for x in cortes if x > t + 1e-4], default=99)
     for i in range(n): s = s + f(min(z - 1e-3, max(a, t + abre * ((i + .5) / n - .5)))).astype(np.float32)
     return s / n
 
@@ -53,16 +54,16 @@ def lee(f):
     if i is None: raise SystemExit('Falta ' + f)
     return cv2.cvtColor(i, cv2.COLOR_BGRA2RGBA if i.shape[2] == 4 else cv2.COLOR_BGR2RGB)
 def d3(toma, t):
-    f = os.path.join(D3, toma, '%05d.png' % round(t * 60))
+    f = os.path.join(D3, toma, '%05d.png' % round(t * CPS))
     if not os.path.exists(f) and op.get('cerca'):
-        v = sorted(os.listdir(os.path.join(D3, toma))); v = [x for x in v if x.endswith('.png')]; f = os.path.join(D3, toma, min(v, key=lambda x: abs(int(x[:5]) - t * 60)))
+        v = sorted(os.listdir(os.path.join(D3, toma))); v = [x for x in v if x.endswith('.png')]; f = os.path.join(D3, toma, min(v, key=lambda x: abs(int(x[:5]) - t * CPS)))
     i = lee(f); return cv2.resize(i, (W, H), interpolation=cv2.INTER_AREA) if i.shape[1] != W else i
 def sobre(capa, fondo, a=1.):
     k = capa[..., 3:].astype(np.float32) * (a / 255); return capa[..., :3] * k + np.asarray(fondo, np.float32) * (1 - k)
 @functools.lru_cache(4)
 def cielo(n): return cv2.resize(lee(os.path.join(PAN, 'cielo', '%05d.jpg' % n)), (W, H), interpolation=cv2.INTER_CUBIC).astype(np.float32)
-def el_cielo(t): x = max(0, min(79.99, (t - 5.2) * 30)); i = int(x); return cielo(i + 1) * (1 - x + i) + cielo(i + 2) * (x - i)
-def clip(n, s): d = os.path.join(PAN, n); return lee(os.path.join(d, '%05d.jpg' % max(1, min(len(os.listdir(d)), 1 + round(s * 60)))))
+def el_cielo(t): n = len(os.listdir(os.path.join(PAN, 'cielo'))); x = max(0, min(n - 1.01, round((t - 5.2) * n / 2.7, 3))); i = int(x); return cielo(i + 1) * (1 - x + i) + cielo(i + 2) * (x - i)
+def clip(n, s): d = os.path.join(PAN, n); return lee(os.path.join(d, '%05d.jpg' % max(1, min(len(os.listdir(d)), 1 + round(s * CPS)))))
 
 
 # ---------- efectos ----------
@@ -300,8 +301,8 @@ if __name__ == '__main__':
         F = [(float(x), cuadro(float(x))) for x in op['t'].split(',')]; n = int(op.get('columnas', 12)); r = (len(F) + n - 1) // n; o = np.full((r * (H + 6), n * (W + 6), 3), (220, 50, 50), np.uint8)
         for i, (t, f) in enumerate(F): f = f.copy(); cv2.putText(f, '%.2f' % t, (4, 14), cv2.FONT_HERSHEY_SIMPLEX, .42, (255, 0, 120), 1, cv2.LINE_AA); o[i // n * (H + 6):i // n * (H + 6) + H, i % n * (W + 6):i % n * (W + 6) + W] = f
         cv2.imwrite(op['sal'], cv2.cvtColor(o, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 90]); print(o.shape)
-    else:                                                                   # un tramo del video: --cuadros desde:hasta (a 60 por segundo)
+    else:                                                                   # un tramo del video: --cuadros desde:hasta (a 60 por segundo, o a los que lleve el video si son más)
         import subprocess
-        p = 60 // int(op.get('fps', 60)); a, z = [int(x) for x in op['cuadros'].split(':')]; f = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (W, H), '-r', str(60 // p), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '5', '-pix_fmt', 'yuv444p', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', op['sal']], stdin=subprocess.PIPE); k = 0
-        for n in range((a + p - 1) // p * p, z, p): f.stdin.write(cuadro(n / 60).tobytes()); k += 1
+        p = CPS // int(op.get('fps', 60)); a, z = [int(x) for x in op['cuadros'].split(':')]; f = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (W, H), '-r', str(CPS // p), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '5', '-pix_fmt', 'yuv444p', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', op['sal']], stdin=subprocess.PIPE); k = 0
+        for n in range((a + p - 1) // p * p, z, p): f.stdin.write(cuadro(n / CPS).tobytes()); k += 1
         f.stdin.close(); assert f.wait() == 0; print('tramo %d:%d, %d cuadros' % (a, z, k), flush=True)
