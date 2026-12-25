@@ -47,7 +47,8 @@ de CachyOS: su política no permite redistribuirlos).
   2. la prueba en una máquina virtual (`.github/scripts/moonos-vm-test.py`);
   3. guarda los resultados en `moonos/test-results/`;
   4. instala con Calamares en 4 máquinas virtuales (UEFI, BIOS y junto a Windows en las dos);
-  5. publica en GitHub Releases (en dos partes + `Unir-MoonOS.bat`), solo desde `main` y solo si pasaron
+  5. publica en GitHub Releases (si `main` cambió un workflow mientras tanto, GitHub responde 403 al poner la etiqueta en el commit viejo: por eso
+     se reintenta en el último de `main`; en dos partes + `Unir-MoonOS.bat`), solo desde `main` y solo si pasaron
      todas las pruebas, también las del instalador (trabajo `publicar`).
 - Calamares se compila con `moonos/paquete/compilar-aur.sh`, que le aplica `calamares-kpmcore.pl`: sin
   eso, con kpmcore 26.12 instala en ext4 en vez de btrfs.
@@ -236,7 +237,14 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - **Pantalla de bloqueo (0.1.5, edición completa, la pidió el dueño):** `Bloqueo.java` es una pantalla que va *encima* del bloqueo de Android (`showWhenLocked`), se
     pone al apagar la pantalla y al deslizar le pide a Android que abra. El PIN, el patrón y la huella son siempre los de Android: no se pueden ni se deben
     cambiar. Si algo falla, se quita y queda la de Android. Los avisos muestran solo la app y cuántos son, salvo que la persona active «Leer avisos bloqueado».
+    `getLockscreenVisibilityOverride()` existe recién desde Android 12: antes, la app se cae al pedirlo.
   - El toque justo sobre la cámara (la muesca) lo absorbe Android: la isla se abre tocando a los lados.
+  - **Franja blanca arriba al escribir (vivo del dueño, 25 de diciembre):** la pinta el teclado, no MoonOS. Si la app esconde la barra de Android y el celular tiene
+    muesca, la ventana del teclado llega hasta arriba y pinta ahí su propio color. `Techo.java` pone una tira nuestra encima del teclado mientras se escribe. La prueba
+    usa un teclado de mentira (`android/prueba/…/Teclado.java`); al detener su app, Android vuelve al otro teclado y hay que elegirlo de nuevo.
+  - En la edición **básica** no se puede evitar que el borde de arriba abra el panel de Android: solo la completa, con su permiso puesto, lo cambia por el nuestro.
+  - El panel se cierra solo cuando se abre *otra* app: el aviso de la app que ya estaba debajo y el cartel «pantalla completa» de Android no cuentan.
+  - «Copiar diagnóstico» (Ajustes de MoonOS, última fila) copia el modelo, la versión y lo que hizo la barra, para arreglar fallas en celulares que no tenemos.
   - Está en la página (sección «MoonOS para Android», lo pidió el dueño el 24 de diciembre) como **versión de prueba**. El archivo va en `descargas/` con la versión en
     el nombre; al cambiarlo hay que actualizar en `index.html` el enlace, la versión y la huella SHA-256, y subir `versionCode` en el manifiesto.
   - **No anunciarla** en videos hasta que el dueño la pruebe en su celular. La llave con que se firma nunca va en el repositorio; si se pierde, quien ya

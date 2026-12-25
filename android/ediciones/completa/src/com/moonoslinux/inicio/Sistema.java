@@ -68,8 +68,11 @@ public final class Sistema extends AccessibilityService implements Casa {
         if (yo != this || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return; acomoda(); tira.despierta(); String p = String.valueOf(e.getPackageName()), t = String.valueOf(e.getText());
         if (p.equals("com.android.systemui")) {          // se abrió el panel de Android por otro camino: se guarda y sale el nuestro
             boolean es = !sombra.isEmpty() && t.contains(sombra) || !rapidos.isEmpty() && t.contains(rapidos) || PANEL.matcher(t).matches(); U.nota("ventana de Android: " + e.getClassName() + ", " + t.length() + " letras, " + (es ? "es su panel" : "otra cosa")); if (es && !bloqueado() && !recienAbierto()) enVezDelDeAndroid(!panel.recienCerrado(), 0);
-        } else if (!p.equals(getPackageName()) && !String.valueOf(e.getClassName()).startsWith("android.inputmethodservice")) panel.otraVentana();
+        } else if (!p.equals(getPackageName()) && !String.valueOf(e.getClassName()).startsWith("android.inputmethodservice")) {          // ni la app que ya estaba debajo ni el cartel «pantalla completa» de Android cierran el panel
+            if (p.equals("android") && String.valueOf(e.getClassName()).startsWith("android.widget.")) return; if (enInicio || !p.equals(debajo)) panel.otraVentana(); debajo = p;
+        }
     }
+    private String debajo = "";
     /**
      * Guarda el panel de Android y saca el nuestro. Mientras el dedo mueve el de Android, el sistema no hace caso, y no hay cómo saber cuándo lo
      * suelta: por eso se insiste un rato. Si el panel ya está guardado, no pasa nada. A veces Android 14 olvida ofrecer la orden de guardarlo (responde
