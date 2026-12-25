@@ -1,6 +1,7 @@
 """Compara dos capturas sin comprimir de `adb exec-out screencap`: qué parte de la pantalla cambió (0 a 100).
 Uso: comparar.py antes ahora   |   comparar.py --punto x y captura  (color de un punto: r g b)
-     comparar.py --png captura salida.png"""
+     comparar.py --png captura salida.png
+     comparar.py --asoma antes captura  (1 si se ve la barra de Android encima de la de MoonOS en el inicio)"""
 import struct, sys, zlib
 
 
@@ -14,6 +15,9 @@ def lee(f):
 if sys.argv[1] == "--punto":
     x, y = int(sys.argv[2]), int(sys.argv[3]); w, h, p = lee(sys.argv[4]); i = (y * w + x) * 4
     print(*p[i:i + 3])
+elif sys.argv[1] == "--asoma":          # su velo oscurece el fondo, pero el centro de la isla sigue negro (si fuera nuestro panel, los dos puntos serían iguales)
+    def luz(c, x, y): w, h, p = c; i = (y * w + x) * 4; return sum(p[i:i + 3]) / 3
+    a, b = lee(sys.argv[2]), lee(sys.argv[3]); print(int(bool(a[2] and b[2]) and luz(b, 10, 20) < .75 * luz(a, 10, 20) and luz(b, 10, 20) - luz(b, 540, 50) > 20))
 elif sys.argv[1] == "--png":
     w, h, p = lee(sys.argv[2]); t = lambda n, d: struct.pack(">I", len(d)) + n + d + struct.pack(">I", zlib.crc32(n + d))
     if p: open(sys.argv[3], "wb").write(b"\x89PNG\r\n\x1a\n" + t(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + t(b"IDAT", zlib.compress(b"".join(b"\0" + p[y * w * 4:(y + 1) * w * 4] for y in range(h)), 5)) + t(b"IEND", b""))

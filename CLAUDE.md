@@ -242,6 +242,9 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - **Franja blanca arriba al escribir (vivo del dueño, 25 de diciembre):** la pinta el teclado, no MoonOS. Si la app esconde la barra de Android y el celular tiene
     muesca, la ventana del teclado llega hasta arriba y pinta ahí su propio color. `Techo.java` pone una tira nuestra encima del teclado mientras se escribe. La prueba
     usa un teclado de mentira (`android/prueba/…/Teclado.java`); al detener su app, Android vuelve al otro teclado y hay que elegirlo de nuevo.
+  - El dueño probó la 0.1.5 completa en su vivo (24 de diciembre en su hora): la barra y el panel ya son los de MoonOS. Reportó que al bajar el panel **se asoma la barra
+    de Android** un instante: la muestra el sistema al deslizar desde el borde y no se puede pedir que no. Desde la 0.1.6 `Techo` la tapa en el inicio, y la tira en los juegos.
+  - Desde Claude en el celular **no se puede instalar un APK**: hay que darle un enlace que se abra en el navegador.
   - En la edición **básica** no se puede evitar que el borde de arriba abra el panel de Android: solo la completa, con su permiso puesto, lo cambia por el nuestro.
   - El panel se cierra solo cuando se abre *otra* app: el aviso de la app que ya estaba debajo y el cartel «pantalla completa» de Android no cuentan.
   - Sin el permiso de Accesibilidad no cambia nada fuera del inicio, y no se notaba (el dueño creyó que ya estaba todo puesto, porque los interruptores salían

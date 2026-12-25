@@ -12,6 +12,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 
 /** El panel y la barra de MoonOS encima de todas las apps. Es un servicio de accesibilidad porque es la única forma que da Android; no puede leer la pantalla (ver res/xml/sistema.xml). */
@@ -29,6 +30,9 @@ public final class Sistema extends AccessibilityService implements Casa {
     /** ¿Lo que hay debajo esconde la barra de Android? */
     static boolean sinBarra() { return enInicio || yo != null && yo.tira.llena(); }
     static void cierra() { if (yo != null) yo.panel.cierra(); }
+    /** Para la tira que tapa la barra de Android en el inicio (ver Techo). */
+    static WindowManager ventanas() { return yo == null || yo.bloqueado() ? null : (WindowManager) yo.getSystemService(WINDOW_SERVICE); }
+    static WindowManager.LayoutParams techo(int alto) { WindowManager.LayoutParams l = Tira.ventana(alto, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE); l.setTitle("MoonOS: techo"); return l; }
     /** En el inicio, el dedo bajó desde el borde de arriba: algunos celulares abren también lo suyo, y no siempre avisan. Se guarda lo de ellos y queda lo nuestro. */
     static void robado() { if (yo != null && !yo.recienAbierto()) yo.enVezDelDeAndroid(!yo.panel.recienCerrado(), 2); }
     static String resumen() { return yo == null ? "panel: falta activarlo en Accesibilidad" : "panel puesto, " + yo.panel.estado() + " " + yo.tira.estado() + ", avisos " + (Avisos.yo != null) + ", ajustes " + Settings.System.canWrite(yo) + "\nbusca «" + yo.sombra + "» o «" + yo.rapidos + "»"; }
@@ -55,7 +59,7 @@ public final class Sistema extends AccessibilityService implements Casa {
     private static String texto(Resources r, String n) { int id = r.getIdentifier(n, "string", "com.android.systemui"); return id == 0 ? "" : r.getString(id); }
     @Override public boolean onUnbind(Intent i) { suelta(); return super.onUnbind(i); }
     @Override public void onDestroy() { suelta(); super.onDestroy(); }
-    private void suelta() { if (yo != this) return; yo = null; try { unregisterReceiver(pantalla); } catch (IllegalArgumentException e) { /* ya estaba suelto */ } tira.pon(false); panel.saca(); panel.termina(); }
+    private void suelta() { if (yo != this) return; yo = null; if (Techo.actual != null) Techo.actual.quita(); try { unregisterReceiver(pantalla); } catch (IllegalArgumentException e) { /* ya estaba suelto */ } tira.pon(false); panel.saca(); panel.termina(); }
     @Override public void onInterrupt() { }
 
     boolean bloqueado() { return bloqueo.isKeyguardLocked(); }

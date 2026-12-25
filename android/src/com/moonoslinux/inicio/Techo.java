@@ -9,23 +9,39 @@ import android.view.*;
  * Cuando una pantalla esconde la barra de Android y el celular tiene muesca, el teclado llega hasta arriba y pinta ese pedazo de su propio color
  * (casi blanco en algunos), encima de MoonOS. Mientras se escribe, esta tira va encima del teclado y muestra lo mismo que hay debajo: el fondo y
  * nuestra barra. No recibe toques.
+ *
+ * Con el panel propio (edición completa) queda puesta siempre en el inicio, vacía, y además se dibuja al deslizar desde arriba: ahí Android asoma su
+ * barra un instante, antes de que baje nuestro panel, y no hay cómo pedirle que no lo haga.
  */
 @SuppressLint("ViewConstructor") final class Techo extends View {
-    private final Inicio in; private boolean puesto; private final Runnable quita = this::quita; private final ViewTreeObserver.OnDrawListener espejo = this::invalidate;
+    static Techo actual; private final Inicio in; private boolean puesto, fijo, escribe, tapa, ve; private WindowManager wm; private final Runnable quita = this::quita, baja = () -> { escribe = false; cambia(); }, destapa = () -> { tapa = false; cambia(); }; private final ViewTreeObserver.OnDrawListener espejo = this::invalidate;
     Techo(Inicio in) { super(in); this.in = in; }
 
     /** Se pone al entrar al buscador, antes de que suba el teclado, y se queda un momento al salir, mientras baja. */
     void pon(boolean si) {
+        if (fijo) { in.raiz.removeCallbacks(baja); if (si) { escribe = true; cambia(); } else in.raiz.postDelayed(baja, 450); return; }
         in.raiz.removeCallbacks(quita); if (!si) { if (puesto) in.raiz.postDelayed(quita, 450); return; } if (puesto || !in.tapaTeclado() || in.raiz.getWindowToken() == null) return;
         WindowManager.LayoutParams l = new WindowManager.LayoutParams(-1, (int) Math.ceil(in.barra.alto()), WindowManager.LayoutParams.TYPE_APPLICATION_PANEL, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, PixelFormat.OPAQUE);
         l.gravity = Gravity.TOP; l.token = in.raiz.getWindowToken(); l.setTitle("MoonOS: techo"); l.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; l.setFitInsetsTypes(0);
-        try { in.getWindowManager().addView(this, l); puesto = true; in.raiz.getViewTreeObserver().addOnDrawListener(espejo); } catch (RuntimeException e) { U.nota("sin techo: " + e); }
+        try { wm = in.getWindowManager(); wm.addView(this, l); puesto = true; in.raiz.getViewTreeObserver().addOnDrawListener(espejo); } catch (RuntimeException e) { U.nota("sin techo: " + e); }
     }
-    void quita() { in.raiz.removeCallbacks(quita); if (!puesto) return; puesto = false; in.raiz.getViewTreeObserver().removeOnDrawListener(espejo); in.getWindowManager().removeViewImmediate(this); }
-    boolean puesto() { return puesto; }
+    /** Con el panel propio: se deja puesta mientras se ve el inicio. */
+    void sigue() {
+        WindowManager s = in.adelante && !U.si("barra", false) ? Sistema.ventanas() : null; if (s == null) { if (fijo) quita(); return; } int al = (int) Math.ceil(in.barra.alto());
+        if (fijo) { WindowManager.LayoutParams l = (WindowManager.LayoutParams) getLayoutParams(); if (l.height != al) { l.height = al; wm.updateViewLayout(this, l); } return; }
+        if (puesto) quita(); try { s.addView(this, Sistema.techo(al)); wm = s; puesto = fijo = true; actual = this; } catch (RuntimeException e) { U.nota("sin techo: " + e); }
+    }
+    /** El dedo baja desde el borde de arriba: se tapa la barra de Android, que ya viene, hasta que se vuelva a guardar. */
+    void tapa() { if (!fijo) return; in.raiz.removeCallbacks(destapa); in.raiz.postDelayed(destapa, 3500); if (!tapa) { tapa = true; cambia(); } }
+    private void cambia() { boolean v = fijo && (escribe || tapa); if (v == ve) return; ve = v; if (v) in.raiz.getViewTreeObserver().addOnDrawListener(espejo); else in.raiz.getViewTreeObserver().removeOnDrawListener(espejo); invalidate(); }
+    void quita() {
+        for (Runnable r : new Runnable[]{quita, baja, destapa}) in.raiz.removeCallbacks(r); if (!puesto) return; escribe = tapa = false; if (fijo) { cambia(); fijo = false; if (actual == this) actual = null; } else in.raiz.getViewTreeObserver().removeOnDrawListener(espejo); puesto = false;
+        try { wm.removeViewImmediate(this); } catch (RuntimeException e) { /* Android ya la había quitado, junto con el permiso */ }
+    }
+    boolean puesto() { return fijo ? ve : puesto; }
 
     @Override protected void onDraw(Canvas c) {
-        c.drawColor(0xFF0B0A14);
+        if (fijo && !ve) return; c.drawColor(0xFF0B0A14);
         for (int i = 0; i < in.raiz.getChildCount(); i++) {
             View v = in.raiz.getChildAt(i); float a = v.getAlpha(); if (v == in.esc || v == in.cajon || v == in.cajon.busca || v.getVisibility() != VISIBLE || a < .01f || v.getY() >= getHeight()) continue;
             int s = c.save(); c.translate(v.getLeft(), v.getTop()); c.concat(v.getMatrix()); if (a < .99f) c.saveLayerAlpha(0, 0, v.getWidth(), getHeight(), (int) (255 * a)); v.draw(c); c.restoreToCount(s);

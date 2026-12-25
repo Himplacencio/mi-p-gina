@@ -40,7 +40,7 @@ public final class Inicio extends Activity implements Casa {
         if (Build.VERSION.SDK_INT < 28 && z == 0) { android.util.DisplayMetrics t = new android.util.DisplayMetrics(), u = new android.util.DisplayMetrics(); getWindowManager().getDefaultDisplay().getRealMetrics(t); getWindowManager().getDefaultDisplay().getMetrics(u); z = Math.max(0, t.heightPixels - u.heightPixels); }          // Android 8 no siempre avisa del alto de sus botones
         muesca = Bordes.muesca(i, ancho()); corta = Build.VERSION.SDK_INT >= 30 && i.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout()).top > 0;
         if (Build.VERSION.SDK_INT >= 30 && i.isVisible(WindowInsets.Type.statusBars()) != suya) deAndroid(!suya);
-        if (a != arriba || z != abajo || !java.util.Objects.equals(muesca, antes)) { arriba = a; abajo = z; raiz.post(() -> { ((FrameLayout.LayoutParams) dock.getLayoutParams()).height = U.r(140) + (int) abajo; dock.requestLayout(); cajon.mide(); barra.invalidate(); esc.invalidate(); }); } return i;          // solo si algo cambió, y fuera de este aviso: pedir medidas aquí adentro puede perderse
+        if (a != arriba || z != abajo || !java.util.Objects.equals(muesca, antes)) { arriba = a; abajo = z; raiz.post(() -> { ((FrameLayout.LayoutParams) dock.getLayoutParams()).height = U.r(140) + (int) abajo; dock.requestLayout(); cajon.mide(); barra.invalidate(); esc.invalidate(); techo.sigue(); }); } return i;          // solo si algo cambió, y fuera de este aviso: pedir medidas aquí adentro puede perderse
     }
     /** ¿Este celular deja que el teclado pinte encima de nuestra barra? Solo pasa con muesca y con la barra de Android escondida. */
     boolean tapaTeclado() { return Build.VERSION.SDK_INT >= 30 && corta && !U.si("barra", false); }
@@ -73,7 +73,7 @@ public final class Inicio extends Activity implements Casa {
         super.onResume(); adelante = true; toque = android.os.SystemClock.uptimeMillis(); Sistema.inicio(true); barra(); revisaInicio(); if (guia != null) guia.invalidate(); if (burbuja.abierta) { if (cajon.abierta) { cajon.abierta = false; cajon.ap.fija(0); } centro.cierra(); burbuja.cierra(); } if (!suya) raiz.postDelayed(regresa, 160);
         java.util.Calendar h = java.util.Calendar.getInstance(); if (Barra.falta() == null && h.get(java.util.Calendar.YEAR) == 2027 && h.get(java.util.Calendar.DAY_OF_YEAR) <= 3 && !U.si("feliz2027", false)) { U.pon("feliz2027", true); fiesta.fuegos(30); }
     }
-    @Override protected void onPause() { adelante = false; Sistema.inicio(false); raiz.removeCallbacks(suelta); super.onPause(); }
+    @Override protected void onPause() { adelante = false; techo.sigue(); Sistema.inicio(false); raiz.removeCallbacks(suelta); super.onPause(); }
     @Override protected void onDestroy() { techo.quita(); apps.cierra(); centro.termina(); fondo.cierra(); super.onDestroy(); }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) barra(); else if (adelante && desdeArriba()) Sistema.robado(); }
 
@@ -91,7 +91,7 @@ public final class Inicio extends Activity implements Casa {
         boolean ver = U.si("barra", false); Window w = getWindow();
         if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController k = w.getInsetsController(); if (k == null) return; k.setSystemBarsBehavior(Sistema.activo() ? 2 : 1); if (ver) k.show(WindowInsets.Type.statusBars()); else k.hide(WindowInsets.Type.statusBars()); }          // 1: al deslizar desde arriba, Android muestra su barra y nos avisa (en el modo «inmersivo» la pone encima sin decir nada). 2: con el panel propio encima, justo eso es lo que sirve
         else { if (ver) w.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); else w.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); deAndroid(ver); }          // sin esta marca, con el teclado abierto vuelve la barra de Android
-        colorAndroid();
+        colorAndroid(); techo.sigue();
     }
     /** Mientras se ve la barra de Android, la de MoonOS le deja el lugar; al rato se guarda y vuelve la nuestra. */
     private void deAndroid(boolean s) { suya = s; raiz.removeCallbacks(guarda); raiz.removeCallbacks(regresa); boolean panel = Sistema.activo(); if (s) { barra.abre(false); if (!panel) { cede.fija(1); raiz.postDelayed(borde, 320); } if (!U.si("barra", false)) raiz.postDelayed(guarda, panel ? 40 : 2600); } else raiz.postDelayed(regresa, 320); }          // se quita de una vez, y vuelve cuando la otra ya se fue: nunca se ven juntas
@@ -111,6 +111,7 @@ public final class Inicio extends Activity implements Casa {
         toque = e.getEventTime();
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { bajaX = e.getX(); bajaY = bajaIni = e.getY(); bajaT = e.getEventTime(); viejo = Build.VERSION.SDK_INT < 30 && bajaY <= arriba && !U.si("barra", false); }
         else if (viejo && e.getY() - bajaY > arriba) { viejo = false; deAndroid(true); }
+        if (e.getActionMasked() == MotionEvent.ACTION_MOVE && bajaIni <= arriba * 1.25f && e.getY() - bajaIni > U.dp(2)) techo.tapa();
         if ((e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) && e.getY() - bajaY > U.dp(e.getActionMasked() == MotionEvent.ACTION_UP ? 26 : 6) && desdeArriba()) Sistema.robado();
         return super.dispatchTouchEvent(e);
     }
