@@ -45,7 +45,7 @@ public final class Bloqueo extends Activity implements Casa {
     }
     @SuppressWarnings("deprecation") private void esconde() {
         if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController k = getWindow().getInsetsController(); if (k != null) { k.setSystemBarsBehavior(2); k.hide(WindowInsets.Type.systemBars()); } }
-        else { getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY); }
+        else { getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY); }          // sin esconder los botones de abajo: Android taparía el bloqueo con su aviso de pantalla completa
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); luego = null; cara.empieza(); }
     @Override protected void onStart() { super.onStart(); alaVista = true; barra.empieza(); cara.oye(true); }
@@ -128,7 +128,7 @@ public final class Bloqueo extends Activity implements Casa {
             c.restore();
             // abajo: linterna, cámara y cómo entrar
             float r = U.dp(26), cy = H - abajo - U.dp(52); luz.set(U.dp(34), cy - r, U.dp(34) + 2 * r, cy + r); foto.set(W - U.dp(34) - 2 * r, cy - r, W - U.dp(34), cy + r); if (flash != null) boton(c, luz, R.drawable.ic_linterna, prendida, en == 1, b); boton(c, foto, R.drawable.ic_camara, false, en == 2, b);
-            pie.setColor(U.alfa(-1, .80f * b)); pie.setShadowLayer(U.dp(6), 0, U.dp(1), U.alfa(0x80000000, b)); c.drawText(barra.carga ? "Cargando, " + barra.bateria + " %" : "Desliza hacia arriba", W / 2, cy + U.dp(5) - s * U.dp(60), pie); pie.clearShadowLayer(); p.setColor(U.alfa(0xD9FFFFFF, b)); t.set(W / 2 - U.dp(66), H - U.dp(13), W / 2 + U.dp(66), H - U.dp(8)); c.drawRoundRect(t, U.dp(3), U.dp(3), p);
+            pie.setColor(U.alfa(-1, .80f * b)); pie.setShadowLayer(U.dp(6), 0, U.dp(1), U.alfa(0x80000000, b)); c.drawText(barra.carga ? "Cargando, " + barra.bateria + " %" : "Desliza hacia arriba", W / 2, cy + U.dp(5) - s * U.dp(60), pie); pie.clearShadowLayer(); if (Build.VERSION.SDK_INT < 30) return; p.setColor(U.alfa(0xD9FFFFFF, b)); t.set(W / 2 - U.dp(66), H - U.dp(13), W / 2 + U.dp(66), H - U.dp(8)); c.drawRoundRect(t, U.dp(3), U.dp(3), p);
         }
         private void vidrio(Canvas c, float radio, boolean ap, float a) { c.save(); fondo.vidrio(c, t, radio, ap ? 0x8C2A2837 : 0x73141320, a); c.restore(); }
         private void boton(Canvas c, RectF z, int ic, boolean si, boolean ap, float a) { t.set(z); if (ap) t.inset(-U.dp(4), -U.dp(4)); if (si) { p.setColor(U.alfa(0xF2FFFFFF, a)); c.drawOval(t, p); } else vidrio(c, t.width() / 2, ap, a); U.icono(c, getContext(), ic, z.centerX(), z.centerY(), U.dp(24), U.alfa(si ? 0xFF15131F : -1, a)); }

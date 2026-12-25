@@ -17,6 +17,8 @@ for n in re.findall(r"<node [^>]*>", sys.stdin.read()):
         x, y, z, w = map(int, re.findall(r"\d+", a["bounds"])); print((x + z) // 2, (y + w) // 2); break' "$1"); [ -n "$p" ] && t tap $p; }
 # dónde quedó una fila de los ajustes de MoonOS, por su nombre
 fila() { adb shell dumpsys activity $P/.Inicio | tr -d '\r' | grep -oE "«$1»=[0-9]+,[0-9]+" | head -1 | cut -d= -f2 | tr , ' '; }
+# si la app se cayó no tiene sentido seguir: cada comprobación esperaría en vano y la prueba parecería pegada
+cayo() { adb logcat -d -b crash | grep -q "Process: $P" || return 1; adb logcat -d -b crash > "$S/caidas.txt"; adb logcat -d | tail -300 > "$S/registro.txt"; echo "la app se cayó" > "$S/fallas.txt"; echo "La app se cayó:"; head -40 "$S/caidas.txt"; exit 1; }
 # cuántas veces se dibuja MoonOS en ese rato (segundos): con todo quieto tiene que ser casi nada
 cuadros() { adb shell dumpsys gfxinfo $P reset >/dev/null 2>&1; sleep "$1"; adb shell dumpsys gfxinfo $P | tr -d '\r' | grep -m1 "Total frames rendered" | grep -oE "[0-9]+"; }
 quieto() { local q; q=$(cuadros 8); echo "En reposo, $1: $q cuadros en 8 segundos"; [ "${q:-999}" -le 8 ] || MAL+=("$1 se dibuja sin parar ($q veces en 8 segundos)"); }

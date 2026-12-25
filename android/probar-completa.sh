@@ -5,7 +5,7 @@ APK=$1; S=$2; mkdir -p "$S"; P=com.moonoslinux.inicio; n=0; AQUI=$(cd "$(dirname
 # ninguna orden puede quedarse pegada: a los 40 segundos se corta y queda anotada
 adb() { case "$*" in *"screenrecord --"*|install*) command adb "$@"; return;; esac; timeout 40 adb "$@"; local r=$?; [ $r = 124 ] && { echo "Se quedó pegado: adb $*" >&2; echo "se quedó pegado: adb $*" >> "$T/pegados"; }; return $r; }
 sis() { adb shell dumpsys activity service $P/.Sistema 2>/dev/null | grep -oE "MoonOS panel=.*" | tr -d '\r' | head -1; }
-es() { local e; for _ in $(seq 1 16); do e=$(sis); [[ " $e " == *" $1 "* ]] && return 0; sleep .4; done; MAL+=("$2: se esperaba «$1» y está «$e»"); return 1; }
+es() { local e; for _ in $(seq 1 16); do e=$(sis); [[ " $e " == *" $1 "* ]] && return 0; sleep .4; done; cayo; MAL+=("$2: se esperaba «$1» y está «$e»"); return 1; }
 donde() { sis | grep -oE " $1=[0-9]+,[0-9]+" | cut -d= -f2 | tr , ' '; }
 vale() { local v; for _ in $(seq 1 16); do v=$(adb shell settings get $1 $2 | tr -d '\r'); [ "$v" != "$3" ] && return 0; sleep .4; done; MAL+=("tocar $4 no cambió nada ($2 sigue en $v)"); return 1; }
 como() { { echo "== $1  $(adb shell date +%T | tr -d '\r')"; adb shell dumpsys window | tr -d '\r' | grep -m1 mCurrentFocus; [ "$API" -ge 33 ] && adb shell dumpsys activity service com.android.systemui/.SystemUIService NotificationPanelViewController 2>/dev/null | tr -d '\r' | grep -E "^ *(mExpandedFraction|mTracking|mClosing|mExpandedHeight|mBarState|isFullyCollapsed|mIsFullWidth|mTouchDisabled|mPanelExpanded|mExpanding|isFullyExpanded)" | tr -s ' ' | paste -sd' '; } >> "$S/sombra.txt"; }

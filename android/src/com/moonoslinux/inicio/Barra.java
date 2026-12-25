@@ -23,8 +23,8 @@ final class Barra extends View {
     private final Bitmap luna; private final RectF r = new RectF(), t = new RectF(), isla = new RectF(), der = new RectF(), izq = new RectF(); private final Path corte = new Path();
     int bateria = 100; float grados; boolean carga, musica, abierta; private String ram = "", reloj = "", ramLarga = ""; private float giro; private long antes; private int apretado = -1; int tinta = -1;
     private final Resorte crece = new Resorte(0, 210, .78f, x -> invalidate()), late = new Resorte(0, 240, .6f, x -> invalidate()), suena = new Resorte(0, 160, .85f, x -> invalidate());
-    private final Runnable cadaRato = new Runnable() { public void run() { if (!iphone() || ram.isEmpty()) mideRam(); if (musica) musica(audio.isMusicActive()); postDelayed(this, 5000); } }, cierraSola = () -> abre(false), gira = this::invalidate;
-    private final AudioManager.AudioPlaybackCallback oido = new AudioManager.AudioPlaybackCallback() { @Override public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> l) { postDelayed(() -> musica(audio.isMusicActive()), 250); } };
+    private final Runnable cadaRato = new Runnable() { public void run() { if (!iphone() || ram.isEmpty()) mideRam(); if (musica) musica(suenaYa()); postDelayed(this, 5000); } }, cierraSola = () -> abre(false), gira = this::invalidate;
+    private final AudioManager.AudioPlaybackCallback oido = new AudioManager.AudioPlaybackCallback() { @Override public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> l) { postDelayed(() -> musica(suenaYa()), 250); } };
     private final BroadcastReceiver avisos = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) {
         if (Intent.ACTION_BATTERY_CHANGED.equals(i.getAction())) { int n = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 100) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)); boolean k = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0; if (k && !carga && visible) { late.v = 9; late.a(0); } bateria = n; carga = k; grados = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f; }
         else in.minuto(); reloj(); } };
@@ -36,11 +36,13 @@ final class Barra extends View {
         red = new Red(x, this::postInvalidate); grande.setTextAlign(Paint.Align.CENTER); grande.setFontFeatureSettings("tnum"); dentro_.setTextAlign(Paint.Align.CENTER); dentro_.setFontFeatureSettings("tnum");
         num.setTextAlign(Paint.Align.CENTER); hora.setFontFeatureSettings("tnum"); chico.setFontFeatureSettings("tnum");
     }
-    void empieza() { visible = true; IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED); f.addAction(Intent.ACTION_TIME_TICK); f.addAction(Intent.ACTION_TIME_CHANGED); f.addAction(Intent.ACTION_TIMEZONE_CHANGED); f.addAction(Intent.ACTION_DATE_CHANGED); getContext().registerReceiver(avisos, f); audio.registerAudioPlaybackCallback(oido, getHandler()); removeCallbacks(cadaRato); cadaRato.run(); musica(audio.isMusicActive()); reloj(); red.empieza(); }
+    void empieza() { visible = true; IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED); f.addAction(Intent.ACTION_TIME_TICK); f.addAction(Intent.ACTION_TIME_CHANGED); f.addAction(Intent.ACTION_TIMEZONE_CHANGED); f.addAction(Intent.ACTION_DATE_CHANGED); getContext().registerReceiver(avisos, f); audio.registerAudioPlaybackCallback(oido, getHandler()); removeCallbacks(cadaRato); cadaRato.run(); musica(suenaYa()); reloj(); red.empieza(); }
     void termina() { visible = false; getContext().unregisterReceiver(avisos); audio.unregisterAudioPlaybackCallback(oido); removeCallbacks(cadaRato); red.termina(); abre(false); }
 
     private void reloj() { reloj = android.text.format.DateFormat.getTimeFormat(getContext()).format(new Date()); invalidate(); }
     private void mideRam() { ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo(); act.getMemoryInfo(m); ram = String.format(new Locale("es"), "%.1f GB", (m.totalMem - m.availMem) / 1073741824.0); invalidate(); }
+    /** Android sigue diciendo que hay música unos segundos después de la pausa: también se mira si alguna app está sonando de verdad. */
+    private boolean suenaYa() { return audio.isMusicActive() && !audio.getActivePlaybackConfigurations().isEmpty(); }
     private void musica(boolean s) { if (s != musica) { musica = s; suena.a(s ? 1 : 0); antes = 0; invalidate(); } }
     void abre(boolean s) { removeCallbacks(cierraSola); if (s) { postDelayed(cierraSola, 7000); in.cierraCentro(); } if (s != abierta) { abierta = s; crece.a(s ? 1 : 0); in.capas(); } }
     /** Encima de otras apps, o en el inicio si nadie toca la pantalla, la isla cerrada casi no se mueve: animarla entera todo el rato que suena la música gasta batería. */
