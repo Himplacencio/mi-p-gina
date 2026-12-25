@@ -39,7 +39,7 @@ final class Tira extends FrameLayout {
         boolean q = oculta(); if (q && !llena && !duda) { duda = true; postDelayed(mira, 220); } else { llena = q; duda = false; } mide();          // se esconde recién a la segunda, por si es solo el cambio de una app a otra
     }
     /** Al volver al inicio se queda hasta que él ponga su copia encima (ver Techo): si no, se ve la barra de Android, que recién se está yendo. */
-    private final Runnable suelta = new Runnable() { public void run() { if (queda && Techo.actual != null && !Techo.actual.listo() && SystemClock.uptimeMillis() - llego < 1500) { postDelayed(this, 50); return; } queda = false; mide(); } };
+    private final Runnable suelta = new Runnable() { public void run() { if (queda && (Techo.actual == null || !Techo.actual.listo()) && SystemClock.uptimeMillis() - llego < 3000) { postDelayed(this, 50); return; } queda = false; mide(); } };
     /** Se entra o se sale de la pantalla de inicio de MoonOS. */
     void inicio() { removeCallbacks(suelta); queda = Sistema.enInicio && modo == 1 && !U.si("barra", false); if (queda) { llego = SystemClock.uptimeMillis(); postDelayed(suelta, 250); } llena = duda = false; mide(); if (!Sistema.enInicio) postDelayed(mira, 700); }
     boolean llena() { return llena; }
