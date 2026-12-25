@@ -23,7 +23,8 @@ aviso() {
     python3 "$AQUI/comparar.py" --png "$T/a2" "$S/$1-$2.png"; [[ " $x " == *" panel=0 "* ]] || { MAL+=("«$1» ($2): se abrió el panel solo"); t keyevent BACK; sleep 1; }
     if [ $4 = 1 ]; then [ $s -ge 3 ] || MAL+=("«$1» ($2): el aviso no se vio arriba ($s de 4)"); else [ $s = 0 ] || MAL+=("«$1» ($2): se asomó y no tenía que hacerlo"); fi
 }
-arriba='t tap 300 14; sleep .3'; panel='t swipe 540 12 540 1700 260; es "x=100" "el panel"; t keyevent BACK; es "puesto=0" "cerrar el panel"'
+# deslizar la isla hacia arriba no hace nada, pero cuenta como tocar el borde
+arriba='t swipe 450 72 450 4 90; sleep .3'; panel='t swipe 540 12 540 1700 260; es "x=100" "el panel"; t keyevent BACK; es "puesto=0" "cerrar el panel"'
 for d in app inicio; do
     aviso alto $d 4 1; aviso alto-tocando-arriba $d 4 1 "$arriba"; aviso alto-tras-el-panel $d 4 1 "$panel"; aviso medio $d 3 1; aviso medio-tocando-arriba $d 3 1 "$arriba"
 done
