@@ -28,7 +28,7 @@ final class Tira extends FrameLayout {
         llena = duda = false; lp = ventana(U.r(5), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL); lp.setTitle("MoonOS: barra"); wm.addView(this, lp); if (Build.VERSION.SDK_INT >= 30) getWindowInsetsController().setSystemBarsBehavior(2); else if (Sistema.enInicio && !U.si("barra", false)) cruda = true; mira(); postDelayed(cadaRato, 600);
     }
     /** Android no les cuenta a las ventanas que van encima de su barra si esa barra se ve: hay que mirar cada tanto. */
-    private final Runnable cadaRato = new Runnable() { public void run() { if (!Sistema.enInicio) mira(); if (puesta) postDelayed(this, SystemClock.uptimeMillis() - viva < 10000 ? 600 : 1200); } }, mira = this::mira;
+    private final Runnable cadaRato = new Runnable() { public void run() { if (!Sistema.enInicio) mira(); if (puesta) postDelayed(this, SystemClock.uptimeMillis() - viva < 6000 ? 600 : s.ahorra() ? 3000 : 1200); } }, mira = this::mira;
     private boolean oculta() { if (Build.VERSION.SDK_INT < 30) return cruda; return !wm.getCurrentWindowMetrics().getWindowInsets().isVisible(WindowInsets.Type.statusBars()); }
     private long viva;
     /** Algo cambió en la pantalla: por un rato se mira más seguido. */
@@ -58,7 +58,7 @@ final class Tira extends FrameLayout {
         if (f != lp.flags) { lp.flags = f; wm.updateViewLayout(this, lp); }
     }
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
-        int a = e.getActionMasked(); float y = e.getRawY(); if (a == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); y0 = y; tirando = false; if (vel == null) vel = VelocityTracker.obtain(); vel.clear(); foco(true); }
+        int a = e.getActionMasked(); float y = e.getRawY(); U.dedo = SystemClock.uptimeMillis(); if (a == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); y0 = y; tirando = false; if (vel == null) vel = VelocityTracker.obtain(); vel.clear(); foco(true); Avisos.mira(); }
         if (vel != null) { MotionEvent k = MotionEvent.obtain(e); k.offsetLocation(e.getRawX() - e.getX(), y - e.getY()); vel.addMovement(k); k.recycle(); }
         if (a == MotionEvent.ACTION_MOVE && y - y0 > U.dp(2) && modo != 1 && U.si("tira", true)) asoma();
         boolean r = super.dispatchTouchEvent(e); if (a == MotionEvent.ACTION_CANCEL && (tirando || y - y0 > slop / 2f)) { tirando = false; U.nota("Android se llevó el dedo"); s.enVezDelDeAndroid(true, 0); }          // igual se lo llevó

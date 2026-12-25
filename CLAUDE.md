@@ -234,6 +234,11 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - «Buscar actualización» abre la página con `?app=versión`; la página lo compara con `data-version` de `#app-version`: **subirlo junto con el enlace del APK**.
   - Android 14 a veces no ofrece la orden de guardar su panel aunque esté abierto (responde que no): por eso también se usa el aviso de antes
     (`ACTION_CLOSE_SYSTEM_DIALOGS`), que sigue permitido con un servicio de accesibilidad y destino Android 11 o menor.
+  - **Batería (25 de diciembre):** el dueño avisó que la 0.1.5 completa le gastaba batería en su vivo. En el celular virtual, quieta casi no gasta, así que se quitó lo que
+    solo se nota con el uso real (0.1.6): la isla se redibujaba 4 veces por segundo mientras sonaba algo (un video también cuenta), se leían todos los avisos cada vez que
+    cambiaba uno y la pantalla de bloqueo seguía atenta con la pantalla apagada. «Copiar diagnóstico» ahora dice cuánto procesador usó. **La causa en su celular no está confirmada.**
+  - **El panel se abría solo con cada notificación (0.1.5, lo reportó el dueño):** cuando un aviso se asoma arriba, Android manda el mismo evento que al abrir su panel (van en
+    la misma ventana), y otro al irse. Desde la 0.1.6 solo cuenta si tocaron el borde de arriba hace poco o si no acaba de llegar un aviso. La prueba usa `Juego --ez asoma true`.
   - **Pantalla de bloqueo (0.1.5, edición completa, la pidió el dueño):** `Bloqueo.java` es una pantalla que va *encima* del bloqueo de Android (`showWhenLocked`), se
     pone al apagar la pantalla y al deslizar le pide a Android que abra. El PIN, el patrón y la huella son siempre los de Android: no se pueden ni se deben
     cambiar. Si algo falla, se quita y queda la de Android. Los avisos muestran solo la app y cuántos son, salvo que la persona active «Leer avisos bloqueado».

@@ -18,7 +18,7 @@ public final class Avisos extends NotificationListenerService {
     static Avisos yo; static Runnable cambio, enBloqueo; static List<Uno> lista = new ArrayList<>(); static MediaController musica; static String cancion = "", artista = ""; static Bitmap caratula; static boolean suena;
     private final Handler mano = new Handler(Looper.getMainLooper()); private Handler fondo; private HandlerThread hilo; private final HashMap<String, Apps.App> iconos = new HashMap<>(); private final Runnable lee = this::lee; private MediaSessionManager sesiones;
     private final MediaSessionManager.OnActiveSessionsChangedListener oye = l -> elige(l);
-    private final MediaController.Callback oyeMusica = new MediaController.Callback() { @Override public void onPlaybackStateChanged(PlaybackState s) { musica(); } @Override public void onMetadataChanged(MediaMetadata m) { musica(); } @Override public void onSessionDestroyed() { elige(null); } };
+    private final MediaController.Callback oyeMusica = new MediaController.Callback() { @Override public void onPlaybackStateChanged(PlaybackState s) { boolean q = s != null && s.getState() == PlaybackState.STATE_PLAYING; if (q != suena) { suena = q; avisa(); } } @Override public void onMetadataChanged(MediaMetadata m) { cancionNueva(); } @Override public void onSessionDestroyed() { elige(null); } };
 
     @Override public void onListenerConnected() {
         U.prepara(this); yo = this; if (hilo == null) { hilo = new HandlerThread("avisos"); hilo.start(); fondo = new Handler(hilo.getLooper()); } pide(0);
@@ -27,14 +27,19 @@ public final class Avisos extends NotificationListenerService {
     @Override public void onListenerDisconnected() { suelta(); }
     @Override public void onDestroy() { suelta(); if (hilo != null) hilo.quitSafely(); super.onDestroy(); }
     private void suelta() { if (yo == this) { yo = null; lista = new ArrayList<>(); if (sesiones != null) sesiones.removeOnActiveSessionsChangedListener(oye); elige(null); avisa(); } }
-    @Override public void onNotificationPosted(StatusBarNotification n) { pide(90); }
+    static long llego = -99999; @Override public void onNotificationPosted(StatusBarNotification n) { llego = SystemClock.uptimeMillis(); pide(90); }
     @Override public void onNotificationRemoved(StatusBarNotification n) { pide(90); }
     @Override public void onNotificationRankingUpdate(RankingMap r) { pide(200); }
-    private void pide(long ms) { if (fondo == null) return; fondo.removeCallbacks(lee); fondo.postDelayed(lee, ms); }
+    /** Con el panel cerrado y sin la pantalla de bloqueo, los avisos nuevos no se leen: se anota que hay algo y se lee al abrirlos. Así un aviso que cambia a cada rato no gasta batería. */
+    static boolean panel; private boolean sucio, sucia; private static boolean miran() { return panel || enBloqueo != null; }
+    static void mira() { Avisos y = yo; if (y == null) return; y.sucio = false; y.lee(0); if (y.sucia) { y.sucia = false; y.musica(); } }
+    private void pide(long ms) { if (!miran()) { sucio = true; return; } lee(ms); }
+    private void lee(long ms) { if (fondo == null) return; fondo.removeCallbacks(lee); fondo.postDelayed(lee, ms); }
     private static void avisa() { if (cambio != null) cambio.run(); if (enBloqueo != null) enBloqueo.run(); }
 
     private void lee() {
-        StatusBarNotification[] t; RankingMap orden; try { t = getActiveNotifications(); orden = getCurrentRanking(); } catch (RuntimeException e) { return; } if (t == null) return; HashMap<String, Integer> grupo = new HashMap<>(); for (StatusBarNotification n : t) if (!resumen(n)) grupo.merge(n.getGroupKey(), 1, Integer::sum);
+        U.CUENTA[2]++;
+        StatusBarNotification[] t; RankingMap orden; try { t = getActiveNotifications(); orden = getCurrentRanking(); } catch (RuntimeException e) { U.nota("no se pudieron leer los avisos: " + e); return; } if (t == null) return; HashMap<String, Integer> grupo = new HashMap<>(); for (StatusBarNotification n : t) if (!resumen(n)) grupo.merge(n.getGroupKey(), 1, Integer::sum);
         final ArrayList<Uno> l = new ArrayList<>(); Ranking k = new Ranking();
         for (StatusBarNotification n : t) {
             Notification a = n.getNotification(); Bundle x = a.extras; if (n.getPackageName().equals(getPackageName()) || resumen(n) && grupo.containsKey(n.getGroupKey()) || x.containsKey(Notification.EXTRA_MEDIA_SESSION)) continue; if (orden != null && orden.getRanking(n.getKey(), k) && k.getImportance() <= android.app.NotificationManager.IMPORTANCE_MIN) continue;
@@ -62,8 +67,10 @@ public final class Avisos extends NotificationListenerService {
     static void musica(int q) { if (musica == null) return; MediaController.TransportControls t = musica.getTransportControls(); if (q < 0) t.skipToPrevious(); else if (q > 0) t.skipToNext(); else if (suena) t.pause(); else t.play(); }
     private void elige(List<MediaController> l) {
         if (musica != null) musica.unregisterCallback(oyeMusica); musica = null; if (l != null) for (MediaController c : l) { PlaybackState s = c.getPlaybackState(); if (musica == null || s != null && s.getState() == PlaybackState.STATE_PLAYING) { musica = c; if (s != null && s.getState() == PlaybackState.STATE_PLAYING) break; } }
-        if (musica != null) musica.registerCallback(oyeMusica, mano); musica();
+        if (musica != null) musica.registerCallback(oyeMusica, mano); cancionNueva();
     }
+    /** La carátula pesa: se pide solo si alguien la está mirando. */
+    private void cancionNueva() { if (musica == null || miran()) musica(); else sucia = true; }
     private void musica() {
         MediaMetadata m = musica == null ? null : musica.getMetadata(); PlaybackState s = musica == null ? null : musica.getPlaybackState(); suena = s != null && s.getState() == PlaybackState.STATE_PLAYING; cancion = m == null ? "" : una(m.getText(MediaMetadata.METADATA_KEY_TITLE)); artista = m == null ? "" : una(m.getText(MediaMetadata.METADATA_KEY_ARTIST));
         Bitmap b = m == null ? null : m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART); if (b == null && m != null) b = m.getBitmap(MediaMetadata.METADATA_KEY_ART); caratula = b == null ? null : b.getConfig() == Bitmap.Config.HARDWARE ? b.copy(Bitmap.Config.ARGB_8888, false) : b; avisa();

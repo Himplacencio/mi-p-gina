@@ -27,6 +27,9 @@ final class U {
 
     /** Registro corto para entender una falla (se copia desde los ajustes). No lleva nada de la persona: ni textos, ni nombres de sus apps. */
     private static final java.util.ArrayDeque<String> NOTAS = new java.util.ArrayDeque<>(); private static final java.util.ArrayDeque<Long> CUANDO = new java.util.ArrayDeque<>();
+    /** Cuánto trabajó la app, para el diagnóstico: dibujos de la barra afuera y en el inicio, lecturas de los avisos y veces que apareció la barra de Android. */
+    static final int[] CUENTA = new int[4]; static long dedo = -99999;          // cuándo tocaron por última vez el borde de arriba
+    static String gasto() { long v = android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime(), p = android.os.Process.getElapsedCpuTime(); return "procesador " + p / 1000 + " s en " + v / 60000 + " min (" + Math.round(p * 1000f / Math.max(1, v)) / 10f + " %), dibujos " + CUENTA[0] + " y " + CUENTA[1] + ", avisos leídos " + CUENTA[2] + ", barra de Android " + CUENTA[3]; }
     static void nota(String q) { android.util.Log.i("MoonOS", q); synchronized (NOTAS) { NOTAS.add(q); CUANDO.add(android.os.SystemClock.uptimeMillis()); if (NOTAS.size() > 60) { NOTAS.remove(); CUANDO.remove(); } } }
     static String notas() { StringBuilder s = new StringBuilder(); synchronized (NOTAS) { long ya = android.os.SystemClock.uptimeMillis(); java.util.Iterator<Long> t = CUANDO.iterator(); for (String q : NOTAS) s.append("-").append((ya - t.next()) / 100 / 10f).append(" s  ").append(q).append("\n"); } return s.toString(); }
 

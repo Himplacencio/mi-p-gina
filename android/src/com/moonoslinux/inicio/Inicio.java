@@ -94,7 +94,8 @@ public final class Inicio extends Activity implements Casa {
         colorAndroid(); techo.sigue();
     }
     /** Mientras se ve la barra de Android, la de MoonOS le deja el lugar; al rato se guarda y vuelve la nuestra. */
-    private void deAndroid(boolean s) { suya = s; raiz.removeCallbacks(guarda); raiz.removeCallbacks(regresa); boolean panel = Sistema.activo(); if (s) { barra.abre(false); if (!panel) { cede.fija(1); raiz.postDelayed(borde, 320); } if (!U.si("barra", false)) raiz.postDelayed(guarda, panel ? 40 : 2600); } else raiz.postDelayed(regresa, 320); }          // se quita de una vez, y vuelve cuando la otra ya se fue: nunca se ven juntas
+    private long ultima; private int seguidas;          // si el celular insiste en mostrar su barra, no se pelea con él sin parar: gastaría batería
+    private void deAndroid(boolean s) { suya = s; if (s) { long ya = android.os.SystemClock.uptimeMillis(); seguidas = ya - ultima < 1500 ? seguidas + 1 : 0; ultima = ya; U.CUENTA[3]++; } raiz.removeCallbacks(guarda); raiz.removeCallbacks(regresa); boolean panel = Sistema.activo(); if (s) { barra.abre(false); if (!panel) { cede.fija(1); raiz.postDelayed(borde, 320); } if (!U.si("barra", false)) raiz.postDelayed(guarda, !panel ? 2600 : seguidas > 5 ? 5000 : 40); } else raiz.postDelayed(regresa, 320); }          // se quita de una vez, y vuelve cuando la otra ya se fue: nunca se ven juntas
     /** Los íconos de la barra de Android, claros u oscuros según lo que haya detrás. */
     @SuppressWarnings("deprecation") private void colorAndroid() {
         Window w = getWindow(); boolean osc = !capasOscuras() && barra.tinta != -1;
@@ -109,7 +110,7 @@ public final class Inicio extends Activity implements Casa {
     /** Antes de Android 11 el celular no avisa cuando baja su barra: se reconoce el mismo gesto (deslizar desde el borde de arriba). */
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
         toque = e.getEventTime();
-        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { bajaX = e.getX(); bajaY = bajaIni = e.getY(); bajaT = e.getEventTime(); viejo = Build.VERSION.SDK_INT < 30 && bajaY <= arriba && !U.si("barra", false); }
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { if (barra.musica) barra.invalidate(); bajaX = e.getX(); bajaY = bajaIni = e.getY(); bajaT = e.getEventTime(); if (bajaIni <= arriba * 1.25f) U.dedo = bajaT; viejo = Build.VERSION.SDK_INT < 30 && bajaY <= arriba && !U.si("barra", false); }
         else if (viejo && e.getY() - bajaY > arriba) { viejo = false; deAndroid(true); }
         if (e.getActionMasked() == MotionEvent.ACTION_MOVE && bajaIni <= arriba * 1.25f && e.getY() - bajaIni > U.dp(2)) techo.tapa();
         if ((e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) && e.getY() - bajaY > U.dp(e.getActionMasked() == MotionEvent.ACTION_UP ? 26 : 6) && desdeArriba()) Sistema.robado();
@@ -121,7 +122,7 @@ public final class Inicio extends Activity implements Casa {
     @Override @SuppressLint("WrongConstant") public void avisos() { if (Sistema.abre()) return; try { Class.forName("android.app.StatusBarManager").getMethod("expandNotificationsPanel").invoke(getSystemService("statusbar")); } catch (Exception e) { aviso("Desliza desde el borde de arriba para ver tus notificaciones"); } }
     /** Lo que hace falta para entender una falla en un celular que no tenemos a mano. Solo va al portapapeles, y no lleva nada de la persona. */
     void diagnostico() {
-        String s = "MoonOS " + version() + (Sistema.hay() ? " completa" : " normal") + "\n" + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + " (" + Build.VERSION.SDK_INT + "), " + Build.DISPLAY + "\npantalla " + Math.round(ancho()) + "x" + Math.round(alto()) + ", arriba " + Math.round(arriba) + ", abajo " + Math.round(abajo) + ", muesca " + muesca + ", corta " + corta + "\ninicio " + esInicio() + ", barra de Android " + suya + "\n" + Sistema.resumen() + "\n" + U.notas();
+        String s = "MoonOS " + version() + (Sistema.hay() ? " completa" : " normal") + "\n" + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + " (" + Build.VERSION.SDK_INT + "), " + Build.DISPLAY + "\npantalla " + Math.round(ancho()) + "x" + Math.round(alto()) + ", arriba " + Math.round(arriba) + ", abajo " + Math.round(abajo) + ", muesca " + muesca + ", corta " + corta + "\ninicio " + esInicio() + ", barra de Android " + suya + "\n" + Sistema.resumen() + "\n" + U.gasto() + "\n" + U.notas();
         getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Diagnóstico de MoonOS", s)); aviso("Copiado: pégalo en el chat");
     }
     void aviso(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
