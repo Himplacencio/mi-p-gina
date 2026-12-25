@@ -40,10 +40,10 @@ import android.view.*;
     /** Se quita después de ese rato, aunque fuera a quedar más. */
     void suelta(long ms) { hasta = SystemClock.uptimeMillis() + ms; in.raiz.removeCallbacks(destapa); in.raiz.postDelayed(destapa, ms); }
     /**
-     * ¿Ya se ve la copia en la pantalla? Dibujarla no alcanza: espera su turno detrás del primer cuadro del inicio, que es pesado, y en un celular lento
-     * tarda unas 2 décimas más. El tercer cuadro solo se puede dibujar cuando el primero ya salió.
+     * ¿Ya se ve la copia en la pantalla? Dibujarla no alcanza: esta ventana se acaba de agregar y un celular lento tarda hasta 4 décimas más en mostrarla,
+     * y Android no avisa cuándo. Esperar de más no se nota, porque la copia queda encima de la tira negra.
      */
-    boolean listo() { return ve && cuadros >= 3 && SystemClock.uptimeMillis() - pintado > 80; }
+    boolean listo() { return ve && cuadros >= 3 && SystemClock.uptimeMillis() - pintado > 600; }
     private void cambia() { boolean v = fijo && (escribe || tapa); if (v == ve) return; ve = v; cuadros = 0; if (v) in.raiz.getViewTreeObserver().addOnDrawListener(espejo); else in.raiz.getViewTreeObserver().removeOnDrawListener(espejo); invalidate(); }
     void quita() {
         for (Runnable r : new Runnable[]{quita, baja, destapa}) in.raiz.removeCallbacks(r); if (!puesto) return; escribe = tapa = false; if (fijo) { cambia(); fijo = false; if (actual == this) actual = null; } else in.raiz.getViewTreeObserver().removeOnDrawListener(espejo); puesto = false;
