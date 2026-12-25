@@ -120,7 +120,7 @@ jobs:
           for t in ${TOMAS//,/ }; do rm -rf /tmp/x; gh run download "$t" -p 'd3-*' -D /tmp/x; for d in /tmp/x/*; do cp -r "$d"/. /tmp/d3/; done; echo "$t: $(find /tmp/d3 -name '*.png' | wc -l) cuadros"; done
       - run: |
           r() { python -c "import json; print(json.load(open('$B/render.json'))['$1'])"; }
-          test "$(find /tmp/d3 -name '*.png' | wc -l)" -eq "$(cd $B; python -c "import plan; print(len(plan.cuadros($(r fps))))")"
+          F=$(r fps); N=$(cd $B; python -c "import plan; print(len(plan.cuadros($F)))"); test "$(find /tmp/d3 -name '*.png' | wc -l)" -eq "$N"
           python $B/sonido.py /tmp/sonido.wav; bash $B/juntar.sh /tmp/d3 /tmp/pan /tmp/sonido.wav /tmp/moonos-app-android.mp4 "$(r ancho)" "$(r fps)" "$(r calidad)"
       - uses: actions/upload-artifact@v4
         with: { name: moonos-app-android, path: /tmp/moonos-app-android.mp4, retention-days: 14 }
