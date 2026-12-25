@@ -60,14 +60,14 @@ final class Tira extends FrameLayout {
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
         int a = e.getActionMasked(); float y = e.getRawY(); if (a == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); y0 = y; tirando = false; if (vel == null) vel = VelocityTracker.obtain(); vel.clear(); foco(true); }
         if (vel != null) { MotionEvent k = MotionEvent.obtain(e); k.offsetLocation(e.getRawX() - e.getX(), y - e.getY()); vel.addMovement(k); k.recycle(); }
-        boolean r = super.dispatchTouchEvent(e); if (a == MotionEvent.ACTION_CANCEL && (tirando || y - y0 > slop / 2f)) { tirando = false; Sistema.nota("Android se llevó el dedo"); s.enVezDelDeAndroid(true); }          // igual se lo llevó
+        boolean r = super.dispatchTouchEvent(e); if (a == MotionEvent.ACTION_CANCEL && (tirando || y - y0 > slop / 2f)) { tirando = false; U.nota("Android se llevó el dedo"); s.enVezDelDeAndroid(true, 0); }          // igual se lo llevó
         if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) { foco(false); if (vel != null) vel.recycle(); vel = null; } return r;
     }
     @Override public boolean onInterceptTouchEvent(MotionEvent e) { return e.getActionMasked() == MotionEvent.ACTION_MOVE && e.getRawY() - y0 > slop && e.getRawY() - y0 > Math.abs(e.getRawX() - x0); }
     @Override public boolean onTouchEvent(MotionEvent e) {
         int a = e.getActionMasked(); float y = e.getRawY(); if (a == MotionEvent.ACTION_CANCEL) return true;
         if (!tirando && y - y0 > slop) { tirando = true; y0 += slop; s.panel.toma(); } if (tirando) s.panel.arrastra(y - y0);
-        if (a == MotionEvent.ACTION_UP) { if (tirando && vel != null) { vel.computeCurrentVelocity(1000); s.panel.suelta(vel.getYVelocity()); } else if (barra.abierta) barra.abre(false); tirando = false; }
+        if (a == MotionEvent.ACTION_UP) { if (tirando && vel != null) { vel.computeCurrentVelocity(1000); s.panel.suelta(vel.getYVelocity()); s.enVezDelDeAndroid(false, 3); } else if (barra.abierta) barra.abre(false); tirando = false; }
         return true;
     }
 }

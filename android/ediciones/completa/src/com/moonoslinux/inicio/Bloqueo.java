@@ -30,7 +30,7 @@ public final class Bloqueo extends Activity implements Casa {
         if (!U.si("bloqueo", true)) return; KeyguardManager k = (KeyguardManager) s.getSystemService(KEYGUARD_SERVICE); boolean con = k.isKeyguardLocked(); if (con && !U.si("conbloqueo", false)) U.pon("conbloqueo", true);
         if (!con && !k.isDeviceSecure() && !U.si("conbloqueo", false)) return;                             // este celular no usa bloqueo
         if (((android.media.AudioManager) s.getSystemService(AUDIO_SERVICE)).getMode() != 0) return;          // en una llamada, nada encima
-        try { s.startActivity(new Intent(s, Bloqueo.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)); } catch (RuntimeException e) { Sistema.nota("sin pantalla de bloqueo: " + e); }
+        try { s.startActivity(new Intent(s, Bloqueo.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)); } catch (RuntimeException e) { U.nota("sin pantalla de bloqueo: " + e); }
     }
     /** La pantalla se encendió: si Android ya está abierto, la nuestra sobra. */
     static void enciende(Sistema s) { boolean con = s.bloqueado(); if (con) U.pon("conbloqueo", true); if (yo != null) if (con) yo.cara.entra(); else { if (!yo.llave.isDeviceSecure()) U.pon("conbloqueo", false); yo.listo(); } }          // si no alcanzó a ponerse, no se pone ahora: podría tapar una alarma

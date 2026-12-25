@@ -25,6 +25,11 @@ final class U {
     }
     private static Typeface letra(Context c, String n) { try { return Typeface.createFromAsset(c.getAssets(), "letra/" + n); } catch (RuntimeException e) { return Typeface.DEFAULT; } }
 
+    /** Registro corto para entender una falla (se copia desde los ajustes). No lleva nada de la persona: ni textos, ni nombres de sus apps. */
+    private static final java.util.ArrayDeque<String> NOTAS = new java.util.ArrayDeque<>(); private static final java.util.ArrayDeque<Long> CUANDO = new java.util.ArrayDeque<>();
+    static void nota(String q) { android.util.Log.i("MoonOS", q); synchronized (NOTAS) { NOTAS.add(q); CUANDO.add(android.os.SystemClock.uptimeMillis()); if (NOTAS.size() > 60) { NOTAS.remove(); CUANDO.remove(); } } }
+    static String notas() { StringBuilder s = new StringBuilder(); synchronized (NOTAS) { long ya = android.os.SystemClock.uptimeMillis(); java.util.Iterator<Long> t = CUANDO.iterator(); for (String q : NOTAS) s.append("-").append((ya - t.next()) / 100 / 10f).append(" s  ").append(q).append("\n"); } return s.toString(); }
+
     static float dp(float x) { return x * d; }
     static int r(float x) { return Math.round(x * d); }
     static float lim(float x, float a, float b) { return Math.max(a, Math.min(b, x)); }

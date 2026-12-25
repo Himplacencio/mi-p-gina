@@ -7,5 +7,7 @@ final class Sistema {
     static boolean abre() { return false; }
     static void inicio(boolean s) { }
     static void cierra() { }
+    static void robado() { }
+    static String resumen() { return "sin panel propio"; }
     static Ajustes guia(Inicio in) { return null; }
 }
