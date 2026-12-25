@@ -36,14 +36,19 @@ final class Tira extends FrameLayout {
     @Override protected void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); despierta(); }
     void mira() {
         if (!puesta) return; if (Build.VERSION.SDK_INT >= 30) { WindowInsets i = wm.getCurrentWindowMetrics().getWindowInsets(); arriba = Bordes.arriba(s, i); muesca = Bordes.muesca(i, ancho()); }
-        boolean q = oculta(); if (q && !llena && !duda) { duda = true; postDelayed(mira, 220); } else { llena = q; duda = false; } mide();          // se esconde recién a la segunda, por si es solo el cambio de una app a otra
+        boolean q = oculta(); long va = SystemClock.uptimeMillis() - salio;
+        // recién salidos del inicio (que la tiene escondida) Android sigue diciendo «escondida» mientras la app termina de abrir: todavía no se le cree
+        if (q && !llena && va < ABRIENDO) { duda = false; removeCallbacks(mira); postDelayed(mira, ABRIENDO - va + 20); mide(); return; }
+        if (llena && !q && va < 2500) apuros++;
+        if (q && !llena && !duda) { duda = true; postDelayed(mira, 220); } else { llena = q; duda = false; } mide();          // se esconde recién a la segunda, por si es solo el cambio de una app a otra
     }
     /** Al volver al inicio se queda hasta que él ponga su copia encima (ver Techo): si no, se ve la barra de Android, que recién se está yendo. */
     private final Runnable suelta = new Runnable() { public void run() { if (queda && (Techo.actual == null || !Techo.actual.listo()) && SystemClock.uptimeMillis() - llego < 3000) { postDelayed(this, 50); return; } queda = false; mide(); } };
     /** Se entra o se sale de la pantalla de inicio de MoonOS. */
-    void inicio() { removeCallbacks(suelta); queda = Sistema.enInicio && modo == 1 && !U.si("barra", false); if (queda) { llego = SystemClock.uptimeMillis(); postDelayed(suelta, 250); } llena = duda = false; mide(); if (!Sistema.enInicio) postDelayed(mira, 700); }
+    void inicio() { removeCallbacks(suelta); queda = Sistema.enInicio && modo == 1 && !U.si("barra", false); if (queda) { llego = SystemClock.uptimeMillis(); postDelayed(suelta, 250); } llena = duda = false; if (!Sistema.enInicio) salio = SystemClock.uptimeMillis(); mide(); if (!Sistema.enInicio) postDelayed(mira, 700); }
+    private static final int ABRIENDO = 1200; private long salio;
     boolean llena() { return llena; }
-    /** Cuántas veces se fue en el inicio sin que la copia ya la tapara: ahí se asoma la barra de Android. Lo mira la prueba, porque dura 2 décimas y una captura se lo puede perder. */
+    /** Cuántas veces se fue antes de tiempo, al volver al inicio o al abrir una app: ahí se asoma la barra de Android. Lo mira la prueba, porque dura 2 décimas y una captura se lo puede perder. */
     private int apuros;
     String estado() { return "tira=" + modo + " apuros=" + apuros + " oculta=" + (oculta() ? 1 : 0); }
     /** Modo 1: la barra entera (más alta con la isla abierta); 2: solo el borde; 3: sin dibujar nada, si la persona prefiere ver la de Android. */

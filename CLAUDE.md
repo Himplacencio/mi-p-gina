@@ -240,6 +240,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     En una corrida la barra encima de otra app se redibujó 12 veces en 8 segundos (Android 14) y no se repitió: no se encontró la causa.
   - **Barras mezcladas (0.1.7):** al llegar un aviso o al volver al inicio se veían juntas la barra de Android y la nuestra. `Techo.tapa()` pone la copia encima y la tira negra se queda hasta que
     esa copia está dibujada. Con los avisos solo se hace en marcas con Android casi puro (`ASOMA` en `Sistema.java`): en las demás podría esconder un pedazo del aviso, y en Android 8 lo tapa el aviso mismo.
+    Dos reglas la quitaban unas décimas antes de tiempo (arreglado después de la 0.1.8): el inicio también cuenta como pantalla completa, y al abrir una app Android sigue
+    diciendo «barra escondida» hasta que termina de abrir. `apuros` (en `Tira.estado()`) cuenta si vuelve a pasar: las capturas se lo pierden, mirar el video cuadro por cuadro.
   - **Batería (25 de diciembre):** el dueño avisó que la 0.1.5 completa le gastaba batería en su vivo. En el celular virtual, quieta casi no gasta, así que se quitó lo que
     solo se nota con el uso real (0.1.6): la isla se redibujaba 4 veces por segundo mientras sonaba algo (un video también cuenta), se leían todos los avisos cada vez que
     cambiaba uno y la pantalla de bloqueo seguía atenta con la pantalla apagada. «Copiar diagnóstico» ahora dice cuánto procesador usó. **La causa en su celular no está confirmada.**
