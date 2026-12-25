@@ -241,6 +241,10 @@ if mon_path:
     shot("5d-centro-de-control")
     monitor("sendkey esc")
     time.sleep(2)
+    # la isla se esconde y vuelve a su lugar (la casilla de Bienvenida usa este mismo guion)
+    for v in ("false", "true"):
+        run(f"busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \"var MOSTRAR = {v}; $(cat /usr/share/moonos/estilos/isla.js)\"", 5)
+        shot("5e-sin-isla" if v == "false" else "5f-con-isla")
     # Estilo fluido (viene puesto en las instalaciones nuevas): efectos, Modo juego, carrusel de fondos y bloqueo
     run("cat ~/.config/moonos-estilo-fluido; busctl --user get-property org.kde.KWin /Effects org.kde.kwin.Effects loadedEffects | tr ' ' '\\n' | grep -E 'moonos|scale|sliding'; "
         "kreadconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin", 4)

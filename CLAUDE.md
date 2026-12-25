@@ -199,6 +199,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - `moonos-fondos` (Meta + F): carrusel de fondos con filtro por color y «Colores según el fondo». Los 8 fondos nuevos y la letra se dibujan con
     `moonos/fondos/hacer-fondos.py` y `hacer-letra.py`.
   - Isla: disco que gira y letra sincronizada (`moonos-letra`, busca en lrclib.net; **viene apagada**: manda afuera el nombre de la canción).
+  - Quitar la isla (25 de diciembre, lo pidió la gente): Bienvenida → «Hazlo tuyo» → «Mostrar la isla» (`estilos/isla.js`). Se esconde (`mostrar` en su configuración) y no se borra:
+    los widgets nuevos quedan al final de la barra y ya no volvía al centro.
   - Centro de control: pestañas Controles, Monitor y Juegos (Modo juego = servicio de usuario `moonos-modo-juego` con `gamemoded -r`).
   - `moonos-menu` nunca se había visto porque `fadingpopups` de KDE le ganaba el turno: hay que usar `effect.grab(w, rol, true)`.
   - En un efecto de KWin con dibujo propio (`addFragmentShader`), la barra de título no se vuelve a pintar mientras dura: si la app cambia de tamaño

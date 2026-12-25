@@ -112,6 +112,8 @@ PlasmoidItem {
     }
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
+    // quien no la quiere la esconde en Bienvenida → «Hazlo tuyo» (estilos/isla.js): así no pierde su lugar al centro
+    Plasmoid.status: Plasmoid.configuration.mostrar === false ? PlasmaCore.Types.HiddenStatus : PlasmaCore.Types.PassiveStatus
     preferredRepresentation: compactRepresentation
     toolTipMainText: track !== "" ? track : i18n("Isla de MoonOS")
     toolTipSubText: track !== "" ? artist : i18n("Muestra la música, el volumen y la batería")

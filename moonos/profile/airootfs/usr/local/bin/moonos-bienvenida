@@ -70,6 +70,24 @@ def plasma_script(js):
         print("plasma_script falló:", e)
 
 
+def isla_puesta():
+    """Si la isla (o la música, en la barra clásica) se ve en la barra. Se lee del archivo de Plasma: preguntarle a él
+    al abrir Bienvenida dejaría la ventana pegada si el escritorio todavía está cargando."""
+    archivo = CONF.parent / "plasma-org.kde.plasma.desktop-appletsrc"
+    try:
+        texto = archivo.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return True
+    grupos = {}
+    for parte in re.split(r"(?m)^(?=\[)", texto):
+        nombre, _, cuerpo = parte.partition("\n")
+        grupos[nombre.strip()] = dict(li.split("=", 1) for li in cuerpo.splitlines() if "=" in li)
+    puestas = [n for n, g in grupos.items() if re.fullmatch(r"\[Containments\]\[\d+\]\[Applets\]\[\d+\]", n)
+               and g.get("plugin") in ("org.moonos.isla", "org.moonos.musica")
+               and grupos.get(n.split("[Applets]")[0], {}).get("plugin") == "org.kde.panel"]
+    return any(grupos.get(n + "[Configuration][General]", {}).get("mostrar", "true") != "false" for n in puestas)
+
+
 def kwin_reconfigure():
     if DRY:
         return
@@ -500,10 +518,11 @@ class Bienvenida(QMainWindow):
         v.addWidget(c)
 
         # Música
-        c = Card("Música en la barra", "Muestra la canción que suena en Spotify (u otro reproductor): carátula, "
-                                       "cuánto falta y botones para anterior, pausa y siguiente. Se oculta sola si no suena nada.")
-        mus = QCheckBox("Mostrar la música en la barra de tareas")
-        mus.setChecked(True)
+        c = Card("Isla y música en la barra", "La isla es la píldora negra del centro de la barra de arriba: muestra la canción que suena, "
+                                              "el volumen y la batería. Si no te gusta, quítala: la música y el volumen siguen en el "
+                                              "Centro de control, al lado de la hora.")
+        mus = QCheckBox("Mostrar la isla (en la barra clásica, la música)")
+        mus.setChecked(isla_puesta())
         mus.toggled.connect(self.musica_en_barra)
         spot = QPushButton("🎵  Instalar Spotify (Tienda MoonOS)")
         spot.clicked.connect(lambda: run("/usr/local/bin/moonos-tienda"))
@@ -576,13 +595,12 @@ class Bienvenida(QMainWindow):
             self.notify("Barra clásica")
 
     def musica_en_barra(self, on):
-        if on:
-            # Solo se agrega (quitar y volver a poner widgets dejaba la barra invisible)
-            plasma_script("panels().forEach(p => { if (p.location === 'top' || p.widgets('org.kde.plasma.systemtray').length) { if (!p.widgets('org.moonos.musica').length) p.addWidget('org.moonos.musica'); } })")
-            self.notify("Música en la barra activada")
-        else:
-            plasma_script("panels().forEach(p => p.widgets('org.moonos.musica').concat(p.widgets('org.moonos.isla')).forEach(w => w.remove()))")
-            self.notify("Música quitada de la barra")
+        try:
+            js = Path("/usr/share/moonos/estilos/isla.js").read_text(encoding="utf-8")
+        except OSError:
+            return
+        plasma_script(f"var MOSTRAR = {'true' if on else 'false'};\n" + js)
+        self.notify("Isla puesta en la barra" if on else "Isla quitada de la barra")
 
     def firewall(self, on, caja):
         """Prende o apaga ufw; pide la contraseña. Si se cancela, la casilla vuelve a como estaba."""
