@@ -12,7 +12,7 @@ import android.widget.FrameLayout;
  * En la pantalla de inicio (que ya tiene su barra) y en pantalla completa queda solo un borde delgado que atrapa ese gesto.
  */
 final class Tira extends FrameLayout {
-    private final Sistema s; private final WindowManager wm; private final Barra barra; private final Paint negro = U.pinta(0xFF000000); private WindowManager.LayoutParams lp; private boolean puesta, anda, llena, cruda, duda, asoma; private final Runnable guarda = () -> { asoma = false; mide(); }; private int modo; private float pinto; float arriba; RectF muesca; private float x0, y0; private boolean tirando; private VelocityTracker vel; private final int slop;
+    private final Sistema s; private final WindowManager wm; private final Barra barra; private final Paint negro = U.pinta(0xFF000000); private WindowManager.LayoutParams lp; private boolean puesta, anda, llena, cruda, duda, asoma, queda; private final Runnable guarda = () -> { asoma = false; mide(); }, suelta = () -> { queda = false; mide(); }; private int modo; private float pinto; float arriba; RectF muesca; private float x0, y0; private boolean tirando; private VelocityTracker vel; private final int slop;
     @SuppressWarnings("deprecation") Tira(Sistema s) {
         super(s); this.s = s; wm = (WindowManager) s.getSystemService(Context.WINDOW_SERVICE); slop = ViewConfiguration.get(s).getScaledTouchSlop(); setWillNotDraw(false); setClipChildren(false); arriba = U.dp(32); barra = new Barra(s, s); addView(barra, new LayoutParams(-1, U.r(170), Gravity.TOP));
         if (Build.VERSION.SDK_INT < 30) { setOnApplyWindowInsetsListener((v, i) -> { arriba = Bordes.arriba(s, i); muesca = Bordes.muesca(i, ancho()); post(this::mide); return i; }); setOnSystemUiVisibilityChangeListener(q -> { cruda = (q & SYSTEM_UI_FLAG_FULLSCREEN) != 0; mira(); }); }
@@ -24,7 +24,7 @@ final class Tira extends FrameLayout {
         if (Build.VERSION.SDK_INT >= 28) l.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30 ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES; if (Build.VERSION.SDK_INT >= 30) l.setFitInsetsTypes(0); return l;
     }
     void pon(boolean si) {
-        if (si == puesta) return; puesta = si; asoma = false; removeCallbacks(guarda); removeCallbacks(cadaRato); if (!si) { if (anda) barra.termina(); anda = false; modo = 0; wm.removeViewImmediate(this); return; }
+        if (si == puesta) return; puesta = si; asoma = queda = false; removeCallbacks(guarda); removeCallbacks(suelta); removeCallbacks(cadaRato); if (!si) { if (anda) barra.termina(); anda = false; modo = 0; wm.removeViewImmediate(this); return; }
         llena = duda = false; lp = ventana(U.r(5), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL); lp.setTitle("MoonOS: barra"); wm.addView(this, lp); if (Build.VERSION.SDK_INT >= 30) getWindowInsetsController().setSystemBarsBehavior(2); else if (Sistema.enInicio && !U.si("barra", false)) cruda = true; mira(); postDelayed(cadaRato, 600);
     }
     /** Android no les cuenta a las ventanas que van encima de su barra si esa barra se ve: hay que mirar cada tanto. */
@@ -38,13 +38,13 @@ final class Tira extends FrameLayout {
         if (!puesta) return; if (Build.VERSION.SDK_INT >= 30) { WindowInsets i = wm.getCurrentWindowMetrics().getWindowInsets(); arriba = Bordes.arriba(s, i); muesca = Bordes.muesca(i, ancho()); }
         boolean q = oculta(); if (q && !llena && !duda) { duda = true; postDelayed(mira, 220); } else { llena = q; duda = false; } mide();          // se esconde recién a la segunda, por si es solo el cambio de una app a otra
     }
-    /** Se entra o se sale de la pantalla de inicio de MoonOS. */
-    void inicio() { llena = duda = false; mide(); if (!Sistema.enInicio) postDelayed(mira, 700); }
+    /** Se entra o se sale de la pantalla de inicio de MoonOS. Al volver se queda un momento, mientras el inicio pone su copia encima (ver Techo): si no, se ve la barra de Android, que recién se está yendo. */
+    void inicio() { removeCallbacks(suelta); queda = Sistema.enInicio && modo == 1 && !U.si("barra", false); if (queda) postDelayed(suelta, 450); llena = duda = false; mide(); if (!Sistema.enInicio) postDelayed(mira, 700); }
     boolean llena() { return llena; }
     String estado() { return "tira=" + modo + " oculta=" + (oculta() ? 1 : 0); }
     /** Modo 1: la barra entera (más alta con la isla abierta); 2: solo el borde; 3: sin dibujar nada, si la persona prefiere ver la de Android. */
     void mide() {
-        if (!puesta) return; boolean otro = pinto != barra.alto(); pinto = barra.alto(); int q = Sistema.enInicio || llena && !asoma ? 2 : U.si("tira", true) ? 1 : 3;
+        if (!puesta) return; boolean otro = pinto != barra.alto(); pinto = barra.alto(); int q = Sistema.enInicio && !queda || llena && !asoma ? 2 : U.si("tira", true) ? 1 : 3;
         if (q != modo) { otro = true; modo = q; barra.setVisibility(q == 1 ? VISIBLE : INVISIBLE); if ((q == 1) != anda) { anda = !anda; if (anda) barra.empieza(); else barra.termina(); } if (q != 1 && barra.abierta) barra.abre(false); }
         int h = q == 2 ? U.r(5) : q == 1 && barra.abierta ? U.r(170) : Math.round(barra.alto()); if (h != lp.height) { otro = true; lp.height = h; wm.updateViewLayout(this, lp); } if (otro) { invalidate(); barra.invalidate(); }          // solo se vuelve a dibujar si algo cambió
     }

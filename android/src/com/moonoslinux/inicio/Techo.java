@@ -10,8 +10,9 @@ import android.view.*;
  * (casi blanco en algunos), encima de MoonOS. Mientras se escribe, esta tira va encima del teclado y muestra lo mismo que hay debajo: el fondo y
  * nuestra barra. No recibe toques.
  *
- * Con el panel propio (edición completa) queda puesta siempre en el inicio, vacía, y además se dibuja al deslizar desde arriba y al llegar un aviso:
- * ahí Android asoma su barra un rato (antes de que baje nuestro panel, o junto con el aviso), y no hay cómo pedirle que no lo haga.
+ * Con el panel propio (edición completa) queda puesta siempre en el inicio, vacía, y además se dibuja al volver de otra app, al deslizar desde arriba y
+ * al llegar un aviso: ahí se ve un rato la barra de Android (mientras se va, antes de que baje nuestro panel o junto con el aviso), y no hay cómo
+ * pedirle que no lo haga.
  */
 @SuppressLint("ViewConstructor") final class Techo extends View {
     static Techo actual; private final Inicio in; private boolean puesto, fijo, escribe, tapa, ve; private WindowManager wm; private final Runnable quita = this::quita, baja = () -> { escribe = false; cambia(); }, destapa = () -> { tapa = false; cambia(); }; private final ViewTreeObserver.OnDrawListener espejo = this::invalidate;
@@ -31,7 +32,7 @@ import android.view.*;
         if (fijo) { WindowManager.LayoutParams l = (WindowManager.LayoutParams) getLayoutParams(); if (l.height != al) { l.height = al; wm.updateViewLayout(this, l); } return; }
         if (puesto) quita(); try { s.addView(this, Sistema.techo(al)); wm = s; puesto = fijo = true; actual = this; } catch (RuntimeException e) { U.nota("sin techo: " + e); }
     }
-    /** El dedo baja desde el borde de arriba, o llega un aviso que se va a asomar: se tapa la barra de Android, que ya viene, hasta que se vuelva a guardar. */
+    /** Se vuelve de otra app, el dedo baja desde el borde de arriba o llega un aviso que se va a asomar: se tapa la barra de Android, que ya viene, hasta que se vuelva a guardar. */
     void tapa() { tapa(3500); }
     void tapa(long ms) { if (!fijo) return; in.raiz.removeCallbacks(destapa); in.raiz.postDelayed(destapa, ms); if (!tapa) { tapa = true; cambia(); } }
     private void cambia() { boolean v = fijo && (escribe || tapa); if (v == ve) return; ve = v; if (v) in.raiz.getViewTreeObserver().addOnDrawListener(espejo); else in.raiz.getViewTreeObserver().removeOnDrawListener(espejo); invalidate(); }

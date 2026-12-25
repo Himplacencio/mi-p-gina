@@ -26,7 +26,7 @@ public final class Sistema extends AccessibilityService implements Casa {
     static boolean activo() { return yo != null; }
     /** Abre el panel; falso si todavía no le dieron el permiso. */
     static boolean abre() { if (yo == null || yo.bloqueado()) return false; yo.panel.abre(); return true; }
-    static void inicio(boolean s) { if (yo != null && s && !enInicio) yo.panel.otraVentana(); enInicio = s; if (yo != null) { yo.acomoda(); yo.tira.inicio(); } }
+    static void inicio(boolean s) { if (yo != null && s && !enInicio) yo.panel.otraVentana(); enInicio = s; if (yo != null) { yo.tira.inicio(); yo.acomoda(); } }
     /** ¿Lo que hay debajo esconde la barra de Android? */
     static boolean sinBarra() { return enInicio || yo != null && yo.tira.llena(); }
     static void cierra() { if (yo != null) yo.panel.cierra(); }

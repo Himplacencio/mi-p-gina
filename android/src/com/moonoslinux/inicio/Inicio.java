@@ -70,7 +70,7 @@ public final class Inicio extends Activity implements Casa {
     /** Android avisa cuando le falta memoria: detrás de otra app, el fondo grande no hace falta. */
     @Override public void onTrimMemory(int n) { super.onTrimMemory(n); if (n >= TRIM_MEMORY_BACKGROUND && !adelante) fondo.suelta(); }
     @Override protected void onResume() {
-        super.onResume(); adelante = true; toque = android.os.SystemClock.uptimeMillis(); Sistema.inicio(true); barra(); revisaInicio(); if (guia != null) guia.invalidate(); if (burbuja.abierta) { if (cajon.abierta) { cajon.abierta = false; cajon.ap.fija(0); } centro.cierra(); burbuja.cierra(); } if (!suya) raiz.postDelayed(regresa, 160);
+        super.onResume(); adelante = true; toque = android.os.SystemClock.uptimeMillis(); Sistema.inicio(true); barra(); techo.tapa(1500); revisaInicio(); if (guia != null) guia.invalidate(); if (burbuja.abierta) { if (cajon.abierta) { cajon.abierta = false; cajon.ap.fija(0); } centro.cierra(); burbuja.cierra(); } if (!suya) raiz.postDelayed(regresa, 160);
         java.util.Calendar h = java.util.Calendar.getInstance(); if (Barra.falta() == null && h.get(java.util.Calendar.YEAR) == 2027 && h.get(java.util.Calendar.DAY_OF_YEAR) <= 3 && !U.si("feliz2027", false)) { U.pon("feliz2027", true); fiesta.fuegos(30); }
     }
     @Override protected void onPause() { adelante = false; techo.sigue(); Sistema.inicio(false); raiz.removeCallbacks(suelta); super.onPause(); }
