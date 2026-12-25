@@ -4,6 +4,7 @@
 APK=$1; S=$2; mkdir -p "$S"; P=com.moonoslinux.inicio; n=0; AQUI=$(cd "$(dirname "$0")" && pwd); T=$(mktemp -d); MAL=()
 . "$AQUI/comunes.sh"
 adb install -r "$APK" || exit 1
+bash "$AQUI/prueba/construir.sh" "$T/prueba.apk" && adb install -r "$T/prueba.apk" || exit 1          # una app instalada por la persona, para «Aligerar el celular»
 adb shell wm size 1080x2404; adb shell wm density 440; adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall >/dev/null 2>&1; sleep 3; adb logcat -c; adb logcat -b crash -c
 # recién instalada: se abre desde su ícono, sale el aviso para ponerla de inicio y se pone
 adb shell cmd uimode night yes >/dev/null; adb shell am start -W -n $P/.Inicio >/dev/null; sleep 4; foto recien-instalada
@@ -14,7 +15,7 @@ if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then    
     texto "Set as default"; wait $C; sleep 4; foto elegida
     adb shell cmd role holders android.app.role.HOME 2>/dev/null | grep -q "$P" || adb shell cmd role get-role-holders android.app.role.HOME 2>/dev/null | grep -q "$P" || adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | grep -q "$P" || MAL+=("tocar el aviso no dejó a MoonOS como inicio")
 fi
-adb shell cmd package set-home-activity $P/.Inicio; t keyevent HOME; sleep 5; foto escritorio; base
+adb shell cmd package set-home-activity $P/.Inicio; t keyevent HOME; sleep 5; foto escritorio; base; quieto "la pantalla de inicio"
 v=$(adb shell dumpsys activity activities | grep -oE "ActivityRecord\{[0-9a-f]+ u0 $P/\.Inicio" | sort -u | wc -l); [ "$v" = 1 ] || MAL+=("hay $v pantallas de MoonOS abiertas en vez de una")
 read -r r _ < <(python3 "$AQUI/comparar.py" --punto 335 40 "$T/base"); ISLA=420; [ "${r:-99}" -lt 12 ] && ISLA=335; echo "Isla en x=$ISLA"          # con muesca es más ancha
 adb shell screenrecord --bit-rate 12000000 --time-limit 170 /sdcard/v.mp4 & V=$!; sleep 1
@@ -33,10 +34,12 @@ t swipe 800 1300 300 1300 160; abre fondos; t swipe 760 1050 380 1050 140; sleep
 t tap 960 60; abre controles; t tap 540 210; sleep 1.2; foto monitor; t tap 860 210; sleep 1.2; foto juegos; t tap 540 1700; vuelve controles
 t tap $ISLA 75; abre isla; vuelve isla          # se cierra sola a los 7 segundos
 adb shell "input tap $ISLA 75; sleep 2; input tap $ISLA 240"; sleep 1; abre cuenta; t tap 540 1840; sleep 3.2; foto fuegos; t keyevent BACK; vuelve cuenta
-t swipe 300 1000 300 1000 700; sleep 1.2; t tap 420 1560; sleep .6; abre ajustes; t keyevent BACK; vuelve ajustes; t swipe 300 900 300 1500 160; abre notificaciones; t keyevent BACK; sleep .8
+t swipe 300 1000 300 1000 700; sleep 1.2; t tap 420 1560; sleep .6; abre ajustes; t tap $(fila "Aligerar el celular"); sleep .6; abre aligerar; l=$(adb shell dumpsys activity $P/.Inicio | tr -d '\r' | grep -oE "ligero=1 cuantas=[0-9]+ quitar=[0-9]+,[0-9]+"); echo "Aligerar: $l"; [[ "$l" =~ cuantas=([0-9]+)\ quitar=([0-9]+),([0-9]+) ]] && [ "${BASH_REMATCH[1]}" -ge 5 ] && [ "${BASH_REMATCH[2]}" -gt 0 ] || MAL+=("«Aligerar» no muestra las apps ($l)")
+t tap ${BASH_REMATCH[2]} ${BASH_REMATCH[3]}; sleep 2.5; adb shell dumpsys window | grep mCurrentFocus | grep -qiE "packageinstaller|uninstall" || MAL+=("«Quitar» no abre la pregunta de Android"); foto quitar-app; t keyevent BACK; sleep 1; t swipe 540 1900 540 900 200; sleep 1.2; foto aligerar-abajo; t keyevent BACK; vuelve aligerar
+t swipe 300 1000 300 1000 700; sleep 1.2; t tap 420 1560; sleep 1.5; t tap $(fila "Buscar actualización"); sleep 4; adb shell dumpsys activity activities | grep -q "moonoslinux.com" || MAL+=("«Buscar actualización» no abre la página"); foto buscar-actualizacion; t keyevent HOME; vuelve ajustes; t swipe 300 900 300 1500 160; abre notificaciones; t keyevent BACK; sleep .8
 adb shell pkill -2 screenrecord; wait $V; sleep 1; adb pull /sdcard/v.mp4 "$S/recorrido.mp4" >/dev/null
 adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky|percentile" | head -8 | tee "$S/fluidez.txt"; adb shell dumpsys meminfo $P | grep -E "TOTAL PSS|TOTAL:" | tee -a "$S/fluidez.txt"
-adb logcat -d -b crash > "$S/caidas.txt"; adb logcat -d | grep -E "$P|AndroidRuntime" | tail -150 > "$S/registro.txt"; printf '%s\n' "${MAL[@]}" > "$S/fallas.txt"
+adb shell am send-trim-memory $P RUNNING_CRITICAL >/dev/null 2>&1; adb logcat -d -b crash > "$S/caidas.txt"; adb logcat -d | grep -E "$P|AndroidRuntime" | tail -150 > "$S/registro.txt"; printf '%s\n' "${MAL[@]}" > "$S/fallas.txt"
 if grep -q "$P" "$S/caidas.txt"; then echo "La app se cayó:"; head -40 "$S/caidas.txt"; exit 1; fi
 adb shell pidof $P >/dev/null || { echo "La app no sigue viva"; exit 1; }
 [ ${#MAL[@]} = 0 ] || { echo "Algo no respondió:"; printf ' - %s\n' "${MAL[@]}"; exit 1; }; echo "Sin caídas, y todo se abre y se cierra"

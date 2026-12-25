@@ -194,6 +194,8 @@ pre.cmd { margin: 0; font-family: var(--font-mono); font-size: 0.82rem; padding:
 .droid-copy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }
 .droid-copy ul { margin: 0; padding-left: 18px; color: var(--ink-soft); display: grid; gap: 6px; }
 .droid-copy li::marker { color: var(--lavender); }
+.app-aviso { margin: 0; padding: 14px 18px; border-radius: 16px; background: rgba(169, 150, 255, 0.14); border: 1px solid rgba(169, 150, 255, 0.4); color: var(--ink); }
+.app-aviso[hidden] { display: none; }
 .phones { display: flex; justify-content: center; gap: 14px; min-width: 0; }
 .phones img { flex: 0 1 200px; width: 32%; min-width: 0; height: auto; border-radius: clamp(12px, 2.4vw, 26px); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), 0 0 0 5px rgba(10, 9, 28, 0.9); }
 .phones img:nth-child(2) { transform: translateY(-18px); }
@@ -506,7 +508,8 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
           <li>Todas tus apps con buscador, y el centro de control</li>
           <li>Sin anuncios y sin permiso de internet</li>
         </ul>
-        <span class="status wait">Versión de prueba 0.1.3</span>
+        <span class="status wait" id="app-version" data-version="0.1.3">Versión de prueba 0.1.3</span>
+        <p class="app-aviso" id="app-aviso" role="status" hidden></p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="descargas/MoonOS-Android-0.1.3.apk" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Descargar el APK</a>
           <span class="hero-meta">Gratis · 2,6 MB · Android 8 o más nuevo</span>
@@ -755,6 +758,15 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
   });
 
   /* Copiar huella */
+  // «Buscar actualización» de la app de Android abre esta página con su versión (?app=0.1.4): se le dice si hay una más nueva
+  const miApp = (new URLSearchParams(location.search).get("app") || "").match(/^(\d{1,4}(?:\.\d{1,4}){1,3})(-completa)?$/);
+  if (miApp) {
+    const nueva = $("app-version").dataset.version, a = miApp[1].split("."), b = nueva.split("."), aviso = $("app-aviso");
+    let falta = 0; for (let i = 0; i < 4 && !falta; i++) falta = (+b[i] || 0) - (+a[i] || 0);
+    aviso.textContent = falta > 0 ? `Tienes la ${miApp[1]} y ya salió la ${nueva}. ` : `Ya tienes la última versión (${miApp[1]}). `;
+    aviso.textContent += miApp[2] ? "La tuya es la edición completa: la de esta página es la normal y, si la instalas encima, se quita el panel de MoonOS." : falta > 0 ? "Descárgala y ábrela: se instala encima, sin borrar nada." : "";
+    aviso.hidden = false;
+  }
   document.querySelectorAll("[data-copiar]").forEach(b => b.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText($(b.dataset.copiar).textContent.trim()); b.textContent = "✓ Copiado"; }
     catch (e) { b.textContent = "Selecciónalo y copia"; }

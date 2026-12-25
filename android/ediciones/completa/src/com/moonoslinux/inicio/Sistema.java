@@ -53,7 +53,7 @@ public final class Sistema extends AccessibilityService implements Casa {
     /** Con la pantalla apagada o bloqueada no va nada nuestro encima. */
     private void acomoda() { tira.pon(energia.isInteractive() && !bloqueado()); tira.mide(); }
     @SuppressWarnings("deprecation") @Override public void onAccessibilityEvent(AccessibilityEvent e) {
-        if (yo != this || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return; acomoda(); tira.mira(); String p = String.valueOf(e.getPackageName()), t = String.valueOf(e.getText());
+        if (yo != this || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return; acomoda(); tira.despierta(); String p = String.valueOf(e.getPackageName()), t = String.valueOf(e.getText());
         if (p.equals("com.android.systemui")) {          // se abrió el panel de Android por otro camino: se guarda y sale el nuestro
             if (!bloqueado() && (!sombra.isEmpty() && t.contains(sombra) || !rapidos.isEmpty() && t.contains(rapidos))) { nota("se abrió el panel de Android"); enVezDelDeAndroid(!panel.recienCerrado()); }
         } else if (!p.equals(getPackageName()) && !String.valueOf(e.getClassName()).startsWith("android.inputmethodservice")) panel.otraVentana();

@@ -60,7 +60,7 @@ final class Burbuja extends Capa {
     @Override protected void onDraw(Canvas c) {
         if (app == null || app.color == null) return; float x = Math.max(0, ap.x), s = (android.os.SystemClock.uptimeMillis() - desde) / 1000f, late = yendo && U.mov() ? .035f * (float) Math.sin((s - .4f) * 5.2f) * U.suave(.4f, .9f, s) : 0, l = de.width() * (1 + .20f * x + late), cx = de.centerX(), cy = de.centerY() - U.dp(9) * x;
         c.save(); c.translate(cx, cy); c.scale(l * .95f, l * .95f); p.setShader(luz); p.setAlpha((int) (255 * U.lim(x))); c.drawCircle(0, 0, 1, p); p.setShader(null); c.restore();
-        float gris = dock != null && U.si("gris", true) ? 1 - U.suave(0, .5f, x) : 0; t.set(cx - l / 2, cy - l / 2, cx + l / 2, cy + l / 2); p.setAlpha(255); if (gris > 0) { c.drawBitmap(app.gris, null, t, p); p.setAlpha((int) (255 * (1 - gris))); } c.drawBitmap(app.color, null, t, p); p.setAlpha(255);
+        float gris = dock != null && U.si("gris", true) ? 1 - U.suave(0, .5f, x) : 0; t.set(cx - l / 2, cy - l / 2, cx + l / 2, cy + l / 2); p.setAlpha(255); if (gris > 0) { p.setColorFilter(Apps.GRIS); c.drawBitmap(app.color, null, t, p); p.setColorFilter(null); p.setAlpha((int) (255 * (1 - gris))); } c.drawBitmap(app.color, null, t, p); p.setAlpha(255);
         if (yendo && in.adelante && U.mov()) postInvalidateOnAnimation();          // si la app se demora, el ícono respira: se nota que está abriendo
     }
     @Override public boolean onTouchEvent(MotionEvent e) { return abierta; }
