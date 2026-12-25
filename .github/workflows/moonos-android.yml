@@ -45,6 +45,9 @@ jobs:
           done; echo 'El celular virtual no encendió:'; tail -40 /tmp/emu.log; exit 1
       - name: Probar
         run: bash android/probar${{ matrix.edicion == 'completa' && '-completa' || '' }}.sh /tmp/moonos-android.apk /tmp/resultado
+      - name: Probar los avisos que se asoman arriba
+        if: matrix.edicion == 'completa' && !cancelled()
+        run: bash android/probar-avisos.sh /tmp/moonos-android.apk /tmp/resultado/avisos
       - name: Medir contra la versión anterior
         if: matrix.api == 34
         env:
