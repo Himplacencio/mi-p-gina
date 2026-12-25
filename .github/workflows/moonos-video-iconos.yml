@@ -1,0 +1,36 @@
+name: Íconos para el video de la app
+# Saca los íconos (en grande y con el nombre en español) de las apps que trae un celular virtual, para dibujar la app de MoonOS en el video.
+# Quedan como archivo de la tarea, no en el repositorio: son de sus dueños.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ['moonos/marketing/video/app/iconos/**', '.github/workflows/moonos-video-iconos.yml']
+permissions:
+  contents: read
+jobs:
+  iconos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env: { API: 34, ANDROID_AVD_HOME: /home/runner/.android/avd }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Celular virtual
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          S="$ANDROID_HOME/cmdline-tools/latest/bin"; IMG="system-images;android-$API;google_apis;x86_64"; yes | "$S/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$S/sdkmanager" --install "platform-tools" "emulator" "platforms;android-36" "build-tools;36.0.0" "$IMG" >/dev/null
+          mkdir -p "$ANDROID_AVD_HOME"; echo no | "$S/avdmanager" create avd -n cel -k "$IMG" -d pixel_5 >/dev/null
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          bash moonos/marketing/video/app/iconos/construir.sh /tmp/iconos.apk
+      - name: Sacar los íconos
+        run: |
+          nohup emulator -avd cel -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 -cores 4 > /tmp/emu.log 2>&1 &
+          for i in $(seq 1 100); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 10
+          adb root; sleep 3; adb wait-for-device; adb install -r /tmp/iconos.apk; adb logcat -c; adb shell am start -W -n com.moonoslinux.iconos/.Volcar
+          for i in $(seq 1 40); do adb logcat -d -s Volcar | grep -q listo && break; sleep 2; done; adb logcat -d -s Volcar | tail -5
+          mkdir -p /tmp/iconos; adb pull /data/data/com.moonoslinux.iconos/files/. /tmp/iconos; cat /tmp/iconos/lista.tsv; test "$(wc -l < /tmp/iconos/lista.tsv)" -gt 10
+      - uses: actions/upload-artifact@v4
+        with: { name: iconos, path: /tmp/iconos, retention-days: 14 }
