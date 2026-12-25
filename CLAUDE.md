@@ -234,6 +234,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - «Buscar actualización» abre la página con `?app=versión`; la página lo compara con `data-version` de `#app-version`: **subirlo junto con el enlace del APK**.
   - Android 14 a veces no ofrece la orden de guardar su panel aunque esté abierto (responde que no): por eso también se usa el aviso de antes
     (`ACTION_CLOSE_SYSTEM_DIALOGS`), que sigue permitido con un servicio de accesibilidad y destino Android 11 o menor.
+  - **Barras mezcladas (0.1.7):** al llegar un aviso o al volver al inicio se veían juntas la barra de Android y la nuestra. `Techo.tapa()` pone la copia encima y la tira negra se queda hasta que
+    esa copia está dibujada. Con los avisos solo se hace en marcas con Android casi puro (`ASOMA` en `Sistema.java`): en las demás podría esconder un pedazo del aviso, y en Android 8 lo tapa el aviso mismo.
   - **Batería (25 de diciembre):** el dueño avisó que la 0.1.5 completa le gastaba batería en su vivo. En el celular virtual, quieta casi no gasta, así que se quitó lo que
     solo se nota con el uso real (0.1.6): la isla se redibujaba 4 veces por segundo mientras sonaba algo (un video también cuenta), se leían todos los avisos cada vez que
     cambiaba uno y la pantalla de bloqueo seguía atenta con la pantalla apagada. «Copiar diagnóstico» ahora dice cuánto procesador usó. **La causa en su celular no está confirmada.**
@@ -268,7 +270,7 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   dueño (tomas de un comercial con celulares 3D). El celular, la música y los textos son nuestros: no se copió nada de ese video.
   - `grabar/` corre la app de verdad con Robolectric y su propio reloj, y guarda cada cuadro (60 por segundo exactos); `escena.py` y `celular.py` dibujan los celulares con
     Blender; `montar.py` pone letras, acercamientos y nieve; `sonido.py` hace la música. Los tiempos de todo salen de `ritmo.py` (124 golpes por minuto).
-  - Se dibuja en GitHub con `moonos-video-app.yml` al cambiar `render.json`. Con `pantallas_de` y `tomas_de` (número de otra corrida) reutiliza lo ya hecho, y con `solo` redibuja
+  - Se dibuja en GitHub con `moonos-video-app.yml` al cambiar `render.json`. `fps` puede ser 60 (TikTok no acepta más), 90 o 120: la app se graba de nuevo a esos cuadros. Con `pantallas_de` y `tomas_de` (número de otra corrida) reutiliza lo ya hecho, y con `solo` redibuja
     únicamente esas tomas. Los íconos de las otras apps salen del celular virtual en cada corrida: no se guardan en el repositorio.
   - Muestra solo lo que tiene la edición de la página y dice «Versión de prueba»: no agregar promesas de batería ni de velocidad.
   - El dueño lo pidió con el **mismo audio** de su video de referencia: `mismo-audio.py video.mp4 referencia.mp4 salida.mp4` lo calza con nuestros cortes, lo corta donde empieza el
