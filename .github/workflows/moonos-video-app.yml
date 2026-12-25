@@ -1,0 +1,108 @@
+name: Video de la app para Android (Blender)
+# Dibuja moonos/marketing/video/app: graba la app de verdad, dibuja los celulares 3D en varias máquinas a la vez y junta el video.
+# Se lanza al cambiar render.json (ancho, muestras, cuadros por segundo, cuántas máquinas y calidad).
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]          # al unir la rama no se dibuja otra vez
+    paths: ['moonos/marketing/video/app/render.json']
+permissions:
+  contents: read
+concurrency:
+  group: video-app-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  B: moonos/marketing/video/app
+jobs:
+  pantallas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: { API: 34, ANDROID_AVD_HOME: /home/runner/.android/avd }
+    outputs:
+      lista: ${{ steps.plan.outputs.lista }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        run: python3 -c "import json; print('lista=' + json.dumps(list(range(json.load(open('$B/render.json'))['trabajos']))))" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Celular virtual
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          S="$ANDROID_HOME/cmdline-tools/latest/bin"; IMG="system-images;android-$API;google_apis;x86_64"; yes | "$S/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$S/sdkmanager" --install "platform-tools" "emulator" "platforms;android-36" "build-tools;36.0.0" "$IMG" >/dev/null
+          mkdir -p "$ANDROID_AVD_HOME"; echo no | "$S/avdmanager" create avd -n cel -k "$IMG" -d pixel_5 >/dev/null
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          bash $B/iconos/construir.sh /tmp/iconos.apk
+      - name: Sacar los íconos de las apps
+        run: |
+          nohup emulator -avd cel -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 -cores 4 > /tmp/emu.log 2>&1 &
+          for i in $(seq 1 100); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 10
+          adb root; sleep 3; adb wait-for-device; adb install -r /tmp/iconos.apk; adb logcat -c; adb shell am start -W -n com.moonoslinux.iconos/.Volcar
+          for i in $(seq 1 40); do adb logcat -d -s Volcar | grep -q listo && break; sleep 2; done
+          mkdir -p /tmp/iconos; adb pull /data/data/com.moonoslinux.iconos/files/. /tmp/iconos; cat /tmp/iconos/lista.tsv; test "$(wc -l < /tmp/iconos/lista.tsv)" -gt 10; adb emu kill || true
+      - name: Grabar la app
+        env: { TRABAJO: /tmp/robo, ICONOS: /tmp/iconos }
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg; pip install -q numpy==2.5.5 scipy==1.18.1 pillow==13.0.0
+          bash $B/grabar/armar.sh android $TRABAJO; bash $B/grabar/todo.sh /tmp/pan; python $B/cielo.py /tmp/pan/cielo
+          ls /tmp/pan; test "$(ls /tmp/pan/casa-*.png | wc -l)" -eq 10; test "$(ls /tmp/pan/dia-*.png | wc -l)" -eq 7; python $B/sonido.py /tmp/sonido.wav
+          mkdir /tmp/cerca; mv /tmp/pan/cerca-* /tmp/pan/icono-* /tmp/pan/lista-* /tmp/cerca/; du -sh /tmp/pan /tmp/cerca
+      - uses: actions/upload-artifact@v4
+        with: { name: pantallas, path: /tmp/pan, retention-days: 3, compression-level: 0 }
+      - uses: actions/upload-artifact@v4
+        with: { name: cerca, path: /tmp/cerca, retention-days: 3, compression-level: 0 }
+      - uses: actions/upload-artifact@v4
+        with: { name: sonido, path: /tmp/sonido.wav, retention-days: 3 }
+  cuadros:
+    needs: pantallas
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJSON(needs.pantallas.outputs.lista) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq libegl1 libgl1 libsm6 libxi6 libxkbcommon0 libxrender1 libxxf86vm1 libxfixes3
+          pip install -q bpy==5.3.1 numpy
+      - uses: actions/download-artifact@v4
+        with: { name: pantallas, path: /tmp/pan }
+      - name: Dibujar
+        env: { PARTE: '${{ matrix.parte }}' }
+        run: |
+          set -o pipefail; r() { python -c "import json; print(json.load(open('$B/render.json'))['$1'])"; }
+          FPS=$(r fps) bash $B/dibuja.sh /tmp/pan /tmp/d3 "$(r trabajos)" "$PARTE" --ancho "$(r ancho)" --muestras "$(r muestras)" 2>&1 | grep -E --line-buffered '^cuadro|Error|Traceback|line [0-9]+'
+          find /tmp/d3 -name '*.png' | wc -l
+      - uses: actions/upload-artifact@v4
+        with: { name: 'd3-${{ matrix.parte }}', path: /tmp/d3, retention-days: 3, compression-level: 0 }
+  juntar:
+    needs: [pantallas, cuadros]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg libegl1 libgl1
+          pip install -q numpy==2.5.5 opencv-python-headless==5.1.0.95 skia-python==144.1 uharfbuzz==0.57.0
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'd3-*', path: /tmp/d3, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { name: pantallas, path: /tmp/pan }
+      - uses: actions/download-artifact@v4
+        with: { name: cerca, path: /tmp/pan }
+      - uses: actions/download-artifact@v4
+        with: { name: sonido, path: /tmp }
+      - run: |
+          r() { python -c "import json; print(json.load(open('$B/render.json'))['$1'])"; }
+          test "$(find /tmp/d3 -name '*.png' | wc -l)" -eq "$(cd $B; python -c "import plan; print(len(plan.cuadros($(r fps))))")"
+          bash $B/juntar.sh /tmp/d3 /tmp/pan /tmp/sonido.wav /tmp/moonos-app-android.mp4 "$(r ancho)" "$(r fps)" "$(r calidad)"
+      - uses: actions/upload-artifact@v4
+        with: { name: moonos-app-android, path: /tmp/moonos-app-android.mp4, retention-days: 14 }
