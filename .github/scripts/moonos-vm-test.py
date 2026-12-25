@@ -218,16 +218,10 @@ if mon_path:
     monitor("sendkey esc")
     time.sleep(2)
     run("kreadconfig6 --file kdeglobals --group General --key font; fc-list | grep -c Inter; kreadconfig6 --file kwinrc --group Plugins --key magiclampEnabled", 4)
-    # Luna: el atajo Super + J de verdad, y una respuesta escrita
+    # Escribir a Luna con el atajo Super + J de verdad: la cajita arriba a la derecha y el brillo en los bordes;
+    # el dock debe seguir a la vista (la ventana del brillo no cuenta como ventana normal)
     run("busctl --user tree org.kde.kglobalaccel 2>&1 | grep -i luna", 4)
     monitor("sendkey meta_l-j")
-    time.sleep(7)
-    shot("5-luna-atajo")
-    monitor("sendkey esc")
-    time.sleep(2)
-    # Escribir a Luna (Super + Shift + J): la cajita arriba a la derecha y el brillo en los bordes;
-    # el dock debe seguir a la vista (la ventana del brillo no cuenta como ventana normal)
-    monitor("sendkey meta_l-shift-j")
     time.sleep(1)
     shot("5b-escribir-a-luna-abre")
     time.sleep(3)
@@ -239,11 +233,18 @@ if mon_path:
     run("kreadconfig6 --file kwinrulesrc --group General --key rules; pgrep -af luna-rapida", 4)
     monitor("sendkey esc")
     time.sleep(2)
-    # Centro de control (al lado de la hora): su panel en una ventana, para verlo entero
-    run("systemd-run --user --collect plasmawindowed org.moonos.control; moonos-brillo", 4)
+    # Centro de control (al lado de la hora): se abre el de la barra, con un atajo puesto solo para esta prueba
+    run("moonos-brillo; busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "
+        "'panels().forEach(function (p) { p.widgets(\"org.moonos.control\").forEach(function (w) { w.globalShortcut = \"Meta+Ctrl+M\"; print(\"control en la barra\") }) })'", 5)
+    monitor("sendkey meta_l-ctrl-m")
     time.sleep(6)
     shot("5d-centro-de-control")
-    run("pkill -f 'plasmawindowed org.moonos.control'", 2)
+    monitor("sendkey esc")
+    time.sleep(2)
+    # la isla se esconde y vuelve a su lugar (la casilla de Bienvenida usa este mismo guion)
+    for v in ("false", "true"):
+        run(f"busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \"var MOSTRAR = {v}; $(cat /usr/share/moonos/estilos/isla.js)\"", 5)
+        shot("5e-sin-isla" if v == "false" else "5f-con-isla")
     # Estilo fluido (viene puesto en las instalaciones nuevas): efectos, Modo juego, carrusel de fondos y bloqueo
     run("cat ~/.config/moonos-estilo-fluido; busctl --user get-property org.kde.KWin /Effects org.kde.kwin.Effects loadedEffects | tr ' ' '\\n' | grep -E 'moonos|scale|sliding'; "
         "kreadconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin", 4)

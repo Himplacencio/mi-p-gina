@@ -13,4 +13,6 @@ t swipe 540 1500 540 700 180; sleep 3; t keyevent BACK; sleep 2; mem "Memoria de
 adb shell am start -W -n com.moonoslinux.prueba/.Juego --ez normal true >/dev/null; sleep 4; gasto "Con música, encima de otra app"; mem "Memoria detrás de otra app"
 t keyevent HOME; sleep 9; gasto "Con música, en el inicio"; adb shell am force-stop com.moonoslinux.prueba
 adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3; gasto "Detrás de otra app, sin música"
+if [ "$EDICION" = completa ] && [ "${API:-0}" -ge 30 ]; then adb shell 'for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do cmd notification post -S bigtext -t Descarga nDescarga "Van $i de 20" >/dev/null 2>&1; done' & gasto "Con un aviso que cambia a cada rato"; wait $!; fi
+t keyevent 26; sleep 6; gasto "Con la pantalla apagada"; t keyevent 224; sleep 1; adb shell wm dismiss-keyguard; sleep 1
 } | tee -a "$3"

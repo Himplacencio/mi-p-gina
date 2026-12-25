@@ -12,6 +12,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 
 /** El panel y la barra de MoonOS encima de todas las apps. Es un servicio de accesibilidad porque es la única forma que da Android; no puede leer la pantalla (ver res/xml/sistema.xml). */
@@ -25,17 +26,30 @@ public final class Sistema extends AccessibilityService implements Casa {
     static boolean activo() { return yo != null; }
     /** Abre el panel; falso si todavía no le dieron el permiso. */
     static boolean abre() { if (yo == null || yo.bloqueado()) return false; yo.panel.abre(); return true; }
-    static void inicio(boolean s) { if (yo != null && s && !enInicio) yo.panel.otraVentana(); enInicio = s; if (yo != null) { yo.acomoda(); yo.tira.inicio(); } }
+    static void inicio(boolean s) { if (yo != null && s && !enInicio) yo.panel.otraVentana("se volvió al inicio"); enInicio = s; if (yo != null) { yo.tira.inicio(); yo.acomoda(); } }
     /** ¿Lo que hay debajo esconde la barra de Android? */
     static boolean sinBarra() { return enInicio || yo != null && yo.tira.llena(); }
     static void cierra() { if (yo != null) yo.panel.cierra(); }
+    /**
+     * Llegó un aviso de los que se asoman arriba. En los celulares con Android casi puro queda a la vista también la barra de Android, y sus íconos se
+     * mezclarían con los nuestros. En Android 8 y en otras marcas el aviso puede ir encima de la barra: taparla escondería un pedazo del aviso.
+     */
+    private static final boolean ASOMA = Build.VERSION.SDK_INT >= 28 && java.util.Arrays.asList("google", "unknown", "motorola", "nokia", "hmd global", "sony", "nothing", "fairphone").contains(Build.MANUFACTURER.toLowerCase(java.util.Locale.ROOT));
+    static void seAsoma(long ms) { if (ASOMA && yo != null && enInicio && Techo.actual != null) Techo.actual.tapa(ms); }
+    static void seFue() { if (ASOMA && Techo.actual != null) Techo.actual.suelta(1500); }
+    /** Para la tira que tapa la barra de Android en el inicio (ver Techo). */
+    static WindowManager ventanas() { return yo == null || yo.bloqueado() ? null : (WindowManager) yo.getSystemService(WINDOW_SERVICE); }
+    static WindowManager.LayoutParams techo(int alto) { WindowManager.LayoutParams l = Tira.ventana(alto, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE); l.setTitle("MoonOS: techo"); return l; }
+    /** En el inicio, el dedo bajó desde el borde de arriba: algunos celulares abren también lo suyo, y no siempre avisan. Se guarda lo de ellos y queda lo nuestro. */
+    static void robado() { if (yo != null && !yo.recienAbierto()) yo.enVezDelDeAndroid(!yo.panel.recienCerrado(), 2); }
+    static String resumen() { return yo == null ? "panel: falta activarlo en Accesibilidad" : "panel puesto, " + yo.panel.estado() + " " + yo.tira.estado() + ", avisos " + (Avisos.yo != null) + " (" + Avisos.lista.size() + ")" + ", ajustes " + Settings.System.canWrite(yo) + "\nbusca «" + yo.sombra + "» o «" + yo.rapidos + "»"; }
     static Ajustes guia(Inicio in) {
-        Ajustes a = new Ajustes(in, "Panel de MoonOS", "En todo el celular. No puede leer tu pantalla"); Uri yoMismo = Uri.fromParts("package", in.getPackageName(), null);
+        Ajustes a = new Ajustes(in, "Panel de MoonOS", "En todo el celular. No puede leer tu pantalla"); Uri yoMismo = Uri.fromParts("package", in.getPackageName(), null); java.util.function.BooleanSupplier no = () -> yo == null; a.falta = no; a.pide = "Apagado: toca «Activar» en «Panel y barra»";
         Ajustes.Fila t = a.pal(R.drawable.ic_celular, "Barra en todas las apps", "La de MoonOS tapa la de Android", "tira", true); t.luego = () -> { if (yo != null) yo.acomoda(); };
         return a.con(a.paso(R.drawable.ic_luna, "Panel y barra", "En Accesibilidad, elige MoonOS", Sistema::activo, () -> Apps.ir(in, Settings.ACTION_ACCESSIBILITY_SETTINGS)),
             a.paso(R.drawable.ic_campana, "Tus avisos", "Para mostrarlos en nuestro panel", () -> Avisos.yo != null, () -> Apps.ir(in, "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")),
-            a.paso(R.drawable.ic_sol, "Brillo y giro", "Para cambiarlos desde el panel", () -> Settings.System.canWrite(in), () -> in.startActivity(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, yoMismo))), t,
-            a.pal(R.drawable.ic_candado, "Pantalla de bloqueo", "Reloj, música y avisos antes de tu clave", "bloqueo", true), a.pal(R.drawable.ic_charla, "Leer avisos bloqueado", "Muestra lo que dicen sin poner la clave", "bloqueodice", false),
+            a.paso(R.drawable.ic_sol, "Brillo y giro", "Para cambiarlos desde el panel", () -> Settings.System.canWrite(in), () -> in.startActivity(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, yoMismo))), Ajustes.tras(t, no),
+            Ajustes.tras(a.pal(R.drawable.ic_candado, "Pantalla de bloqueo", "Reloj, música y avisos antes de tu clave", "bloqueo", true), no), Ajustes.tras(a.pal(R.drawable.ic_charla, "Leer avisos bloqueado", "Muestra lo que dicen sin poner la clave", "bloqueodice", false), no),
             a.acc(R.drawable.ic_fondos, "Tu fondo donde va la clave", "En la pantalla del PIN, que es de Android", () -> in.fondo.bloqueo(() -> in.aviso("Listo: también está en la pantalla de tu clave"), () -> in.aviso("Este celular no dejó cambiar ese fondo"))),
             a.acc(R.drawable.ic_luna, "¿No aparece el bloqueo?", "Permisos → Mostrar en la pantalla de bloqueo", () -> in.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, yoMismo))),
             a.acc(R.drawable.ic_info, "¿Dice «Ajuste restringido»?", "Toca aquí → ⋮ → Permitir ajustes restringidos", () -> in.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, yoMismo))));
@@ -47,12 +61,15 @@ public final class Sistema extends AccessibilityService implements Casa {
         try { Resources r = getPackageManager().getResourcesForApplication("com.android.systemui"); sombra = texto(r, "accessibility_desc_notification_shade"); rapidos = texto(r, "accessibility_desc_quick_settings"); } catch (Exception e) { /* sin eso, no se reconoce el panel de Android y se deja */ }
         acomoda();
     }
+    /** Cómo le dicen a su panel los celulares que le cambiaron el nombre. */
+    private static final java.util.regex.Pattern PANEL = java.util.regex.Pattern.compile("\\[?\\s*(panel de notificaciones|notificaciones|panel de control|centro de control|(panel de )?(ajustes|configuración) rápid[oa]s?|notification (shade|panel|center)|control (center|panel)|quick settings)\\s*\\.?\\s*\\]?", java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE);
     private static String texto(Resources r, String n) { int id = r.getIdentifier(n, "string", "com.android.systemui"); return id == 0 ? "" : r.getString(id); }
     @Override public boolean onUnbind(Intent i) { suelta(); return super.onUnbind(i); }
     @Override public void onDestroy() { suelta(); super.onDestroy(); }
-    private void suelta() { if (yo != this) return; yo = null; try { unregisterReceiver(pantalla); } catch (IllegalArgumentException e) { /* ya estaba suelto */ } tira.pon(false); panel.saca(); panel.termina(); }
+    private void suelta() { if (yo != this) return; yo = null; if (Techo.actual != null) Techo.actual.quita(); try { unregisterReceiver(pantalla); } catch (IllegalArgumentException e) { /* ya estaba suelto */ } tira.pon(false); panel.saca(); panel.termina(); }
     @Override public void onInterrupt() { }
 
+    boolean ahorra() { return energia.isPowerSaveMode(); }
     boolean bloqueado() { return bloqueo.isKeyguardLocked(); }
     /** Al abrirse, el bloqueo de Android avisa igual que si hubieran bajado su panel: por un momento no se le hace caso. */
     private boolean recienAbierto() { return Bloqueo.yo != null || SystemClock.uptimeMillis() - abierto < 1500; }
@@ -62,25 +79,36 @@ public final class Sistema extends AccessibilityService implements Casa {
     @SuppressWarnings("deprecation") @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         if (yo != this || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return; acomoda(); tira.despierta(); String p = String.valueOf(e.getPackageName()), t = String.valueOf(e.getText());
         if (p.equals("com.android.systemui")) {          // se abrió el panel de Android por otro camino: se guarda y sale el nuestro
-            if (!bloqueado() && !recienAbierto() && (!sombra.isEmpty() && t.contains(sombra) || !rapidos.isEmpty() && t.contains(rapidos))) { nota("se abrió el panel de Android"); enVezDelDeAndroid(!panel.recienCerrado()); }
-        } else if (!p.equals(getPackageName()) && !String.valueOf(e.getClassName()).startsWith("android.inputmethodservice")) panel.otraVentana();
+            boolean es = !sombra.isEmpty() && t.contains(sombra) || !rapidos.isEmpty() && t.contains(rapidos) || PANEL.matcher(t).matches(); U.nota("ventana de Android: " + e.getClassName() + ", " + t.length() + " letras, " + (es ? "es su panel" : "otra cosa") + ", " + e.getContentChangeTypes()); if (!es || (e.getContentChangeTypes() & 0x20) != 0) return; mano.removeCallbacks(suPanel); if (tocaron()) suPanel.run(); else mano.postDelayed(suPanel, 250);          // 0x20: esa ventana se está yendo
+        } else if (!p.equals(getPackageName()) && !String.valueOf(e.getClassName()).startsWith("android.inputmethodservice")) {          // ni la app que ya estaba debajo ni el cartel «pantalla completa» de Android cierran el panel
+            if (p.equals("android") && String.valueOf(e.getClassName()).startsWith("android.widget.")) return; if (enInicio || !p.equals(debajo)) panel.otraVentana(p.equals("android") ? "cartel de Android, " + e.getClassName() : enInicio ? "se abrió algo desde el inicio" : "se abrió otra app"); debajo = p;
+        }
     }
+    private String debajo = "";
+    /** Hace un momento tocaron el borde de arriba: el panel de Android se abrió porque la persona lo quiso. */
+    private static boolean tocaron() { return SystemClock.uptimeMillis() - U.dedo < 3000; }
+    /**
+     * Cuando un aviso se asoma arriba, Android dice lo mismo que al abrir su panel, porque los dos van en la misma ventana. Si nadie tocó el borde y
+     * acaba de llegar un aviso (o no se sabe, por no tener ese permiso), es solo eso: ni se abre el nuestro ni se esconde el aviso.
+     */
+    private final Runnable suPanel = () -> {
+        if (yo != this || bloqueado() || recienAbierto()) return; if (!tocaron() && (Avisos.yo == null || SystemClock.uptimeMillis() - Avisos.llego < 4000)) { U.nota("es solo un aviso que se asoma"); return; }
+        enVezDelDeAndroid(!panel.recienCerrado(), 0);
+    };
     /**
      * Guarda el panel de Android y saca el nuestro. Mientras el dedo mueve el de Android, el sistema no hace caso, y no hay cómo saber cuándo lo
      * suelta: por eso se insiste un rato. Si el panel ya está guardado, no pasa nada. A veces Android 14 olvida ofrecer la orden de guardarlo (responde
      * que no aunque esté abierto): entonces se le pide por el otro camino, el de antes.
      */
-    void enVezDelDeAndroid(boolean abre) { if (bloqueado()) return; veces = 0; mano.removeCallbacks(quita); quita.run(); if (abre) panel.abre(); }
+    void enVezDelDeAndroid(boolean abre, int desde) { if (bloqueado()) return; veces = desde; mano.removeCallbacks(quita); quita.run(); if (abre) panel.abre(); }
     private final Handler mano = new Handler(Looper.getMainLooper()); private int veces;
     @SuppressWarnings("deprecation") private final Runnable quita = new Runnable() { public void run() {
-        if (bloqueado()) return; boolean b = true; if (Build.VERSION.SDK_INT >= 31) b = performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE); if (Build.VERSION.SDK_INT >= 31 ? !b : veces == 0) sendBroadcast(new Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)); nota("guarda el de Android, vez " + veces + ": " + b); if (++veces < 6) mano.postDelayed(this, 200 + 150 * veces);
+        if (bloqueado()) return; boolean b = true; if (Build.VERSION.SDK_INT >= 31) b = performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE); if (Build.VERSION.SDK_INT >= 31 ? !b : veces < 4) sendBroadcast(new Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)); U.nota("guarda el de Android, vez " + veces + ": " + b); if (++veces < 6) mano.postDelayed(this, 200 + 150 * veces);
     } };
-    /** Registro corto para entender qué pasó en la prueba. No lleva nada de la persona. */
-    static void nota(String q) { android.util.Log.i("MoonOS", q); }
     void va(String... accion) { panel.cierra(); Apps.ir(this, accion); }
 
     /** Para la prueba: cómo está todo y dónde está cada cosa. */
-    @Override protected void dump(java.io.FileDescriptor fd, java.io.PrintWriter w, String[] a) { w.println("MoonOS " + panel.estado() + " " + tira.estado() + " avisos=" + (Avisos.yo == null ? -1 : Avisos.lista.size()) + Bloqueo.estado()); }
+    @Override protected void dump(java.io.FileDescriptor fd, java.io.PrintWriter w, String[] a) { w.println("MoonOS " + panel.estado() + " " + tira.estado() + " leidos=" + U.CUENTA[2] + " avisos=" + (Avisos.yo == null ? -1 : Avisos.lista.size()) + Bloqueo.estado()); }
 
     // ---- la casa de la barra cuando va en la tira
     @Override public float arriba() { return tira.arriba; }

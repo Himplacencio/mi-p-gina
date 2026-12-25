@@ -7,5 +7,9 @@ final class Sistema {
     static boolean abre() { return false; }
     static void inicio(boolean s) { }
     static void cierra() { }
+    static void robado() { }
+    static android.view.WindowManager ventanas() { return null; }
+    static android.view.WindowManager.LayoutParams techo(int alto) { return null; }
+    static String resumen() { return "sin panel propio"; }
     static Ajustes guia(Inicio in) { return null; }
 }

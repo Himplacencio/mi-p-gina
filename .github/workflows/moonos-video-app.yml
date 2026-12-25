@@ -1,0 +1,126 @@
+name: Video de la app para Android (Blender)
+# Dibuja moonos/marketing/video/app: graba la app de verdad, dibuja los celulares 3D en varias máquinas a la vez y junta el video.
+# Se lanza al cambiar render.json:
+#   ancho, muestras, fps (60; o 90 y 120 para pantallas rápidas), trabajos (en cuántas partes) y calidad (la de x264: más chico es mejor).
+#   pantallas_de: número de otra corrida, para no volver a grabar la app si no cambió.
+#   tomas_de: números de otras corridas (con comas), para no volver a dibujar los celulares; con «solo» se redibujan esas tomas (lente, esquina, atras, dia…).
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]          # al unir la rama no se dibuja otra vez
+    paths: ['moonos/marketing/video/app/render.json']
+permissions:
+  contents: read
+  actions: read                      # para bajar lo que dejó otra corrida
+env:
+  B: moonos/marketing/video/app
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      lista: ${{ steps.p.outputs.lista }}
+      grabar: ${{ steps.p.outputs.grabar }}
+      dibujar: ${{ steps.p.outputs.dibujar }}
+      pan: ${{ steps.p.outputs.pan }}
+      tomas: ${{ steps.p.outputs.tomas }}
+      solo: ${{ steps.p.outputs.solo }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          python3 - <<'P' | tee -a "$GITHUB_OUTPUT"
+          import json, os, re
+          r = json.load(open(os.environ['B'] + '/render.json')); yo = os.environ['GITHUB_RUN_ID']; pan, tomas, solo = [re.sub('[^0-9a-z,]', '', str(r.get(k) or '')) for k in ('pantallas_de', 'tomas_de', 'solo')]
+          print('lista=' + json.dumps(list(range(int(r['trabajos']))))); print('grabar=' + ('' if pan else 'si')); print('dibujar=' + ('' if tomas and not solo else 'si')); print('pan=' + (pan or yo)); print('tomas=' + tomas); print('solo=' + solo)
+          P
+  pantallas:
+    needs: plan
+    if: needs.plan.outputs.grabar == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: { API: 34, ANDROID_AVD_HOME: /home/runner/.android/avd }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Celular virtual
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          S="$ANDROID_HOME/cmdline-tools/latest/bin"; IMG="system-images;android-$API;google_apis;x86_64"; yes | "$S/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$S/sdkmanager" --install "platform-tools" "emulator" "platforms;android-36" "build-tools;36.0.0" "$IMG" >/dev/null
+          mkdir -p "$ANDROID_AVD_HOME"; echo no | "$S/avdmanager" create avd -n cel -k "$IMG" -d pixel_5 >/dev/null
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          bash $B/iconos/construir.sh /tmp/iconos.apk
+      - name: Sacar los íconos de las apps
+        run: |
+          nohup emulator -avd cel -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 -cores 4 > /tmp/emu.log 2>&1 &
+          for i in $(seq 1 100); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 10
+          adb root; sleep 3; adb wait-for-device; adb install -r /tmp/iconos.apk; adb logcat -c; adb shell am start -W -n com.moonoslinux.iconos/.Volcar
+          for i in $(seq 1 40); do adb logcat -d -s Volcar | grep -q listo && break; sleep 2; done
+          mkdir -p /tmp/iconos; adb pull /data/data/com.moonoslinux.iconos/files/. /tmp/iconos; cat /tmp/iconos/lista.tsv; test "$(wc -l < /tmp/iconos/lista.tsv)" -gt 10; adb emu kill || true
+      - name: Grabar la app
+        env: { TRABAJO: /tmp/robo, ICONOS: /tmp/iconos }
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg; pip install -q numpy==2.5.5 pillow==13.0.0
+          bash $B/grabar/armar.sh android $TRABAJO; CPS=$(cd $B; python -c "import json; from ritmo import rejilla; print(rejilla(json.load(open('render.json'))['fps']))")
+          bash $B/grabar/todo.sh /tmp/pan "$CPS"; python $B/cielo.py /tmp/pan/cielo 720 "$CPS"
+          ls /tmp/pan; test "$(ls /tmp/pan/casa-*.png | wc -l)" -eq 10; test "$(ls /tmp/pan/dia-*.png | wc -l)" -eq 7
+          mkdir /tmp/cerca; mv /tmp/pan/cerca-* /tmp/pan/icono-* /tmp/pan/lista-* /tmp/cerca/; du -sh /tmp/pan /tmp/cerca
+      - uses: actions/upload-artifact@v4
+        with: { name: pantallas, path: /tmp/pan, retention-days: 3, compression-level: 0 }
+      - uses: actions/upload-artifact@v4
+        with: { name: cerca, path: /tmp/cerca, retention-days: 3, compression-level: 0 }
+  cuadros:
+    needs: [plan, pantallas]
+    if: ${{ !cancelled() && needs.plan.outputs.dibujar == 'si' && needs.pantallas.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJSON(needs.plan.outputs.lista) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq libegl1 libgl1 libsm6 libxi6 libxkbcommon0 libxrender1 libxxf86vm1 libxfixes3
+          pip install -q bpy==5.3.1 numpy
+      - run: gh run download "$PAN" -n pantallas -D /tmp/pan; ls /tmp/pan | wc -l
+        env: { PAN: '${{ needs.plan.outputs.pan }}' }
+      - name: Dibujar
+        env: { PARTE: '${{ matrix.parte }}', SOLO: '${{ needs.plan.outputs.solo }}' }
+        run: |
+          set -o pipefail; r() { python -c "import json; print(json.load(open('$B/render.json'))['$1'])"; }
+          FPS=$(r fps) bash $B/dibuja.sh /tmp/pan /tmp/d3 "$(r trabajos)" "$PARTE" --ancho "$(r ancho)" --muestras "$(r muestras)" 2>&1 | grep -E --line-buffered '^cuadro|Error|Traceback|line [0-9]+'
+          find /tmp/d3 -name '*.png' | wc -l
+      - uses: actions/upload-artifact@v4
+        with: { name: 'd3-${{ matrix.parte }}', path: /tmp/d3, retention-days: 3, compression-level: 0 }
+  juntar:
+    needs: [plan, pantallas, cuadros]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.pantallas.result != 'failure' && needs.cuadros.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg libegl1 libgl1
+          pip install -q numpy==2.5.5 scipy==1.18.1 opencv-python-headless==5.1.0.95 skia-python==144.1 uharfbuzz==0.57.0
+      - name: Traer las pantallas y los cuadros 3D
+        env: { PAN: '${{ needs.plan.outputs.pan }}', TOMAS: '${{ needs.plan.outputs.tomas }}', DIBUJO: '${{ needs.cuadros.result }}' }
+        run: |
+          gh run download "$PAN" -n pantallas -D /tmp/pan; gh run download "$PAN" -n cerca -D /tmp/cerca; mv /tmp/cerca/* /tmp/pan/; mkdir -p /tmp/d3
+          if [ "$DIBUJO" = success ]; then TOMAS="$TOMAS,$GITHUB_RUN_ID"; fi                    # lo de esta corrida va al final: reemplaza a lo anterior
+          for t in ${TOMAS//,/ }; do rm -rf /tmp/x; gh run download "$t" -p 'd3-*' -D /tmp/x; for d in /tmp/x/*; do cp -r "$d"/. /tmp/d3/; done; echo "$t: $(find /tmp/d3 -name '*.png' | wc -l) cuadros"; done
+      - run: |
+          r() { python -c "import json; print(json.load(open('$B/render.json'))['$1'])"; }
+          F=$(r fps); N=$(cd $B; python -c "import plan; print(len(plan.cuadros($F)))"); test "$(find /tmp/d3 -name '*.png' | wc -l)" -eq "$N"
+          python $B/sonido.py /tmp/sonido.wav; bash $B/juntar.sh /tmp/d3 /tmp/pan /tmp/sonido.wav /tmp/moonos-app-android.mp4 "$(r ancho)" "$(r fps)" "$(r calidad)"
+      - uses: actions/upload-artifact@v4
+        with: { name: moonos-app-android, path: /tmp/moonos-app-android.mp4, retention-days: 14 }

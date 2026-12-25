@@ -48,9 +48,9 @@ final class Panel extends View {
     }
     @Override protected void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); if (puesto) { lp.height = altoVentana(); wm.updateViewLayout(this, lp); post(this::mide); } }
     private void pon() {
-        if (puesto) return; puesto = true; desde = SystemClock.uptimeMillis(); lp = Tira.ventana(altoVentana(), 0); if (Build.VERSION.SDK_INT < 30) setSystemUiVisibility(Sistema.sinBarra() ? SYSTEM_UI_FLAG_FULLSCREEN | SYSTEM_UI_FLAG_IMMERSIVE_STICKY | SYSTEM_UI_FLAG_LAYOUT_STABLE : 0); lp.setTitle("MoonOS: panel"); setVisibility(VISIBLE); pideFondo(); hoja.para(); hoja.x = 0; red.empieza(); lee(); arma(); wm.addView(this, lp); if (Build.VERSION.SDK_INT >= 30) getWindowInsetsController().setSystemBarsBehavior(2); requestFocus(); mano.removeCallbacks(cadaRato); mano.postDelayed(cadaRato, 700);
+        if (puesto) return; puesto = true; Avisos.panel = true; Avisos.mira(); desde = SystemClock.uptimeMillis(); lp = Tira.ventana(altoVentana(), 0); if (Build.VERSION.SDK_INT < 30) setSystemUiVisibility(Sistema.sinBarra() ? SYSTEM_UI_FLAG_FULLSCREEN | SYSTEM_UI_FLAG_IMMERSIVE_STICKY | SYSTEM_UI_FLAG_LAYOUT_STABLE : 0); lp.setTitle("MoonOS: panel"); setVisibility(VISIBLE); pideFondo(); hoja.para(); hoja.x = 0; red.empieza(); lee(); arma(); wm.addView(this, lp); if (Build.VERSION.SDK_INT >= 30) getWindowInsetsController().setSystemBarsBehavior(2); requestFocus(); mano.removeCallbacks(cadaRato); mano.postDelayed(cadaRato, 700);
     }
-    void saca() { mano.removeCallbacks(cadaRato); abierto = agarrado = false; if (!puesto) return; puesto = false; ap.fija(0); red.termina(); wm.removeViewImmediate(this); }
+    void saca() { mano.removeCallbacks(cadaRato); abierto = agarrado = false; if (!puesto) return; puesto = Avisos.panel = false; ap.fija(0); red.termina(); wm.removeViewImmediate(this); }
     private void toque(boolean si) { int f = si ? lp.flags & ~(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) : lp.flags | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE; if (puesto && f != lp.flags) { lp.flags = f; wm.updateViewLayout(this, lp); } }
     void abre() { agarrado = false; if (abierto) return; pon(); toque(true); abierto = true; ap.a(1); }
     private long cerro; boolean recienCerrado() { return !abierto && SystemClock.uptimeMillis() - cerro < 1200; }
@@ -61,7 +61,7 @@ final class Panel extends View {
     void suelta(float v) { agarrado = false; if (!puesto) return; float q = v / alto(); boolean si = q > .5f || q > -.5f && ap.x > (suelto > .5f ? .86f : .30f);          // para abrirlo basta un tercio; para cerrarlo, empujarlo un poco
          if (!si) cerro = SystemClock.uptimeMillis(); toque(si); abierto = si; if (si) desde = Math.min(desde, SystemClock.uptimeMillis()); ap.a(si ? 1 : 0, U.lim(q, -8, 8)); }
     /** Se abrió otra app: el panel se quita solo. */
-    void otraVentana() { if (abierto && SystemClock.uptimeMillis() - desde > 500) cierra(); }
+    void otraVentana(String por) { if (abierto && SystemClock.uptimeMillis() - desde > 500) { U.nota(por + ": se cierra el panel"); cierra(); } }
     private float alto() { return Math.max(1, (H > 0 ? H : getResources().getDisplayMetrics().heightPixels) * .78f); }
     private void va(float x) { if (!abierto && x <= .002f && puesto && !tocando && !agarrado) { mano.post(() -> { if (!abierto && !agarrado && ap.x <= .002f) saca(); }); return; } invalidate(); }
     @Override public boolean dispatchKeyEvent(KeyEvent e) { if (e.getKeyCode() == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) cierra(); return true; } return super.dispatchKeyEvent(e); }

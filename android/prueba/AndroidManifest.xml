@@ -2,9 +2,11 @@
 <!-- App de mentira, solo para probar-completa.sh: un «juego» a pantalla completa que además pone música. No se reparte. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.moonoslinux.prueba" android:versionCode="1" android:versionName="1">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application android:label="Prueba">
         <activity android:name=".Juego" android:exported="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" android:theme="@android:style/Theme.Material.NoActionBar">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
+        <service android:name=".Teclado" android:label="Teclado de prueba" android:exported="true" android:permission="android.permission.BIND_INPUT_METHOD"><intent-filter><action android:name="android.view.InputMethod"/></intent-filter><meta-data android:name="android.view.im" android:resource="@xml/metodo"/></service>
     </application>
 </manifest>

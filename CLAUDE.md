@@ -47,7 +47,8 @@ de CachyOS: su política no permite redistribuirlos).
   2. la prueba en una máquina virtual (`.github/scripts/moonos-vm-test.py`);
   3. guarda los resultados en `moonos/test-results/`;
   4. instala con Calamares en 4 máquinas virtuales (UEFI, BIOS y junto a Windows en las dos);
-  5. publica en GitHub Releases (en dos partes + `Unir-MoonOS.bat`), solo desde `main` y solo si pasaron
+  5. publica en GitHub Releases (si `main` cambió un workflow mientras tanto, GitHub responde 403 al poner la etiqueta en el commit viejo: por eso
+     se reintenta en el último de `main`; en dos partes + `Unir-MoonOS.bat`), solo desde `main` y solo si pasaron
      todas las pruebas, también las del instalador (trabajo `publicar`).
 - Calamares se compila con `moonos/paquete/compilar-aur.sh`, que le aplica `calamares-kpmcore.pl`: sin
   eso, con kpmcore 26.12 instala en ext4 en vez de btrfs.
@@ -198,6 +199,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - `moonos-fondos` (Meta + F): carrusel de fondos con filtro por color y «Colores según el fondo». Los 8 fondos nuevos y la letra se dibujan con
     `moonos/fondos/hacer-fondos.py` y `hacer-letra.py`.
   - Isla: disco que gira y letra sincronizada (`moonos-letra`, busca en lrclib.net; **viene apagada**: manda afuera el nombre de la canción).
+  - Quitar la isla (25 de diciembre, lo pidió la gente): Bienvenida → «Hazlo tuyo» → «Mostrar la isla» (`estilos/isla.js`). Se esconde (`mostrar` en su configuración) y no se borra:
+    los widgets nuevos quedan al final de la barra y ya no volvía al centro.
   - Centro de control: pestañas Controles, Monitor y Juegos (Modo juego = servicio de usuario `moonos-modo-juego` con `gamemoded -r`).
   - `moonos-menu` nunca se había visto porque `fadingpopups` de KDE le ganaba el turno: hay que usar `effect.grab(w, rol, true)`.
   - En un efecto de KWin con dibujo propio (`addFragmentShader`), la barra de título no se vuelve a pintar mientras dura: si la app cambia de tamaño
@@ -233,10 +236,31 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - «Buscar actualización» abre la página con `?app=versión`; la página lo compara con `data-version` de `#app-version`: **subirlo junto con el enlace del APK**.
   - Android 14 a veces no ofrece la orden de guardar su panel aunque esté abierto (responde que no): por eso también se usa el aviso de antes
     (`ACTION_CLOSE_SYSTEM_DIALOGS`), que sigue permitido con un servicio de accesibilidad y destino Android 11 o menor.
+  - **Isla (0.1.8):** se puede quitar en Ajustes de MoonOS → «Isla» (lo pidió la gente); viene encendida. Sin ella tampoco están los controles de música ni la cuenta regresiva de arriba.
+    En una corrida la barra encima de otra app se redibujó 12 veces en 8 segundos (Android 14) y no se repitió: no se encontró la causa.
+  - **Barras mezcladas (0.1.7):** al llegar un aviso o al volver al inicio se veían juntas la barra de Android y la nuestra. `Techo.tapa()` pone la copia encima y la tira negra se queda hasta que
+    esa copia está dibujada. Con los avisos solo se hace en marcas con Android casi puro (`ASOMA` en `Sistema.java`): en las demás podría esconder un pedazo del aviso, y en Android 8 lo tapa el aviso mismo.
+  - **Batería (25 de diciembre):** el dueño avisó que la 0.1.5 completa le gastaba batería en su vivo. En el celular virtual, quieta casi no gasta, así que se quitó lo que
+    solo se nota con el uso real (0.1.6): la isla se redibujaba 4 veces por segundo mientras sonaba algo (un video también cuenta), se leían todos los avisos cada vez que
+    cambiaba uno y la pantalla de bloqueo seguía atenta con la pantalla apagada. «Copiar diagnóstico» ahora dice cuánto procesador usó. **La causa en su celular no está confirmada.**
+  - **El panel se abría solo con cada notificación (0.1.5, lo reportó el dueño):** cuando un aviso se asoma arriba, Android manda el mismo evento que al abrir su panel (van en
+    la misma ventana), y otro al irse. Desde la 0.1.6 solo cuenta si tocaron el borde de arriba hace poco o si no acaba de llegar un aviso. La prueba usa `Juego --ez asoma true`.
   - **Pantalla de bloqueo (0.1.5, edición completa, la pidió el dueño):** `Bloqueo.java` es una pantalla que va *encima* del bloqueo de Android (`showWhenLocked`), se
     pone al apagar la pantalla y al deslizar le pide a Android que abra. El PIN, el patrón y la huella son siempre los de Android: no se pueden ni se deben
     cambiar. Si algo falla, se quita y queda la de Android. Los avisos muestran solo la app y cuántos son, salvo que la persona active «Leer avisos bloqueado».
+    `getLockscreenVisibilityOverride()` existe recién desde Android 12: antes, la app se cae al pedirlo.
   - El toque justo sobre la cámara (la muesca) lo absorbe Android: la isla se abre tocando a los lados.
+  - **Franja blanca arriba al escribir (vivo del dueño, 25 de diciembre):** la pinta el teclado, no MoonOS. Si la app esconde la barra de Android y el celular tiene
+    muesca, la ventana del teclado llega hasta arriba y pinta ahí su propio color. `Techo.java` pone una tira nuestra encima del teclado mientras se escribe. La prueba
+    usa un teclado de mentira (`android/prueba/…/Teclado.java`); al detener su app, Android vuelve al otro teclado y hay que elegirlo de nuevo.
+  - El dueño probó la 0.1.5 completa en su vivo (24 de diciembre en su hora): la barra y el panel ya son los de MoonOS. Reportó que al bajar el panel **se asoma la barra
+    de Android** un instante: la muestra el sistema al deslizar desde el borde y no se puede pedir que no. Desde la 0.1.6 `Techo` la tapa en el inicio, y la tira en los juegos.
+  - Desde Claude en el celular **no se puede instalar un APK**: hay que darle un enlace que se abra en el navegador.
+  - En la edición **básica** no se puede evitar que el borde de arriba abra el panel de Android: solo la completa, con su permiso puesto, lo cambia por el nuestro.
+  - El panel se cierra solo cuando se abre *otra* app: el aviso de la app que ya estaba debajo y el cartel «pantalla completa» de Android no cuentan.
+  - Sin el permiso de Accesibilidad no cambia nada fuera del inicio, y no se notaba (el dueño creyó que ya estaba todo puesto, porque los interruptores salían
+    encendidos): desde la 0.1.5 la guía dice «Apagado» y los interruptores se ven apagados hasta que «Panel y barra» esté en «Listo».
+  - «Copiar diagnóstico» (Ajustes de MoonOS, última fila) copia el modelo, la versión y lo que hizo la barra, para arreglar fallas en celulares que no tenemos.
   - Está en la página (sección «MoonOS para Android», lo pidió el dueño el 24 de diciembre) como **versión de prueba**. El archivo va en `descargas/` con la versión en
     el nombre; al cambiarlo hay que actualizar en `index.html` el enlace, la versión y la huella SHA-256, y subir `versionCode` en el manifiesto.
   - **No anunciarla** en videos hasta que el dueño la pruebe en su celular. La llave con que se firma nunca va en el repositorio; si se pierde, quien ya
@@ -246,3 +270,14 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
   prometer un día exacto.
+- **Video de la app para Android, el regalo de Navidad (25 de diciembre de 2026):** `moonos/marketing/video/app/`, sin voz y con música propia, al ritmo del video que mandó el
+  dueño (tomas de un comercial con celulares 3D). El celular, la música y los textos son nuestros: no se copió nada de ese video.
+  - `grabar/` corre la app de verdad con Robolectric y su propio reloj, y guarda cada cuadro (60 por segundo exactos); `escena.py` y `celular.py` dibujan los celulares con
+    Blender; `montar.py` pone letras, acercamientos y nieve; `sonido.py` hace la música. Los tiempos de todo salen de `ritmo.py` (124 golpes por minuto).
+  - Se dibuja en GitHub con `moonos-video-app.yml` al cambiar `render.json`. `fps` puede ser 60 (TikTok no acepta más), 90 o 120: la app se graba de nuevo a esos cuadros. Con `pantallas_de` y `tomas_de` (número de otra corrida) reutiliza lo ya hecho, y con `solo` redibuja
+    únicamente esas tomas. Los íconos de las otras apps salen del celular virtual en cada corrida: no se guardan en el repositorio.
+  - Muestra solo lo que tiene la edición de la página y dice «Versión de prueba»: no agregar promesas de batería ni de velocidad.
+  - El dueño lo pidió con el **mismo audio** de su video de referencia: `mismo-audio.py video.mp4 referencia.mp4 salida.mp4` lo calza con nuestros cortes, lo corta donde empieza el
+    sonido del logo de TikTok (segundo 31,5) y sigue con la misma canción hasta el final. Ese audio es de otra persona: **no va en el repositorio**, y TikTok puede silenciarlo. La versión
+    con música propia es la que arma GitHub.
+  - Si un objeto gira con cuaterniones, `q` y `-q` son el mismo giro: si cambia el signo entre dos cuadros, la estela de movimiento da una vuelta entera.

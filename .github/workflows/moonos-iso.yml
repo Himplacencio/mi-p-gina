@@ -328,11 +328,17 @@ jobs:
           - Arch Linux con kernel linux-zen, KDE Plasma (versión ligera), modo juego automático y drivers automáticos.
           - Probada automáticamente en máquina virtual: el instalador funcionó en UEFI, BIOS y junto a Windows, y el escritorio arrancó usando ${{ needs.build.outputs.ram_used }} MiB de RAM.
 
-          SHA-256 de la ISO: $SHA$JOIN"
+          SHA-256 de la ISO: $SHA$JOIN
+
+          Hecha con el commit $GITHUB_SHA."
           # Sale en el canal Beta (versión preliminar). La página de descarga ofrece la del canal
           # Estable («latest»), que se elige con el workflow «Pasar a Estable» (moonos-estable.yml).
-          gh release create "moonos-$VER-${GITHUB_RUN_NUMBER}" "${FILES[@]}" \
-            -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "MoonOS $VER (Beta)" --notes "$NOTES" --prerelease --latest=false
+          publica() {
+            gh release create "moonos-$VER-${GITHUB_RUN_NUMBER}" "${FILES[@]}" -R "$GITHUB_REPOSITORY" "$@" \
+              --title "MoonOS $VER (Beta)" --notes "$NOTES" --prerelease --latest=false
+          }
+          # Si mientras se armaba la ISO cambió algún workflow en main, GitHub no deja poner la etiqueta en el commit de
+          # esta ejecución (error 403, así se perdió la del 25 de diciembre): entonces queda en el último de main. El commit exacto va en las notas.
+          publica --target "$GITHUB_SHA" || publica
           echo "### Publicada en el canal Beta: MoonOS $VER" >> "$GITHUB_STEP_SUMMARY"
           echo "Para ofrecerla en la página: Actions → «Pasar a Estable» → etiqueta moonos-$VER-${GITHUB_RUN_NUMBER}." >> "$GITHUB_STEP_SUMMARY"

@@ -17,11 +17,11 @@ import java.util.ArrayList;
 
 /** MoonOS como pantalla de inicio del celular. */
 public final class Inicio extends Activity implements Casa {
-    Apps apps; Fondo fondo; Escritorio esc; Cajon cajon; Dock dock; Fondos fondos; Centro centro; Fiesta fiesta; Ajustes ajustes, guia; Ligero ligero; Barra barra; Menu menu; Burbuja burbuja; boolean ofrece, ofrecePanel; float arriba, abajo; RectF muesca; boolean adelante; private FrameLayout raiz; private boolean suya; private int tinte = 1; private final Resorte cede = new Resorte(0, 260, 1f, x -> capas()); private final Runnable guarda = this::barra, regresa = () -> cede.a(0), suelta = () -> { if (adelante && burbuja.abierta) { burbuja.cierra(); if (!suya) cede.a(0); } }; private final Resorte sube = new Resorte(0, 90, .86f, x -> capas());
+    Apps apps; Fondo fondo; Escritorio esc; Cajon cajon; Dock dock; Fondos fondos; Centro centro; Fiesta fiesta; Ajustes ajustes, guia; Ligero ligero; Barra barra; Menu menu; Burbuja burbuja; boolean ofrece, ofrecePanel; float arriba, abajo; RectF muesca; boolean adelante; FrameLayout raiz; private Techo techo; private boolean corta, suya; private int tinte = 1; private final Resorte cede = new Resorte(0, 260, 1f, x -> capas()); private final Runnable guarda = this::barra, regresa = () -> cede.a(0), suelta = () -> { if (adelante && burbuja.abierta) { burbuja.cierra(); if (!suya) cede.a(0); } }; private final Resorte sube = new Resorte(0, 90, .86f, x -> capas());
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b); U.prepara(this); if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
-        apps = new Apps(this, this::cambioApps); fondo = new Fondo(this); esc = new Escritorio(this); cajon = new Cajon(this); dock = new Dock(this); fondos = new Fondos(this); centro = new Centro(this); fiesta = new Fiesta(this); ajustes = Ajustes.deMoonOS(this); guia = Sistema.guia(this); ligero = new Ligero(this); barra = new Barra(this, this); menu = new Menu(this); burbuja = new Burbuja(this);
+        apps = new Apps(this, this::cambioApps); fondo = new Fondo(this); esc = new Escritorio(this); cajon = new Cajon(this); dock = new Dock(this); fondos = new Fondos(this); centro = new Centro(this); fiesta = new Fiesta(this); ajustes = Ajustes.deMoonOS(this); guia = Sistema.guia(this); ligero = new Ligero(this); barra = new Barra(this, this); menu = new Menu(this); burbuja = new Burbuja(this); techo = new Techo(this); cajon.busca.setOnFocusChangeListener((v, f) -> techo.pon(f));
         fondo.cambio = () -> { esc.tinta(); barra.tinta(); repinta(); }; raiz = new FrameLayout(this); raiz.setClipChildren(false); for (View v : new View[]{fondo, esc, cajon, cajon.busca}) raiz.addView(v, -1, v == cajon.busca ? U.r(46) : -1);
         raiz.addView(dock, new FrameLayout.LayoutParams(-1, U.r(200), Gravity.BOTTOM)); for (View v : new View[]{fondos, centro, fiesta}) raiz.addView(v, -1, -1); raiz.addView(barra, new FrameLayout.LayoutParams(-1, U.r(170), Gravity.TOP)); for (View v : new View[]{ajustes, guia, ligero, menu, burbuja}) if (v != null) raiz.addView(v, -1, -1);
         raiz.setOnApplyWindowInsetsListener(this::bordes); raiz.setFocusableInTouchMode(true); raiz.setDefaultFocusHighlightEnabled(false); for (int k = 0; k < raiz.getChildCount(); k++) raiz.getChildAt(k).setDefaultFocusHighlightEnabled(false);          // sin esto, Android deja un velo claro encima después de usar el teclado
@@ -38,10 +38,12 @@ public final class Inicio extends Activity implements Casa {
         float a = Bordes.arriba(this, i), z; RectF antes = muesca;
         if (Build.VERSION.SDK_INT >= 30) { z = i.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom; } else z = i.getStableInsetBottom();
         if (Build.VERSION.SDK_INT < 28 && z == 0) { android.util.DisplayMetrics t = new android.util.DisplayMetrics(), u = new android.util.DisplayMetrics(); getWindowManager().getDefaultDisplay().getRealMetrics(t); getWindowManager().getDefaultDisplay().getMetrics(u); z = Math.max(0, t.heightPixels - u.heightPixels); }          // Android 8 no siempre avisa del alto de sus botones
-        muesca = Bordes.muesca(i, ancho());
+        muesca = Bordes.muesca(i, ancho()); corta = Build.VERSION.SDK_INT >= 30 && i.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout()).top > 0;
         if (Build.VERSION.SDK_INT >= 30 && i.isVisible(WindowInsets.Type.statusBars()) != suya) deAndroid(!suya);
-        if (a != arriba || z != abajo || !java.util.Objects.equals(muesca, antes)) { arriba = a; abajo = z; raiz.post(() -> { ((FrameLayout.LayoutParams) dock.getLayoutParams()).height = U.r(140) + (int) abajo; dock.requestLayout(); cajon.mide(); barra.invalidate(); esc.invalidate(); }); } return i;          // solo si algo cambió, y fuera de este aviso: pedir medidas aquí adentro puede perderse
+        if (a != arriba || z != abajo || !java.util.Objects.equals(muesca, antes)) { arriba = a; abajo = z; raiz.post(() -> { ((FrameLayout.LayoutParams) dock.getLayoutParams()).height = U.r(140) + (int) abajo; dock.requestLayout(); cajon.mide(); barra.invalidate(); esc.invalidate(); techo.sigue(); }); } return i;          // solo si algo cambió, y fuera de este aviso: pedir medidas aquí adentro puede perderse
     }
+    /** ¿Este celular deja que el teclado pinte encima de nuestra barra? Solo pasa con muesca y con la barra de Android escondida. */
+    boolean tapaTeclado() { return Build.VERSION.SDK_INT >= 30 && corta && !U.si("barra", false); }
     float ancho() { return raiz != null && raiz.getWidth() > 0 ? raiz.getWidth() : getResources().getDisplayMetrics().widthPixels; }
     float alto() { return raiz != null && raiz.getHeight() > 0 ? raiz.getHeight() : getResources().getDisplayMetrics().heightPixels; }
     String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; } }
@@ -64,16 +66,16 @@ public final class Inicio extends Activity implements Casa {
     @Override public void onBackPressed() { if (cajon.abierta && cajon.busca.length() > 0 && !menu.abierta) { cajon.busca.setText(""); return; } cerrarTodo(true); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); Sistema.cierra(); if (Intent.ACTION_MAIN.equals(i.getAction())) cerrarTodo(false); revisaInicio(); }
     @Override protected void onStart() { super.onStart(); fondo.vuelve(); barra.empieza(); esc.minuto(); }
-    @Override protected void onStop() { barra.termina(); super.onStop(); }
+    @Override protected void onStop() { techo.quita(); barra.termina(); super.onStop(); }
     /** Android avisa cuando le falta memoria: detrás de otra app, el fondo grande no hace falta. */
     @Override public void onTrimMemory(int n) { super.onTrimMemory(n); if (n >= TRIM_MEMORY_BACKGROUND && !adelante) fondo.suelta(); }
     @Override protected void onResume() {
-        super.onResume(); adelante = true; toque = android.os.SystemClock.uptimeMillis(); Sistema.inicio(true); barra(); revisaInicio(); if (guia != null) guia.invalidate(); if (burbuja.abierta) { if (cajon.abierta) { cajon.abierta = false; cajon.ap.fija(0); } centro.cierra(); burbuja.cierra(); } if (!suya) raiz.postDelayed(regresa, 160);
+        super.onResume(); adelante = true; toque = android.os.SystemClock.uptimeMillis(); Sistema.inicio(true); barra(); techo.tapa(1500); revisaInicio(); if (guia != null) guia.invalidate(); if (burbuja.abierta) { if (cajon.abierta) { cajon.abierta = false; cajon.ap.fija(0); } centro.cierra(); burbuja.cierra(); } if (!suya) raiz.postDelayed(regresa, 160);
         java.util.Calendar h = java.util.Calendar.getInstance(); if (Barra.falta() == null && h.get(java.util.Calendar.YEAR) == 2027 && h.get(java.util.Calendar.DAY_OF_YEAR) <= 3 && !U.si("feliz2027", false)) { U.pon("feliz2027", true); fiesta.fuegos(30); }
     }
-    @Override protected void onPause() { adelante = false; Sistema.inicio(false); raiz.removeCallbacks(suelta); super.onPause(); }
-    @Override protected void onDestroy() { apps.cierra(); centro.termina(); fondo.cierra(); super.onDestroy(); }
-    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) barra(); }
+    @Override protected void onPause() { adelante = false; techo.sigue(); Sistema.inicio(false); raiz.removeCallbacks(suelta); super.onPause(); }
+    @Override protected void onDestroy() { techo.quita(); apps.cierra(); centro.termina(); fondo.cierra(); super.onDestroy(); }
+    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) barra(); else if (adelante && desdeArriba()) Sistema.robado(); }
 
     // ---- lo que la barra necesita saber de su casa
     @Override public float arriba() { return arriba; }
@@ -89,30 +91,40 @@ public final class Inicio extends Activity implements Casa {
         boolean ver = U.si("barra", false); Window w = getWindow();
         if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController k = w.getInsetsController(); if (k == null) return; k.setSystemBarsBehavior(Sistema.activo() ? 2 : 1); if (ver) k.show(WindowInsets.Type.statusBars()); else k.hide(WindowInsets.Type.statusBars()); }          // 1: al deslizar desde arriba, Android muestra su barra y nos avisa (en el modo «inmersivo» la pone encima sin decir nada). 2: con el panel propio encima, justo eso es lo que sirve
         else { if (ver) w.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); else w.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); deAndroid(ver); }          // sin esta marca, con el teclado abierto vuelve la barra de Android
-        colorAndroid();
+        colorAndroid(); techo.sigue();
     }
     /** Mientras se ve la barra de Android, la de MoonOS le deja el lugar; al rato se guarda y vuelve la nuestra. */
-    private void deAndroid(boolean s) { suya = s; raiz.removeCallbacks(guarda); raiz.removeCallbacks(regresa); boolean panel = Sistema.activo(); if (s) { barra.abre(false); if (!panel) { cede.fija(1); raiz.postDelayed(borde, 320); } if (!U.si("barra", false)) raiz.postDelayed(guarda, panel ? 40 : 2600); } else raiz.postDelayed(regresa, 320); }          // se quita de una vez, y vuelve cuando la otra ya se fue: nunca se ven juntas
+    private long ultima; private int seguidas;          // si el celular insiste en mostrar su barra, no se pelea con él sin parar: gastaría batería
+    private void deAndroid(boolean s) { suya = s; if (s) { long ya = android.os.SystemClock.uptimeMillis(); seguidas = ya - ultima < 1500 ? seguidas + 1 : 0; ultima = ya; U.CUENTA[3]++; } raiz.removeCallbacks(guarda); raiz.removeCallbacks(regresa); boolean panel = Sistema.activo(); if (s) { barra.abre(false); if (!panel) { cede.fija(1); raiz.postDelayed(borde, 320); } if (!U.si("barra", false)) raiz.postDelayed(guarda, !panel ? 2600 : seguidas > 5 ? 5000 : 40); } else raiz.postDelayed(regresa, 320); }          // se quita de una vez, y vuelve cuando la otra ya se fue: nunca se ven juntas
     /** Los íconos de la barra de Android, claros u oscuros según lo que haya detrás. */
     @SuppressWarnings("deprecation") private void colorAndroid() {
         Window w = getWindow(); boolean osc = !capasOscuras() && barra.tinta != -1;
         if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController k = w.getInsetsController(); if (k != null) k.setSystemBarsAppearance(osc ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS : 0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS); return; }
         w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | (osc ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0) | (U.si("barra", false) ? 0 : View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY));
     }
-    long toque; private float bajaX, bajaY = -1; private long bajaT; private boolean viejo; private final Runnable borde = this::desdeElBorde;
+    long toque; private float bajaX, bajaY = -1, bajaIni; private long bajaT; private boolean viejo; private final Runnable borde = this::desdeElBorde;
     /** Si Android se quedó con el gesto (deslizar desde el borde de arriba) y no abrió nada, se abre lo de MoonOS. */
     private void desdeElBorde() { if (bajaY < 0 || bajaY > arriba || android.os.SystemClock.uptimeMillis() - bajaT > 2000 || !adelante || !hasWindowFocus() || centro.abierta) return; bajaY = -1; if (bajaX > ancho() * .6f) centro(-1); else avisos(); }
+    /** ¿El último toque empezó recién y en el borde de arriba, donde también manda Android? */
+    private boolean desdeArriba() { return bajaT > 0 && bajaIni <= arriba * 1.25f && android.os.SystemClock.uptimeMillis() - bajaT < 2500; }
     /** Antes de Android 11 el celular no avisa cuando baja su barra: se reconoce el mismo gesto (deslizar desde el borde de arriba). */
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
         toque = e.getEventTime();
-        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { bajaX = e.getX(); bajaY = e.getY(); bajaT = e.getEventTime(); viejo = Build.VERSION.SDK_INT < 30 && bajaY <= arriba && !U.si("barra", false); }
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { if (barra.musica) barra.invalidate(); bajaX = e.getX(); bajaY = bajaIni = e.getY(); bajaT = e.getEventTime(); if (bajaIni <= arriba * 1.25f) { U.dedo = bajaT; techo.tapa(900); } viejo = Build.VERSION.SDK_INT < 30 && bajaY <= arriba && !U.si("barra", false); }
         else if (viejo && e.getY() - bajaY > arriba) { viejo = false; deAndroid(true); }
+        if (e.getActionMasked() == MotionEvent.ACTION_MOVE && bajaIni <= arriba * 1.25f && e.getY() - bajaIni > U.dp(2)) techo.tapa();
+        if ((e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) && e.getY() - bajaY > U.dp(e.getActionMasked() == MotionEvent.ACTION_UP ? 26 : 6) && desdeArriba()) Sistema.robado();
         return super.dispatchTouchEvent(e);
     }
     /** Para la prueba: cuál de las dos barras se ve. */
-    @Override public void dump(String pre, java.io.FileDescriptor fd, java.io.PrintWriter w, String[] a) { w.println(pre + "MoonOS barra=" + Math.round(barra.getAlpha() * 100) + " android=" + (suya ? 1 : 0) + " levantado=" + (burbuja.abierta ? 1 : 0) + " centro=" + (centro.abierta ? 1 : 0) + ligero.estado() + ajustes.estado() + (guia == null ? "" : guia.estado())); }
+    @Override public void dump(String pre, java.io.FileDescriptor fd, java.io.PrintWriter w, String[] a) { w.println(pre + "MoonOS barra=" + Math.round(barra.getAlpha() * 100) + " android=" + (suya ? 1 : 0) + " levantado=" + (burbuja.abierta ? 1 : 0) + " centro=" + (centro.abierta ? 1 : 0) + " techo=" + (techo.puesto() ? 1 : 0) + ligero.estado() + ajustes.estado() + (guia == null ? "" : guia.estado())); }
     /** Baja el panel de notificaciones de Android. */
     @Override @SuppressLint("WrongConstant") public void avisos() { if (Sistema.abre()) return; try { Class.forName("android.app.StatusBarManager").getMethod("expandNotificationsPanel").invoke(getSystemService("statusbar")); } catch (Exception e) { aviso("Desliza desde el borde de arriba para ver tus notificaciones"); } }
+    /** Lo que hace falta para entender una falla en un celular que no tenemos a mano. Solo va al portapapeles, y no lleva nada de la persona. */
+    void diagnostico() {
+        String s = "MoonOS " + version() + (Sistema.hay() ? " completa" : " normal") + "\n" + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + " (" + Build.VERSION.SDK_INT + "), " + Build.DISPLAY + "\npantalla " + Math.round(ancho()) + "x" + Math.round(alto()) + ", arriba " + Math.round(arriba) + ", abajo " + Math.round(abajo) + ", muesca " + muesca + ", corta " + corta + "\ninicio " + esInicio() + ", barra de Android " + suya + "\n" + Sistema.resumen() + "\n" + U.gasto() + "\n" + U.notas();
+        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Diagnóstico de MoonOS", s)); aviso("Copiado: pégalo en el chat");
+    }
     void aviso(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
 
     // ---- ser la pantalla de inicio

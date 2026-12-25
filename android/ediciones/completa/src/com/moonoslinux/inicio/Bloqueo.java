@@ -27,13 +27,14 @@ public final class Bloqueo extends Activity implements Casa {
 
     /** Se pone cuando se apaga la pantalla, para que ya esté lista al encenderla. */
     static void pon(Sistema s) {
+        if (yo != null) yo.anda(false);          // con la pantalla apagada no se mira ni la señal, ni la música, ni los avisos
         if (!U.si("bloqueo", true)) return; KeyguardManager k = (KeyguardManager) s.getSystemService(KEYGUARD_SERVICE); boolean con = k.isKeyguardLocked(); if (con && !U.si("conbloqueo", false)) U.pon("conbloqueo", true);
         if (!con && !k.isDeviceSecure() && !U.si("conbloqueo", false)) return;                             // este celular no usa bloqueo
         if (((android.media.AudioManager) s.getSystemService(AUDIO_SERVICE)).getMode() != 0) return;          // en una llamada, nada encima
-        try { s.startActivity(new Intent(s, Bloqueo.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)); } catch (RuntimeException e) { Sistema.nota("sin pantalla de bloqueo: " + e); }
+        try { s.startActivity(new Intent(s, Bloqueo.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)); } catch (RuntimeException e) { U.nota("sin pantalla de bloqueo: " + e); }
     }
     /** La pantalla se encendió: si Android ya está abierto, la nuestra sobra. */
-    static void enciende(Sistema s) { boolean con = s.bloqueado(); if (con) U.pon("conbloqueo", true); if (yo != null) if (con) yo.cara.entra(); else { if (!yo.llave.isDeviceSecure()) U.pon("conbloqueo", false); yo.listo(); } }          // si no alcanzó a ponerse, no se pone ahora: podría tapar una alarma
+    static void enciende(Sistema s) { boolean con = s.bloqueado(); if (con) U.pon("conbloqueo", true); if (yo != null) if (con) { if (yo.alaVista) yo.anda(true); yo.cara.entra(); } else { if (!yo.llave.isDeviceSecure()) U.pon("conbloqueo", false); yo.listo(); } }          // si no alcanzó a ponerse, no se pone ahora: podría tapar una alarma
     static void abierto() { if (yo != null) yo.listo(); }
     static String estado() { return " bloqueo=" + (yo == null ? 0 : yo.alaVista ? 2 : 1) + (yo == null ? "" : yo.cara.estado()); }
 
@@ -45,20 +46,21 @@ public final class Bloqueo extends Activity implements Casa {
     }
     @SuppressWarnings("deprecation") private void esconde() {
         if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController k = getWindow().getInsetsController(); if (k != null) { k.setSystemBarsBehavior(2); k.hide(WindowInsets.Type.systemBars()); } }
-        else { getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY); }
+        else { getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY); }          // sin esconder los botones de abajo: Android taparía el bloqueo con su aviso de pantalla completa
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); luego = null; cara.empieza(); }
-    @Override protected void onStart() { super.onStart(); alaVista = true; barra.empieza(); cara.oye(true); }
-    @Override protected void onResume() { super.onResume(); if (((PowerManager) getSystemService(POWER_SERVICE)).isInteractive()) { if (!llave.isKeyguardLocked()) { listo(); return; } cara.entra(); } }
-    @Override protected void onStop() { alaVista = false; mano.removeCallbacks(apaga); barra.termina(); cara.oye(false); cara.empieza(); super.onStop(); }
+    @Override protected void onStart() { super.onStart(); alaVista = true; if (((PowerManager) getSystemService(POWER_SERVICE)).isInteractive()) anda(true); }
+    private boolean anda; private void anda(boolean s) { if (s == anda) return; anda = s; if (s) barra.empieza(); else barra.termina(); cara.oye(s); espera(); }
+    @Override protected void onResume() { super.onResume(); if (((PowerManager) getSystemService(POWER_SERVICE)).isInteractive()) { if (!llave.isKeyguardLocked()) { listo(); return; } anda(true); cara.entra(); } }
+    @Override protected void onStop() { alaVista = false; mano.removeCallbacks(apaga); anda(false); cara.empieza(); super.onStop(); }
     @Override protected void onDestroy() { if (yo == this) yo = null; fondo.cierra(); super.onDestroy(); }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) { esconde(); espera(); } else mano.removeCallbacks(apaga); }
     @Override public void onBackPressed() { /* en el bloqueo no hay adónde volver */ }
     @Override public void onUserInteraction() { espera(); }
 
-    /** Como la de Android, se apaga sola si nadie la toca. */
+    /** Como la de Android, se apaga sola a los 10 segundos si nadie la toca. */
     private final Runnable apaga = () -> { if (alaVista && hasWindowFocus() && llave.isKeyguardLocked() && Sistema.yo != null && Build.VERSION.SDK_INT >= 28) Sistema.yo.performGlobalAction(8); };
-    private void espera() { mano.removeCallbacks(apaga); mano.postDelayed(apaga, 15000); }
+    private void espera() { mano.removeCallbacks(apaga); if (anda) mano.postDelayed(apaga, 10000); }
 
     /** Le pide a Android que abra: él muestra la clave si hay una. */
     void abre(Runnable r) {
@@ -96,7 +98,7 @@ public final class Bloqueo extends Activity implements Casa {
         }
         @Override public boolean hasOverlappingRendering() { return false; }
         void oye(boolean s) {
-            if (s == oyendo) return; oyendo = s; Avisos.enBloqueo = s ? this::arma : null; if (s) arma();
+            if (s == oyendo) return; oyendo = s; Avisos.enBloqueo = s ? this::arma : null; if (s) { Avisos.mira(); arma(); }
             if (flash != null) try { if (s) camara.registerTorchCallback(oyeLuz, mano); else camara.unregisterTorchCallback(oyeLuz); } catch (RuntimeException e) { /* la cámara está ocupada */ }
         }
         /** Con la pantalla apagada queda lista a oscuras, y al encender aparece de a poco. */
@@ -128,7 +130,7 @@ public final class Bloqueo extends Activity implements Casa {
             c.restore();
             // abajo: linterna, cámara y cómo entrar
             float r = U.dp(26), cy = H - abajo - U.dp(52); luz.set(U.dp(34), cy - r, U.dp(34) + 2 * r, cy + r); foto.set(W - U.dp(34) - 2 * r, cy - r, W - U.dp(34), cy + r); if (flash != null) boton(c, luz, R.drawable.ic_linterna, prendida, en == 1, b); boton(c, foto, R.drawable.ic_camara, false, en == 2, b);
-            pie.setColor(U.alfa(-1, .80f * b)); pie.setShadowLayer(U.dp(6), 0, U.dp(1), U.alfa(0x80000000, b)); c.drawText(barra.carga ? "Cargando, " + barra.bateria + " %" : "Desliza hacia arriba", W / 2, cy + U.dp(5) - s * U.dp(60), pie); pie.clearShadowLayer(); p.setColor(U.alfa(0xD9FFFFFF, b)); t.set(W / 2 - U.dp(66), H - U.dp(13), W / 2 + U.dp(66), H - U.dp(8)); c.drawRoundRect(t, U.dp(3), U.dp(3), p);
+            pie.setColor(U.alfa(-1, .80f * b)); pie.setShadowLayer(U.dp(6), 0, U.dp(1), U.alfa(0x80000000, b)); c.drawText(barra.carga ? "Cargando, " + barra.bateria + " %" : "Desliza hacia arriba", W / 2, cy + U.dp(5) - s * U.dp(60), pie); pie.clearShadowLayer(); if (Build.VERSION.SDK_INT < 30) return; p.setColor(U.alfa(0xD9FFFFFF, b)); t.set(W / 2 - U.dp(66), H - U.dp(13), W / 2 + U.dp(66), H - U.dp(8)); c.drawRoundRect(t, U.dp(3), U.dp(3), p);
         }
         private void vidrio(Canvas c, float radio, boolean ap, float a) { c.save(); fondo.vidrio(c, t, radio, ap ? 0x8C2A2837 : 0x73141320, a); c.restore(); }
         private void boton(Canvas c, RectF z, int ic, boolean si, boolean ap, float a) { t.set(z); if (ap) t.inset(-U.dp(4), -U.dp(4)); if (si) { p.setColor(U.alfa(0xF2FFFFFF, a)); c.drawOval(t, p); } else vidrio(c, t.width() / 2, ap, a); U.icono(c, getContext(), ic, z.centerX(), z.centerY(), U.dp(24), U.alfa(si ? 0xFF15131F : -1, a)); }
