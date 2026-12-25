@@ -13,7 +13,7 @@ public final class Juego extends Activity {
     @SuppressWarnings("deprecation") @Override protected void onCreate(Bundle b) {
         super.onCreate(b); normal = getIntent().getBooleanExtra("normal", false); if (normal) toca(); View v = new View(this); v.setBackgroundColor(0xFF2E7D5B); setContentView(v); Window w = getWindow(); if (Build.VERSION.SDK_INT >= 28) { WindowManager.LayoutParams l = w.getAttributes(); l.layoutInDisplayCutoutMode = 1; w.setAttributes(l); }
         if (Build.VERSION.SDK_INT >= 30 && !normal) { w.setDecorFitsSystemWindows(false); v.post(() -> { WindowInsetsController k = w.getInsetsController(); k.setSystemBarsBehavior(2); k.hide(WindowInsets.Type.systemBars()); }); }
-        s = new MediaSession(this, "prueba"); s.setCallback(new MediaSession.Callback() { @Override public void onPlay() { suena = true; pon(); } @Override public void onPause() { suena = false; pon(); } @Override public void onSkipToNext() { cancion = "Una canción con un nombre larguísimo que no cabe"; pon(); } });
+        s = new MediaSession(this, "prueba"); s.setCallback(new MediaSession.Callback() { @Override public void onPlay() { suena = true; if (nota != null) nota.play(); pon(); } @Override public void onPause() { suena = false; if (nota != null) nota.pause(); pon(); } @Override public void onSkipToNext() { cancion = "Una canción con un nombre larguísimo que no cabe"; pon(); } });
         s.setFlags(3); pon(); s.setActive(true);
     }
     /** Como lo hacen los juegos de verdad: la pantalla completa se vuelve a pedir cada vez que recupera el foco. */

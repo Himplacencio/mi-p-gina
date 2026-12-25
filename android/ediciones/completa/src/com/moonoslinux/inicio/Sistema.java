@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.accessibility.AccessibilityEvent;
 
@@ -53,12 +54,15 @@ public final class Sistema extends AccessibilityService implements Casa {
     @Override public void onInterrupt() { }
 
     boolean bloqueado() { return bloqueo.isKeyguardLocked(); }
+    /** Al abrirse, el bloqueo de Android avisa igual que si hubieran bajado su panel: por un momento no se le hace caso. */
+    private boolean recienAbierto() { return Bloqueo.yo != null || SystemClock.uptimeMillis() - abierto < 1500; }
+    private boolean cerrado; private long abierto;
     /** Con la pantalla apagada o bloqueada no va ni la barra ni el panel: solo la pantalla de bloqueo, que Android deja ir encima de la suya sin saltarse la clave. */
-    private void acomoda() { tira.pon(energia.isInteractive() && !bloqueado()); tira.mide(); }
+    private void acomoda() { boolean b = bloqueado(); if (cerrado && !b) abierto = SystemClock.uptimeMillis(); cerrado = b; tira.pon(energia.isInteractive() && !b); tira.mide(); }
     @SuppressWarnings("deprecation") @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         if (yo != this || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return; acomoda(); tira.despierta(); String p = String.valueOf(e.getPackageName()), t = String.valueOf(e.getText());
         if (p.equals("com.android.systemui")) {          // se abrió el panel de Android por otro camino: se guarda y sale el nuestro
-            if (!bloqueado() && (!sombra.isEmpty() && t.contains(sombra) || !rapidos.isEmpty() && t.contains(rapidos))) { nota("se abrió el panel de Android"); enVezDelDeAndroid(!panel.recienCerrado()); }
+            if (!bloqueado() && !recienAbierto() && (!sombra.isEmpty() && t.contains(sombra) || !rapidos.isEmpty() && t.contains(rapidos))) { nota("se abrió el panel de Android"); enVezDelDeAndroid(!panel.recienCerrado()); }
         } else if (!p.equals(getPackageName()) && !String.valueOf(e.getClassName()).startsWith("android.inputmethodservice")) panel.otraVentana();
     }
     /**
