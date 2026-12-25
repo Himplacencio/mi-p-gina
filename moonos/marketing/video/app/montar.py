@@ -277,7 +277,7 @@ AZ = np.random.default_rng(9); NIEVE = [(AZ.uniform(-60, 1140), AZ.uniform(0, 21
 def nieve(cv, s, delante):
     for i, (x, y, z, f, v) in enumerate(NIEVE):
         if (z > .62) != delante: continue
-        r = 2.2 + 8.5 * z; yy = (y + s * (70 + 210 * z)) % 2100 - 90; ve = 1 - .88 * math.exp(-((yy - 252) / 105) ** 4) - .88 * math.exp(-((yy - 1420) / 130) ** 4);          # se apaga al pasar detrás de las letras
+        r = 2.2 + 8.5 * z; yy = (y + s * (70 + 210 * z)) % 2100 - 90; ve = 1 - .88 * math.exp(-((yy - 252) / 105) ** 4) - .88 * math.exp(-((yy - 1432) / 150) ** 4);          # se apaga al pasar detrás de las letras
         xx = x + 26 * math.sin(s * v + f) + s * 14 * z; p = skia.Paint(AntiAlias=True, Color4f=skia.Color4f(.93, .93, 1, (.75 if not delante else .55) * min(1, .4 + z) * ve)); p.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, (.8 if not delante else 1 + 5 * (z - .62) / .38) * 1.0)); cv.drawCircle(xx, yy, r, p)
 @functools.lru_cache(1)
 def noche():
@@ -287,7 +287,7 @@ def regalo(t):
     s = t - b(64); im = noche() * suave(-.02, .10, s); c, cv, su = lienzo(np.clip(im, 0, 255).astype(np.uint8)); nieve(cv, s + 3, False); im = sobre(d3('regalo', t), c[..., :3]); c, cv, su = lienzo(np.clip(im, 0, 255).astype(np.uint8)); nieve(cv, s + 3, True)
     def sube(x, y, tam, cuando, fuerza=1., **k): e = sale(0, .55, s - cuando, 3.4); pon(cv, x, 540, y + 46 * (1 - e), tam, a=e * fuerza, **k)
     sube('Tu regalo de Navidad', 236, 94, .10, color=(255, 255, 255), peso='semibold'); sube('MoonOS para Android', 312, 50, .24, color=(196, 184, 255))
-    sube('moonoslinux.com', 1392, 98, .62, color=(255, 255, 255), peso='bold'); sube('Gratis · Versión de prueba · Android 8 o más nuevo', 1460, 37, .78, color=(214, 208, 240)); sube('Android es una marca de Google LLC.', 1518, 25, .95, color=(190, 186, 220), fuerza=.70)
+    sube('moonoslinux.com', 1368, 94, .62, color=(255, 255, 255), peso='bold'); sube('Gratis · Versión de prueba', 1438, 43, .78, color=(214, 208, 240)); sube('Android 8 o más nuevo', 1493, 43, .86, color=(214, 208, 240)); sube('Android es una marca de Google LLC.', 1546, 25, .98, color=(190, 186, 220), fuerza=.70)          # a la derecha y abajo van los botones y el texto de TikTok
     return c[..., :3].astype(np.float32) * (1 - suave(DUR - .22, DUR - .02, t))
 
 
