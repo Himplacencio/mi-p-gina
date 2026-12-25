@@ -10,11 +10,11 @@ import android.view.*;
  * (casi blanco en algunos), encima de MoonOS. Mientras se escribe, esta tira va encima del teclado y muestra lo mismo que hay debajo: el fondo y
  * nuestra barra. No recibe toques.
  *
- * Con el panel propio (edición completa) queda puesta siempre en el inicio, vacía, y además se dibuja al deslizar desde arriba: ahí Android asoma su
- * barra un instante, antes de que baje nuestro panel, y no hay cómo pedirle que no lo haga.
+ * Con el panel propio (edición completa) queda puesta siempre en el inicio, vacía, y además se dibuja al deslizar desde arriba y al llegar un aviso:
+ * ahí Android asoma su barra un rato (antes de que baje nuestro panel, o junto con el aviso), y no hay cómo pedirle que no lo haga.
  */
 @SuppressLint("ViewConstructor") final class Techo extends View {
-    static Techo actual; private final Inicio in; private boolean puesto, fijo, escribe, tapa, ve; private WindowManager wm; private final Runnable quita = this::quita, baja = () -> { escribe = false; cambia(); }, destapa = () -> { tapa = false; cambia(); }; private final ViewTreeObserver.OnDrawListener espejo = this::invalidate;
+    static Techo actual; private final Inicio in; private boolean puesto, fijo, escribe, tapa, ve; private WindowManager wm; private final Runnable quita = this::quita, baja = () -> { escribe = false; cambia(); }, destapa = this::destapa; private final ViewTreeObserver.OnDrawListener espejo = this::invalidate;
     Techo(Inicio in) { super(in); this.in = in; }
 
     /** Se pone al entrar al buscador, antes de que suba el teclado, y se queda un momento al salir, mientras baja. */
@@ -31,8 +31,11 @@ import android.view.*;
         if (fijo) { WindowManager.LayoutParams l = (WindowManager.LayoutParams) getLayoutParams(); if (l.height != al) { l.height = al; wm.updateViewLayout(this, l); } return; }
         if (puesto) quita(); try { s.addView(this, Sistema.techo(al)); wm = s; puesto = fijo = true; actual = this; } catch (RuntimeException e) { U.nota("sin techo: " + e); }
     }
-    /** El dedo baja desde el borde de arriba: se tapa la barra de Android, que ya viene, hasta que se vuelva a guardar. */
-    void tapa() { if (!fijo) return; in.raiz.removeCallbacks(destapa); in.raiz.postDelayed(destapa, 3500); if (!tapa) { tapa = true; cambia(); } }
+    /** El dedo baja desde el borde de arriba, o llega un aviso que se va a asomar: se tapa la barra de Android, que ya viene, hasta que se vuelva a guardar. */
+    void tapa() { tapa(3500); }
+    private int sigue; void tapa(long ms) { if (!fijo) return; sigue = 0; in.raiz.removeCallbacks(destapa); in.raiz.postDelayed(destapa, ms); if (!tapa) { tapa = true; cambia(); } }
+    /** Una llamada deja su aviso asomado hasta que se contesta: mientras Android tenga su barra a la vista, se sigue tapando. */
+    private void destapa() { if (Sistema.asomada() && sigue++ < 90) { in.raiz.postDelayed(destapa, 1000); return; } tapa = false; cambia(); }
     private void cambia() { boolean v = fijo && (escribe || tapa); if (v == ve) return; ve = v; if (v) in.raiz.getViewTreeObserver().addOnDrawListener(espejo); else in.raiz.getViewTreeObserver().removeOnDrawListener(espejo); invalidate(); }
     void quita() {
         for (Runnable r : new Runnable[]{quita, baja, destapa}) in.raiz.removeCallbacks(r); if (!puesto) return; escribe = tapa = false; if (fijo) { cambia(); fijo = false; if (actual == this) actual = null; } else in.raiz.getViewTreeObserver().removeOnDrawListener(espejo); puesto = false;
