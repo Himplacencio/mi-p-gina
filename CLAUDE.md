@@ -271,4 +271,7 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - Se dibuja en GitHub con `moonos-video-app.yml` al cambiar `render.json`. Con `pantallas_de` y `tomas_de` (número de otra corrida) reutiliza lo ya hecho, y con `solo` redibuja
     únicamente esas tomas. Los íconos de las otras apps salen del celular virtual en cada corrida: no se guardan en el repositorio.
   - Muestra solo lo que tiene la edición de la página y dice «Versión de prueba»: no agregar promesas de batería ni de velocidad.
+  - El dueño lo pidió con el **mismo audio** de su video de referencia: `mismo-audio.py video.mp4 referencia.mp4 salida.mp4` lo calza con nuestros cortes, lo corta donde empieza el
+    sonido del logo de TikTok (segundo 31,5) y sigue con la misma canción hasta el final. Ese audio es de otra persona: **no va en el repositorio**, y TikTok puede silenciarlo. La versión
+    con música propia es la que arma GitHub.
   - Si un objeto gira con cuaterniones, `q` y `-q` son el mismo giro: si cambia el signo entre dos cuadros, la estela de movimiento da una vuelta entera.
