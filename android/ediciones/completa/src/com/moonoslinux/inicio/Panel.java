@@ -61,7 +61,7 @@ final class Panel extends View {
     void suelta(float v) { agarrado = false; if (!puesto) return; float q = v / alto(); boolean si = q > .5f || q > -.5f && ap.x > (suelto > .5f ? .86f : .30f);          // para abrirlo basta un tercio; para cerrarlo, empujarlo un poco
          if (!si) cerro = SystemClock.uptimeMillis(); toque(si); abierto = si; if (si) desde = Math.min(desde, SystemClock.uptimeMillis()); ap.a(si ? 1 : 0, U.lim(q, -8, 8)); }
     /** Se abrió otra app: el panel se quita solo. */
-    void otraVentana() { if (abierto && SystemClock.uptimeMillis() - desde > 500) { U.nota("se abrió otra app: se cierra el panel"); cierra(); } }
+    void otraVentana(String por) { if (abierto && SystemClock.uptimeMillis() - desde > 500) { U.nota(por + ": se cierra el panel"); cierra(); } }
     private float alto() { return Math.max(1, (H > 0 ? H : getResources().getDisplayMetrics().heightPixels) * .78f); }
     private void va(float x) { if (!abierto && x <= .002f && puesto && !tocando && !agarrado) { mano.post(() -> { if (!abierto && !agarrado && ap.x <= .002f) saca(); }); return; } invalidate(); }
     @Override public boolean dispatchKeyEvent(KeyEvent e) { if (e.getKeyCode() == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) cierra(); return true; } return super.dispatchKeyEvent(e); }

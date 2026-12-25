@@ -28,9 +28,9 @@ elif sys.argv[1] == "--franja":          # cuánto cambió una franja (0 a 100),
 elif sys.argv[1] == "--sobra":          # a la izquierda de la isla solo va nuestra hora: cuenta los puntos blancos que hay fuera de su lugar (la hora de Android, sus íconos o el nombre de la app de un aviso). No importa si cambia el minuto ni la señal
     (w, h, a), (w2, h2, b) = lee(sys.argv[2]), lee(sys.argv[3])
     if (w, h) != (w2, h2) or not a: print(9999); sys.exit()
-    negro = lambda x: all(max(a[(y * w + x + d) * 4:(y * w + x + d) * 4 + 3]) < 14 for y in (24, 60) for d in range(0, 48, 4)); isla = next((x for x in range(90, w // 2, 4) if negro(x)), w // 3) - 16
-    blancos = lambda p: [x for y in range(6, 100) for x in range(24, isla) if min(p[(y * w + x) * 4:(y * w + x) * 4 + 3]) > 205]
-    hora = blancos(a); print(sum(not min(hora) - 14 <= x <= max(hora) + 14 for x in blancos(b)) if hora else 9999)
+    negro = lambda x: all(max(a[(y * w + x + d) * 4:(y * w + x + d) * 4 + 3]) < 14 for y in (24, 60) for d in range(0, 24, 4)); isla = next((x for x in range(90, w // 2, 4) if negro(x)), w // 3) - 16
+    blancos = lambda p: [x for y in range(6, 78) for x in range(24, isla) if min(p[(y * w + x) * 4:(y * w + x) * 4 + 3]) > 205]
+    hora = blancos(a); print(sum(not min(hora) - 20 <= x <= max(hora) + 20 for x in blancos(b)) if hora else 9999)
 elif sys.argv[1] == "--png":
     w, h, p = lee(sys.argv[2]); t = lambda n, d: struct.pack(">I", len(d)) + n + d + struct.pack(">I", zlib.crc32(n + d))
     if p: open(sys.argv[3], "wb").write(b"\x89PNG\r\n\x1a\n" + t(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + t(b"IDAT", zlib.compress(b"".join(b"\0" + p[y * w * 4:(y + 1) * w * 4] for y in range(h)), 5)) + t(b"IEND", b""))

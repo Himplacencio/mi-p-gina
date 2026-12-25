@@ -12,7 +12,7 @@ import android.widget.FrameLayout;
  * En la pantalla de inicio (que ya tiene su barra) y en pantalla completa queda solo un borde delgado que atrapa ese gesto.
  */
 final class Tira extends FrameLayout {
-    private final Sistema s; private final WindowManager wm; private final Barra barra; private final Paint negro = U.pinta(0xFF000000); private WindowManager.LayoutParams lp; private boolean puesta, anda, llena, cruda, duda, asoma, queda; private final Runnable guarda = () -> { asoma = false; mide(); }, suelta = () -> { queda = false; mide(); }; private int modo; private float pinto; float arriba; RectF muesca; private float x0, y0; private boolean tirando; private VelocityTracker vel; private final int slop;
+    private final Sistema s; private final WindowManager wm; private final Barra barra; private final Paint negro = U.pinta(0xFF000000); private WindowManager.LayoutParams lp; private boolean puesta, anda, llena, cruda, duda, asoma, queda; private final Runnable guarda = () -> { asoma = false; mide(); }; private long llego; private int modo; private float pinto; float arriba; RectF muesca; private float x0, y0; private boolean tirando; private VelocityTracker vel; private final int slop;
     @SuppressWarnings("deprecation") Tira(Sistema s) {
         super(s); this.s = s; wm = (WindowManager) s.getSystemService(Context.WINDOW_SERVICE); slop = ViewConfiguration.get(s).getScaledTouchSlop(); setWillNotDraw(false); setClipChildren(false); arriba = U.dp(32); barra = new Barra(s, s); addView(barra, new LayoutParams(-1, U.r(170), Gravity.TOP));
         if (Build.VERSION.SDK_INT < 30) { setOnApplyWindowInsetsListener((v, i) -> { arriba = Bordes.arriba(s, i); muesca = Bordes.muesca(i, ancho()); post(this::mide); return i; }); setOnSystemUiVisibilityChangeListener(q -> { cruda = (q & SYSTEM_UI_FLAG_FULLSCREEN) != 0; mira(); }); }
@@ -38,8 +38,10 @@ final class Tira extends FrameLayout {
         if (!puesta) return; if (Build.VERSION.SDK_INT >= 30) { WindowInsets i = wm.getCurrentWindowMetrics().getWindowInsets(); arriba = Bordes.arriba(s, i); muesca = Bordes.muesca(i, ancho()); }
         boolean q = oculta(); if (q && !llena && !duda) { duda = true; postDelayed(mira, 220); } else { llena = q; duda = false; } mide();          // se esconde recién a la segunda, por si es solo el cambio de una app a otra
     }
-    /** Se entra o se sale de la pantalla de inicio de MoonOS. Al volver se queda un momento, mientras el inicio pone su copia encima (ver Techo): si no, se ve la barra de Android, que recién se está yendo. */
-    void inicio() { removeCallbacks(suelta); queda = Sistema.enInicio && modo == 1 && !U.si("barra", false); if (queda) postDelayed(suelta, 450); llena = duda = false; mide(); if (!Sistema.enInicio) postDelayed(mira, 700); }
+    /** Al volver al inicio se queda hasta que él ponga su copia encima (ver Techo): si no, se ve la barra de Android, que recién se está yendo. */
+    private final Runnable suelta = new Runnable() { public void run() { if (queda && Techo.actual != null && !Techo.actual.listo() && SystemClock.uptimeMillis() - llego < 1500) { postDelayed(this, 50); return; } queda = false; mide(); } };
+    /** Se entra o se sale de la pantalla de inicio de MoonOS. */
+    void inicio() { removeCallbacks(suelta); queda = Sistema.enInicio && modo == 1 && !U.si("barra", false); if (queda) { llego = SystemClock.uptimeMillis(); postDelayed(suelta, 250); } llena = duda = false; mide(); if (!Sistema.enInicio) postDelayed(mira, 700); }
     boolean llena() { return llena; }
     String estado() { return "tira=" + modo + " oculta=" + (oculta() ? 1 : 0); }
     /** Modo 1: la barra entera (más alta con la isla abierta); 2: solo el borde; 3: sin dibujar nada, si la persona prefiere ver la de Android. */
@@ -58,7 +60,7 @@ final class Tira extends FrameLayout {
         if (f != lp.flags) { lp.flags = f; wm.updateViewLayout(this, lp); }
     }
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
-        int a = e.getActionMasked(); float y = e.getRawY(); U.dedo = SystemClock.uptimeMillis(); if (a == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); y0 = y; tirando = false; if (vel == null) vel = VelocityTracker.obtain(); vel.clear(); foco(true); Avisos.mira(); }
+        int a = e.getActionMasked(); float y = e.getRawY(); U.dedo = SystemClock.uptimeMillis(); if (a == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); y0 = y; tirando = false; if (vel == null) vel = VelocityTracker.obtain(); vel.clear(); foco(true); Avisos.mira(); if (Sistema.enInicio && Techo.actual != null) Techo.actual.tapa(900); }
         if (vel != null) { MotionEvent k = MotionEvent.obtain(e); k.offsetLocation(e.getRawX() - e.getX(), y - e.getY()); vel.addMovement(k); k.recycle(); }
         if (a == MotionEvent.ACTION_MOVE && y - y0 > U.dp(2) && modo != 1 && U.si("tira", true)) asoma();
         boolean r = super.dispatchTouchEvent(e); if (a == MotionEvent.ACTION_CANCEL && (tirando || y - y0 > slop / 2f)) { tirando = false; U.nota("Android se llevó el dedo"); s.enVezDelDeAndroid(true, 0); }          // igual se lo llevó

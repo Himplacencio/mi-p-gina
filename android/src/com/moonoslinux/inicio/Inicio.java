@@ -110,7 +110,7 @@ public final class Inicio extends Activity implements Casa {
     /** Antes de Android 11 el celular no avisa cuando baja su barra: se reconoce el mismo gesto (deslizar desde el borde de arriba). */
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
         toque = e.getEventTime();
-        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { if (barra.musica) barra.invalidate(); bajaX = e.getX(); bajaY = bajaIni = e.getY(); bajaT = e.getEventTime(); if (bajaIni <= arriba * 1.25f) U.dedo = bajaT; viejo = Build.VERSION.SDK_INT < 30 && bajaY <= arriba && !U.si("barra", false); }
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { if (barra.musica) barra.invalidate(); bajaX = e.getX(); bajaY = bajaIni = e.getY(); bajaT = e.getEventTime(); if (bajaIni <= arriba * 1.25f) { U.dedo = bajaT; techo.tapa(900); } viejo = Build.VERSION.SDK_INT < 30 && bajaY <= arriba && !U.si("barra", false); }
         else if (viejo && e.getY() - bajaY > arriba) { viejo = false; deAndroid(true); }
         if (e.getActionMasked() == MotionEvent.ACTION_MOVE && bajaIni <= arriba * 1.25f && e.getY() - bajaIni > U.dp(2)) techo.tapa();
         if ((e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) && e.getY() - bajaY > U.dp(e.getActionMasked() == MotionEvent.ACTION_UP ? 26 : 6) && desdeArriba()) Sistema.robado();

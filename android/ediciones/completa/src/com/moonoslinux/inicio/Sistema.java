@@ -26,12 +26,17 @@ public final class Sistema extends AccessibilityService implements Casa {
     static boolean activo() { return yo != null; }
     /** Abre el panel; falso si todavía no le dieron el permiso. */
     static boolean abre() { if (yo == null || yo.bloqueado()) return false; yo.panel.abre(); return true; }
-    static void inicio(boolean s) { if (yo != null && s && !enInicio) yo.panel.otraVentana(); enInicio = s; if (yo != null) { yo.tira.inicio(); yo.acomoda(); } }
+    static void inicio(boolean s) { if (yo != null && s && !enInicio) yo.panel.otraVentana("se volvió al inicio"); enInicio = s; if (yo != null) { yo.tira.inicio(); yo.acomoda(); } }
     /** ¿Lo que hay debajo esconde la barra de Android? */
     static boolean sinBarra() { return enInicio || yo != null && yo.tira.llena(); }
     static void cierra() { if (yo != null) yo.panel.cierra(); }
-    /** Llegó un aviso de los que se asoman arriba: Android muestra también los íconos de su barra, que se mezclarían con los nuestros. En Android 8 el aviso empieza en el borde mismo y ya los tapa él. */
-    static void seAsoma(long ms) { if (Build.VERSION.SDK_INT >= 28 && yo != null && enInicio && Techo.actual != null) Techo.actual.tapa(ms); }
+    /**
+     * Llegó un aviso de los que se asoman arriba. En los celulares con Android casi puro queda a la vista también la barra de Android, y sus íconos se
+     * mezclarían con los nuestros. En Android 8 y en otras marcas el aviso puede ir encima de la barra: taparla escondería un pedazo del aviso.
+     */
+    private static final boolean ASOMA = Build.VERSION.SDK_INT >= 28 && java.util.Arrays.asList("google", "unknown", "motorola", "nokia", "hmd global", "sony", "nothing", "fairphone").contains(Build.MANUFACTURER.toLowerCase(java.util.Locale.ROOT));
+    static void seAsoma(long ms) { if (ASOMA && yo != null && enInicio && Techo.actual != null) Techo.actual.tapa(ms); }
+    static void seFue() { if (ASOMA && Techo.actual != null) Techo.actual.suelta(1500); }
     /** Para la tira que tapa la barra de Android en el inicio (ver Techo). */
     static WindowManager ventanas() { return yo == null || yo.bloqueado() ? null : (WindowManager) yo.getSystemService(WINDOW_SERVICE); }
     static WindowManager.LayoutParams techo(int alto) { WindowManager.LayoutParams l = Tira.ventana(alto, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE); l.setTitle("MoonOS: techo"); return l; }
@@ -76,7 +81,7 @@ public final class Sistema extends AccessibilityService implements Casa {
         if (p.equals("com.android.systemui")) {          // se abrió el panel de Android por otro camino: se guarda y sale el nuestro
             boolean es = !sombra.isEmpty() && t.contains(sombra) || !rapidos.isEmpty() && t.contains(rapidos) || PANEL.matcher(t).matches(); U.nota("ventana de Android: " + e.getClassName() + ", " + t.length() + " letras, " + (es ? "es su panel" : "otra cosa") + ", " + e.getContentChangeTypes()); if (!es || (e.getContentChangeTypes() & 0x20) != 0) return; mano.removeCallbacks(suPanel); if (tocaron()) suPanel.run(); else mano.postDelayed(suPanel, 250);          // 0x20: esa ventana se está yendo
         } else if (!p.equals(getPackageName()) && !String.valueOf(e.getClassName()).startsWith("android.inputmethodservice")) {          // ni la app que ya estaba debajo ni el cartel «pantalla completa» de Android cierran el panel
-            if (p.equals("android") && String.valueOf(e.getClassName()).startsWith("android.widget.")) return; if (enInicio || !p.equals(debajo)) panel.otraVentana(); debajo = p;
+            if (p.equals("android") && String.valueOf(e.getClassName()).startsWith("android.widget.")) return; if (enInicio || !p.equals(debajo)) panel.otraVentana(p.equals("android") ? "cartel de Android, " + e.getClassName() : enInicio ? "se abrió algo desde el inicio" : "se abrió otra app"); debajo = p;
         }
     }
     private String debajo = "";
