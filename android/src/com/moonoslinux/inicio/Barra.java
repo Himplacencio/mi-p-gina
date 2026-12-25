@@ -23,7 +23,7 @@ final class Barra extends View {
     private final Bitmap luna; private final RectF r = new RectF(), t = new RectF(), isla = new RectF(), der = new RectF(), izq = new RectF(); private final Path corte = new Path();
     int bateria = 100; float grados; boolean carga, musica, abierta; private String ram = "", reloj = "", ramLarga = ""; private float giro; private long antes; private int apretado = -1; int tinta = -1;
     private final Resorte crece = new Resorte(0, 210, .78f, x -> invalidate()), late = new Resorte(0, 240, .6f, x -> invalidate()), suena = new Resorte(0, 160, .85f, x -> invalidate());
-    private final Runnable cadaRato = new Runnable() { public void run() { if (!iphone() || ram.isEmpty()) mideRam(); postDelayed(this, 5000); } }, cierraSola = () -> abre(false);
+    private final Runnable cadaRato = new Runnable() { public void run() { if (!iphone() || ram.isEmpty()) mideRam(); postDelayed(this, 5000); } }, cierraSola = () -> abre(false), gira = this::invalidate;
     private final AudioManager.AudioPlaybackCallback oido = new AudioManager.AudioPlaybackCallback() { @Override public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> l) { postDelayed(() -> musica(audio.isMusicActive()), 250); } };
     private final BroadcastReceiver avisos = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) {
         if (Intent.ACTION_BATTERY_CHANGED.equals(i.getAction())) { int n = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 100) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)); boolean k = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0; if (k && !carga && visible) { late.v = 9; late.a(0); } bateria = n; carga = k; grados = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f; }
@@ -85,7 +85,7 @@ final class Barra extends View {
             } else { titulo.setColor(U.alfa(-1, ab)); titulo.setTextAlign(Paint.Align.CENTER); c.drawText("Feliz 2027", isla.centerX(), y + U.dp(46), titulo); titulo.setTextAlign(Paint.Align.LEFT); }
         }
         c.restore();
-        if (musica && visible) { long n = SystemClock.uptimeMillis(); if (antes > 0) giro += Math.min(100, n - antes) * .11f; antes = n; postInvalidateDelayed(!U.mov() ? 1000 : quieta() ? 250 : 33); }
+        if (musica && visible) { long n = SystemClock.uptimeMillis(); if (antes > 0) giro += Math.min(100, n - antes) * .11f; antes = n; removeCallbacks(gira); postDelayed(gira, !U.mov() ? 1000 : quieta() ? 250 : 33); }          // uno solo a la vez: si no, cada redibujo de más dejaba otra vuelta andando para siempre
     }
     /** La muesca de siempre: pegada al borde de arriba, con las esquinas curvas hacia afuera. */
     private void cejas(float ra) { float e = Math.min(U.dp(9), isla.left), r = Math.min(ra, isla.height() - e - 1); cuerpo.rewind(); cuerpo.moveTo(isla.left - e, 0); cuerpo.quadTo(isla.left, 0, isla.left, e); cuerpo.lineTo(isla.left, isla.bottom - r); cuerpo.quadTo(isla.left, isla.bottom, isla.left + r, isla.bottom); cuerpo.lineTo(isla.right - r, isla.bottom); cuerpo.quadTo(isla.right, isla.bottom, isla.right, isla.bottom - r); cuerpo.lineTo(isla.right, e); cuerpo.quadTo(isla.right, 0, isla.right + e, 0); cuerpo.close(); }
