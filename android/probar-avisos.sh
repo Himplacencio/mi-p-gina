@@ -14,7 +14,7 @@ adb shell am broadcast -f 0x10000020 -n $Q/.Manda --ei importa 2 --es titulo Nad
 donde() { if [ "$1" = ajustes ]; then adb shell am start -W -a android.settings.SETTINGS >/dev/null; elif [ "$1" = app ]; then adb shell am start -W -n $Q/.Juego --ez normal true >/dev/null; else t keyevent HOME; fi; sleep 2.5; }
 manda() { adb shell "am broadcast -f 0x10000020 -n $Q/.Manda --ei importa $1 --ei id $2 --es titulo '$3' --es texto '$4' $5" >/dev/null; }
 # cuánto cambió la parte de arriba de la pantalla, debajo de la barra, en cada momento
-mira() { adb shell 'for i in 1 2 3 4; do screencap /sdcard/a$i.raw; sleep .6; done'; local r= i; for i in 1 2 3 4; do adb pull /sdcard/a$i.raw "$T/a$i" >/dev/null 2>&1; r="$r $(python3 "$AQUI/comparar.py" --franja 180 330 "$T/sin" "$T/a$i" | cut -d. -f1)"; done; echo $r; }
+mira() { adb shell 'for i in 1 2 3 4; do screencap /sdcard/a$i.raw; sleep .6; done'; local r= i; for i in 1 2 3 4; do adb pull /sdcard/a$i.raw "$T/a$i" >/dev/null 2>&1; r="$r $(FINO=10 python3 "$AQUI/comparar.py" --franja 180 330 "$T/sin" "$T/a$i" | cut -d. -f1)"; done; echo $r; }
 id=10
 # aviso <nombre> <app: la misma que lo manda|ajustes: otra app|inicio> <importancia> <1 si se tiene que ver> <qué hacer justo antes>
 aviso() {

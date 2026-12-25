@@ -21,4 +21,13 @@ fila() { adb shell dumpsys activity $P/.Inicio | tr -d '\r' | grep -oE "«$1»=[
 cayo() { adb logcat -d -b crash | grep -q "Process: $P" || return 1; adb logcat -d -b crash > "$S/caidas.txt"; adb logcat -d | tail -300 > "$S/registro.txt"; echo "la app se cayó" > "$S/fallas.txt"; echo "La app se cayó:"; head -40 "$S/caidas.txt"; exit 1; }
 # cuántas veces se dibuja MoonOS en ese rato (segundos): con todo quieto tiene que ser casi nada
 cuadros() { adb shell dumpsys gfxinfo $P reset >/dev/null 2>&1; sleep "$1"; adb shell dumpsys gfxinfo $P | tr -d '\r' | grep -m1 "Total frames rendered" | grep -oE "[0-9]+"; }
-quieto() { local q; q=$(cuadros 8); echo "En reposo, $1: $q cuadros en 8 segundos"; [ "${q:-999}" -le 8 ] || MAL+=("$1 se dibuja sin parar ($q veces en 8 segundos)"); }
+quieto() { local q; q=$(cuadros 8); echo "En reposo, $1: $q cuadros en 8 segundos"; [ "${q:-999}" -le 8 ] && return
+    cuando; q=$(cuadros 8); echo "Otra vez, $1: $q cuadros en 8 segundos"; [ "${q:-999}" -le 8 ] || { cuando; MAL+=("$1 se dibuja sin parar ($q veces en 8 segundos)"); }; }          # si se dibuja sin parar, la segunda vez también
+# en qué momento se hizo cada dibujo, para saber si fue una animación corta o algo que se repite
+cuando() { adb shell dumpsys gfxinfo $P framestats | tr -d '\r' | python3 -c 'import sys
+k = None; v = []
+for l in sys.stdin:
+    c = l.strip().split(",")
+    if "IntendedVsync" in c: k = c.index("IntendedVsync")
+    elif k is not None and len(c) > k and c[k].isdigit() and int(c[k]): v.append(int(c[k]) / 1e9)
+v.sort(); print("Dibujos, en segundos desde el primero:", *["%.2f" % (x - v[0]) for x in v][-60:])'; }

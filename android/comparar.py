@@ -1,10 +1,10 @@
 """Compara dos capturas sin comprimir de `adb exec-out screencap`: qué parte de la pantalla cambió (0 a 100).
 Uso: comparar.py antes ahora   |   comparar.py --punto x y captura  (color de un punto: r g b)
      comparar.py --png captura salida.png
-     comparar.py --franja y0 y1 antes ahora  (qué parte cambió entre esas dos alturas, a los lados de la isla)
+     comparar.py --franja y0 y1 antes ahora  (qué parte cambió entre esas dos alturas, a los lados de la isla; FINO=10 nota también un gris sobre negro)
      comparar.py --sobra limpia captura  (cuánto hay arriba a la izquierda, en el inicio, además de nuestra hora: más de 60 es la barra de Android)
      comparar.py --asoma antes captura  (1 si se ve la barra de Android encima de la de MoonOS en el inicio)"""
-import struct, sys, zlib
+import os, struct, sys, zlib
 
 
 def lee(f):
@@ -24,7 +24,7 @@ elif sys.argv[1] == "--franja":          # cuánto cambió una franja (0 a 100),
     y0, y1 = int(sys.argv[2]), int(sys.argv[3]); (w, h, a), (w2, h2, b) = lee(sys.argv[4]), lee(sys.argv[5])
     if (w, h) != (w2, h2) or not a: print(100); sys.exit()
     puntos = [(y * w + x) * 4 for y in range(y0, y1, 3) for x in [*range(30, w // 4, 3), *range(w * 3 // 4, w - 30, 3)]]
-    print(round(100 * sum(max(abs(a[i + c] - b[i + c]) for c in range(3)) > 24 for i in puntos) / len(puntos), 1))
+    print(round(100 * sum(max(abs(a[i + c] - b[i + c]) for c in range(3)) > int(os.environ.get("FINO", 24)) for i in puntos) / len(puntos), 1))
 elif sys.argv[1] == "--sobra":          # a la izquierda de la isla solo va nuestra hora: cuenta los puntos blancos que hay fuera de su lugar (la hora de Android, sus íconos o el nombre de la app de un aviso). No importa si cambia el minuto ni la señal
     (w, h, a), (w2, h2, b) = lee(sys.argv[2]), lee(sys.argv[3])
     if (w, h) != (w2, h2) or not a: print(9999); sys.exit()
