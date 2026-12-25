@@ -244,6 +244,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     usa un teclado de mentira (`android/prueba/…/Teclado.java`); al detener su app, Android vuelve al otro teclado y hay que elegirlo de nuevo.
   - En la edición **básica** no se puede evitar que el borde de arriba abra el panel de Android: solo la completa, con su permiso puesto, lo cambia por el nuestro.
   - El panel se cierra solo cuando se abre *otra* app: el aviso de la app que ya estaba debajo y el cartel «pantalla completa» de Android no cuentan.
+  - Sin el permiso de Accesibilidad no cambia nada fuera del inicio, y no se notaba (el dueño creyó que ya estaba todo puesto, porque los interruptores salían
+    encendidos): desde la 0.1.5 la guía dice «Apagado» y los interruptores se ven apagados hasta que «Panel y barra» esté en «Listo».
   - «Copiar diagnóstico» (Ajustes de MoonOS, última fila) copia el modelo, la versión y lo que hizo la barra, para arreglar fallas en celulares que no tenemos.
   - Está en la página (sección «MoonOS para Android», lo pidió el dueño el 24 de diciembre) como **versión de prueba**. El archivo va en `descargas/` con la versión en
     el nombre; al cambiarlo hay que actualizar en `index.html` el enlace, la versión y la huella SHA-256, y subir `versionCode` en el manifiesto.
