@@ -30,10 +30,8 @@ public final class Sistema extends AccessibilityService implements Casa {
     /** ¿Lo que hay debajo esconde la barra de Android? */
     static boolean sinBarra() { return enInicio || yo != null && yo.tira.llena(); }
     static void cierra() { if (yo != null) yo.panel.cierra(); }
-    /** En el inicio, que la esconde: ¿Android tiene su barra a la vista? */
-    static boolean asomada() { return yo != null && enInicio && !U.si("barra", false) && !yo.tira.oculta(); }
-    /** Llegó un aviso de los que se asoman arriba: Android muestra también los íconos de su barra, que se mezclarían con los nuestros. */
-    static void seAsoma() { if (yo != null && enInicio && Techo.actual != null) Techo.actual.tapa(7000); }
+    /** Llegó un aviso de los que se asoman arriba: Android muestra también los íconos de su barra, que se mezclarían con los nuestros. En Android 8 el aviso empieza en el borde mismo y ya los tapa él. */
+    static void seAsoma(long ms) { if (Build.VERSION.SDK_INT >= 28 && yo != null && enInicio && Techo.actual != null) Techo.actual.tapa(ms); }
     /** Para la tira que tapa la barra de Android en el inicio (ver Techo). */
     static WindowManager ventanas() { return yo == null || yo.bloqueado() ? null : (WindowManager) yo.getSystemService(WINDOW_SERVICE); }
     static WindowManager.LayoutParams techo(int alto) { WindowManager.LayoutParams l = Tira.ventana(alto, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE); l.setTitle("MoonOS: techo"); return l; }

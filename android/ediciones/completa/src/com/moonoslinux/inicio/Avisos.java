@@ -27,8 +27,10 @@ public final class Avisos extends NotificationListenerService {
     @Override public void onListenerDisconnected() { suelta(); }
     @Override public void onDestroy() { suelta(); if (hilo != null) hilo.quitSafely(); super.onDestroy(); }
     private void suelta() { if (yo == this) { yo = null; lista = new ArrayList<>(); if (sesiones != null) sesiones.removeOnActiveSessionsChangedListener(oye); elige(null); avisa(); } }
-    static long llego = -99999; private final Ranking puesto = new Ranking(); @Override public void onNotificationPosted(StatusBarNotification n, RankingMap r) { llego = SystemClock.uptimeMillis(); if (r != null && r.getRanking(n.getKey(), puesto) && puesto.getImportance() >= android.app.NotificationManager.IMPORTANCE_HIGH) Sistema.seAsoma(); pide(90); }
-    @Override public void onNotificationRemoved(StatusBarNotification n) { pide(90); }
+    static long llego = -99999; private final Ranking puesto = new Ranking(); @Override public void onNotificationPosted(StatusBarNotification n, RankingMap r) { llego = SystemClock.uptimeMillis(); if (r != null && r.getRanking(n.getKey(), puesto) && puesto.getImportance() >= android.app.NotificationManager.IMPORTANCE_HIGH) asoma(n); pide(90); }
+    @Override public void onNotificationRemoved(StatusBarNotification n) { if (n.getKey().equals(llamada)) { llamada = ""; Sistema.seAsoma(1500); } pide(90); }
+    /** Un aviso común se asoma unos 5 segundos; el de una llamada, hasta que se contesta. */
+    private String llamada = ""; private void asoma(StatusBarNotification n) { Notification a = n.getNotification(); boolean larga = a.fullScreenIntent != null || Notification.CATEGORY_CALL.equals(a.category); if (larga) llamada = n.getKey(); if (larga || llamada.isEmpty()) Sistema.seAsoma(larga ? 60000 : 7000); }
     @Override public void onNotificationRankingUpdate(RankingMap r) { pide(200); }
     /** Con el panel cerrado y sin la pantalla de bloqueo, los avisos nuevos no se leen: se anota que hay algo y se lee al abrirlos. Así un aviso que cambia a cada rato no gasta batería. */
     static boolean panel; private boolean sucio, sucia; private static boolean miran() { return panel || enBloqueo != null; }

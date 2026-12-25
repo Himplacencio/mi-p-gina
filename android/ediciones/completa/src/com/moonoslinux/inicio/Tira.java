@@ -29,7 +29,7 @@ final class Tira extends FrameLayout {
     }
     /** Android no les cuenta a las ventanas que van encima de su barra si esa barra se ve: hay que mirar cada tanto. */
     private final Runnable cadaRato = new Runnable() { public void run() { if (!Sistema.enInicio) mira(); if (puesta) postDelayed(this, SystemClock.uptimeMillis() - viva < 6000 ? 600 : s.ahorra() ? 3000 : 1200); } }, mira = this::mira;
-    boolean oculta() { if (Build.VERSION.SDK_INT < 30) return cruda; return !wm.getCurrentWindowMetrics().getWindowInsets().isVisible(WindowInsets.Type.statusBars()); }
+    private boolean oculta() { if (Build.VERSION.SDK_INT < 30) return cruda; return !wm.getCurrentWindowMetrics().getWindowInsets().isVisible(WindowInsets.Type.statusBars()); }
     private long viva;
     /** Algo cambió en la pantalla: por un rato se mira más seguido. */
     void despierta() { viva = SystemClock.uptimeMillis(); if (!puesta) return; removeCallbacks(cadaRato); postDelayed(cadaRato, 600); mira(); }

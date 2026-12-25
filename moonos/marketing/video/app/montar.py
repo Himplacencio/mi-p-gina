@@ -103,21 +103,23 @@ def luna(cv, x, y, r, color, a=1.):
     cv.save(); cv.translate(x, y); cv.scale(r, r); cv.drawPath(LOGO, tinta(color, a)); cv.restore()
 
 
-FRASE, F0 = 'Olvida cómo se veía tu celular.', 62
+FRASE, F0, RENGLON = ('Olvida cómo se veía', 'tu celular.'), 102, 128
 def intro(t):
     """0 a 3,87: el logo, palabra por palabra, y la frase que crece desde la O hasta que la O es una lente."""
     def dib(t):
         im, cv, su = lienzo(BLANCO)
-        if t < b(1): luna(cv, 540, 960, 40 * (1 + .05 * t / b(1)), (0, 0, 0))
+        if t < b(1): luna(cv, 540, 960, 66 * (1 + .05 * t / b(1)), (0, 0, 0))
         for x, a, z in (('Te presentamos', b(1), b(1.75)), ('MoonOS', b(1.75), b(2.75)), ('para', b(2.75), b(3.25)), ('Android', b(3.25), b(4.25))):
-            if a <= t < z: k = 74 * (1 + .035 * (t - a) / (z - a)); pon(cv, x, 540, 960 + k * .36, k)
+            if a <= t < z: k = 114 * (1 + .035 * (t - a) / (z - a)); pon(cv, x, 540, 960 + k * .36, k)
         if t >= b(4.25):
-            L, w = INTER['medium'].arma(FRASE, F0); o = L[0].getBounds(); ox, oy = o.centerX(), o.centerY(); x0 = (1080 - w) / 2 + o.left(); e = claves(t, [(b(4.25), .97), (2.45, 1.0), (2.62, 1.05), (2.88, 1.34), (3.12, 2.1), (3.24, 2.9), (3.36, 5.0), (3.48, 9.6), (3.60, 12.6), (3.74, 13.8), (3.88, 14.8)])
-            u = suave(3.12, 3.60, t); px = mez(x0 + o.width() / 2 * e, 540, u) if t > 2.45 else (1080 - w * e) / 2 + ox * e; py = mez(960, 930, u); g = claves(t, [(3.22, 0), (3.36, 4), (3.48, 22), (3.60, 64), (3.72, 134), (3.88, 290)])
+            L, w = INTER['medium'].arma(FRASE[0], F0); L2, w2 = INTER['medium'].arma(FRASE[1], F0); o = L[0].getBounds(); ox, oy = o.centerX(), o.centerY(); x0 = (1080 - w) / 2 + o.left(); e = claves(t, [(b(4.25), .97), (2.45, 1.0), (2.62, 1.03), (2.88, 1.20), (3.12, 1.62), (3.24, 2.10), (3.36, 3.3), (3.48, 5.84), (3.60, 7.66), (3.74, 8.39), (3.88, 9.0)])
+            u = suave(3.12, 3.60, t); px = mez(x0 + o.width() / 2 * e, 540, u) if t > 2.45 else (1080 - w * e) / 2 + ox * e; py = mez(960 - RENGLON / 2, 930, u); g = claves(t, [(3.22, 0), (3.36, 4), (3.48, 22), (3.60, 64), (3.72, 134), (3.88, 290)])
             cv.save(); cv.translate(px, py); cv.rotate(g); cv.scale(e, e); cv.translate(-ox, -oy)
             if t > 3.62: v = claves(t, [(3.62, 253), (3.70, 170), (3.80, 60), (3.87, 20)]); h = o.height(); cv.drawOval(skia.Rect.MakeLTRB(o.left() + h * .13, o.top() + h * .12, o.right() - h * .13, o.bottom() - h * .12), tinta((v, v, v + 2)))
             for i, r in enumerate(L):
                 if i == 0 or t < 3.80: cv.drawPath(r, tinta((8, 8, 9)))
+            cv.translate((w - w2) / 2, RENGLON)
+            for r in L2 if t < 3.80 else (): cv.drawPath(r, tinta((8, 8, 9)))
             cv.restore()
         return im[..., :3]
     return promedio(dib, t, 16, .020) if t > 2.6 else dib(t).astype(np.float32)
@@ -151,7 +153,7 @@ def abanico(t):
 def destellos(t):
     """14,52 a 15,48: tres golpes de luz con la luna."""
     s = [x for x in (30, 30.25, 30.5, 31, 31.5) if b(x) <= t + 1e-6][-1]; i = (30, 30.25, 30.5, 31, 31.5).index(s); claro = i % 2 == 0; im, cv, su = lienzo(BLANCO if claro else (9, 9, 12))
-    if i < 4: luna(cv, 540, 960, (46, 58, 74, 96)[i] * (1 + .10 * (t - b(s))), (0, 0, 0) if claro else (253, 253, 253))
+    if i < 4: luna(cv, 540, 960, (60, 76, 96, 124)[i] * (1 + .10 * (t - b(s))), (0, 0, 0) if claro else (253, 253, 253))
     return im[..., :3].astype(np.float32)
 
 
@@ -184,9 +186,9 @@ def marca(t):
     """16,69 a 17,42: «MoonOS» sube desde su línea y al golpe la pantalla se enciende."""
     if t >= b(35.9): v = 150; return np.full((H, W, 3), v, np.float32)
     def dib(t):
-        n = t >= b(35); im, cv, su = lienzo(np.clip(resplandor(t), 0, 255).astype(np.uint8) if n else BLANCO); s = t - b(34.5); k = 1 + .10 * (t - b(35)) if n else 1; cv.translate(540, 960); cv.scale(k, k); L, w = INTER['medium'].arma('MoonOS', 118); u = sale(0, .12, t - b(35), 3) if n else 0; e = resorte(t - b(35), 26, .6) if n else 0
-        ti = w + 30 + 118; x0 = mez(-w / 2, -ti / 2, u); cv.save(); cv.clipRect(skia.Rect.MakeXYWH(-540, -130, 1080, 175), True); pon(cv, 'MoonOS', x0, 42 + 150 * (1 - sale(0, .20, s, 3.4)), 118, (255, 255, 255) if n else (10, 10, 11), lado=0); cv.restore()
-        if n: l = 118 * e; icono(cv, x0 + w + 30 + 59 - l / 2, -l / 2 + 1, l)
+        n = t >= b(35); im, cv, su = lienzo(np.clip(resplandor(t), 0, 255).astype(np.uint8) if n else BLANCO); s = t - b(34.5); k = 1 + .10 * (t - b(35)) if n else 1; cv.translate(540, 960); cv.scale(k, k); Z = 146; L, w = INTER['medium'].arma('MoonOS', Z); u = sale(0, .12, t - b(35), 3) if n else 0; e = resorte(t - b(35), 26, .6) if n else 0
+        ti = w + 36 + Z; x0 = mez(-w / 2, -ti / 2, u); cv.save(); cv.clipRect(skia.Rect.MakeXYWH(-540, -160, 1080, 216), True); pon(cv, 'MoonOS', x0, 52 + 186 * (1 - sale(0, .20, s, 3.4)), Z, (255, 255, 255) if n else (10, 10, 11), lado=0); cv.restore()
+        if n: l = Z * e; icono(cv, x0 + w + 36 + Z / 2 - l / 2, -l / 2 + 1, l)
         return im[..., :3]
     return promedio(dib, t, 6, .012, (b(35), b(35.9)))
 
@@ -253,20 +255,20 @@ def acercamientos(t):
 
 def cierre(t):
     """27,10 a 30,97: «Fluido. Elegante. Tuyo. Eso es MoonOS.», la luna y tres palabras."""
-    def linea(cv, x, px, py, s, tam=104, **k):
+    def linea(cv, x, px, py, s, tam=152, **k):
         if s > 0: cv.save(); cv.clipRect(skia.Rect.MakeXYWH(0, py - tam * .95, 1080, tam * 1.24), True); w = pon(cv, x, px, py + tam * 1.15 * (1 - sale(0, .42, s, 3.6)), tam, lado=0, **k); cv.restore(); return w
     def dib(t):
         negro = b(62.25) <= t < b(62.5); im, cv, su = lienzo((8, 8, 11) if negro else BLANCO)
         if t < b(60):
             for i, x in enumerate(('Fluido.', 'Elegante.', 'Tuyo.')):
-                g = claves(t, [(b(56 + i), 120), (b(56 + i) + .5, 70 if i == 1 else 10), (b(59), 10)]) if i == 1 else 10; linea(cv, x, 250, 850 + 128 * i, t - b(56 + i), color=(g, g, g + 1))
+                g = claves(t, [(b(56 + i), 120), (b(56 + i) + .5, 70 if i == 1 else 10), (b(59), 10)]) if i == 1 else 10; linea(cv, x, 226, 828 + 186 * i, t - b(56 + i), color=(g, g, g + 1))
         elif t < b(62):
-            _, w1 = INTER['medium'].arma('Eso es ', 104); _, w2 = INTER['medium'].arma('MoonOS.', 104); x = 540 - (w1 + w2) / 2; linea(cv, 'Eso es', x, 996, t - b(60)); s = t - b(61)
-            if s > 0: d = 420 * (1 - sale(0, .9, s, 3)); linea(cv, 'MoonOS.', x + w1, 996, s, pintura=skia.Paint(AntiAlias=True, Shader=skia.GradientShader.MakeLinear([(0 - d, 0), (w2 + 60 - d, 0)], [skia.Color(214, 62, 168), skia.Color(122, 84, 240), skia.Color(40, 120, 236), skia.Color(18, 160, 150)], None, skia.TileMode.kClamp)))
-        elif t < b(62.5): luna(cv, 540, 960, 56 * (1 + .10 * (t - b(62))), (253, 253, 253) if negro else (0, 0, 0))
+            _, w2 = INTER['medium'].arma('MoonOS.', 152); linea(cv, 'Eso es', 226, 921, t - b(60), color=(10, 10, 11)); s = t - b(61)
+            if s > 0: d = 420 * (1 - sale(0, .9, s, 3)); linea(cv, 'MoonOS.', 226, 1107, s, pintura=skia.Paint(AntiAlias=True, Shader=skia.GradientShader.MakeLinear([(0 - d, 0), (w2 + 60 - d, 0)], [skia.Color(214, 62, 168), skia.Color(122, 84, 240), skia.Color(40, 120, 236), skia.Color(18, 160, 150)], None, skia.TileMode.kClamp)))
+        elif t < b(62.5): luna(cv, 540, 960, 82 * (1 + .10 * (t - b(62))), (253, 253, 253) if negro else (0, 0, 0))
         else:
             for x, a, z in (('Gratis.', 62.5, 63), ('Sin anuncios.', 63, 63.5), ('Sin cuentas.', 63.5, 64)):
-                if b(a) <= t < b(z): k = 74 * (1 + .03 * (t - b(a)) / (b(z) - b(a))); pon(cv, x, 540, 960 + k * .36, k)
+                if b(a) <= t < b(z): k = 118 * (1 + .03 * (t - b(a)) / (b(z) - b(a))); pon(cv, x, 540, 960 + k * .36, k)
         return im[..., :3]
     return promedio(dib, t, 6, .012, [b(x) for x in (60, 62, 62.25, 62.5, 63, 63.5)])
 
@@ -275,7 +277,8 @@ AZ = np.random.default_rng(9); NIEVE = [(AZ.uniform(-60, 1140), AZ.uniform(0, 21
 def nieve(cv, s, delante):
     for i, (x, y, z, f, v) in enumerate(NIEVE):
         if (z > .62) != delante: continue
-        r = 2.2 + 8.5 * z; yy = (y + s * (70 + 210 * z)) % 2100 - 90; xx = x + 26 * math.sin(s * v + f) + s * 14 * z; p = skia.Paint(AntiAlias=True, Color4f=skia.Color4f(.93, .93, 1, (.75 if not delante else .55) * min(1, .4 + z))); p.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, (.8 if not delante else 1 + 5 * (z - .62) / .38) * 1.0)); cv.drawCircle(xx, yy, r, p)
+        r = 2.2 + 8.5 * z; yy = (y + s * (70 + 210 * z)) % 2100 - 90; ve = 1 - .88 * math.exp(-((yy - 252) / 105) ** 4) - .88 * math.exp(-((yy - 1420) / 130) ** 4);          # se apaga al pasar detrás de las letras
+        xx = x + 26 * math.sin(s * v + f) + s * 14 * z; p = skia.Paint(AntiAlias=True, Color4f=skia.Color4f(.93, .93, 1, (.75 if not delante else .55) * min(1, .4 + z) * ve)); p.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, (.8 if not delante else 1 + 5 * (z - .62) / .38) * 1.0)); cv.drawCircle(xx, yy, r, p)
 @functools.lru_cache(1)
 def noche():
     y, x = np.mgrid[0:H, 0:W].astype(np.float32); x, y = x / W, y / H; u = y[..., None]; c = color('#07061a') * (1 - u) + color('#1b1246') * u; g = np.exp(-(((x - .5) / .55) ** 2 + ((y - .43) / .26) ** 2))[..., None]; return c + color('#5a3fd6') * g * .42
@@ -284,7 +287,7 @@ def regalo(t):
     s = t - b(64); im = noche() * suave(-.02, .10, s); c, cv, su = lienzo(np.clip(im, 0, 255).astype(np.uint8)); nieve(cv, s + 3, False); im = sobre(d3('regalo', t), c[..., :3]); c, cv, su = lienzo(np.clip(im, 0, 255).astype(np.uint8)); nieve(cv, s + 3, True)
     def sube(x, y, tam, cuando, fuerza=1., **k): e = sale(0, .55, s - cuando, 3.4); pon(cv, x, 540, y + 46 * (1 - e), tam, a=e * fuerza, **k)
     sube('Tu regalo de Navidad', 236, 94, .10, color=(255, 255, 255), peso='semibold'); sube('MoonOS para Android', 312, 50, .24, color=(196, 184, 255))
-    sube('moonoslinux.com', 1392, 98, .62, color=(255, 255, 255), peso='bold'); sube('Gratis · Versión de prueba · Android 8 o más nuevo', 1460, 37, .78, color=(214, 208, 240)); sube('Android es una marca de Google LLC.', 1514, 22, .95, color=(190, 186, 220), fuerza=.62)
+    sube('moonoslinux.com', 1392, 98, .62, color=(255, 255, 255), peso='bold'); sube('Gratis · Versión de prueba · Android 8 o más nuevo', 1460, 37, .78, color=(214, 208, 240)); sube('Android es una marca de Google LLC.', 1518, 25, .95, color=(190, 186, 220), fuerza=.70)
     return c[..., :3].astype(np.float32) * (1 - suave(DUR - .22, DUR - .02, t))
 
 

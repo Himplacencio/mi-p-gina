@@ -134,7 +134,7 @@ CIELO = []
 
 def dia():
     """5,82 a 7,75: la esquina de arriba del celular contra el cielo que anochece, con «El día, en grande.» pegado al borde."""
-    fz = estudio(OSCURO, .30, .16); c = celular('Negro', 'negro'); g = c['g']; MUEVE.append(g); bl = luz_plana('Letra', '#ffffff'); o = texto('Frase', 'El día, en grande.', .118, bl, g, (0, 0, AL / 2 + .040)); o.location.x = AN / 2 - .135 - ancho(o); e = bl.node_tree.nodes['Mezcla'].inputs[0]
+    fz = estudio(OSCURO, .30, .16); c = celular('Negro', 'negro'); g = c['g']; MUEVE.append(g); bl = luz_plana('Letra', '#ffffff'); o = texto('Frase', 'El día, en grande.', .136, bl, g, (0, 0, AL / 2 + .040)); o.location.x = AN / 2 - .135 - ancho(o); e = bl.node_tree.nodes['Mezcla'].inputs[0]
     dias = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo']; esq = Vector((AN / 2, 0, AL / 2))
     def pone(t):
         frente(); k = claves(t, [(5.80, 1.9), (5.90, 2.72), (6.02, 2.82), (6.4, 2.92), (7.0, 3.04), (7.76, 3.20)]); ro = claves(t, [(5.80, 24), (5.90, -3), (6.02, -7), (6.4, -10.5), (7.0, -12.5), (7.76, -14.5)]); d = claves(t, [(5.80, (1.0, -.2)), (5.90, (1.34, .62)), (6.1, (1.42, .84)), (6.6, (1.50, .98)), (7.76, (1.58, 1.10))])
@@ -156,8 +156,8 @@ def letras(palabra, tam, colores, pos, padre=None, grosor=.012):
 def ronda():
     """7,55 a 11,61: tres celulares giran en rueda («9», «nuevos», «fondos»), la rueda se acuesta y queda un carrusel; al final la cámara pasa entre ellos."""
     fz = estudio(CLARO); cel = [celular('Negro', 'negro'), celular('Lila', 'lila'), celular('Blanco', 'blanco')]; G = [x['g'] for x in cel]; MUEVE.extend(G); D = 4.2
-    tinta = '#0a0a0b'; pal = [(texto('9', '9', .52, luz_plana('T9', tinta), None, (0, 0, 0), lado='CENTER'), 17 * T, 18 * T), (texto('nuevos', 'nuevos', .46, luz_plana('Tn', tinta), None, (0, 0, 0), lado='CENTER'), 18 * T, 19 * T)]
-    F = letras('fondos', .56, ['#2f62ff', '#10b08c', '#ff7a3d', '#d3222e', '#4f9aa3', '#7a5cf0'], (0, 0, 2.02)); MUEVE.extend(g for g, _ in F); vuelo = [(Vector((az.uniform(-1.6, 1.6) + (i - 2.5) * .75, az.uniform(.2, 1.6), az.uniform(.5, 2.3))), Vector(az.normal(size=3)).normalized(), az.uniform(300, 620)) for i in range(6)]
+    tinta = '#0a0a0b'; pal = [(texto('9', '9', .82, luz_plana('T9', tinta), None, (0, 0, 0), lado='CENTER'), 17 * T, 18 * T), (texto('nuevos', 'nuevos', .70, luz_plana('Tn', tinta), None, (0, 0, 0), lado='CENTER'), 18 * T, 19 * T)]
+    F = letras('fondos', .82, ['#2f62ff', '#10b08c', '#ff7a3d', '#d3222e', '#4f9aa3', '#7a5cf0'], (0, 0, 2.12)); MUEVE.extend(g for g, _ in F); vuelo = [(Vector((az.uniform(-1.6, 1.6) + (i - 2.5) * .75, az.uniform(.2, 1.6), az.uniform(.5, 2.3))), Vector(az.normal(size=3)).normalized(), az.uniform(300, 620)) for i in range(6)]
     lista = ['dunas', 'eclipse', 'cumbre', 'aurora', 'atardecer', 'panal', 'bosque', 'rojo', 'abismo']; golpes = [19, 20, 21, 22]
     def fase(t):
         a = claves(t, [(7.50, -800), (7.75, -560), (8.0, -375), (8.25, -245), (8.55, -140), (8.85, -52), (19 * T, 0), (19 * T + .05, 0)])
@@ -174,7 +174,7 @@ def ronda():
             if t < 9.0: prende(cel[i], 'casa-' + ('dunas', 'atardecer', 'aurora')[i])
             elif al_frente: prende(cel[i], 'cambios@%.4f' % (n * .9 + min(.88, max(0, t - golpes[n] * T - .14))))
             else: prende(cel[i], 'casa-' + lista[(2 * n + 3 + i) % 9])
-        for j, (o, a, b) in enumerate(pal): o.hide_render = not (a <= t < b); o.location = (0, 0, (-.17, 1.86)[j]); o.scale = (max(.001, (.7 + .3 * sale(0, .12, t - a) + .10 * (t - a)) * (1 - entra(8.55, 8.67, t, 2) if j == 0 else 1)),) * 3
+        for j, (o, a, b) in enumerate(pal): o.hide_render = not (a <= t < b); o.location = (0, 0, (-.27, 1.92)[j]); o.scale = (max(.001, (.7 + .3 * sale(0, .12, t - a) + .10 * (t - a)) * (1 - entra(8.55, 8.67, t, 2) if j == 0 else 1)),) * 3
         for (g, casa), (vel, eje, spin) in zip(F, vuelo):
             s = max(0, t - 21 * T); g.hide_render = t < 19 * T; [setattr(h, 'hide_render', t < 19 * T or t > 11.35) for h in g.children]; e = 1 - math.exp(-3.4 * s); g.location = casa + Vector((vel.x * e, vel.y * e, vel.z * e - 1.5 * s * s)); g.rotation_quaternion = Quaternion(eje, math.radians(spin * e)); g.scale = (max(.001, 1 - .5 * suave(.5, 1.1, s)),) * 3
     return pone
