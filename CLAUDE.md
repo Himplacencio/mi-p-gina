@@ -218,7 +218,7 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     (`EDICION=completa`, la pidió el dueño: «que no parezca Android») cambia el panel de notificaciones y la barra de arriba por los de MoonOS en
     todas las apps, con un servicio de accesibilidad que no puede leer la pantalla y un lector de avisos. No ponerla en la página: Play Protect
     no deja instalar desde el navegador las apps que piden esos permisos, y **no hay que buscarle la vuelta** ni pedirle a la gente que lo apague.
-  - Con el celular bloqueado o la pantalla apagada, la completa no deja nada encima. Lo prueba `probar-completa.sh` con un PIN de verdad.
+  - Con el celular bloqueado, la completa no deja ni la barra ni el panel encima. Lo prueba `probar-completa.sh` con un PIN de verdad.
   - Lo que se aprendió: las capas cerradas van en `INVISIBLE` y no en `GONE` (si no, quedan sin medida); no pedir otra medida dentro del aviso de los
     bordes (`post`); Android 12 en adelante no les dice a las ventanas que van encima de su barra si esa barra se ve (`Tira.oculta()` lo pregunta).
   - Android 12 en adelante se lleva el gesto rápido desde arriba y abre también su panel, salvo que la ventana con el foco use `setSystemBarsBehavior(2)`: por
@@ -226,6 +226,16 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     mientras el dedo lo mueve) y abre el nuestro: en el primer gesto puede asomarse un instante.
   - `android/prueba/` es una app de mentira (juego a pantalla completa con música) que solo usa `probar-completa.sh`; no se publica.
   - La edición completa se le mandó al dueño el 24 de diciembre (0.1.3). **Falta que la pruebe en su celular** (vivo, con su propia versión de Android).
+  - **Liviana (0.1.4, 25 de diciembre):** el dueño pidió que MoonOS sea liviano también en el celular. Cada ícono se guarda una sola vez (el gris es un filtro al
+    dibujar), el fondo va en la memoria de video y se suelta si falta memoria, y en reposo no se dibuja nada. `medir.sh` compara con la versión anterior y la
+    prueba falla si la app se redibuja sola. Un `postInvalidateDelayed` dentro de `onDraw` deja una vuelta más por cada redibujo ajeno: usar un solo `Runnable`.
+  - «Aligerar el celular» (`Ligero.java`) muestra qué apps pesan más y abre la pregunta de Android para quitarlas. No «libera memoria» cerrando apps, a propósito.
+  - «Buscar actualización» abre la página con `?app=versión`; la página lo compara con `data-version` de `#app-version`: **subirlo junto con el enlace del APK**.
+  - Android 14 a veces no ofrece la orden de guardar su panel aunque esté abierto (responde que no): por eso también se usa el aviso de antes
+    (`ACTION_CLOSE_SYSTEM_DIALOGS`), que sigue permitido con un servicio de accesibilidad y destino Android 11 o menor.
+  - **Pantalla de bloqueo (0.1.5, edición completa, la pidió el dueño):** `Bloqueo.java` es una pantalla que va *encima* del bloqueo de Android (`showWhenLocked`), se
+    pone al apagar la pantalla y al deslizar le pide a Android que abra. El PIN, el patrón y la huella son siempre los de Android: no se pueden ni se deben
+    cambiar. Si algo falla, se quita y queda la de Android. Los avisos muestran solo la app y cuántos son, salvo que la persona active «Leer avisos bloqueado».
   - El toque justo sobre la cámara (la muesca) lo absorbe Android: la isla se abre tocando a los lados.
   - Está en la página (sección «MoonOS para Android», lo pidió el dueño el 24 de diciembre) como **versión de prueba**. El archivo va en `descargas/` con la versión en
     el nombre; al cambiarlo hay que actualizar en `index.html` el enlace, la versión y la huella SHA-256, y subir `versionCode` en el manifiesto.

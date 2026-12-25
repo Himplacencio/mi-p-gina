@@ -11,6 +11,6 @@ gasto() { local a b q; a=$(ticks); q=$(cuadros 10); b=$(ticks); echo "$1: $q cua
 t keyevent HOME; sleep 10; mem "Memoria en el inicio"; gasto "Quieto en el inicio"
 t swipe 540 1500 540 700 180; sleep 3; t keyevent BACK; sleep 2; mem "Memoria después de abrir todas las apps"
 adb shell am start -W -n com.moonoslinux.prueba/.Juego --ez normal true >/dev/null; sleep 4; gasto "Con música, encima de otra app"; mem "Memoria detrás de otra app"
-t keyevent HOME; sleep 3; gasto "Con música, en el inicio"; adb shell am force-stop com.moonoslinux.prueba
+t keyevent HOME; sleep 9; gasto "Con música, en el inicio"; adb shell am force-stop com.moonoslinux.prueba
 adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3; gasto "Detrás de otra app, sin música"
 } | tee -a "$3"

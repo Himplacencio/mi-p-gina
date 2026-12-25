@@ -68,11 +68,11 @@ public final class Inicio extends Activity implements Casa {
     /** Android avisa cuando le falta memoria: detrás de otra app, el fondo grande no hace falta. */
     @Override public void onTrimMemory(int n) { super.onTrimMemory(n); if (n >= TRIM_MEMORY_BACKGROUND && !adelante) fondo.suelta(); }
     @Override protected void onResume() {
-        super.onResume(); adelante = true; Sistema.inicio(true); barra(); revisaInicio(); if (guia != null) guia.invalidate(); if (burbuja.abierta) { if (cajon.abierta) { cajon.abierta = false; cajon.ap.fija(0); } centro.cierra(); burbuja.cierra(); } if (!suya) raiz.postDelayed(regresa, 160);
+        super.onResume(); adelante = true; toque = android.os.SystemClock.uptimeMillis(); Sistema.inicio(true); barra(); revisaInicio(); if (guia != null) guia.invalidate(); if (burbuja.abierta) { if (cajon.abierta) { cajon.abierta = false; cajon.ap.fija(0); } centro.cierra(); burbuja.cierra(); } if (!suya) raiz.postDelayed(regresa, 160);
         java.util.Calendar h = java.util.Calendar.getInstance(); if (Barra.falta() == null && h.get(java.util.Calendar.YEAR) == 2027 && h.get(java.util.Calendar.DAY_OF_YEAR) <= 3 && !U.si("feliz2027", false)) { U.pon("feliz2027", true); fiesta.fuegos(30); }
     }
     @Override protected void onPause() { adelante = false; Sistema.inicio(false); raiz.removeCallbacks(suelta); super.onPause(); }
-    @Override protected void onDestroy() { apps.cierra(); centro.termina(); super.onDestroy(); }
+    @Override protected void onDestroy() { apps.cierra(); centro.termina(); fondo.cierra(); super.onDestroy(); }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) barra(); }
 
     // ---- lo que la barra necesita saber de su casa
@@ -99,11 +99,12 @@ public final class Inicio extends Activity implements Casa {
         if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController k = w.getInsetsController(); if (k != null) k.setSystemBarsAppearance(osc ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS : 0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS); return; }
         w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | (osc ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0) | (U.si("barra", false) ? 0 : View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY));
     }
-    private float bajaX, bajaY = -1; private long bajaT; private boolean viejo; private final Runnable borde = this::desdeElBorde;
+    long toque; private float bajaX, bajaY = -1; private long bajaT; private boolean viejo; private final Runnable borde = this::desdeElBorde;
     /** Si Android se quedó con el gesto (deslizar desde el borde de arriba) y no abrió nada, se abre lo de MoonOS. */
     private void desdeElBorde() { if (bajaY < 0 || bajaY > arriba || android.os.SystemClock.uptimeMillis() - bajaT > 2000 || !adelante || !hasWindowFocus() || centro.abierta) return; bajaY = -1; if (bajaX > ancho() * .6f) centro(-1); else avisos(); }
     /** Antes de Android 11 el celular no avisa cuando baja su barra: se reconoce el mismo gesto (deslizar desde el borde de arriba). */
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        toque = e.getEventTime();
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { bajaX = e.getX(); bajaY = e.getY(); bajaT = e.getEventTime(); viejo = Build.VERSION.SDK_INT < 30 && bajaY <= arriba && !U.si("barra", false); }
         else if (viejo && e.getY() - bajaY > arriba) { viejo = false; deAndroid(true); }
         return super.dispatchTouchEvent(e);

@@ -1,7 +1,5 @@
 package com.moonoslinux.inicio;
 
-import android.app.ActivityOptions;
-import android.app.PendingIntent;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
 import android.content.Context;
@@ -137,7 +135,7 @@ final class Panel extends View {
         }
         c.restore(); if (sigue) postInvalidateOnAnimation();
     }
-    private static String hace(long ms) { long n = ms / 60000; return n < 1 ? "ahora" : n < 60 ? n + " min" : n < 1440 ? n / 60 + " h" : n / 1440 + " d"; }
+    static String hace(long ms) { long n = ms / 60000; return n < 1 ? "ahora" : n < 60 ? n + " min" : n < 1440 ? n / 60 + " h" : n / 1440 + " d"; }
 
     // ---- toques.  en: 0-1 grandes, 2-7 redondos, 20 ajustes, 21 borrar, 30-32 música, 100 brillo, 101 volumen
     private int en = -1; private float x0, y0, ax, ay; private boolean mueve, tocando; private int modo; private Carta carta; private VelocityTracker vel; private final Runnable largo = this::sostiene;
@@ -188,9 +186,9 @@ final class Panel extends View {
             case 7: if (Build.VERSION.SDK_INT < 28) return; saca(); s.performGlobalAction(8); return;                                       // bloquear
             case 20: s.va(Settings.ACTION_SETTINGS); return;
             case 21: Avisos.borraTodo(); arma(); return;
-            case 30: case 31: case 32: if (Avisos.musica != null) { android.media.session.MediaController.TransportControls q = Avisos.musica.getTransportControls(); if (en == 30) q.skipToPrevious(); else if (en == 32) q.skipToNext(); else if (Avisos.suena) q.pause(); else q.play(); } return;
+            case 30: case 31: case 32: Avisos.musica(en - 31); return;
         }
-        if (carta != null) { Avisos.Uno u = carta.u; if (u.abre == null) return; performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); cierra(); try { ActivityOptions o = ActivityOptions.makeBasic(); if (Build.VERSION.SDK_INT >= 34) o.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED); u.abre.send(s, 0, null, null, null, null, o.toBundle()); if (u.seVa) Avisos.borra(u); } catch (PendingIntent.CanceledException e) { Avisos.borra(u); } }
+        if (carta != null) { Avisos.Uno u = carta.u; if (u.abre == null) return; performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); cierra(); Avisos.abre(s, u); }
         else if (cartas.isEmpty() && Avisos.yo == null && y0 > yLista && y0 < yLista + U.dp(58)) s.va("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS");
         else if (y0 > yLista + altoLista && y0 > H * .6f) cierra();
     }

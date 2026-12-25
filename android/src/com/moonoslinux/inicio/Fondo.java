@@ -32,6 +32,14 @@ final class Fondo extends View {
         carga(actual, false, 0, 0);
     }
 
+    /** La última pantalla que leyó un fondo: la otra lo usa sin leerlo ni guardarlo dos veces. */
+    private static java.lang.ref.WeakReference<Fondo> otro = new java.lang.ref.WeakReference<>(null);
+    private boolean comparte(String n) {
+        Fondo o = otro.get(); if (o == null || o == this || o.nitido == null || o.borroso == null || o.nuevo != null || !o.actual.equals(n) || !o.actual.equals(U.pref.getString("fondo", "dunas")) || o.nitido.getWidth() != getWidth() || o.nitido.getHeight() != getHeight()) return false;
+        nitido = o.nitido; borroso = o.borroso; luz = o.luz; lw = o.lw; lh = o.lh; primero = null; actual = n; vidrio(); invalidate(); if (cambio != null) cambio.run(); return true;
+    }
+    void cierra() { hilo.shutdown(); }
+
     /** Atrás de otras apps y con el celular corto de memoria: el fondo grande se suelta, y al volver se lee de nuevo. */
     void suelta() { if (nitido == null || nuevo != null) return; nitido = null; invalidate(); }
     void vuelve() { if (nitido == null && borroso != null && getWidth() > 0) onSizeChanged(getWidth(), getHeight(), 0, 0); }
@@ -46,7 +54,7 @@ final class Fondo extends View {
     }
 
     private void carga(final String n, final boolean anima, final float x, final float y) {
-        final int w = getWidth(), h = getHeight(); if (w == 0) return;
+        final int w = getWidth(), h = getHeight(); if (w == 0 || !anima && comparte(n)) return;
         hilo.execute(() -> {
             Bitmap b = null; try { b = lee(n); } catch (IOException | RuntimeException e) { /* foto borrada o dañada: se usa el de siempre */ }
             if (b == null) try { b = lee("dunas"); } catch (IOException e) { return; }
@@ -57,7 +65,7 @@ final class Fondo extends View {
             for (int i = 0; i < 3; i++) desenfoca(px, cw, ch, 3); Bitmap chico = Bitmap.createBitmap(px, cw, ch, Bitmap.Config.ARGB_8888); int gw = w / 5, gh = h / 5; Bitmap bo = Bitmap.createScaledBitmap(chico, gw, gh, true).copy(Bitmap.Config.ARGB_8888, true); int[] pg = new int[gw * gh]; bo.getPixels(pg, 0, gw, 0, 0, gw, gh); desenfoca(pg, gw, gh, 5); bo.setPixels(pg, 0, gw, 0, 0, gw, gh);
             Bitmap duro = null; try { duro = r.copy(Bitmap.Config.HARDWARE, false); } catch (RuntimeException | OutOfMemoryError e) { /* se queda la normal */ } final Bitmap fin; if (duro == null) fin = r; else { r.recycle(); fin = duro; }          // si no, quedaba una copia en la memoria y otra en la gráfica
             mano.post(() -> {
-                if (getWidth() != w) return; primero = null; actual = n; rx = x; ry = y; luz = l; lw = cw; lh = ch;
+                if (getWidth() != w) return; primero = null; actual = n; otro = new java.lang.ref.WeakReference<>(this); rx = x; ry = y; luz = l; lw = cw; lh = ch;
                 if (nitido == null || !anima || !U.mov()) { nitido = fin; borroso = bo; nuevo = null; vidrio(); revela.fija(0); }
                 else { nuevo = fin; nuevoBorroso = bo; revela.fija(0); revela.fin = () -> { nitido = nuevo; borroso = nuevoBorroso; nuevo = nuevoBorroso = null; vidrio(); revela.fija(0); if (cambio != null) cambio.run(); }; revela.a(1); }
                 invalidate(); if (cambio != null) cambio.run();

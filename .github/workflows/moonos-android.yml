@@ -48,7 +48,7 @@ jobs:
       - name: Medir contra la versión anterior
         if: matrix.api == 34
         env:
-          ANTES: d83e8eb023c82005325976c4beea04ac81876922   # la 0.1.3
+          ANTES: 6a9f10f43ab1e0f70af16033fc84e297fe1ee5cf   # la 0.1.4
         run: |
           git fetch -q --depth 1 origin "$ANTES" && git worktree add -q /tmp/antes "$ANTES"
           bash /tmp/antes/android/construir.sh /tmp/antes.apk; bash android/prueba/construir.sh /tmp/prueba.apk; adb install -r /tmp/prueba.apk
