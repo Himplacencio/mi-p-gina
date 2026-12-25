@@ -28,6 +28,21 @@ for d in app inicio; do
     aviso alto $d 4 1; aviso alto-tocando-arriba $d 4 1 "$arriba"; aviso alto-tras-el-panel $d 4 1 "$panel"; aviso medio $d 3 1; aviso medio-tocando-arriba $d 3 1 "$arriba"
 done
 aviso bajo app 2 0
+# cada uno lo muestra uno solo: los urgentes Android, los comunes MoonOS (antes de Android 11 no siempre se sabe)
+[ "$API" -lt 30 ] || { [ "$(dato suyos)" -ge 6 ] && [ "$(dato nuestros)" -ge 4 ]; } || MAL+=("no se repartieron bien: $(sis | grep -oE 'suyos=.*bajos=[0-9]+')")
+# una descarga que cambia a cada rato no se asoma
+q=$(dato nuestros); donde app; for v in 10 20 30; do manda 3 90 Mapa "Van $v" "--ei baja $v"; sleep .4; done; sleep 2; [ "$(dato nuestros)" = "$q" ] || MAL+=("una descarga se asoma arriba")
+# tocarlo abre la app; hacia arriba se va; hacia abajo trae el panel
+encima() { local f; for _ in $(seq 1 12); do f=$(adb shell dumpsys window | tr -d '\r' | grep -m1 mCurrentFocus); [[ "$f" == *"$1"* ]] && return; sleep .4; done; MAL+=("$2: adelante está «$f»"); }
+sale() { manda 3 $1 "Ana $1" "Ya instalé MoonOS en el notebook y quedó buenísimo, después te muestro cómo se ve todo con el fondo nuevo"; es "asoma=1" "sale el aviso ($2)"; sleep .8; }
+adb shell am force-stop $Q; donde inicio; sale 71 "para tocarlo"; foto cartel-inicio; t tap $(dato cartel | tr , ' '); encima $Q "tocar el aviso abre la app"; es "asoma=0" "al tocarlo se va"; donde app; adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 1.5
+sale 72 "para subirlo"; foto cartel-app; read -r x y < <(dato cartel | tr , ' '); t swipe $x $y $x $((y - 120)) 120; es "asoma=0" "hacia arriba se va"; [ -n "$(adb shell dumpsys notification | grep -m1 "pkg=$Q")" ] || MAL+=("al subirlo se borró el aviso")
+sale 73 "para bajarlo"; t swipe $x $y $x $((y + 700)) 200; es "x=100" "hacia abajo trae el panel"; es "asoma=0" "con el panel no queda el aviso"; manda 3 74 "Ana 74" "Con el panel abierto"; sleep 2; es "asoma=0" "con el panel abierto no se asoma"; t keyevent BACK; es "puesto=0" "cerrar el panel"
+sale 75 "para esperarlo"; sleep 6; es "asoma=0" "se va solo"; quieto "después de un aviso"
+manda 3 75 "Ana 75" "Ya instalé MoonOS en el notebook y quedó buenísimo, después te muestro cómo se ve todo con el fondo nuevo"; sleep 2; es "asoma=0" "el mismo aviso otra vez no molesta"
+# en silencio y con el celular bloqueado, nada arriba
+if [ "$API" -ge 28 ]; then adb shell cmd notification set_dnd priority; sleep 1; a=$(dato callados); manda 3 76 "Ana 76" "En silencio"; sleep 2; es "asoma=0" "en silencio no se asoma"; [ "$(dato callados)" -gt "$a" ] || MAL+=("en silencio no se contó como callado"); adb shell cmd notification set_dnd off; sleep 1; fi
+sale 77 "antes de apagar"; t keyevent 26; sleep 1.5; es "asoma=0" "al apagar la pantalla se quita"; manda 3 78 "Ana 78" "Bloqueado"; t keyevent 224; sleep 2.5; es "asoma=0" "con el celular bloqueado no se asoma"; adb shell wm dismiss-keyguard; sleep 1; t swipe 540 1900 540 500 200; sleep 2
 adb logcat -d -s MoonOS:I > "$S/moonos.txt"; adb logcat -d -b crash > "$S/caidas.txt"; adb shell am force-stop $Q; printf '%s\n' "${MAL[@]}" > "$S/fallas.txt"
 if grep -q "$P" "$S/caidas.txt"; then echo "La app se cayó:"; head -40 "$S/caidas.txt"; exit 1; fi
 [ ${#MAL[@]} = 0 ] || { echo "Algo no respondió:"; printf ' - %s\n' "${MAL[@]}"; exit 1; }; echo "Los avisos se ven arriba"

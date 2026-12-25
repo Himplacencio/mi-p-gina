@@ -247,6 +247,10 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     cambiaba uno y la pantalla de bloqueo seguía atenta con la pantalla apagada. «Copiar diagnóstico» ahora dice cuánto procesador usó. **La causa en su celular no está confirmada.**
   - **El panel se abría solo con cada notificación (0.1.5, lo reportó el dueño):** cuando un aviso se asoma arriba, Android manda el mismo evento que al abrir su panel (van en
     la misma ventana), y otro al irse. Desde la 0.1.6 solo cuenta si tocaron el borde de arriba hace poco o si no acaba de llegar un aviso. La prueba usa `Juego --ez asoma true`.
+  - **Avisos que no se asoman arriba (0.1.9, lo reportó el dueño, edición completa):** Android solo asoma los que cada app marcó como urgentes (importancia alta), y muchas marcas lo
+    traen apagado. `Asoma.java` espera 0,65 s a ver si Android lo muestra (el evento de su ventana) y, si no, lo asoma MoonOS; no en silencio, bloqueado, con el panel abierto ni con los
+    avisos sin sonido. Además, un aviso recién llegado ya no se toma por el panel de Android aunque hayan tocado arriba (`suPanel`, `quita`). Se apaga en «Panel de MoonOS» → «Avisos arriba».
+    Android 8 no manda ese evento: ahí se confía en que asoma los urgentes. Prueba: `probar-avisos.sh`. «Copiar diagnóstico» dice cuántos asomó cada uno.
   - **Pantalla de bloqueo (0.1.5, edición completa, la pidió el dueño):** `Bloqueo.java` es una pantalla que va *encima* del bloqueo de Android (`showWhenLocked`), se
     pone al apagar la pantalla y al deslizar le pide a Android que abra. El PIN, el patrón y la huella son siempre los de Android: no se pueden ni se deben
     cambiar. Si algo falla, se quita y queda la de Android. Los avisos muestran solo la app y cuántos son, salvo que la persona active «Leer avisos bloqueado».

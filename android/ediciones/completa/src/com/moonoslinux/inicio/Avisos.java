@@ -27,8 +27,8 @@ public final class Avisos extends NotificationListenerService {
     @Override public void onListenerDisconnected() { suelta(); }
     @Override public void onDestroy() { suelta(); if (hilo != null) hilo.quitSafely(); super.onDestroy(); }
     private void suelta() { if (yo == this) { yo = null; lista = new ArrayList<>(); if (sesiones != null) sesiones.removeOnActiveSessionsChangedListener(oye); elige(null); avisa(); } }
-    static long llego = -99999; private final Ranking puesto = new Ranking(); @Override public void onNotificationPosted(StatusBarNotification n, RankingMap r) { llego = SystemClock.uptimeMillis(); if (r != null && r.getRanking(n.getKey(), puesto) && puesto.getImportance() >= android.app.NotificationManager.IMPORTANCE_HIGH) asoma(n); pide(90); }
-    @Override public void onNotificationRemoved(StatusBarNotification n) { if (n.getKey().equals(llamada)) { llamada = ""; Sistema.seFue(); } pide(90); }
+    static long llego = -99999; private final Ranking puesto = new Ranking(); @Override public void onNotificationPosted(StatusBarNotification n, RankingMap r) { llego = SystemClock.uptimeMillis(); if (r != null && r.getRanking(n.getKey(), puesto)) { if (puesto.getImportance() >= android.app.NotificationManager.IMPORTANCE_HIGH) asoma(n); if (Sistema.yo != null) Sistema.yo.cartel.llega(this, n, puesto); } pide(90); }
+    @Override public void onNotificationRemoved(StatusBarNotification n) { if (Sistema.yo != null) Sistema.yo.cartel.seFue(n.getKey()); if (n.getKey().equals(llamada)) { llamada = ""; Sistema.seFue(); } pide(90); }
     /** Un aviso común se asoma unos 5 segundos; el de una llamada, hasta que se contesta. */
     private String llamada = ""; private void asoma(StatusBarNotification n) { Notification a = n.getNotification(); boolean larga = a.fullScreenIntent != null || Notification.CATEGORY_CALL.equals(a.category); if (larga) llamada = n.getKey(); if (larga || llamada.isEmpty()) Sistema.seAsoma(larga ? 60000 : 7000); }
     @Override public void onNotificationRankingUpdate(RankingMap r) { pide(200); }
@@ -49,6 +49,11 @@ public final class Avisos extends NotificationListenerService {
             u.hora = n.getPostTime(); u.borrable = n.isClearable(); u.seVa = (a.flags & Notification.FLAG_AUTO_CANCEL) != 0; u.abre = a.contentIntent; int v = a.visibility; if (orden != null && orden.getRanking(n.getKey(), k)) { int w = -1000; if (Build.VERSION.SDK_INT >= 31) w = k.getLockscreenVisibilityOverride(); else if (k.getChannel() != null) w = k.getChannel().getLockscreenVisibility(); if (w != -1000) v = Math.min(v, w); } u.secreto = v == Notification.VISIBILITY_SECRET; u.publico = v == Notification.VISIBILITY_PUBLIC; l.add(u);          // lo que la app y la persona dejan ver con el celular bloqueado
         }
         mano.post(() -> { if (yo == this) { lista = l; avisa(); } });
+    }
+    /** Uno solo, para el cartel que se asoma arriba: así los demás se siguen leyendo recién al abrir el panel. */
+    void uno(StatusBarNotification n, java.util.function.Consumer<Uno> r) {
+        if (fondo != null) fondo.post(() -> { Notification a = n.getNotification(); Uno u = new Uno(); u.clave = n.getKey(); u.titulo = una(a.extras.getCharSequence(Notification.EXTRA_TITLE)); u.texto = una(a.extras.getCharSequence(Notification.EXTRA_TEXT)); if (u.texto.isEmpty()) u.texto = una(a.extras.getCharSequence(Notification.EXTRA_BIG_TEXT));
+            u.icono = icono(n.getPackageName()); u.app = u.icono.nombre; if (u.titulo.isEmpty()) u.titulo = u.app; u.hora = n.getPostTime(); u.borrable = n.isClearable(); u.seVa = (a.flags & Notification.FLAG_AUTO_CANCEL) != 0; u.abre = a.contentIntent; mano.post(() -> r.accept(u)); });
     }
     private static boolean resumen(StatusBarNotification n) { return (n.getNotification().flags & Notification.FLAG_GROUP_SUMMARY) != 0; }
     private static String una(CharSequence s) { return s == null ? "" : s.toString().replaceAll("\\s+", " ").trim(); }
