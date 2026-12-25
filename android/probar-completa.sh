@@ -21,7 +21,7 @@ adb shell settings put secure enabled_accessibility_services $P/$P.Sistema; adb 
 if [ "$API" -ge 30 ]; then for k in "Ana|¿Jugamos en la noche? Ya instalé MoonOS en el notebook y quedó buenísimo, después te muestro" "Correo|Tu pedido va en camino" "Discord|Quantum: subí la barra nueva"; do adb shell "cmd notification post -S bigtext -t '${k%%|*}' 'n${k%%|*}' '${k#*|}'" >/dev/null 2>&1; done; fi
 adb shell screenrecord --bit-rate 12000000 --time-limit 170 /sdcard/v.mp4 & V=$!; sleep 2
 es "tira=2" "en la pantalla de inicio, solo el borde"; es "oculta=1" "en el inicio no se ve la barra de Android"
-adb shell am start -W -a android.settings.SETTINGS >/dev/null; es "tira=1" "la barra de MoonOS encima de otra app"; es "oculta=0" "sabe que la app no está en pantalla completa"; sleep 1.5; foto barra-en-otra-app; quieto "la barra encima de otra app"
+adb shell am start -W -a android.settings.SETTINGS >/dev/null; es "tira=1" "la barra de MoonOS encima de otra app"; es "oculta=0" "sabe que la app no está en pantalla completa"; sleep 1.5; foto barra-en-otra-app; es "asoma=0" "no queda ningún aviso asomado"; quieto "la barra encima de otra app"
 baja; es "panel=1" "deslizar desde arriba abre el panel de MoonOS"; es "x=100" "el panel baja entero"; como "primer panel"; sleep 1.2; foto panel
 a=$(adb shell settings get global wifi_on | tr -d '\r'); t tap $(donde wifi); vale global wifi_on "$a" "Wi-Fi"; sleep 1; foto panel-wifi; t tap $(donde wifi)
 if [ "$API" -ge 33 ]; then a=$(adb shell settings get global bluetooth_on | tr -d '\r'); t tap $(donde bluetooth); vale global bluetooth_on "$a" "Bluetooth"; t tap $(donde bluetooth); fi

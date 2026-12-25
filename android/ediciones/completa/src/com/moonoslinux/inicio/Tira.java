@@ -48,6 +48,8 @@ final class Tira extends FrameLayout {
     void inicio() { removeCallbacks(suelta); queda = Sistema.enInicio && modo == 1 && !U.si("barra", false); if (queda) { llego = SystemClock.uptimeMillis(); postDelayed(suelta, 250); } llena = duda = false; if (!Sistema.enInicio) salio = SystemClock.uptimeMillis(); mide(); if (!Sistema.enInicio) postDelayed(mira, 700); }
     private static final int ABRIENDO = 1200; private long salio;
     boolean llena() { return llena; }
+    /** Dónde termina la barra (con la isla cerrada). */
+    float abajo() { return Math.max(arriba, U.dp(32)); }
     /** Cuántas veces se fue antes de tiempo, al volver al inicio o al abrir una app: ahí se asoma la barra de Android. Lo mira la prueba, porque dura 2 décimas y una captura se lo puede perder. */
     private int apuros;
     String estado() { return "tira=" + modo + " apuros=" + apuros + " oculta=" + (oculta() ? 1 : 0); }

@@ -41,9 +41,9 @@ import java.util.*;
     /** ¿Es el aviso que se espera? Hay celulares que lo muestran en una ventana aparte, sin decir que es su panel. */
     boolean espera(String t) { return pend != null && listo != null && listo.titulo.length() > 1 && t.contains(listo.titulo); }
     private void revisa() {
-        StatusBarNotification n = pend; if (n == null) return; if (s.noAsoma() || !Sistema.enInicio && n.getPackageName().equals(s.debajo())) { pend = null; return; }
+        StatusBarNotification n = pend; if (n == null) return; if (s.noAsoma()) { pend = null; return; }
         if (alto && (Build.VERSION.SDK_INT < 30 || s.loAsomo(cuando))) { suyos++; pend = null; return; }          // antes de Android 11 no siempre lo cuenta: se le cree
-        if (!alto && s.llena()) { pend = null; return; }          // en un juego o un video a pantalla completa, solo los urgentes
+        if (!Sistema.enInicio && n.getPackageName().equals(s.debajo()) || !alto && s.llena()) { pend = null; return; }          // la app que lo manda ya está a la vista; y en un juego o un video a pantalla completa, solo los urgentes
         if (listo == null || s.asomando()) { if (++veces < 12) mano.postDelayed(revisa, listo == null ? 100 : 900); else pend = null; return; }
         pend = null; nuestros++; U.nota("aviso que Android no asomó (" + (alto ? "urgente" : "común") + "): lo asoma MoonOS"); muestra(listo);
     }
@@ -53,14 +53,16 @@ import java.util.*;
         u = q; float w = getResources().getDisplayMetrics().widthPixels; an = Math.min(w - 2 * mg, U.dp(440)); String z = u.app.equals(u.titulo) ? "ahora" : u.app; if (chico.measureText(z) > an * .34f) z = TextUtils.ellipsize(z, new TextPaint(chico), an * .34f, TextUtils.TruncateAt.END).toString(); de = z;
         titulo = TextUtils.ellipsize(u.titulo, new TextPaint(tit), an - U.dp(88) - chico.measureText(z), TextUtils.TruncateAt.END).toString(); texto = u.texto.isEmpty() ? null : StaticLayout.Builder.obtain(u.texto, 0, u.texto.length(), cuerpo, Math.round(an - U.dp(76))).setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END).build();
         al = texto == null ? U.dp(62) : Math.max(U.dp(62), U.dp(33) + texto.getHeight() + U.dp(14)); setContentDescription(u.app + ": " + u.titulo + ". " + u.texto);
-        if (lp == null) { lp = Tira.ventana(0, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL); lp.setTitle("MoonOS: aviso"); } lp.width = Math.round(an + 2 * mg); lp.height = Math.round(al + 2 * mg); lp.y = Math.round(s.arriba() + U.dp(5) - mg);
+        if (lp == null) { lp = Tira.ventana(0, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL); lp.setTitle("MoonOS: aviso"); } lp.width = Math.round(an + 2 * mg); lp.height = Math.round(al + 2 * mg); lp.y = Math.round(s.bajoLaBarra() + U.dp(5) - mg);
         dx = dy = 0; vuelta.fija(0); if (!puesto) { puesto = true; ap.fija(0); wm.addView(this, lp); } else wm.updateViewLayout(this, lp); seVa = false; ap.a(1); cuenta(); invalidate();
     }
     private String de = ""; private void cuenta() { mano.removeCallbacks(fuera); mano.postDelayed(fuera, llamada ? 30000 : 5500); }
     void fuera() { mano.removeCallbacks(fuera); if (!puesto || seVa) return; seVa = true; ap.a(0); }
     /** Ya: el celular se bloqueó o se apagó la pantalla. */
-    void saca() { pend = null; mano.removeCallbacks(fuera); mano.removeCallbacks(revisa); if (!puesto) return; puesto = seVa = false; u = null; ap.fija(0); wm.removeViewImmediate(this); }
-    private void va(float x) { if (seVa && puesto && x <= .01f) { mano.post(() -> { if (seVa) saca(); }); return; } invalidate(); }
+    void saca() { pend = null; mano.removeCallbacks(revisa); quita(); }
+    /** Solo la ventana: si mientras se iba llegó otro aviso, ese sigue en camino. */
+    private void quita() { mano.removeCallbacks(fuera); if (!puesto) return; puesto = seVa = false; u = null; ap.fija(0); wm.removeViewImmediate(this); }
+    private void va(float x) { if (seVa && puesto && x <= .01f) { mano.post(() -> { if (seVa) quita(); }); return; } invalidate(); }
 
     /** Sale desde la isla: crece y baja un poco. */
     @Override protected void onDraw(Canvas c) {

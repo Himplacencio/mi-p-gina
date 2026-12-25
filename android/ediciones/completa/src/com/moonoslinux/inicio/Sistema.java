@@ -89,6 +89,7 @@ public final class Sistema extends AccessibilityService implements Casa {
     // ---- lo que el cartel necesita saber (ver Asoma)
     private long asomado = -99999, guardado = -99999;
     String debajo() { return debajo; }
+    float bajoLaBarra() { return tira.abajo(); }
     boolean llena() { return !enInicio && tira.llena(); }
     /** Con el celular bloqueado, la pantalla apagada o el panel abierto no se asoma nada: ya se ve en otra parte. */
     boolean noAsoma() { return bloqueado() || !energia.isInteractive() || panel.abierto; }

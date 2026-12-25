@@ -11,12 +11,12 @@ bash "$AQUI/prueba/construir.sh" "$T/prueba.apk" >/dev/null && adb install -r "$
 adb shell wm size 1080x2404; adb shell wm density 440; sleep 2; adb logcat -c; adb logcat -b crash -c; adb shell cmd package set-home-activity $P/.Inicio; adb shell am start -W -n $P/.Inicio >/dev/null
 adb shell settings put secure enabled_accessibility_services $P/$P.Sistema; adb shell settings put secure accessibility_enabled 1; if [ "$API" -ge 28 ]; then adb shell cmd notification allow_listener $P/$P.Avisos; else adb shell settings put secure enabled_notification_listeners $P/$P.Avisos; fi; sleep 5; es "panel=0" "el servicio está puesto"
 adb shell am broadcast -f 0x10000020 -n $Q/.Manda --ei importa 2 --es titulo Nada --es texto Nada >/dev/null; sleep 1          # la primera vez Android tarda en encender la app
-donde() { if [ "$1" = app ]; then adb shell am start -W -n $Q/.Juego --ez normal true >/dev/null; else t keyevent HOME; fi; sleep 2.5; }
+donde() { if [ "$1" = ajustes ]; then adb shell am start -W -a android.settings.SETTINGS >/dev/null; elif [ "$1" = app ]; then adb shell am start -W -n $Q/.Juego --ez normal true >/dev/null; else t keyevent HOME; fi; sleep 2.5; }
 manda() { adb shell "am broadcast -f 0x10000020 -n $Q/.Manda --ei importa $1 --ei id $2 --es titulo '$3' --es texto '$4' $5" >/dev/null; }
 # cuánto cambió la parte de arriba de la pantalla, debajo de la barra, en cada momento
 mira() { adb shell 'for i in 1 2 3 4; do screencap /sdcard/a$i.raw; sleep .6; done'; local r= i; for i in 1 2 3 4; do adb pull /sdcard/a$i.raw "$T/a$i" >/dev/null 2>&1; r="$r $(python3 "$AQUI/comparar.py" --franja 180 330 "$T/sin" "$T/a$i" | cut -d. -f1)"; done; echo $r; }
 id=10
-# aviso <nombre> <app|inicio> <importancia> <1 si se tiene que ver> <qué hacer justo antes>
+# aviso <nombre> <app: la misma que lo manda|ajustes: otra app|inicio> <importancia> <1 si se tiene que ver> <qué hacer justo antes>
 aviso() {
     adb shell am force-stop $Q; donde $2; adb exec-out screencap > "$T/sin"; id=$((id + 1)); eval "$5"; adb logcat -c; manda $3 $id "Ana $id" "¿Jugamos en la noche?"; sleep .7; local v x s=0; v=$(mira); x=$(sis); for q in $v; do [ "$q" -ge 15 ] && s=$((s + 1)); done
     echo "Aviso «$1» ($2, importancia $3): se ve en $s de 4 capturas ($v) · $(grep -oE 'panel=[01]|asoma=[0-9]|suyos=[0-9]+|nuestros=[0-9]+' <<< "$x" | tr '\n' ' ')· $(adb logcat -d -s MoonOS:I | grep -cE 'guarda el de Android') veces se guardó lo de Android"
@@ -25,19 +25,20 @@ aviso() {
 }
 # deslizar la isla hacia arriba no hace nada, pero cuenta como tocar el borde
 arriba='t swipe 450 72 450 4 90; sleep .3'; panel='t swipe 540 12 540 1700 260; es "x=100" "el panel"; t keyevent BACK; es "puesto=0" "cerrar el panel"'
-for d in app inicio; do
+for d in ajustes inicio; do
     aviso alto $d 4 1; aviso alto-tocando-arriba $d 4 1 "$arriba"; aviso alto-tras-el-panel $d 4 1 "$panel"; aviso medio $d 3 1; aviso medio-tocando-arriba $d 3 1 "$arriba"
 done
-aviso bajo app 2 0
+aviso bajo ajustes 2 0; aviso alto app 4 1; aviso medio app 3 0          # la que lo manda ya está a la vista: solo los urgentes, que asoma Android
 # cada uno lo muestra uno solo: los urgentes Android, los comunes MoonOS (antes de Android 11 no siempre se sabe)
-[ "$API" -lt 30 ] || { [ "$(dato suyos)" -ge 6 ] && [ "$(dato nuestros)" -ge 4 ]; } || MAL+=("no se repartieron bien: $(sis | grep -oE 'suyos=.*bajos=[0-9]+')")
+[ "$API" -lt 30 ] || { [ "$(dato suyos)" -ge 6 ] && [ "$(dato nuestros)" = 4 ]; } || MAL+=("no se repartieron bien: $(sis | grep -oE 'suyos=.*bajos=[0-9]+')")
 # una descarga que cambia a cada rato no se asoma
-q=$(dato nuestros); donde app; for v in 10 20 30; do manda 3 90 Mapa "Van $v" "--ei baja $v"; sleep .4; done; sleep 2; [ "$(dato nuestros)" = "$q" ] || MAL+=("una descarga se asoma arriba")
+q=$(dato nuestros); donde ajustes; for v in 10 20 30; do manda 3 90 Mapa "Van $v" "--ei baja $v"; sleep .4; done; sleep 2; [ "$(dato nuestros)" = "$q" ] || MAL+=("una descarga se asoma arriba")
 # tocarlo abre la app; hacia arriba se va; hacia abajo trae el panel
 encima() { local f; for _ in $(seq 1 12); do f=$(adb shell dumpsys window | tr -d '\r' | grep -m1 mCurrentFocus); [[ "$f" == *"$1"* ]] && return; sleep .4; done; MAL+=("$2: adelante está «$f»"); }
 sale() { manda 3 $1 "Ana $1" "Ya instalé MoonOS en el notebook y quedó buenísimo, después te muestro cómo se ve todo con el fondo nuevo"; es "asoma=1" "sale el aviso ($2)"; sleep .8; }
 adb shell am force-stop $Q; donde inicio; sale 71 "para tocarlo"; foto cartel-inicio; t tap $(dato cartel | tr , ' '); encima $Q "tocar el aviso abre la app"; es "asoma=0" "al tocarlo se va"; donde app; adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 1.5
 sale 72 "para subirlo"; foto cartel-app; read -r x y < <(dato cartel | tr , ' '); t swipe $x $y $x $((y - 120)) 120; es "asoma=0" "hacia arriba se va"; [ -n "$(adb shell dumpsys notification | grep -m1 "pkg=$Q")" ] || MAL+=("al subirlo se borró el aviso")
+sleep 1; sale 80 "para que llegue otro"; adb shell "input swipe $x $y $x $((y - 120)) 120; am broadcast -f 0x10000020 -n $Q/.Manda --ei importa 3 --ei id 79 --es titulo Luis --es texto Hola" >/dev/null; es "asoma=1" "el que llega mientras el otro se va no se pierde"; es "asoma=0" "ese también se va solo"
 sale 73 "para bajarlo"; t swipe $x $y $x $((y + 700)) 200; es "x=100" "hacia abajo trae el panel"; es "asoma=0" "con el panel no queda el aviso"; manda 3 74 "Ana 74" "Con el panel abierto"; sleep 2; es "asoma=0" "con el panel abierto no se asoma"; t keyevent BACK; es "puesto=0" "cerrar el panel"
 sale 75 "para esperarlo"; sleep 6; es "asoma=0" "se va solo"; quieto "después de un aviso"
 manda 3 75 "Ana 75" "Ya instalé MoonOS en el notebook y quedó buenísimo, después te muestro cómo se ve todo con el fondo nuevo"; sleep 2; es "asoma=0" "el mismo aviso otra vez no molesta"
