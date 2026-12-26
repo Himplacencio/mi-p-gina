@@ -103,6 +103,39 @@ PlasmoidItem {
     readonly property var lanzadoresGuardados: Plasmoid.configuration.launchers
     onLanzadoresGuardadosChanged: cargarLanzadores()
 
+    // ---- Apps agregadas con «Añadir al panel» ----
+    // El menú de KDE no conoce este dock: deja la app al lado, como un widget suelto que no crece ni
+    // toma el estilo de los demás. Aquí se fija en el dock y, solo si quedó fijada, se quita el suelto.
+    // Los accesos que no son apps (carpetas, páginas) se dejan como están.
+    property var recogidos: []
+    function lanzadorDe(url) {
+        const u = String(url)
+        if (!u.endsWith(".desktop")) return ""
+        const m = u.match(/\/share\/applications\/([^\/]+\.desktop)$/)
+        return m ? "applications:" + decodeURIComponent(m[1]) : u
+    }
+    function recogerSueltos() {
+        const caja = Plasmoid.containment
+        if (!caja || copiando) return
+        for (const suelto of Array.from(caja.applets)) {
+            if (suelto.pluginName !== "org.kde.plasma.icon" || recogidos.indexOf(suelto.id) >= 0) continue
+            const app = lanzadorDe(suelto.url)
+            const quitar = suelto.internalAction("remove")
+            if (!app || !quitar || !quitar.enabled) continue
+            if (tareas.launcherPosition(app) < 0) fijarOQuitar(app, false)
+            if (tareas.launcherPosition(app) < 0) continue
+            recogidos.push(suelto.id)
+            quitar.trigger()
+            quitar.trigger()     // la segunda vez lo quita del todo, sin el aviso de «deshacer»
+        }
+    }
+    // un momento después: el widget recién agregado todavía no termina de cargar su app
+    Timer { id: recoger; interval: 1200; running: true; onTriggered: root.recogerSueltos() }
+    Connections {
+        target: Plasmoid.containment
+        function onAppletAdded() { recoger.restart() }
+    }
+
     // ---- La lupa ----
     // lugar extra a los lados (los íconos se separan al crecer) y arriba (crecen hacia arriba)
     // cuánto pueden salirse los íconos por cada lado del dock al separarse (sin tapar la papelera)

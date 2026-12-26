@@ -127,6 +127,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - la grabación de la VM se hizo con el modo `actualizar`;
   - también se pueden usar las capturas de `moonos-actualizar` con `MOONOS_DRY=1 MOONOS_SHOT=…`;
   - falta montarlo.
+- **Apps sueltas al lado del dock (26 de diciembre, lo reportó el dueño):** el menú de KDE solo conoce sus propios docks y ofrece «Añadir al panel», que deja un widget
+  `org.kde.plasma.icon` que no crece. `recogerSueltos()` en `org.moonos.dock` lo fija en el dock y quita el suelto (solo apps: las carpetas y páginas se quedan).
 - **Dock nuevo:** activar el cambio automático para los PCs ya instalados (`moonos-dock-nuevo`,
   apagado con `MOONOS_DOCK_NUEVO`) después de que el dueño lo pruebe en su PC.
 - **Estilo macOS (diciembre de 2026):** íconos «MoonOS-Sur» (WhiteSur **sin el logo ni los íconos de Apple**:
