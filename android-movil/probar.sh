@@ -67,7 +67,7 @@ estado | grep -qE "\[(Clock|Reloj)\]" && mal "las apps del celular salen mezclad
 dock Tienda; espera app=tienda "abre la Tienda"; sleep 1; foto tienda; toca '^Agregar TikTok$'; ve; en '^Abrir TikTok$' >/dev/null && echo "bien: agrega una página con un toque" || mal "la Tienda no agregó la página"; sleep 3; foto tienda-agregada; sube; espera app=- "de la Tienda al inicio"; sleep .8; estado | grep -q '\[TikTok\]' && echo "bien: la página queda en el dock" || mal "la página no quedó en el dock"
 cayo "con los gestos"
 # las páginas de verdad: solo se fotografían (dependen de internet y de cada sitio), para revisarlas a ojo antes de ofrecerlas en la Tienda
-if [ "$API$3" = 34gestos ]; then dock Navegador; sleep 2; for u in $(grep -oE '"https://[^"]+"' "$AQUI/src/com/moonoslinux/inicio/Tienda.java" | tr -d '"' | grep / | grep -v apple-touch | sort -u); do [ "$u" = https:// ] && continue; toca '^Dirección$|Busca en internet'; t text "$u"; t keyevent ENTER; sleep 9; foto "sitio-$(echo "$u" | sed -E 's#https://##; s#[^a-z0-9.]+#-#g')"; done; sube; cayo "con las páginas de verdad"; fi
+if [ "$API$3" = 34gestos ]; then dock Navegador; sleep 2; for u in $(grep -oE '"https://[^"]+"' "$AQUI/src/com/moonoslinux/inicio/Tienda.java" | tr -d '"' | grep / | grep -v apple-touch | sort -u); do [ "$u" = https:// ] && continue; toca '^Dirección$|Busca en internet'; t text "$u"; t keyevent ENTER; sleep 9; foto "sitio-$(echo "$u" | sed -E 's#https://##; s#[^a-z0-9.]+#-#g')"; adb get-state >/dev/null 2>&1 || { echo "El celular virtual se apagó con $u:"; tail -25 /tmp/emu.log; exit 1; }; done; sube; cayo "con las páginas de verdad"; fi
 fi
 
 if [[ $PARTES == *2* ]]; then          # el navegador
