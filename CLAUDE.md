@@ -290,8 +290,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     que Argentina ganó el Mundial 2010, y que la capital de Australia es Sídney) y falla con las órdenes: por eso van con reglas. Pide casi 2 GB de memoria: recomendada para celulares de 8 GB o más.
   - El motor es llama.cpp (`motor/`, versión fija) en un proceso aparte: se apaga solo sin uso, y si Android lo mata por memoria, el chat sigue.
   - Lo que llega de otra app queda escrito pero no se manda solo, y lo que contesta la IA nunca se toma como orden. **Falta probarla en un celular de verdad** (velocidad y batería sin medir).
-  - «Mi API» es la opción recomendada (lo dijo el dueño: no exige al equipo). Los servicios retiran modelos seguido: revisar los de `Api.java` y los de `SERVICIOS` en `moonos-ia` (en el PC siguen
-    puestos dos viejos: `llama-3.3-70b-versatile`, retirado por Groq en agosto, y `gemini-2.5-flash`, con retiro desde el 1 de diciembre).
+  - «Mi API» es la opción recomendada (lo dijo el dueño: no exige al equipo). Los servicios retiran modelos seguido: revisar los de `Api.java` y los de `SERVICIOS` en `moonos-ia`; en el PC, los que se retiren se agregan a `RETIRADOS`,
+    que también cambia lo que cada persona guardó.
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
   prometer un día exacto.
