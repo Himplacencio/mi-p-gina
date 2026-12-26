@@ -5,24 +5,24 @@ nbd0      40G
 Disklabel type: dos
 /dev/nbd0p1 *     2048 83886079 83884032  40G 83 Linux
 --- GRUB (/boot/grub/grub.cfg)
-menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-8e63c54b-0e52-4944-9a1a-b58858309089' {
-	linux	/@/boot/vmlinuz-linux-zen root=UUID=8e63c54b-0e52-4944-9a1a-b58858309089 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-278aa5d5-38d1-4b3d-b758-455ee920f111' {
+	linux	/@/boot/vmlinuz-linux-zen root=UUID=278aa5d5-38d1-4b3d-b758-455ee920f111 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 	initrd	/@/boot/initramfs-linux-zen.img
-		linux	/@/boot/vmlinuz-linux-zen root=UUID=8e63c54b-0e52-4944-9a1a-b58858309089 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+		linux	/@/boot/vmlinuz-linux-zen root=UUID=278aa5d5-38d1-4b3d-b758-455ee920f111 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 		initrd	/@/boot/initramfs-linux-zen.img
-		linux	/@/boot/vmlinuz-linux-zen root=UUID=8e63c54b-0e52-4944-9a1a-b58858309089 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+		linux	/@/boot/vmlinuz-linux-zen root=UUID=278aa5d5-38d1-4b3d-b758-455ee920f111 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 		initrd	/@/boot/initramfs-linux-zen-fallback.img
 ✅ GRUB carga /boot/vmlinuz-linux-zen con root=UUID
 ✅ GRUB carga initramfs-linux-zen.img
 --- /boot
-total 257756
-drwxr-xr-x 1 root root       152 Dec 25 17:50 .
-dr-xr-xr-x 1 root root       156 Dec 25 17:49 ..
-drwxr-xr-x 1 root root        78 Dec 25 17:50 grub
--rw------- 1 root root 229981495 Dec 25 17:50 initramfs-linux-zen-fallback.img
--rw------- 1 root root  15165209 Dec 25 17:50 initramfs-linux-zen.img
--r--r--r-- 1 root root  18788864 Dec 25 17:11 vmlinuz-linux-zen
-✅ el kernel de /boot es idéntico al del paquete (7.3.10-zen1-1-zen)
+total 257808
+drwxr-xr-x 1 root root       152 Dec 26 16:32 .
+dr-xr-xr-x 1 root root       156 Dec 26 16:31 ..
+drwxr-xr-x 1 root root        78 Dec 26 16:32 grub
+-rw------- 1 root root 230032695 Dec 26 16:32 initramfs-linux-zen-fallback.img
+-rw------- 1 root root  15165209 Dec 26 16:32 initramfs-linux-zen.img
+-r--r--r-- 1 root root  18788864 Dec 26 15:24 vmlinuz-linux-zen
+✅ el kernel de /boot es idéntico al del paquete (7.3.11-zen1-2-zen)
 ✅ initramfs-linux-zen.img existe (15M)
 ✅ initramfs-linux-zen-fallback.img existe (220M)
 --- Huecos en /boot (GRUB en btrfs no lee bien los archivos con huecos)
@@ -41,15 +41,15 @@ drwxr-xr-x 1 root root        78 Dec 25 17:50 grub
 (sin lsinitcpio aquí: no se revisa el initramfs)
 --- Registro del primer arranque
 IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
-  0 52796bd351e741a9b07b612704289265 Fri 2026-12-25 17:51:57 UTC Fri 2026-12-25 17:55:39 UTC
-Linux version 7.3.10-zen1-1-zen (linux-zen@archlinux) (gcc (GCC) 16.2.1 20260810, GNU ld (GNU Binutils) 2.47) #1 ZEN SMP PREEMPT_DYNAMIC Sat, 19 Dec 2026 13:52:31 +0000
-Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=8e63c54b-0e52-4944-9a1a-b58858309089 rw rootflags=subvol=@ quiet nowatchdog loglevel=3
+  0 ae3655ea6a1244369e936245752b11e5 Sat 2026-12-26 16:33:35 UTC Sat 2026-12-26 16:37:18 UTC
+Linux version 7.3.11-zen1-2-zen (linux-zen@archlinux) (gcc (GCC) 16.2.1 20260810, GNU ld (GNU Binutils) 2.47) #1 ZEN SMP PREEMPT_DYNAMIC Thu, 24 Dec 2026 20:00:24 +0000
+Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=278aa5d5-38d1-4b3d-b758-455ee920f111 rw rootflags=subvol=@ quiet nowatchdog loglevel=3
 ✅ arrancó el kernel linux-zen
 ✅ llegó al modo gráfico (graphical.target)
 ✅ arrancó la pantalla de inicio (SDDM)
 --- Revisión del registro (por si le faltan líneas)
 --- Errores del primer arranque
-[    1.692311] moonos-x8664 kernel: virt/tdx: TDX not supported by the host platform
-[  223.266627] moonos-x8664 dbus-broker-launch[419]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
+[    1.363753] moonos-x8664 kernel: virt/tdx: TDX not supported by the host platform
+[  223.832281] moonos-x8664 dbus-broker-launch[419]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
 
 REVISION-OK
