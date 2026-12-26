@@ -18,7 +18,7 @@ import android.view.accessibility.AccessibilityEvent;
 /** El panel y la barra de MoonOS encima de todas las apps. Es un servicio de accesibilidad porque es la única forma que da Android; no puede leer la pantalla (ver res/xml/sistema.xml). */
 public final class Sistema extends AccessibilityService implements Casa {
     static Sistema yo; static boolean enInicio;
-    Panel panel; Asoma cartel; private Tira tira; private String sombra = "", rapidos = ""; private KeyguardManager bloqueo; private PowerManager energia;
+    Panel panel; Asoma cartel; private Gestos gestos; private Tira tira; private String sombra = "", rapidos = ""; private KeyguardManager bloqueo; private PowerManager energia;
     private final BroadcastReceiver pantalla = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { panel.saca(); cartel.saca(); Bloqueo.pon(Sistema.this); } if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) Bloqueo.enciende(Sistema.this); if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) Bloqueo.abierto(); if (Intent.ACTION_CLOSE_SYSTEM_DIALOGS.equals(i.getAction())) { if (i.hasExtra("reason")) panel.cierra(); return; } acomoda(); } };          // con «reason»: tocaron inicio o recientes
 
     // ---- lo que usa el resto de la app
@@ -42,7 +42,7 @@ public final class Sistema extends AccessibilityService implements Casa {
     static WindowManager.LayoutParams techo(int alto) { WindowManager.LayoutParams l = Tira.ventana(alto, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE); l.setTitle("MoonOS: techo"); return l; }
     /** En el inicio, el dedo bajó desde el borde de arriba: algunos celulares abren también lo suyo, y no siempre avisan. Se guarda lo de ellos y queda lo nuestro. */
     static void robado() { if (yo != null && !yo.recienAbierto()) yo.enVezDelDeAndroid(!yo.panel.recienCerrado(), 2); }
-    static String resumen() { return yo == null ? "panel: falta activarlo en Accesibilidad" : "panel puesto, " + yo.panel.estado() + " " + yo.tira.estado() + "\navisos arriba:" + yo.cartel.estado() + ", silencio " + Avisos.callado() + "\navisos " + (Avisos.yo != null) + " (" + Avisos.lista.size() + ")" + ", ajustes " + Settings.System.canWrite(yo) + "\nbusca «" + yo.sombra + "» o «" + yo.rapidos + "»"; }
+    static String resumen() { return yo == null ? "panel: falta activarlo en Accesibilidad" : "panel puesto, " + yo.panel.estado() + " " + yo.tira.estado() + "\navisos arriba:" + yo.cartel.estado() + ", silencio " + Avisos.callado() + "\nnavegación " + Settings.Secure.getInt(yo.getContentResolver(), "navigation_mode", -1) + yo.gestos.estado() + "\navisos " + (Avisos.yo != null) + " (" + Avisos.lista.size() + ")" + ", ajustes " + Settings.System.canWrite(yo) + "\nbusca «" + yo.sombra + "» o «" + yo.rapidos + "»"; }
     static Ajustes guia(Inicio in) {
         Ajustes a = new Ajustes(in, "Panel de MoonOS", "En todo el celular. No puede leer tu pantalla"); Uri yoMismo = Uri.fromParts("package", in.getPackageName(), null); java.util.function.BooleanSupplier no = () -> yo == null; a.falta = no; a.pide = "Apagado: toca «Activar» en «Panel y barra»";
         Ajustes.Fila t = a.pal(R.drawable.ic_celular, "Barra en todas las apps", "La de MoonOS tapa la de Android", "tira", true); t.luego = () -> { if (yo != null) yo.acomoda(); };
@@ -56,7 +56,7 @@ public final class Sistema extends AccessibilityService implements Casa {
     }
 
     @Override protected void onServiceConnected() {
-        U.prepara(this); yo = this; bloqueo = (KeyguardManager) getSystemService(KEYGUARD_SERVICE); energia = (PowerManager) getSystemService(POWER_SERVICE); panel = new Panel(this); tira = new Tira(this); cartel = new Asoma(this);
+        U.prepara(this); yo = this; bloqueo = (KeyguardManager) getSystemService(KEYGUARD_SERVICE); energia = (PowerManager) getSystemService(POWER_SERVICE); panel = new Panel(this); gestos = new Gestos(this); tira = new Tira(this); cartel = new Asoma(this);
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_SCREEN_ON); f.addAction(Intent.ACTION_USER_PRESENT); f.addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS); registerReceiver(pantalla, f);
         try { Resources r = getPackageManager().getResourcesForApplication("com.android.systemui"); sombra = texto(r, "accessibility_desc_notification_shade"); rapidos = texto(r, "accessibility_desc_quick_settings"); } catch (Exception e) { /* sin eso, no se reconoce el panel de Android y se deja */ }
         acomoda();
@@ -66,7 +66,7 @@ public final class Sistema extends AccessibilityService implements Casa {
     private static String texto(Resources r, String n) { int id = r.getIdentifier(n, "string", "com.android.systemui"); return id == 0 ? "" : r.getString(id); }
     @Override public boolean onUnbind(Intent i) { suelta(); return super.onUnbind(i); }
     @Override public void onDestroy() { suelta(); super.onDestroy(); }
-    private void suelta() { if (yo != this) return; yo = null; if (Techo.actual != null) Techo.actual.quita(); try { unregisterReceiver(pantalla); } catch (IllegalArgumentException e) { /* ya estaba suelto */ } tira.pon(false); panel.saca(); panel.termina(); cartel.saca(); }
+    private void suelta() { if (yo != this) return; yo = null; if (Techo.actual != null) Techo.actual.quita(); try { unregisterReceiver(pantalla); } catch (IllegalArgumentException e) { /* ya estaba suelto */ } tira.pon(false); gestos.quita(); panel.saca(); panel.termina(); cartel.saca(); }
     @Override public void onInterrupt() { }
 
     boolean ahorra() { return energia.isPowerSaveMode(); }
@@ -75,7 +75,16 @@ public final class Sistema extends AccessibilityService implements Casa {
     private boolean recienAbierto() { return Bloqueo.yo != null || SystemClock.uptimeMillis() - abierto < 1500; }
     private boolean cerrado; private long abierto;
     /** Con la pantalla apagada o bloqueada no va ni la barra ni el panel: solo la pantalla de bloqueo, que Android deja ir encima de la suya sin saltarse la clave. */
-    private void acomoda() { boolean b = bloqueado(); if (cerrado && !b) abierto = SystemClock.uptimeMillis(); cerrado = b; if (b) cartel.saca(); tira.pon(energia.isInteractive() && !b); tira.mide(); }
+    private void acomoda() { boolean b = bloqueado(); if (cerrado && !b) abierto = SystemClock.uptimeMillis(); cerrado = b; if (b) cartel.saca(); tira.pon(energia.isInteractive() && !b); tira.mide(); gestos.mide(); }
+    /** Con la pantalla apagada o bloqueada no hay nada nuestro encima. */
+    boolean dormido() { return !energia.isInteractive() || bloqueado(); }
+    /** La tira se dio cuenta de que una app entró o salió de pantalla completa. */
+    void cambioPantalla() { if (gestos != null) gestos.mide(); }
+    /** El interruptor de los gestos, en los ajustes de MoonOS. */
+    static Ajustes.Fila gestos(Inicio in, Ajustes a) {
+        Ajustes.Fila f = Ajustes.tras(a.pal(R.drawable.ic_gesto, "Gestos de MoonOS", "En vez de los tres botones", "gestos", false), () -> yo == null);
+        f.luego = () -> { if (yo != null) yo.gestos.mide(); if (U.si("gestos", false)) in.aviso(Gestos.yaTiene(in) ? "Tu celular ya tiene sus gestos: si chocan, apaga estos" : "Lados: volver. Línea de abajo: inicio, y si dejas el dedo quieto, recientes"); }; return f;
+    }
     @SuppressWarnings("deprecation") @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         if (yo != this || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return; acomoda(); tira.despierta(); String p = String.valueOf(e.getPackageName()), t = String.valueOf(e.getText());
         if (p.equals("com.android.systemui")) {          // se abrió el panel de Android por otro camino: se guarda y sale el nuestro
@@ -121,7 +130,7 @@ public final class Sistema extends AccessibilityService implements Casa {
     void va(String... accion) { panel.cierra(); Apps.ir(this, accion); }
 
     /** Para la prueba: cómo está todo y dónde está cada cosa. */
-    @Override protected void dump(java.io.FileDescriptor fd, java.io.PrintWriter w, String[] a) { w.println("MoonOS " + panel.estado() + " " + tira.estado() + cartel.estado() + " leidos=" + U.CUENTA[2] + " avisos=" + (Avisos.yo == null ? -1 : Avisos.lista.size()) + Bloqueo.estado()); }
+    @Override protected void dump(java.io.FileDescriptor fd, java.io.PrintWriter w, String[] a) { w.println("MoonOS " + panel.estado() + " " + tira.estado() + cartel.estado() + gestos.estado() + " leidos=" + U.CUENTA[2] + " avisos=" + (Avisos.yo == null ? -1 : Avisos.lista.size()) + Bloqueo.estado()); }
 
     // ---- la casa de la barra cuando va en la tira
     @Override public float arriba() { return tira.arriba; }

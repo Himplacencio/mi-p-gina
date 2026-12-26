@@ -268,6 +268,10 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - El panel se cierra solo cuando se abre *otra* app: el aviso de la app que ya estaba debajo y el cartel «pantalla completa» de Android no cuentan.
   - Sin el permiso de Accesibilidad no cambia nada fuera del inicio, y no se notaba (el dueño creyó que ya estaba todo puesto, porque los interruptores salían
     encendidos): desde la 0.1.5 la guía dice «Apagado» y los interruptores se ven apagados hasta que «Panel y barra» esté en «Listo».
+  - **Xiaomi y los gestos (0.1.11, 26 de diciembre):** un Xiaomi 14 Pro se quedó sin gestos al poner MoonOS de inicio. Es de Xiaomi: bloquea sus gestos con cualquier pantalla de inicio que no sea la
+    suya (Smart Launcher lo explica en su ayuda) y vuelve a los tres botones; ninguna app puede encenderlos. Por eso la completa trae los suyos, **apagados** de entrada (Ajustes → «Gestos de MoonOS»,
+    `Gestos.java`): lados para volver, línea de abajo para ir al inicio y, con el dedo quieto, recientes. Una franja tapa los tres botones (el dueño no quería verlos), pero ese espacio no se recupera.
+    Se quitan a pantalla completa, de lado y bloqueado. Prueba: `probar-gestos.sh`. **Falta probarlos en un Xiaomi de verdad.** En un vivo V50 la 0.1.9 funcionó bien (lo contó el dueño).
   - **«No me salen las opciones» (0.1.10, 26 de diciembre):** en la completa los ajustes tienen 13 filas y en una pantalla corta caben 11 o 12: al deslizar, «Panel de MoonOS» (la primera) quedaba
     escondida justo bajo el título, sin ninguna señal. Ahora «Activar» va en el título mientras falta el permiso y unas flechas avisan que hay más filas. Los celulares de la prueba son altos y ahí
     cabía todo: `probar-completa.sh` revisa también una pantalla corta. Los textos se achican o se cortan con «…» si no caben (`U.cabe`).

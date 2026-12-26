@@ -40,7 +40,7 @@ final class Tira extends FrameLayout {
         // recién salidos del inicio (que la tiene escondida) Android sigue diciendo «escondida» mientras la app termina de abrir: todavía no se le cree
         if (q && !llena && va < ABRIENDO) { duda = false; removeCallbacks(mira); postDelayed(mira, ABRIENDO - va + 20); mide(); return; }
         if (llena && !q && va < 2500) apuros++;
-        if (q && !llena && !duda) { duda = true; postDelayed(mira, 220); } else { llena = q; duda = false; } mide();          // se esconde recién a la segunda, por si es solo el cambio de una app a otra
+        if (q && !llena && !duda) { duda = true; postDelayed(mira, 220); } else { llena = q; duda = false; } s.cambioPantalla(); mide();          // se esconde recién a la segunda, por si es solo el cambio de una app a otra
     }
     /** Al volver al inicio se queda hasta que él ponga su copia encima (ver Techo): si no, se ve la barra de Android, que recién se está yendo. */
     private final Runnable suelta = new Runnable() { public void run() { if (queda && (Techo.actual == null || !Techo.actual.listo()) && SystemClock.uptimeMillis() - llego < 3000) { postDelayed(this, 50); return; } queda = false; mide(); } };
