@@ -15,6 +15,8 @@ abstract class Interna {
     void bordes(int arriba, int abajo) { if (raiz.getPaddingTop() != arriba || raiz.getPaddingBottom() != abajo) raiz.setPadding(0, arriba, 0, abajo); }
     /** Volver un paso adentro de la app. Si no hay a dónde volver, se va al inicio. */
     boolean atras() { return false; }
+    /** Se cerró el teclado. */
+    void sinTeclado() { }
     /** Queda adelante (puede llamarse más de una vez seguida). */
     void muestra() { }
     /** Deja de estar adelante: aquí se guarda lo que esté a medias. */

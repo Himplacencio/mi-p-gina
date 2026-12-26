@@ -22,6 +22,7 @@ final class Cuadro extends FrameLayout {
         TextView mal = Pieza.texto(in, "", 13, U.media, 0xFFFF8A97); Runnable listo = () -> { String s = campo.getText().toString().trim(), m = revisa.apply(s); if (m != null) { mal.setText(m); return; } cierra(); r.accept(s); };
         arma(t, null, "Cancelar", si, 0xFF7C68F0, listo); campo = Pieza.campo(in, ""); campo.setBackground(Pieza.fondo(0xFF2F2C42, 22)); campo.setText(antes); campo.setContentDescription(t); int p = antes.lastIndexOf('.'); campo.setSelection(0, p > 0 ? p : antes.length()); campo.setOnEditorActionListener((v, a, e) -> { listo.run(); return true; }); carta.addView(campo, 1, Pieza.lp(-1, U.r(48), 0, 0, 16, 0, 0)); carta.addView(mal, 2, Pieza.lp(-1, -2, 0, 6, 8, 0, 0)); campo.requestFocus(); in.abreTeclado(campo);
     }
+    void pista(String s) { if (campo != null) campo.setHint(s); }
     void cierra() { if (!abierta) return; abierta = false; in.teclado(false); ap.a(0); }
     void acomoda() { setPadding(0, Math.round(in.arriba), 0, Math.round(in.teclado)); }
 }

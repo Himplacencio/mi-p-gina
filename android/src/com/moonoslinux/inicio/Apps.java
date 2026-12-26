@@ -44,7 +44,10 @@ final class Apps {
     /** Un aviso de Android ya en camino puede llegar después de cerrar la pantalla: desde aquí no se carga ni se muestra nada más. */
     void cierra() { cerrada = true; vuelta++; la.unregisterCallback(oye); mano.removeCallbacksAndMessages(null); hilo.shutdown(); }
 
-    App propia(String clave, String nombre, Drawable i, Runnable r) { App a = new App(); a.clave = "moonos:" + clave; a.nombre = nombre; a.busca = limpio(nombre); a.propia = r; Paint med = U.texto(12, U.media, -1); a.corto = nombre; a.cortoAncho = med.measureText(nombre); dibuja(a, i, Math.round(U.dp(76))); propias.add(a); return a; }
+    App propia(String clave, String nombre, Drawable i, Runnable r) { App a = new App(); a.clave = "moonos:" + clave; a.propia = r; nombra(a, nombre); dibuja(a, i, Math.round(U.dp(76))); propias.add(a); return a; }
+    static void nombra(App a, String s) { android.text.TextPaint med = new android.text.TextPaint(U.texto(12, U.media, -1)); a.nombre = s; a.busca = limpio(s); a.corto = TextUtils.ellipsize(s, med, U.dp(80), TextUtils.TruncateAt.END).toString(); a.cortoAncho = med.measureText(a.corto); }
+    /** Se agregó o se quitó una propia: la lista se rehace sin volver a leer las del celular. */
+    void cambianPropias() { ArrayList<App> n = new ArrayList<>(); for (App a : todas) if (a.comp != null) n.add(a); pone(n); }
     /** Las propias aparecen de una vez, sin esperar a que se lean las del celular. */
     void primero() { if (todas.isEmpty()) pone(new ArrayList<>()); }
     static String limpio(String s) { return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT); }

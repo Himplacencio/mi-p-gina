@@ -21,7 +21,7 @@ import java.util.function.BiConsumer;
  */
 public final class Inicio extends Activity implements Casa {
     static final boolean MOVIL = true; interface Abre { void abre(); }
-    Apps apps; Fondo fondo; Escritorio esc; Cajon cajon; Dock dock; Mesa mesa; Fondos fondos; Centro centro; Fiesta fiesta; Cerrojo cerrojo; Barra barra; Menu menu; Burbuja burbuja; Cuadro cuadro; Linea linea; Arranque arranque; private Techo techo;
+    final ArrayList<Pagina> paginas = new ArrayList<>(); Apps apps; Fondo fondo; Escritorio esc; Cajon cajon; Dock dock; Mesa mesa; Fondos fondos; Centro centro; Fiesta fiesta; Cerrojo cerrojo; Barra barra; Menu menu; Burbuja burbuja; Cuadro cuadro; Linea linea; Arranque arranque; private Techo techo;
     final Abre ajustes = () -> abreApp("ajustes"), guia = ajustes; final boolean ofrece = false, ofrecePanel = false;
     Raiz raiz; float arriba, abajo, teclado; RectF muesca; boolean adelante, restaura; long toque; private boolean corta; private View video; private Runnable alSalir;
     private final Resorte sube = new Resorte(0, 90, .86f, x -> capas()), cede = new Resorte(0, 260, 1, x -> capas()); private final Runnable regresa = () -> cede.a(0), suelta = () -> { if (adelante && burbuja.abierta) { burbuja.cierra(); cede.a(0); } };
@@ -50,11 +50,22 @@ public final class Inicio extends Activity implements Casa {
     private void propias() {
         ponApp("archivos", "Archivos", R.drawable.ic_carpeta, 0xFF4FA3FF, 0xFF1C5BD8, null); ponApp("navegador", "Navegador", R.drawable.ic_globo, 0xFF3DD6C4, 0xFF0B7A8C, null); ponApp("notas", "Notas", R.drawable.ic_nota, 0xFFFFC25C, 0xFFE07A1F, null); ponApp("calculadora", "Calculadora", R.drawable.ic_calculadora, 0xFF6B6880, 0xFF2A2838, null); ponApp("ajustes", "Ajustes", R.drawable.ic_ajustes, 0xFF9E8BFF, 0xFF5238C9, null);
         ponApp("fondos", "Fondos", R.drawable.ic_fondos, 0xFFFF8FB1, 0xFFC03A78, () -> { cajon.cierra(); mesa.casa(); fondos.abre(); });
+        for (Pagina p : Pagina.lee()) { paginas.add(p); p.app = apps.propia(p.id(), p.nombre, p.dibujo(this), null); }
     }
     private void ponApp(String id, String n, int ic, int a, int z, Runnable r) { Drawable d = getDrawable(ic).mutate(); d.setTint(-1); int m = U.r(30); apps.propia(id, n, new AdaptiveIconDrawable(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{a, z}), new Margen(d)), r); }
     /** El dibujo al centro de un ícono, a la mitad de su tamaño. */
     private static final class Margen extends DrawableWrapper { Margen(Drawable d) { super(d); } @Override protected void onBoundsChange(Rect b) { int m = Math.round(b.width() * .335f); getDrawable().setBounds(b.left + m, b.top + m, b.right - m, b.bottom - m); } }
-    Interna crea(Apps.App a) { try { switch (a.clave) { case "moonos:archivos": return new Archivos(this); case "moonos:navegador": return new Navegador(this); case "moonos:notas": return new Notas(this); case "moonos:calculadora": return new Calculadora(this); case "moonos:ajustes": return new Ajustes(this); default: return null; } } catch (RuntimeException e) { U.nota("no abrió " + a.clave + ": " + e); aviso("No se pudo abrir " + a.nombre); return null; } }
+    Interna crea(Apps.App a) { try { switch (a.clave) { case "moonos:archivos": return new Archivos(this); case "moonos:navegador": return new Navegador(this); case "moonos:notas": return new Notas(this); case "moonos:calculadora": return new Calculadora(this); case "moonos:ajustes": return new Ajustes(this); default: Pagina p = pagina(a); return p == null ? null : new Navegador(this, p); } } catch (RuntimeException e) { U.nota("no abrió " + a.clave + ": " + e); aviso("No se pudo abrir " + a.nombre); return null; } }
+
+    // ---- las páginas puestas como apps
+    Pagina pagina(Apps.App a) { for (Pagina p : paginas) if (p.app == a) return p; return null; }
+    /** Pide la dirección y el nombre, y la pone junto a las demás apps. */
+    void agregaPagina() { cuadro.escribe("Agregar una página", "", "Seguir", s -> Navegador.esDireccion(s) ? null : "Escribe una dirección, como youtube.com", s -> { String u = Navegador.direccion(s); nombraPagina(u, Pagina.sugiere(u), null); }); cuadro.pista("Dirección, como youtube.com"); }
+    void nombraPagina(String url, String nombre, java.util.function.Consumer<Pagina> luego) { cuadro.escribe("¿Con qué nombre?", Pagina.corto(nombre), "Agregar", s -> s.isEmpty() ? "Escribe un nombre" : null, s -> { Pagina p = ponPagina(s, url); if (luego != null) luego.accept(p); aviso(apps.dock.contains(p.app) ? "Ya está en el dock" : "Ya está en «Todas las apps»"); }); }
+    Pagina ponPagina(String nombre, String url) { int n = 1; for (Pagina p : paginas) n = Math.max(n, p.n + 1); Pagina p = new Pagina(n, Pagina.corto(nombre), url); p.olvida(this); paginas.add(p); Pagina.guarda(paginas); p.app = apps.propia(p.id(), p.nombre, p.dibujo(this), null); apps.cambianPropias(); if (apps.dock.size() < 6) { apps.dock.add(p.app); apps.guardaDock(); } return p; }
+    private void quitaPagina(Pagina p) { Ventana v = mesa.de(p.app); if (v != null) mesa.cierra(v); paginas.remove(p); Pagina.guarda(paginas); p.olvida(this); U.pref.edit().remove(p.id()).apply(); apps.propias.remove(p.app); boolean d = apps.dock.contains(p.app); apps.cambianPropias(); if (d) apps.guardaDock(); }
+    private void cambiaNombre(Pagina p) { cuadro.escribe("Cambiar el nombre", p.nombre, "Cambiar", s -> s.isEmpty() ? "Escribe un nombre" : null, s -> { p.nombre = Pagina.corto(s); Pagina.guarda(paginas); Apps.nombra(p.app, p.nombre); if (!p.conIcono(this)) Apps.dibuja(p.app, p.dibujo(this), Math.round(U.dp(76))); cambioApps(); mesa.invalidate(); }); }
+
     boolean abierta(Apps.App a) { return mesa.de(a) != null; }
     static boolean deMoonOS(Apps.App a) { return a.clave.startsWith("moonos:"); }
     void abreApp(String id) { Apps.App a = apps.busca("moonos:" + id); if (a != null) lanza(a, dock.lugar(apps.dock.indexOf(a) + 1), null, -1); }
@@ -62,7 +73,7 @@ public final class Inicio extends Activity implements Casa {
         if (burbuja.abierta || cerrojo.abierta) return; centro.cierra(); if (a.propia != null) { a.propia.run(); return; } if (deMoonOS(a)) { mesa.abre(a, de); return; }
         burbuja.sale(a, de, d, i); raiz.removeCallbacks(suelta); if (U.mov()) cede.a(1); if (apps.abre(this, a, raiz, de)) raiz.postDelayed(suelta, 6000); else { burbuja.cierra(); cede.a(0); aviso("No se pudo abrir " + a.nombre); }
     }
-    private void cambioApps() { if (cajon == null) return; cajon.filtra(); dock.invalidate(); esc.invalidate(); centro.invalidate(); }
+    void cambioApps() { if (cajon == null) return; cajon.filtra(); dock.invalidate(); esc.invalidate(); centro.invalidate(); }
 
     // ---- medidas
     @SuppressLint("InternalInsetResource") private WindowInsets bordes(View v, WindowInsets i) {
@@ -70,7 +81,7 @@ public final class Inicio extends Activity implements Casa {
         corta = Build.VERSION.SDK_INT >= 30 && i.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout()).top > 0; if (Build.VERSION.SDK_INT >= 30) ponTeclado(i.getInsets(WindowInsets.Type.ime()).bottom);
         if (a != arriba || z != abajo || !Objects.equals(muesca, antes)) { arriba = a; abajo = z; raiz.post(() -> { ((FrameLayout.LayoutParams) dock.getLayoutParams()).height = U.r(140) + (int) abajo; dock.requestLayout(); cajon.mide(); mesa.ajusta(); barra.invalidate(); esc.invalidate(); linea.invalidate(); }); } return i;
     }
-    private void ponTeclado(float t) { if (t == teclado) return; teclado = t; if (t == 0 && Build.VERSION.SDK_INT < 30) raiz.postDelayed(this::guardaBarras, 120); raiz.post(() -> { if (mesa.activa != null) mesa.activa.acomoda(); cuadro.acomoda(); techo.pon(teclado > 0); linea.invalidate(); }); }
+    private void ponTeclado(float t) { if (t == teclado) return; teclado = t; if (t == 0 && Build.VERSION.SDK_INT < 30) raiz.postDelayed(this::guardaBarras, 120); raiz.post(() -> { if (mesa.activa != null) { mesa.activa.acomoda(); if (teclado == 0 && !cuadro.abierta) mesa.activa.que.sinTeclado(); } cuadro.acomoda(); techo.pon(teclado > 0); linea.invalidate(); }); }
     boolean tapaTeclado() { return Build.VERSION.SDK_INT >= 30 && corta; }
     boolean sinTecho(View v) { return v != barra && !(v == fondo && !capasOscuras()); }
     float ancho() { return raiz != null && raiz.getWidth() > 0 ? raiz.getWidth() : getResources().getDisplayMetrics().widthPixels; }
@@ -146,7 +157,7 @@ public final class Inicio extends Activity implements Casa {
     @Override @SuppressLint("WrongConstant") public void avisos() { if (cerrojo.abierta) return; try { Class.forName("android.app.StatusBarManager").getMethod("expandNotificationsPanel").invoke(getSystemService("statusbar")); } catch (Exception e) { aviso("Desliza desde el borde de arriba para ver tus notificaciones"); } }
 
     // ---- teclado, avisos y permisos de Android
-    void teclado(boolean s) { View v = getCurrentFocus(); if (!s) { ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(raiz.getWindowToken(), 0); if (v != null && v != raiz) raiz.requestFocus(); } }
+    void teclado(boolean s) { View v = raiz.findFocus(); if (!s) { ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(raiz.getWindowToken(), 0); if (v != null && v != raiz) raiz.requestFocus(); } }
     void abreTeclado(View v) { v.requestFocus(); v.postDelayed(() -> { if (v.isAttachedToWindow() && v.hasFocus()) ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(v, 0); }, 120); }
     void aviso(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
     private final HashMap<Integer, BiConsumer<Integer, Intent>> espera = new HashMap<>(); private int numero = 10;
@@ -162,12 +173,14 @@ public final class Inicio extends Activity implements Casa {
     boolean hayVideo() { return video != null; }
 
     // ---- menús
-    void menuEscritorio(float x, float y) { menu.muestra(x, y, null, new Menu.Cosa(R.drawable.ic_fondos, "Cambiar el fondo", -1, () -> fondos.abre()), new Menu.Cosa(R.drawable.ic_mando, "Centro de control", -1, () -> centro.abre()), new Menu.Cosa(R.drawable.ic_ajustes, "Ajustes", -1, ajustes::abre), new Menu.Cosa(R.drawable.ic_candado, "Bloquear", -1, () -> cerrojo.pon()), new Menu.Cosa(R.drawable.ic_salir, "Salir a Android", -1, this::sale)); }
+    void menuEscritorio(float x, float y) { menu.muestra(x, y, null, new Menu.Cosa(R.drawable.ic_fondos, "Cambiar el fondo", -1, () -> fondos.abre()), new Menu.Cosa(R.drawable.ic_mas, "Agregar una página", -1, this::agregaPagina), new Menu.Cosa(R.drawable.ic_mando, "Centro de control", -1, () -> centro.abre()), new Menu.Cosa(R.drawable.ic_ajustes, "Ajustes", -1, ajustes::abre), new Menu.Cosa(R.drawable.ic_candado, "Bloquear", -1, () -> cerrojo.pon()), new Menu.Cosa(R.drawable.ic_salir, "Salir a Android", -1, this::sale)); }
     void menuApp(Apps.App a, float x, float y) {
         ArrayList<Menu.Cosa> l = new ArrayList<>(); int i = apps.dock.indexOf(a); Ventana v = mesa.de(a);
         if (i >= 0) { if (i > 0) l.add(new Menu.Cosa(R.drawable.ic_atras, "Mover a la izquierda", -1, () -> mueve(a, -1))); if (i < apps.dock.size() - 1) l.add(new Menu.Cosa(R.drawable.ic_sigue, "Mover a la derecha", -1, () -> mueve(a, 1))); l.add(new Menu.Cosa(R.drawable.ic_ancla, "Quitar del dock", -1, () -> { apps.dock.remove(a); apps.guardaDock(); })); }
         else l.add(new Menu.Cosa(R.drawable.ic_ancla, "Poner en el dock", -1, () -> { if (apps.dock.size() >= 6) aviso("El dock está lleno: quita una app primero"); else { apps.dock.add(a); apps.guardaDock(); } }));
-        if (v != null) l.add(new Menu.Cosa(R.drawable.ic_cerrar, "Cerrar", -1, () -> mesa.cierra(v))); if (!deMoonOS(a)) l.add(new Menu.Cosa(R.drawable.ic_info, "Información", -1, () -> apps.info(a))); menu.muestra(x, y, deMoonOS(a) ? a.nombre : a.nombre + " · se abre en Android", l.toArray(new Menu.Cosa[0]));
+        Pagina g = pagina(a); if (g != null) { if (v != null) l.add(new Menu.Cosa(R.drawable.ic_recargar, "Recargar", -1, () -> ((Navegador) v.que).deNuevo())); l.add(new Menu.Cosa(R.drawable.ic_lapiz, "Cambiar el nombre", -1, () -> cambiaNombre(g))); }
+        if (v != null) l.add(new Menu.Cosa(R.drawable.ic_cerrar, "Cerrar", -1, () -> mesa.cierra(v))); if (g != null) l.add(new Menu.Cosa(R.drawable.ic_quitar, "Quitar de MoonOS", 0xFFFF8A97, () -> cuadro.pregunta("¿Quitar «" + g.nombre + "»?", "Se quita su ícono. Tu cuenta en esa página no cambia.", "Quitar", true, () -> quitaPagina(g))));
+        if (!deMoonOS(a)) l.add(new Menu.Cosa(R.drawable.ic_info, "Información", -1, () -> apps.info(a))); menu.muestra(x, y, deMoonOS(a) ? a.nombre : a.nombre + " · se abre en Android", l.toArray(new Menu.Cosa[0]));
     }
     private void mueve(Apps.App a, int d) { int i = apps.dock.indexOf(a); if (i < 0 || i + d < 0 || i + d >= apps.dock.size()) return; apps.dock.remove(i); apps.dock.add(i + d, a); apps.guardaDock(); }
     void diagnostico() { String s = "MoonOS Móvil " + version() + "\n" + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + " (" + Build.VERSION.SDK_INT + "), " + Build.DISPLAY + "\npantalla " + Math.round(ancho()) + "x" + Math.round(alto()) + ", arriba " + Math.round(arriba) + ", abajo " + Math.round(abajo) + ", muesca " + muesca + ", corta " + corta + "\n" + mesa.estado() + "\n" + U.gasto() + "\n" + U.notas(); getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Diagnóstico de MoonOS", s)); aviso("Copiado: pégalo en el chat"); }
