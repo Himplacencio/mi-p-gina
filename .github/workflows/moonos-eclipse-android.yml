@@ -1,0 +1,68 @@
+name: Eclipse para Android
+# Compila el motor de IA y la app (android-eclipse/) y la prueba en celulares virtuales; en Android 14 baja la IA y conversa de verdad.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['android-eclipse/**', '.github/workflows/moonos-eclipse-android.yml']
+permissions:
+  contents: read
+concurrency:
+  group: eclipse-android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Órdenes
+        run: mkdir -p /tmp/o && javac -encoding UTF-8 -d /tmp/o android-eclipse/src/com/moonoslinux/eclipse/Ordenes.java android-eclipse/prueba/PruebaOrdenes.java && java -Dstdout.encoding=UTF-8 -cp /tmp/o com.moonoslinux.eclipse.PruebaOrdenes
+      - id: guardado
+        uses: actions/cache@v4
+        with: { path: /tmp/motor, key: "motor-${{ hashFiles('android-eclipse/motor/*') }}" }
+      - name: Motor
+        if: steps.guardado.outputs.cache-hit != 'true'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.2.12479018" >/dev/null
+          ANDROID_NDK="$ANDROID_HOME/ndk/27.2.12479018" bash android-eclipse/motor/construir.sh /tmp/motor arm64-v8a x86_64
+      - name: App
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" >/dev/null
+          MOTOR=/tmp/motor ABIS="arm64-v8a x86_64" bash android-eclipse/construir.sh /tmp/eclipse.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: eclipse-apk, path: /tmp/eclipse.apk, retention-days: 7 }
+  probar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{ api: 28, ia: '' }, { api: 30, ia: '' }, { api: 34, ia: ia }]
+    env:
+      API: ${{ matrix.api }}
+      ANDROID_AVD_HOME: /home/runner/.android/avd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: eclipse-apk, path: /tmp }
+      - name: Herramientas
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          S="$ANDROID_HOME/cmdline-tools/latest/bin"; IMG="system-images;android-$API;google_apis;x86_64"; yes | "$S/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$S/sdkmanager" --install "platform-tools" "emulator" "$IMG" >/dev/null; mkdir -p "$ANDROID_AVD_HOME"; echo no | "$S/avdmanager" create avd -n cel -k "$IMG" -d pixel_5 >/dev/null; echo 'disk.dataPartition.size=8G' >> "$ANDROID_AVD_HOME/cel.avd/config.ini"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+      - name: Encender el celular virtual
+        run: |
+          nohup emulator -avd cel -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 6144 -cores 4 > /tmp/emu.log 2>&1 &
+          for i in $(seq 1 100); do
+            [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { sleep 20; adb wait-for-device; adb shell getprop ro.build.version.release || { sleep 5; continue; }; exit 0; }
+            pgrep -f 'qemu-system|emulator' >/dev/null || break; sleep 3
+          done; echo 'El celular virtual no encendió:'; tail -40 /tmp/emu.log; exit 1
+      - name: Probar
+        run: bash android-eclipse/probar.sh /tmp/eclipse.apk /tmp/resultado ${{ matrix.ia }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'eclipse-${{ matrix.api }}', path: /tmp/resultado, retention-days: 7 }

@@ -62,7 +62,7 @@ extern "C" JNIEXPORT jfloatArray JNICALL Java_com_moonoslinux_eclipse_Motor_escr
     int64_t t0 = ggml_time_us(); if (!lee(t, igual)) { if (!para) { llama_memory_clear(llama_get_memory(ctx), true); dentro.clear(); return nullptr; } }
     int64_t t1 = ggml_time_us(); int hechas = 0; std::string junta; char b[256];
     llama_sampler *q = llama_sampler_chain_init(llama_sampler_chain_default_params());
-    llama_sampler_chain_add(q, llama_sampler_init_penalties(llama_n_vocab(v) > 0 ? 96 : 0, 1.05f, 0, 0)); llama_sampler_chain_add(q, llama_sampler_init_top_k(20)); llama_sampler_chain_add(q, llama_sampler_init_top_p(.85f, 1));
+    llama_sampler_chain_add(q, llama_sampler_init_penalties(llama_vocab_n_tokens(v), 96, 1.05f, 0, 0)); llama_sampler_chain_add(q, llama_sampler_init_top_k(20)); llama_sampler_chain_add(q, llama_sampler_init_top_p(.85f, 1));
     llama_sampler_chain_add(q, llama_sampler_init_temp(.3f)); llama_sampler_chain_add(q, llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
     while (!para && hechas < tope) {
         llama_token x = llama_sampler_sample(q, ctx, -1); if (llama_vocab_is_eog(v, x)) break;
