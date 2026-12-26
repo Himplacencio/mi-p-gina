@@ -44,7 +44,7 @@ read -r W H < <(adb shell wm size | tr -d '\r' | grep -oE "[0-9]+x[0-9]+" | tail
 if [ "$3" = gestos ]; then adb shell cmd overlay enable-exclusive com.android.internal.systemui.navbar.gestural >/dev/null 2>&1; sleep 4; fi
 adb shell settings put secure immersive_mode_confirmations confirmed; adb shell settings put system screen_off_timeout 1800000; adb uninstall $P >/dev/null 2>&1; adb install -r "$APK" || exit 1; adb logcat -c; adb logcat -b crash -c
 python3 "$AQUI/prueba/sitio.py" "$S/sitio.txt" & SRV=$!; trap 'kill $SRV' EXIT; adb reverse tcp:8098 tcp:8098
-abre; foto arranque; espera arranque=0 "el arranque termina" 20; sleep 1; foto bloqueo; quieto "bloqueado"; t keyevent BACK; sleep 1; espera cerrojo=1 "atrás no se salta el bloqueo"; aqui "atrás no saca de MoonOS"; desbloquea; foto inicio; quieto "el inicio"
+abre; foto arranque; espera arranque=0 "el arranque termina" 20; sleep 1; foto bloqueo; quieto "bloqueado"; t keyevent BACK; sleep 1; espera cerrojo=1 "atrás no se salta el bloqueo"; aqui "atrás no saca de MoonOS"; desbloquea; espera cuadro=1 "la primera vez explica los gestos"; sleep .8; foto guia; toca '^Entendido$'; espera cuadro=0 "y se cierra"; sleep .8; foto inicio; quieto "el inicio"
 
 if [[ $PARTES == *1* ]]; then          # abrir, volver y cambiar de app con los gestos
 dock Archivos; espera app=archivos "abre Archivos desde el dock"; sleep 1; foto archivos; quieto "Archivos"; sube; espera app=- "subir desde la línea va al inicio"; aqui "el gesto no saca de MoonOS"; sleep 1; foto vuelta

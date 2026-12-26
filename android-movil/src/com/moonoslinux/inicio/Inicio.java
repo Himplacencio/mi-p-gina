@@ -42,7 +42,9 @@ public final class Inicio extends Activity implements Casa {
     /** Terminó el arranque. */
     void encendido() { if (!cerrojo.abierta) entro(); }
     /** Se entró al escritorio: las letras y el dock llegan a su lugar. */
-    void entro() { if (sube.meta == 0) { esc.llega.fija(0); esc.llega.a(1); } sube.a(1); }
+    void entro() { if (sube.meta == 0) { esc.llega.fija(0); esc.llega.a(1); } sube.a(1); if (!U.si("guiado", false)) raiz.postDelayed(() -> { if (!adelante || cerrojo.abierta || cuadro.abierta || mesa.activa != null || U.si("guiado", false)) return; U.pon("guiado", true); comoSeUsa(); }, 1100); }
+    /** Los gestos, explicados una vez al entrar; después, en Ajustes. */
+    void comoSeUsa() { cuadro.dice("Cómo moverte en MoonOS", "Ir al inicio: desliza hacia arriba desde la línea de abajo.\n\nVer las apps abiertas: lo mismo, y espera un momento antes de soltar.\n\nVolver a la app anterior: desliza la línea hacia la derecha.\n\nVolver atrás: desliza desde un lado de la pantalla.\n\nSalir a Android: mantén apretado el escritorio."); }
 
     // ---- las apps de MoonOS
     private void propias() {
