@@ -312,7 +312,11 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     no quitarla, es lo que evita que otra página se haga pasar por ella. No se cambia el nombre con que el navegador se presenta para saltarse el bloqueo de Google al iniciar sesión.
   - Las apps del celular van aparte (0.1.1): el dueño probó la 0.1.0 y dijo «se ve como mi interfaz no cambió nada», porque salían las mismas apps que en su celular y al abrirlas volvía la barra de Android. Ahora «Todas las apps»
     muestra solo lo de MoonOS; las del celular están en «Celular» (y al buscar), y la primera vez se avisa que se abren en Android. En «Tienda» se agregan páginas conocidas con un toque: ahí van solo nombres y direcciones, nunca logos.
-  - La 0.1.0 se le mandó al dueño el 26 de diciembre. **Falta que la pruebe en su celular**; no anunciarla antes.
+  - Gestos en un celular lento (0.1.1): a veces Android avisa solo cuando el dedo se apoya y cuando se suelta, sin nada en el medio: hay que mirar también dónde se soltó. Y si asoma sus botones (por el teclado o por un gesto
+    desde el lado), se guardan enseguida, porque el gesto siguiente cae encima de ellos y saca de MoonOS.
+  - Reddit y Mapas (openstreetmap) no están en la Tienda: el primero no se pudo comprobar y el segundo apagaba el celular virtual. Con miles de toques al azar sobre la demo de la página, una vez Android avisó que MoonOS no
+    respondía; no se repitió. Si vuelve a pasar, la prueba guarda en qué estaba (`pegada.txt`) o por qué lo cerró Android.
+  - La 0.1.0 y la 0.1.1 se le mandaron al dueño el 26 de diciembre. **Falta que la pruebe en su celular**; no anunciarla antes.
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
   prometer un día exacto.
