@@ -277,6 +277,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - **«No me salen las opciones» (0.1.10, 26 de diciembre):** en la completa los ajustes tienen 13 filas y en una pantalla corta caben 11 o 12: al deslizar, «Panel de MoonOS» (la primera) quedaba
     escondida justo bajo el título, sin ninguna señal. Ahora «Activar» va en el título mientras falta el permiso y unas flechas avisan que hay más filas. Los celulares de la prueba son altos y ahí
     cabía todo: `probar-completa.sh` revisa también una pantalla corta. Los textos se achican o se cortan con «…» si no caben (`U.cabe`).
+  - **Listas que se quedaban cortas (26 de diciembre, para la próxima versión):** en un celular lento el primer aviso de movimiento llega con el dedo ya lejos. Al empezar a deslizar hay que
+    descontar solo el margen (`y0 += margen`), no saltar a donde está el dedo (`y0 = y`), y contar también el lugar donde se suelta. Lo encontró la prueba de la pantalla corta en Android 14.
   - «Copiar diagnóstico» (Ajustes de MoonOS, última fila) copia el modelo, la versión y lo que hizo la barra, para arreglar fallas en celulares que no tenemos.
   - Está en la página (sección «MoonOS para Android», lo pidió el dueño el 24 de diciembre) como **versión de prueba**. El archivo va en `descargas/` con la versión en
     el nombre; al cambiarlo hay que actualizar en `index.html` el enlace, la versión y la huella SHA-256, y subir `versionCode` en el manifiesto.
