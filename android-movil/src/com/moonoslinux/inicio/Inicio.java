@@ -35,10 +35,10 @@ public final class Inicio extends Activity implements Casa {
         raiz.addView(dock, new FrameLayout.LayoutParams(-1, U.r(200), Gravity.BOTTOM)); for (View v : new View[]{mesa, fondos, centro, fiesta, cerrojo}) raiz.addView(v, -1, -1); raiz.addView(barra, new FrameLayout.LayoutParams(-1, U.r(170), Gravity.TOP)); for (View v : new View[]{menu, burbuja, cuadro, linea, arranque}) raiz.addView(v, -1, -1);
         raiz.setOnApplyWindowInsetsListener(this::bordes); raiz.setFocusableInTouchMode(true); raiz.setDefaultFocusHighlightEnabled(false); for (int k = 0; k < raiz.getChildCount(); k++) raiz.getChildAt(k).setDefaultFocusHighlightEnabled(false); if (Build.VERSION.SDK_INT >= 29) raiz.setForceDarkAllowed(false); setContentView(raiz);
         if (Build.VERSION.SDK_INT < 30) raiz.getViewTreeObserver().addOnGlobalLayoutListener(() -> { Rect r = new Rect(); raiz.getWindowVisibleDisplayFrame(r); int[] y = new int[2]; raiz.getLocationOnScreen(y); float t = y[1] + raiz.getHeight() - r.bottom; ponTeclado(t > U.dp(120) ? t : 0); });          // antes de Android 11 el teclado no avisa: se mide lo que queda a la vista
-        apps.primero(); registerReceiver(apagada, new IntentFilter(Intent.ACTION_SCREEN_OFF)); if (U.si("cerrojo", true) && b == null) cerrojo.pon(); esc.llega.a(1); capas();
+        apps.primero(); registerReceiver(apagada, new IntentFilter(Intent.ACTION_SCREEN_OFF)); if (b == null ? U.si("cerrojo", true) : b.getBoolean("cerrojo")) cerrojo.pon(); esc.llega.a(1); capas();
         if (b != null) { arranque.setVisibility(View.GONE); arranque.omite(); encendido(); String q = b.getString("app"); if (q != null) raiz.post(() -> { restaura = true; abreApp(q); restaura = false; }); }          // Android la había cerrado por memoria: se sigue donde estaba, sin arranque ni bloqueo
     }
-    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); if (mesa.activa != null) b.putString("app", mesa.activa.app.clave.substring(7)); }
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putBoolean("cerrojo", cerrojo.abierta); if (mesa.activa != null) b.putString("app", mesa.activa.app.clave.substring(7)); }
     /** Terminó el arranque. */
     void encendido() { if (!cerrojo.abierta) entro(); }
     /** Se entró al escritorio: las letras y el dock llegan a su lugar. */
@@ -68,14 +68,14 @@ public final class Inicio extends Activity implements Casa {
         corta = Build.VERSION.SDK_INT >= 30 && i.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout()).top > 0; if (Build.VERSION.SDK_INT >= 30) ponTeclado(i.getInsets(WindowInsets.Type.ime()).bottom);
         if (a != arriba || z != abajo || !Objects.equals(muesca, antes)) { arriba = a; abajo = z; raiz.post(() -> { ((FrameLayout.LayoutParams) dock.getLayoutParams()).height = U.r(140) + (int) abajo; dock.requestLayout(); cajon.mide(); mesa.ajusta(); barra.invalidate(); esc.invalidate(); linea.invalidate(); }); } return i;
     }
-    private void ponTeclado(float t) { if (t == teclado) return; teclado = t; raiz.post(() -> { if (mesa.activa != null) mesa.activa.acomoda(); cuadro.acomoda(); techo.pon(teclado > 0); linea.invalidate(); }); }
+    private void ponTeclado(float t) { if (t == teclado) return; teclado = t; if (t == 0 && Build.VERSION.SDK_INT < 30) raiz.postDelayed(this::guardaBarras, 120); raiz.post(() -> { if (mesa.activa != null) mesa.activa.acomoda(); cuadro.acomoda(); techo.pon(teclado > 0); linea.invalidate(); }); }
     boolean tapaTeclado() { return Build.VERSION.SDK_INT >= 30 && corta; }
     boolean sinTecho(View v) { return v != barra && !(v == fondo && !capasOscuras()); }
     float ancho() { return raiz != null && raiz.getWidth() > 0 ? raiz.getWidth() : getResources().getDisplayMetrics().widthPixels; }
     float alto() { return raiz != null && raiz.getHeight() > 0 ? raiz.getHeight() : getResources().getDisplayMetrics().heightPixels; }
     /** A qué altura del borde va la línea de inicio, y cuánto le dejan libre abajo las apps. */
-    float linea() { return U.dp(18); }
-    float pie() { return U.dp(38); }
+    float linea() { return U.dp(26); }          // más arriba de los 24 dp donde Android se queda con el dedo para mostrar sus botones
+    float pie() { return U.dp(42); }
     float verLinea() { return arranque.anda() || teclado > 0 && !cerrojo.abierta || video != null ? 0 : 1; }
     String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; } }
 
@@ -97,6 +97,7 @@ public final class Inicio extends Activity implements Casa {
     /** Cierra lo que esté abierto encima de las ventanas. */
     boolean cierraCapas() { boolean s = false; if (cuadro.abierta) { cuadro.cierra(); s = true; } if (barra.abierta) { barra.abre(false); s = true; } for (Capa c : new Capa[]{menu, fiesta, centro, fondos}) if (c.abierta) { c.cierra(); s = true; } if (!s && cajon.abierta && mesa.activa == null) { cajon.cierra(); s = true; } return s; }
     private void cierraTodo() { cierraCapas(); if (video != null) saleVideo(); if (cajon.abierta) cajon.cierra(); if (mesa.tareas) mesa.casa(); teclado(false); if (mesa.activa != null) mesa.activa.que.oculta(); }
+    boolean hayAtras() { return mesa.activa != null || mesa.tareas || cajon.abierta || menu.abierta || centro.abierta || fiesta.abierta || fondos.abierta || barra.abierta; }
     /** Un paso atrás, venga del botón o del gesto. En el escritorio no hace nada: de MoonOS se sale con «Salir a Android». */
     void atras() {
         if (arranque.anda() || cerrojo.abierta) return; if (video != null) { saleVideo(); return; } if (cuadro.abierta) { cuadro.cierra(); return; } if (barra.abierta) { barra.abre(false); return; } for (Capa c : new Capa[]{menu, centro, fiesta, fondos}) if (c.abierta) { c.cierra(); return; }
@@ -116,11 +117,18 @@ public final class Inicio extends Activity implements Casa {
     /** MoonOS ocupa toda la pantalla. Al deslizar desde un borde, Android muestra sus barras un momento, y se guardan solas. */
     @SuppressWarnings("deprecation") private void inmersivo() {
         Window w = getWindow(); if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController k = w.getInsetsController(); if (k != null) { k.setSystemBarsBehavior(2); k.hide(WindowInsets.Type.systemBars()); } return; }
-        w.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        w.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); w.getDecorView().setSystemUiVisibility(TODA);
     }
-    private float bajaY; private boolean cedio;
+    @SuppressWarnings("deprecation") private static final int TODA = (View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+    /** Android asomó sus botones (por el teclado, o porque el gesto de inicio empezó justo en el borde): se guardan enseguida, para que el próximo gesto no caiga encima de ellos. Desde el borde de arriba siempre se pueden volver a ver. */
+    @SuppressWarnings("deprecation") private void guardaBarras() {
+        if (!adelante || teclado > 0) return; if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController k = getWindow().getInsetsController(); if (k != null) { k.show(WindowInsets.Type.navigationBars()); k.hide(WindowInsets.Type.systemBars()); } return; }
+        View d = getWindow().getDecorView(); d.setSystemUiVisibility(TODA & ~View.SYSTEM_UI_FLAG_HIDE_NAVIGATION); d.post(() -> { if (adelante) d.setSystemUiVisibility(TODA); });
+    }
+    private final Runnable barrasFuera = this::guardaBarras; private float bajaY; private boolean cedio, borde;
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
-        toque = e.getEventTime(); int a = e.getActionMasked(); if (a == MotionEvent.ACTION_DOWN) { if (barra.musica) barra.invalidate(); bajaY = e.getY(); cedio = false; }
+        toque = e.getEventTime(); int a = e.getActionMasked(); if (a == MotionEvent.ACTION_DOWN) { if (barra.musica) barra.invalidate(); bajaY = e.getY(); cedio = false; borde = teclado == 0 && video == null && bajaY > alto() - U.dp(25); raiz.removeCallbacks(barrasFuera); if (cede.meta == 1 && bajaY > U.dp(60)) { raiz.removeCallbacks(regresa); raiz.postDelayed(regresa, 700); } }
+        else if ((a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) && borde && bajaY - e.getY() > U.dp(12)) raiz.postDelayed(barrasFuera, 60);
         else if (a == MotionEvent.ACTION_MOVE && !cedio && bajaY <= U.dp(26) && e.getY() - bajaY > U.dp(12)) { cedio = true; cede.a(1); raiz.removeCallbacks(regresa); raiz.postDelayed(regresa, 3600); }          // Android muestra su barra encima un momento: la nuestra le deja el lugar para que no se vean las dos juntas
         return super.dispatchTouchEvent(e);
     }
@@ -169,13 +177,15 @@ public final class Inicio extends Activity implements Casa {
     static final class Raiz extends FrameLayout {
         private final Inicio in; private int modo; private float x0, y0; private final int slop;
         Raiz(Inicio in) { super(in); this.in = in; slop = ViewConfiguration.get(in).getScaledTouchSlop(); }
+        /** Los lados son de MoonOS: sin esto, al deslizar desde ahí Android mostraría sus botones (o se iría para atrás él). */
+        @Override protected void onLayout(boolean cambia, int a, int b, int c, int d) { super.onLayout(cambia, a, b, c, d); if (cambia && Build.VERSION.SDK_INT >= 29) { int l = U.r(40), w = c - a, h = d - b; setSystemGestureExclusionRects(Arrays.asList(new Rect(0, 0, l, h), new Rect(w - l, 0, w, h))); } }
         /** Las listas y las páginas web piden que nadie les quite el dedo; los gestos de los bordes empiezan antes que ellas. */
         @Override public void requestDisallowInterceptTouchEvent(boolean s) { }
         @Override public boolean onInterceptTouchEvent(MotionEvent e) {
             float x = e.getX(), y = e.getY(); switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN: modo = 0; x0 = x; y0 = y; if (in.arranque.anda() || in.cerrojo.abierta || in.video != null || in.cuadro.abierta) return false;
                     if (in.teclado == 0 && y > getHeight() - (in.mesa.activa != null ? in.pie() : in.abajo + U.dp(1))) { modo = 1; in.mesa.linea(e); return true; }
-                    if (in.mesa.activa != null && (x < U.dp(20) || x > getWidth() - U.dp(20)) && y > in.barra.alto() && !in.centro.abierta && !in.menu.abierta) modo = 2; return false;
+                    if (in.hayAtras() && (x < U.dp(20) || x > getWidth() - U.dp(20)) && y > in.barra.alto()) modo = 2; return false;
                 case MotionEvent.ACTION_MOVE: if (modo == 2) { float d = x0 < getWidth() / 2f ? x - x0 : x0 - x; if (Math.abs(y - y0) > slop * 1.5f && Math.abs(y - y0) > d) modo = 0; else if (d > slop) { modo = 3; return true; } } return false;
                 default: return false;
             }
