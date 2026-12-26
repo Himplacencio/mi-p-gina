@@ -2,6 +2,8 @@
 import http.server, json, sys
 class S(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
+    def do_GET(self):
+        self.send_response(200); self.end_headers(); self.wfile.write(json.dumps({"data": [{"id": "models/modelo-nuevo"}, {"id": "text-embedding-1"}]}).encode())
     def do_POST(self):
         d = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); buena = self.headers.get("Authorization") == "Bearer llave-de-prueba"
         open(sys.argv[1], "a").write(json.dumps({"ruta": self.path, "llave": buena, "modelo": d["model"], "mensajes": len(d["messages"]), "ultimo": d["messages"][-1]["content"]}, ensure_ascii=False) + "\n")
