@@ -1,0 +1,61 @@
+name: La pantalla no se bloquea con el mando
+
+# Conecta un mando de mentira en máquinas virtuales, con el bloqueo a 1 minuto, y mira si la pantalla se bloquea
+# mientras se usa. «libre»: nadie más lo tiene abierto; «usado»: un programa lo tiene abierto, como un juego.
+# «kde»: solo lo que trae KDE; «propio»: con el vigilante de MoonOS (moonos-mando).
+on:
+  workflow_dispatch:
+    inputs:
+      iso_de_ejecucion:
+        description: 'Número de la ejecución de «Construir ISO de MoonOS» con la ISO que se quiere probar'
+        required: false
+  push:
+    branches: ['claude/**']
+    paths:
+      - '.github/workflows/moonos-mando.yml'
+      - '.github/scripts/moonos-mando-*.py'
+      - 'moonos/profile/airootfs/usr/local/bin/moonos-mando'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  mando:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        caso: ['nada libre kde', 'botones libre kde', 'botones usado kde', 'palancas usado kde', 'botones usado propio', 'palancas usado propio', 'nada libre propio']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github
+            moonos/profile/airootfs/usr/local/bin
+      - uses: actions/download-artifact@v4
+        with:
+          name: moonos-iso
+          path: /tmp/iso
+          run-id: ${{ inputs.iso_de_ejecucion || '51818817598' }}
+          github-token: ${{ github.token }}
+      - name: Encender y usar el mando
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 xorriso >/dev/null
+          mkdir -p /tmp/vm; ISO="$(ls /tmp/iso/*.iso | head -1)"
+          LABEL="$(xorriso -indev "$ISO" -pvd_info 2>/dev/null | sed -n 's/^Volume Id *: *//p')"
+          xorriso -osirrox on -indev "$ISO" -extract /arch/boot/x86_64/vmlinuz-linux-zen /tmp/vm/vmlinuz \
+            -extract /arch/boot/x86_64/initramfs-linux-zen.img /tmp/vm/initrd.img
+          mkdir -p /tmp/p; cp .github/scripts/moonos-mando-dentro.py moonos/profile/airootfs/usr/local/bin/moonos-mando /tmp/p/ 2>/dev/null || true
+          xorriso -as mkisofs -quiet -r -J -V PRUEBA -o /tmp/vm/prueba.iso /tmp/p
+          sudo qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 4096 -kernel /tmp/vm/vmlinuz -initrd /tmp/vm/initrd.img \
+            -append "archisobasedir=arch archisolabel=$LABEL cow_spacesize=50% console=tty0 console=ttyS0,115200" \
+            -drive file="$ISO",media=cdrom,readonly=on -drive file=/tmp/vm/prueba.iso,media=cdrom,readonly=on -device virtio-vga,xres=1920,yres=1080 -display none \
+            -nic user,model=virtio-net-pci -serial unix:/tmp/vm/serie.sock,server,nowait \
+            -daemonize -pidfile /tmp/vm/qemu.pid
+          sudo chmod 666 /tmp/vm/serie.sock
+          set +e; python3 .github/scripts/moonos-mando-test.py /tmp/vm/serie.sock /tmp/vm/serie.log ${{ matrix.caso }} | tee /tmp/vm/r.txt; R=${PIPESTATUS[0]}
+          tail -1 /tmp/vm/r.txt >> "$GITHUB_STEP_SUMMARY"
+          tail -60 /tmp/vm/serie.log | cut -c1-250
+          exit $R

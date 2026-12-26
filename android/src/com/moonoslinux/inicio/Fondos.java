@@ -45,7 +45,7 @@ final class Fondos extends Capa {
         float x = e.getX(), y = e.getY(); if (vel == null) vel = VelocityTracker.obtain(); vel.addMovement(e);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: if (!abierta) return false; x0 = ax = x; mueve = false; pos.para(); en = b1.contains(x, y) ? 1 : b2.contains(x, y) ? 2 : -1; invalidate(); return true;
-            case MotionEvent.ACTION_MOVE: if (!mueve && Math.abs(x - x0) > slop) { mueve = true; en = -1; ax = x; } if (mueve) { pos.mueve(ax - x); ax = x; } return true;
+            case MotionEvent.ACTION_MOVE: if (!mueve && Math.abs(x - x0) > slop) { mueve = true; en = -1; ax = x0 + Math.copySign(slop, x - x0); } if (mueve) { pos.mueve(ax - x); ax = x; } return true;
             case MotionEvent.ACTION_UP: vel.computeCurrentVelocity(1000); float vx = -vel.getXVelocity(); if (!mueve && Math.abs(x - x0) > slop) { mueve = true; pos.mueve(x0 - x); } if (mueve) pos.ve(U.lim(Math.round((pos.x + vx * .16f) / paso), 0, ultimo()) * paso, vx); else toca(x, y); en = -1; invalidate(); vel.recycle(); vel = null; return true;
             case MotionEvent.ACTION_CANCEL: pos.ve(U.lim(Math.round(pos.x / paso), 0, ultimo()) * paso, 0); en = -1; vel.recycle(); vel = null; return true;
         }

@@ -217,18 +217,35 @@ def borrar():
 # ~/.config/moonos/ia-api.json con permisos 600 (nadie más la lee). Con la API, lo que se le escribe a la IA sale del PC.
 API_CONF = CONF.parent / "ia-api.json"
 SERVICIOS = {  # sugerencias para llenar la dirección (la persona puede poner otra)
-    "OpenRouter": ("https://openrouter.ai/api/v1", "qwen/qwen3-32b"),
-    "Groq": ("https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),   # Llama, el modelo abierto de Meta
-    "Google Gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash"),
+    "OpenRouter": ("https://openrouter.ai/api/v1", "openrouter/free"),   # elige solo entre los modelos gratis del momento
+    "Groq": ("https://api.groq.com/openai/v1", "openai/gpt-oss-120b"),
+    "Google Gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash-lite"),
     "OpenAI (ChatGPT)": ("https://api.openai.com/v1", "gpt-5-mini"),
     "Otro": ("", ""),
 }
+# Los servicios retiran modelos seguido. Los que sugería MoonOS y ya no sirven se cambian solos por su reemplazo, también
+# en lo que cada persona tenía guardado: {(principio de la dirección, modelo viejo): modelo nuevo}
+RETIRADOS = {
+    ("https://api.groq.com/", "llama-3.3-70b-versatile"): "openai/gpt-oss-120b",
+    ("https://generativelanguage.googleapis.com/", "gemini-2.5-flash"): "gemini-3.5-flash-lite",
+}
+
+
+def _al_dia(c):
+    if isinstance(c, dict):
+        for (u, viejo), nuevo in RETIRADOS.items():
+            if str(c.get("url", "")).startswith(u) and c.get("modelo") == viejo:
+                c["modelo"] = nuevo
 
 
 def leer_api():
     try:
         c = json.loads(API_CONF.read_text())
-        return c if isinstance(c, dict) else {}
+        if not isinstance(c, dict):
+            return {}
+        for uno in [c] + (c["reserva"] if isinstance(c.get("reserva"), list) else []):
+            _al_dia(uno)
+        return c
     except (OSError, ValueError):
         return {}
 

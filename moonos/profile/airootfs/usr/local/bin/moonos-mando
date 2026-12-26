@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Mientras se usa un mando, la pantalla no se atenúa, no se apaga ni se bloquea. Corre en segundo plano (autostart).
+
+KDE solo cuenta como actividad el mouse y el teclado: su propio detector de mandos no evitó el bloqueo en las pruebas
+(moonos-mando.yml). Aquí, al tocar un botón, un gatillo o una palanca, se le pide al escritorio que no se bloquee; tras
+ESPERA segundos sin tocar el mando se retira el pedido y el bloqueo vuelve a contar como siempre.
+
+Liviano: sin mando conectado solo mira cada 10 s si cambió /dev/input; con mando, el núcleo avisa de los botones y las
+palancas se consultan cada 2 s (nada de leer cada movimiento). No guarda ni manda nada de lo que se toca.
+"""
+import array
+import fcntl
+import os
+import select
+import signal
+import struct
+import sys
+import time
+
+import dbus
+import evdev
+from evdev import ecodes as e
+
+ESPERA = 60          # segundos sin tocar el mando para dar por terminado el juego
+CARPETA = "/dev/input"
+EVIOCSMASK = 0x40104593
+MOVIDO = 0.15        # cuánto tiene que moverse una palanca (parte de su recorrido): menos que eso es ruido
+
+
+def es_mando(d):
+    teclas = d.capabilities(absinfo=False).get(e.EV_KEY, [])
+    return any(e.BTN_JOYSTICK <= k < e.BTN_DIGI for k in teclas)
+
+
+class Mando:
+    def __init__(self, d):
+        self.d = d
+        self.ejes = {eje: max(1, a.max - a.min) for eje, a in d.capabilities().get(e.EV_ABS, [])}
+        self.antes = {eje: d.absinfo(eje).value for eje in self.ejes}
+        # que el núcleo no nos despierte por cada temblor de las palancas: solo por los botones
+        nada = array.array("B", bytes(e.ABS_CNT // 8))
+        try:
+            fcntl.ioctl(d.fd, EVIOCSMASK, struct.pack("IIQ", e.EV_ABS, len(nada), nada.buffer_info()[0]))
+        except OSError:
+            pass
+
+    def usado(self):
+        """¿Se tocó algo desde la última vez?"""
+        si = False
+        try:
+            while True:
+                for ev in self.d.read():
+                    si = si or (ev.type == e.EV_KEY and ev.value == 1)
+        except BlockingIOError:
+            pass
+        for eje, recorrido in self.ejes.items():
+            v = self.d.absinfo(eje).value
+            if abs(v - self.antes[eje]) > MOVIDO * recorrido:
+                self.antes[eje] = v
+                si = True
+        return si
+
+
+class Pantalla:
+    """El pedido de «no bloquear». Si este programa se cierra, el escritorio lo retira solo."""
+    def __init__(self):
+        self.pedido = None
+
+    def _servicio(self):
+        return dbus.Interface(dbus.SessionBus().get_object("org.freedesktop.ScreenSaver", "/ScreenSaver"), "org.freedesktop.ScreenSaver")
+
+    def despierta(self, si):
+        try:
+            if si and self.pedido is None:
+                self.pedido = self._servicio().Inhibit("MoonOS", "Estás usando un mando")
+            elif not si and self.pedido is not None:
+                viejo, self.pedido = self.pedido, None
+                self._servicio().UnInhibit(viejo)
+        except dbus.DBusException as x:
+            print("moonos-mando:", x.get_dbus_message(), file=sys.stderr)
+
+
+def main():
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    mandos, vistos, cambio, revisar, pantalla, ultimo = {}, set(), None, 0, Pantalla(), -ESPERA
+    while True:
+        ahora = time.monotonic()
+        try:
+            c = os.stat(CARPETA).st_mtime_ns
+        except OSError:
+            c = None
+        if c != cambio:      # se conectó o desconectó algo (el permiso puede tardar un momento: se insiste un rato)
+            cambio, revisar = c, ahora + 12
+            vistos = set(mandos)
+        if ahora < revisar:
+            for ruta in evdev.list_devices(CARPETA):      # solo los que esta persona puede leer
+                if ruta in vistos:
+                    continue
+                try:
+                    d = evdev.InputDevice(ruta)
+                    vistos.add(ruta)
+                    if es_mando(d):
+                        mandos[ruta] = Mando(d)
+                        print("moonos-mando: conectado", d.name, flush=True)
+                    else:
+                        d.close()
+                except OSError:
+                    continue
+        for ruta, m in list(mandos.items()):
+            try:
+                if m.usado():
+                    ultimo = ahora
+            except OSError:      # se desconectó
+                m.d.close()
+                del mandos[ruta]
+                vistos.discard(ruta)      # si se vuelve a conectar, puede quedar con el mismo nombre
+                revisar = ahora + 12
+        jugando = ahora - ultimo < ESPERA
+        pantalla.despierta(jugando)
+        if jugando:
+            time.sleep(10)      # ya se sabe que está jugando: no hace falta mirar más seguido
+        elif mandos:
+            select.select([m.d.fd for m in mandos.values()], [], [], 2)
+        else:
+            time.sleep(2 if ahora < revisar else 10)
+
+
+if __name__ == "__main__":
+    main()

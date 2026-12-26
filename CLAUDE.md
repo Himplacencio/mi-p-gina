@@ -127,6 +127,10 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - la grabación de la VM se hizo con el modo `actualizar`;
   - también se pueden usar las capturas de `moonos-actualizar` con `MOONOS_DRY=1 MOONOS_SHOT=…`;
   - falta montarlo.
+- **Apps sueltas al lado del dock (26 de diciembre, lo reportó el dueño):** el menú de KDE solo conoce sus propios docks y ofrece «Añadir al panel», que deja un widget
+  `org.kde.plasma.icon` que no crece. `recogerSueltos()` en `org.moonos.dock` lo fija en el dock y quita el suelto (solo apps: las carpetas y páginas se quedan).
+- **La pantalla se bloqueaba jugando con mando (26 de diciembre, lo reportó el dueño):** en la máquina virtual pasa siempre: KWin 6.8 trae un detector de mandos (`gamecontroller`), pero viene
+  sin cargar (no sale en `LoadedPlugins`). `moonos-mando` (autostart) pide que no se bloquee mientras se usa y lo retira al minuto de soltarlo. Prueba: `moonos-mando.yml`.
 - **Dock nuevo:** activar el cambio automático para los PCs ya instalados (`moonos-dock-nuevo`,
   apagado con `MOONOS_DOCK_NUEVO`) después de que el dueño lo pruebe en su PC.
 - **Estilo macOS (diciembre de 2026):** íconos «MoonOS-Sur» (WhiteSur **sin el logo ni los íconos de Apple**:
@@ -275,6 +279,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - **«No me salen las opciones» (0.1.10, 26 de diciembre):** en la completa los ajustes tienen 13 filas y en una pantalla corta caben 11 o 12: al deslizar, «Panel de MoonOS» (la primera) quedaba
     escondida justo bajo el título, sin ninguna señal. Ahora «Activar» va en el título mientras falta el permiso y unas flechas avisan que hay más filas. Los celulares de la prueba son altos y ahí
     cabía todo: `probar-completa.sh` revisa también una pantalla corta. Los textos se achican o se cortan con «…» si no caben (`U.cabe`).
+  - **Listas que se quedaban cortas (26 de diciembre, para la próxima versión):** en un celular lento el primer aviso de movimiento llega con el dedo ya lejos. Al empezar a deslizar hay que
+    descontar solo el margen (`y0 += margen`), no saltar a donde está el dedo (`y0 = y`), y contar también el lugar donde se suelta. Lo encontró la prueba de la pantalla corta en Android 14.
   - «Copiar diagnóstico» (Ajustes de MoonOS, última fila) copia el modelo, la versión y lo que hizo la barra, para arreglar fallas en celulares que no tenemos.
   - Está en la página (sección «MoonOS para Android», lo pidió el dueño el 24 de diciembre) como **versión de prueba**. El archivo va en `descargas/` con la versión en
     el nombre; al cambiarlo hay que actualizar en `index.html` el enlace, la versión y la huella SHA-256, y subir `versionCode` en el manifiesto.
@@ -288,8 +294,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     que Argentina ganó el Mundial 2010, y que la capital de Australia es Sídney) y falla con las órdenes: por eso van con reglas. Pide casi 2 GB de memoria: recomendada para celulares de 8 GB o más.
   - El motor es llama.cpp (`motor/`, versión fija) en un proceso aparte: se apaga solo sin uso, y si Android lo mata por memoria, el chat sigue.
   - Lo que llega de otra app queda escrito pero no se manda solo, y lo que contesta la IA nunca se toma como orden. **Falta probarla en un celular de verdad** (velocidad y batería sin medir).
-  - «Mi API» es la opción recomendada (lo dijo el dueño: no exige al equipo). Los servicios retiran modelos seguido: revisar los de `Api.java` y los de `SERVICIOS` en `moonos-ia` (en el PC siguen
-    puestos dos viejos: `llama-3.3-70b-versatile`, retirado por Groq en agosto, y `gemini-2.5-flash`, con retiro desde el 1 de diciembre).
+  - «Mi API» es la opción recomendada (lo dijo el dueño: no exige al equipo). Los servicios retiran modelos seguido: revisar los de `Api.java` y los de `SERVICIOS` en `moonos-ia`; en el PC, los que se retiren se agregan a `RETIRADOS`,
+    que también cambia lo que cada persona guardó.
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
   prometer un día exacto.
