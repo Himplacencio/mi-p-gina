@@ -38,6 +38,8 @@ for l in sys.stdin:
     elif k is not None and len(c) > k and c[k].isdigit() and int(c[k]): v.append(int(c[k]) / 1e9)
 v.sort(); print("Dibujos, en segundos desde el primero:", *["%.2f" % (x - v[0]) for x in v][-40:])'; }
 cayo() { adb logcat -d -b crash > "$S/caidas.txt"; grep -q "$P" "$S/caidas.txt" || return 0; echo "La app se cayó $1:"; head -40 "$S/caidas.txt"; adb logcat -d | tail -400 > "$S/registro.txt"; exit 1; }
+# si Android dijo que MoonOS no responde, aunque después haya seguido: se guarda en qué estaba
+pegada() { adb shell dumpsys dropbox --print data_app_anr 2>/dev/null | tr -d '\r' > "$T/anr"; grep -q "Process: $P" "$T/anr" || return 0; cp "$T/anr" "$S/pegada.txt"; echo "== MoonOS se quedó pegado"; grep -E "^(Subject|CPU usage|Load)|% [0-9]+/" "$S/pegada.txt" | head -16; awk '/^"main"/ {v = 1} v {print} v && /^$/ {exit}' "$S/pegada.txt" | head -45; mal "Android avisó que MoonOS no respondía"; }
 desbloquea() { espera cerrojo=1 "está bloqueado" 12; t swipe $((W / 2)) $((H * 4 / 5)) $((W / 2)) $((H / 3)) 180; espera cerrojo=0 "se desbloquea"; sleep 1; }
 abre() { adb shell am start -W -n $A >/dev/null; }
 # el gesto de inicio, desde la línea de MoonOS; con espera al final, las apps abiertas
@@ -98,10 +100,12 @@ t keyevent SLEEP; sleep 2; t keyevent WAKEUP; sleep 1; adb shell wm dismiss-keyg
 
 # el tamaño de la letra y una pantalla corta
 abre; sleep 1; adb shell settings put system font_scale 1.3; adb shell wm size 1080x1920; sleep 4; abre; sleep 2; estado | grep -q cerrojo=1 && desbloquea; W0=$W; H0=$H; W=1080; H=1920; Y=$((H - 27 * D / 160)); foto corta-inicio; dock Ajustes; espera app=ajustes "abre Ajustes en una pantalla corta"; sleep 1; foto corta-ajustes; sube; sleep 1.2; todas Calculadora; sleep 1.5; foto corta-calculadora; sube; sleep 1; adb shell settings put system font_scale 1.0; adb shell wm size reset; sleep 4; W=$W0; H=$H0; Y=$((H - 27 * D / 160)); cayo "al cambiar la pantalla"
+# una página muy pesada (la demo del escritorio) no puede dejar pegado a MoonOS: se la toca, se vuelve y se va al inicio
+if [ "$API" -ge 30 ]; then dock Navegador; espera app=navegador "abre Navegador"; sleep 1; toca '^Dirección$|Busca en internet'; t text 'https://moonoslinux.com/moonos/demo/'; t keyevent ENTER; sleep 12; foto demo; for k in 3 5 7 4 6; do t tap $((W * k / 10)) $((H * k / 10)); sleep .4; done; t swipe $LADO $((H / 2)) $((W / 2)) $((H / 2)) 150; sleep 1; foto demo-vuelta; sube; espera app=- "con una página muy pesada también se vuelve al inicio"; pegada; fi
 # miles de toques al azar, sin salir de MoonOS
 azar() { abre; sleep 1; adb shell monkey -p $P --pct-syskeys 0 --pct-appswitch 0 --pct-majornav 0 --pct-nav 0 --throttle 25 -s 11 3500 > "$S/monkey.txt" 2>&1; tail -3 "$S/monkey.txt"; }
 azar; if grep -qE "CRASH|NOT RESPONDING" "$S/monkey.txt" && ! grep -E "CRASH|NOT RESPONDING" "$S/monkey.txt" | grep -q "$P"; then echo "(se quedó pegado Android y no MoonOS: $(grep -m1 -E 'CRASH|NOT RESPONDING' "$S/monkey.txt"); se repite entera)"; sleep 12; azar; fi
  grep -qE "CRASH|NOT RESPONDING" "$S/monkey.txt" && mal "falló con los toques al azar: $(grep -m2 -E 'CRASH|NOT RESPONDING|Long Msg' "$S/monkey.txt")"; sleep 2; cayo "con los toques al azar"; foto despues; abre; sleep 2; for _ in 1 2 3 4 5 6 7 8; do t keyevent BACK; sleep .7; done; estado | grep -q cerrojo=1 && desbloquea; [[ "$(estado)" == *"app=- "* ]] || sube; espera app=- "después de miles de toques se vuelve al inicio"; aqui "y sigue en MoonOS"; foto final
 fi
-adb shell dumpsys meminfo $P | tr -d '\r' | grep -E "TOTAL" | head -1; ls "$S" | wc -l; cayo ""
+adb shell dumpsys meminfo $P | tr -d '\r' | grep -E "TOTAL" | head -1; ls "$S" | wc -l; cayo ""; pegada
 [ ${#MAL[@]} = 0 ] || { echo "Algo no respondió:"; printf ' - %s\n' "${MAL[@]}"; exit 1; }; echo "MoonOS Móvil funciona"
