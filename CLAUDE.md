@@ -285,9 +285,11 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
 - **Eclipse para Android (26 de diciembre de 2026, en desarrollo):** lo pidió la gente y el dueño dijo que sí. App aparte en `android-eclipse/` (`com.moonoslinux.eclipse`), para que el launcher siga sin
   permiso de internet. Tres partes: órdenes con reglas fijas y sin IA (`Ordenes.java`), la IA del celular y «Mi API» (llave de cada persona).
   - La IA es Qwen3.5 2B comprimida (`UD-Q2_K_XL`, 1 GB, Apache 2.0), descarga opcional con su huella. En la prueba del 26 de diciembre fue la mejor de tres de 1 GB o menos, pero igual inventa datos (dijo
-    que Argentina ganó el Mundial 2010) y falla con las órdenes: por eso van con reglas. Pide casi 2 GB de memoria: recomendada para celulares de 8 GB o más.
+    que Argentina ganó el Mundial 2010, y que la capital de Australia es Sídney) y falla con las órdenes: por eso van con reglas. Pide casi 2 GB de memoria: recomendada para celulares de 8 GB o más.
   - El motor es llama.cpp (`motor/`, versión fija) en un proceso aparte: se apaga solo sin uso, y si Android lo mata por memoria, el chat sigue.
   - Lo que llega de otra app queda escrito pero no se manda solo, y lo que contesta la IA nunca se toma como orden. **Falta probarla en un celular de verdad** (velocidad y batería sin medir).
+  - «Mi API» es la opción recomendada (lo dijo el dueño: no exige al equipo). Los servicios retiran modelos seguido: revisar los de `Api.java` y los de `SERVICIOS` en `moonos-ia` (en el PC siguen
+    puestos dos viejos: `llama-3.3-70b-versatile`, retirado por Groq en agosto, y `gemini-2.5-flash`, con retiro desde el 1 de diciembre).
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
   prometer un día exacto.
