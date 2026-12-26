@@ -33,13 +33,13 @@ final class Apps {
     final ArrayList<App> celular = new ArrayList<>(); volatile boolean iconos = true;
     final ArrayList<App> todas = new ArrayList<>(); final ArrayList<App> dock = new ArrayList<>();
     private final Context c; private final Runnable cambio; private final ExecutorService hilo = Executors.newSingleThreadExecutor(); private final Handler mano = new Handler(Looper.getMainLooper());
-    private final LauncherApps la; private final LauncherApps.Callback oye; private int vuelta; private boolean cerrada;
+    private final LauncherApps la; private final LauncherApps.Callback oye; private int vuelta; private boolean cerrada; private final Runnable lee = this::carga;
 
     Apps(Context c, Runnable cambio) {
         this.c = c; this.cambio = cambio; la = (LauncherApps) c.getSystemService(Context.LAUNCHER_APPS_SERVICE);
         oye = new LauncherApps.Callback() {
-            public void onPackageRemoved(String p, UserHandle u) { carga(); } public void onPackageAdded(String p, UserHandle u) { carga(); } public void onPackageChanged(String p, UserHandle u) { carga(); }
-            public void onPackagesAvailable(String[] p, UserHandle u, boolean r) { carga(); } public void onPackagesUnavailable(String[] p, UserHandle u, boolean r) { carga(); }
+            public void onPackageRemoved(String p, UserHandle u) { pronto(); } public void onPackageAdded(String p, UserHandle u) { pronto(); } public void onPackageChanged(String p, UserHandle u) { pronto(); }
+            public void onPackagesAvailable(String[] p, UserHandle u, boolean r) { pronto(); } public void onPackagesUnavailable(String[] p, UserHandle u, boolean r) { pronto(); }
         };
         la.registerCallback(oye, mano); carga();
     }
@@ -53,6 +53,12 @@ final class Apps {
     /** Las propias aparecen de una vez, sin esperar a que se lean las del celular. */
     void primero() { if (todas.isEmpty()) pone(new ArrayList<>()); }
     static String limpio(String s) { return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT); }
+
+    /** Android avisa una vez por cada app que se actualiza, a veces decenas seguidas: se leen todas juntas cuando se calma. */
+    private void pronto() { mano.removeCallbacks(lee); mano.postDelayed(lee, 400); }
+    /** Si no cambió nada, no se toca nada: así nadie se vuelve a dibujar por gusto. */
+    private boolean iguales(ArrayList<App> n) { if (n.size() != celular.size() || todas.isEmpty()) return false; for (int i = 0; i < n.size(); i++) { App a = n.get(i), b = celular.get(i); if (!a.clave.equals(b.clave) || !a.nombre.equals(b.nombre) || a.color != b.color || a.juego != b.juego) return false; } return true; }
+    int lecturas() { return vuelta; }
 
     void carga() {
         if (cerrada) return; final int esta = ++vuelta; final int lado = Math.round(U.dp(76)); final HashMap<String, App> antes = new HashMap<>(); for (App a : todas) antes.put(a.clave, a); for (App a : celular) antes.put(a.clave, a); final Set<String> puestas = new HashSet<>(Arrays.asList(U.pref.getString("dock", "").split("\n")));
@@ -68,9 +74,9 @@ final class Apps {
             Collator o = Collator.getInstance(); o.setStrength(Collator.PRIMARY); Collections.sort(n, (a, b) -> o.compare(a.nombre, b.nombre));
             // primero la lista (con los íconos que ya estaban); después, los que faltan
             for (App a : n) { App v = antes.get(a.clave); if (v != null && v.color != null) { a.color = v.color; a.tono = v.tono; } }
-            if (!antes.isEmpty()) mano.post(() -> { if (esta == vuelta) pone(n); });
-            for (App a : n) { if (a.color != null && antes.isEmpty() || !iconos && !puestas.contains(a.clave)) continue; try { dibuja(a, pm.getActivityIcon(a.comp), lado); } catch (Exception e) { dibuja(a, pm.getDefaultActivityIcon(), lado); } }
-            mano.post(() -> { if (esta == vuelta) pone(n); });
+            if (!antes.isEmpty()) mano.post(() -> { if (esta == vuelta && !iguales(n)) pone(n); });
+            for (App a : n) { if (a.color != null && antes.isEmpty() || !iconos && !puestas.contains(a.clave)) continue; try { dibuja(a, pm.getActivityIcon(a.comp), lado); } catch (Exception e) { dibuja(a, pm.getDefaultActivityIcon(), lado); } App v = antes.get(a.clave); if (v != null && v.color != null && v.color.sameAs(a.color)) a.color = v.color; }
+            mano.post(() -> { if (esta == vuelta && !iguales(n)) pone(n); });
         });
     }
 

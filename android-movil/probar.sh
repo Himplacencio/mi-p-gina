@@ -28,7 +28,7 @@ enlace() { local p i; for i in 1 2 3 4 5 6 7 8; do ve; p=$(en "$1") && { t tap $
 sale() { local i; for i in $(seq 1 "${3:-8}"); do ve; en "$1" >/dev/null && { echo "bien: $2"; return 0; }; sleep .8; done; mal "$2: no salió «$1»"; return 1; }
 aqui() { adb shell dumpsys window | tr -d '\r' | grep mCurrentFocus | tail -1 | grep -q "$P" && echo "bien: $1" || mal "$1: MoonOS no está adelante"; }
 # cuántas veces se dibuja en ese rato: con todo quieto tiene que ser casi nada
-quieto() { local q; for _ in 1 2; do adb shell dumpsys gfxinfo $P reset >/dev/null 2>&1; sleep 6; q=$(adb shell dumpsys gfxinfo $P | tr -d '\r' | grep -m1 "Total frames rendered" | grep -oE "[0-9]+"); echo "en reposo, $1: $q dibujos en 6 segundos"; [ "${q:-99}" -le 7 ] && return; cuando; done; mal "$1 se dibuja sin parar ($q veces en 6 segundos)"; }
+quieto() { local q l; for _ in 1 2; do q=$(estado | grep -o "lecturas=[0-9]*"); adb shell dumpsys gfxinfo $P reset >/dev/null 2>&1; sleep 6; l="antes $q, después $(estado | grep -o "lecturas=[0-9]*")"; q=$(adb shell dumpsys gfxinfo $P | tr -d '\r' | grep -m1 "Total frames rendered" | grep -oE "[0-9]+"); echo "en reposo, $1: $q dibujos en 6 segundos ($l)"; [ "${q:-99}" -le 7 ] && return; cuando; done; mal "$1 se dibuja sin parar ($q veces en 6 segundos)"; }
 # en qué momento se hizo cada dibujo, para saber si fue algo corto o algo que se repite
 cuando() { adb shell dumpsys gfxinfo $P framestats | tr -d '\r' | python3 -c 'import sys
 k = None; v = []
