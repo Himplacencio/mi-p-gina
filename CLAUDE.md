@@ -310,6 +310,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - Prueba: `moonos-movil.yml` (Android 8, 11 y 14, con botones y con gestos) y `prueba/mira.sh`, que la dibuja y la toca en el computador en un minuto, también en tamaño de tablet.
   - Páginas como apps (0.1.1, las pidió el dueño): `Pagina.java`. Cada una tiene su ícono (el que ofrece la misma página) y su ventana sin barra de dirección. Si se va a otro sitio, la barra aparece y dice dónde está:
     no quitarla, es lo que evita que otra página se haga pasar por ella. No se cambia el nombre con que el navegador se presenta para saltarse el bloqueo de Google al iniciar sesión.
+  - Las apps del celular van aparte (0.1.1): el dueño probó la 0.1.0 y dijo «se ve como mi interfaz no cambió nada», porque salían las mismas apps que en su celular y al abrirlas volvía la barra de Android. Ahora «Todas las apps»
+    muestra solo lo de MoonOS; las del celular están en «Celular» (y al buscar), y la primera vez se avisa que se abren en Android. En «Tienda» se agregan páginas conocidas con un toque: ahí van solo nombres y direcciones, nunca logos.
   - La 0.1.0 se le mandó al dueño el 26 de diciembre. **Falta que la pruebe en su celular**; no anunciarla antes.
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
