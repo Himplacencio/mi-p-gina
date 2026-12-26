@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MoonOS Móvil: MoonOS completo dentro de una app. No reemplaza la pantalla de inicio ni pide permisos especiales. El internet es solo para su navegador. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.moonoslinux.movil" android:versionCode="1" android:versionName="0.1.0">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <!-- para abrir las notificaciones de Android desde la barra de MoonOS -->
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR"/>
+    <uses-feature android:name="android.hardware.camera.flash" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.telephony" android:required="false"/>
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+    <queries>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
+        <intent><action android:name="android.intent.action.SHOW_ALARMS"/></intent>
+    </queries>
+    <application android:label="MoonOS Móvil" android:icon="@mipmap/icono" android:theme="@style/Movil" android:hardwareAccelerated="true" android:allowBackup="false" android:hasFragileUserData="true"
+        android:resizeableActivity="true" android:usesCleartextTraffic="true" android:appCategory="productivity">
+        <activity android:name="com.moonoslinux.inicio.Inicio" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize|stateHidden" android:screenOrientation="nosensor"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|navigation|fontScale|density">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity>
+        <!-- entrega a otra app solo el archivo que la persona elige abrir o compartir -->
+        <provider android:name="com.moonoslinux.inicio.Entrega" android:authorities="com.moonoslinux.movil.entrega" android:exported="false" android:grantUriPermissions="true"/>
+    </application>
+</manifest>

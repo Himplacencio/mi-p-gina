@@ -54,7 +54,7 @@ import android.view.*;
     @Override protected void onDraw(Canvas c) {
         if (fijo && !ve || in.raiz.getWidth() == 0) return; c.drawColor(0xFF0B0A14); if (cuadros < 3) { pintado = SystemClock.uptimeMillis(); if (++cuadros < 3) postInvalidateOnAnimation(); }
         for (int i = 0; i < in.raiz.getChildCount(); i++) {
-            View v = in.raiz.getChildAt(i); float a = v.getAlpha(); if (v == in.esc || v == in.cajon || v == in.cajon.busca || v.getVisibility() != VISIBLE || a < .01f || v.getY() >= getHeight()) continue;
+            View v = in.raiz.getChildAt(i); float a = v.getAlpha(); if (in.sinTecho(v) || v.getVisibility() != VISIBLE || a < .01f || v.getY() >= getHeight()) continue;
             int s = c.save(); c.translate(v.getLeft(), v.getTop()); c.concat(v.getMatrix()); if (a < .99f) c.saveLayerAlpha(0, 0, v.getWidth(), getHeight(), (int) (255 * a)); v.draw(c); c.restoreToCount(s);
         }
     }

@@ -1,0 +1,78 @@
+#!/bin/bash
+# Usa MoonOS Móvil en un celular virtual como lo haría una persona: probar.sh app.apk carpeta [gestos]   (con «gestos», Android sin botones abajo)
+APK=$1; S=$2; mkdir -p "$S"; P=com.moonoslinux.movil; A=$P/com.moonoslinux.inicio.Inicio; T=$(mktemp -d); MAL=(); n=0; AQUI=$(cd "$(dirname "$0")" && pwd)
+adb() { timeout 90 adb "$@"; }
+foto() { n=$((n + 1)); adb exec-out screencap -p > "$S/$(printf %02d $n)-$1.png"; }
+t() { adb shell input "$@"; }
+estado() { adb shell dumpsys activity $A | tr -d '\r' | grep -m1 "MoonOS app="; }
+mal() { echo "MAL: $1"; MAL+=("$1"); foto mal; }
+# espera "lo que debe decir el estado" "qué se está probando" [segundos]
+espera() { local e i; for i in $(seq 1 $((${3:-9} * 2))); do e=$(estado); [[ " $e " == *" $1 "* ]] && { echo "bien: $2"; return 0; }; sleep .4; done; mal "$2: se esperaba «$1» y dice «${e:0:210}»"; return 1; }
+dock() { t tap $(estado | grep -oE "\[$1\]=[0-9]+,[0-9]+" | cut -d= -f2 | tr , ' '); }
+opcion() { local p; for _ in 1 2 3 4 5; do sleep .5; p=$(estado | grep -oE "«$1»=[0-9]+,[0-9]+" | cut -d= -f2 | tr , ' '); [ -n "$p" ] && { t tap $p; sleep .8; return 0; }; done; mal "el menú no tiene «$1»"; }
+ve() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml > "$T/u.xml"; }
+en() { python3 - "$T/u.xml" "$1" <<'Q'
+import html, re, sys
+for m in re.findall(r"<node [^>]*>", open(sys.argv[1], encoding="utf-8").read()):
+    a = {k: html.unescape(v) for k, v in re.findall(r'([a-z-]+)="([^"]*)"', m)}
+    if any(re.search(sys.argv[2], a.get(k, ""), re.I) for k in ("text", "content-desc", "hint")):
+        x, y, z, w = map(int, re.findall(r"\d+", a["bounds"])); print((x + z) // 2, (y + w) // 2); sys.exit()
+sys.exit(1)
+Q
+}
+toca() { local p; for _ in 1 2 3 4 5 6; do ve; p=$(en "$1") && { t tap $p; sleep .8; return 0; }; sleep .8; done; mal "no está «$1»"; return 1; }
+sale() { local i; for i in $(seq 1 "${3:-8}"); do ve; en "$1" >/dev/null && { echo "bien: $2"; return 0; }; sleep .8; done; mal "$2: no salió «$1»"; return 1; }
+aqui() { adb shell dumpsys window | tr -d '\r' | grep mCurrentFocus | tail -1 | grep -q "$P" && echo "bien: $1" || mal "$1: MoonOS no está adelante"; }
+# cuántas veces se dibuja en ese rato: con todo quieto tiene que ser casi nada
+quieto() { local q; for _ in 1 2; do adb shell dumpsys gfxinfo $P reset >/dev/null 2>&1; sleep 6; q=$(adb shell dumpsys gfxinfo $P | tr -d '\r' | grep -m1 "Total frames rendered" | grep -oE "[0-9]+"); echo "en reposo, $1: $q dibujos en 6 segundos"; [ "${q:-99}" -le 7 ] && return; done; mal "$1 se dibuja sin parar ($q veces en 6 segundos)"; }
+cayo() { adb logcat -d -b crash > "$S/caidas.txt"; grep -q "$P" "$S/caidas.txt" || return 0; echo "La app se cayó $1:"; head -40 "$S/caidas.txt"; adb logcat -d | tail -400 > "$S/registro.txt"; exit 1; }
+desbloquea() { espera cerrojo=1 "está bloqueado" 12; t swipe $((W / 2)) $((H * 4 / 5)) $((W / 2)) $((H / 3)) 180; espera cerrojo=0 "se desbloquea"; sleep 1; }
+abre() { adb shell am start -W -n $A >/dev/null; }
+# el gesto de inicio, desde la línea de MoonOS; con espera al final, las apps abiertas
+sube() { t swipe $((W / 2)) $Y $((W / 2)) $((H / 2)) 200; }
+
+read -r W H < <(adb shell wm size | tr -d '\r' | grep -oE "[0-9]+x[0-9]+" | tail -1 | tr x ' '); D=$(adb shell wm density | tr -d '\r' | grep -oE "[0-9]+" | tail -1); Y=$((H - 24 * D / 160)); LADO=2
+if [ "$3" = gestos ]; then adb shell cmd overlay enable-exclusive com.android.internal.systemui.navbar.gestural >/dev/null 2>&1; sleep 4; fi
+adb shell settings put secure immersive_mode_confirmations confirmed; adb shell settings put system screen_off_timeout 1800000; adb uninstall $P >/dev/null 2>&1; adb install -r "$APK" || exit 1; adb logcat -c; adb logcat -b crash -c
+python3 "$AQUI/prueba/sitio.py" "$S/sitio.txt" & SRV=$!; trap 'kill $SRV' EXIT; adb reverse tcp:8098 tcp:8098
+abre; foto arranque; espera arranque=0 "el arranque termina" 20; sleep 1; foto bloqueo; quieto "bloqueado"; t keyevent BACK; sleep 1; espera cerrojo=1 "atrás no se salta el bloqueo"; aqui "atrás no saca de MoonOS"; desbloquea; foto inicio; quieto "el inicio"
+
+# abrir, volver y cambiar de app con los gestos
+dock Archivos; espera app=archivos "abre Archivos desde el dock"; sleep 1; foto archivos; quieto "Archivos"; sube; espera app=- "subir desde la línea va al inicio"; aqui "el gesto no saca de MoonOS"; sleep 1; foto vuelta
+dock Notas; espera app=notas "abre Notas"; sleep .8; toca 'Nota nueva'; sleep 2; estado | grep -q "teclado=0 " && mal "no se abrió el teclado"; t text 'Hola%sdesde%sMoonOS'; sleep 1; foto nota-teclado; t keyevent BACK; sleep 1; espera teclado=0 "atrás guarda el teclado"; t keyevent BACK; sale 'Hola desde MoonOS' "la nota se guardó"; foto notas
+dock_no=$(estado | grep -oE "app=[a-z]+"); [ "$dock_no" = app=notas ] || mal "se salió de Notas"
+t keyevent BACK; espera app=- "atrás va al inicio"; sleep 1; dock Calculadora; espera app=calculadora "abre Calculadora"; sleep .8; for k in '^7$' '^8$' '^Por$' '^1$' '^2$'; do toca "$k"; done; toca '^Igual$'; sale '^936$' "78 × 12 = 936"; foto calculadora
+t swipe $((W / 4)) $Y $((W * 9 / 10)) $Y 130; espera app=notas "de lado en la línea cambia a la app anterior"; t swipe $LADO $((H / 2)) $((W / 2)) $((H / 2)) 150; sleep 1.5; e=$(estado); case "$e" in *"app=- "*) echo "bien: deslizar desde el lado vuelve";; *) [ "$3" = gestos ] && mal "el lado no vuelve: ${e:0:120}" || mal "el lado no vuelve: ${e:0:120}";; esac
+aqui "el gesto del lado no saca de MoonOS"
+t swipe $((W / 2)) $Y $((W / 2)) $((H * 2 / 5)) 200 & sleep .1; wait $!; sleep 1.2; e=$(estado); case "$e" in *cajon=1*) echo "bien: en el inicio, subir muestra todas las apps";; *) mal "subir en el inicio no abre las apps: ${e:0:160}";; esac; foto todas; t keyevent BACK; espera cajon=0 "atrás las cierra"; sleep .8
+# el centro de control y la barra de Android, que nunca se tienen que ver juntas
+t tap $((W * 9 / 10)) $((14 * D / 160)); espera centro=1 "centro de control"; sleep .8; foto centro; t keyevent BACK; espera centro=0 "atrás lo cierra"; sleep .6
+t swipe $((W / 3)) 1 $((W / 3)) $((H / 5)) 220; sleep .5; foto barra-de-android; espera barra=0 "la barra de MoonOS deja su lugar a la de Android" 3; espera barra=100 "y después vuelve" 12; aqui "sigue en MoonOS"; t keyevent BACK; sleep 1
+cayo "con los gestos"
+
+# el navegador
+dock Navegador; espera app=navegador "abre Navegador"; sleep .8; foto navegador; toca '^Dirección$|Busca en internet'; t text 'http://127.0.0.1:8098/'; t keyevent ENTER; sale 'Hola desde el sitio' "abre una página" 14; foto pagina; toca 'Ir a la dos'; sale 'Esta es la dos' "sigue un enlace"; t keyevent BACK; sale 'Hola desde el sitio' "atrás vuelve a la página anterior"
+toca '^Pantalla completa$'; espera video=1 "pantalla completa"; sleep .6; foto completa; t keyevent BACK; espera video=0 "atrás sale de la pantalla completa"; sleep .6; toca '^Llamar$'; espera cuadro=1 "pregunta antes de abrir otra app"; foto pregunta; t keyevent BACK; espera cuadro=0 "y se puede decir que no"; sleep .6
+toca '^Bajar archivo$'; espera cuadro=1 "pregunta antes de descargar"; toca '^Descargar$'; for _ in $(seq 1 20); do [ -n "$(adb shell ls /sdcard/Android/data/$P/files/Descargas 2>/dev/null | grep regalo)" ] && break; sleep 1; done
+t swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H / 3)) 200; sleep 1; aqui "deslizar una página no hace nada raro"; espera app=navegador "sigue en el navegador"; toca '^Dirección$'; t text 'http://127.0.0.1:8098/no-existe:0'; sleep .5; t keyevent BACK; sleep 1; toca '^Opciones$'; opcion Portada; sale 'Las búsquedas van a DuckDuckGo' "vuelve a la portada"
+kill $SRV; toca '^Dirección$|Busca en internet'; t text 'http://127.0.0.1:8098/dos'; t keyevent ENTER; sale 'No se pudo abrir la página' "avisa si la página no contesta" 14; foto sin-pagina; sube; espera app=- "vuelve al inicio desde una página"; sleep 1; quieto "el inicio, con el navegador abierto atrás"; cayo "en el navegador"
+
+# los archivos
+dock Archivos; espera app=archivos "Archivos otra vez"; sleep .8; toca '^Descargas$'; sale 'regalo.txt' "la descarga está en Archivos"; toca '^regalo.txt$'; sale 'hola desde la descarga' "lee un archivo de texto"; foto texto; t keyevent BACK; sleep .8; toca 'Opciones de regalo.txt'; foto menu; opcion 'Cambiar el nombre'; espera cuadro=1 "cambiar el nombre"; sleep 1; foto nombre; for _ in $(seq 1 14); do t keyevent 67; done; t text 'otro.txt'; toca '^Cambiar$'; sale '^otro.txt$' "cambió el nombre"
+toca 'Opciones de otro.txt'; opcion Mover; t keyevent BACK; sleep 1; toca '^Documentos$'; toca '^Mover aquí$'; sale '^otro.txt$' "movió el archivo"; toca 'Opciones de otro.txt'; opcion Borrar; toca '^Borrar$'; sale 'Esta carpeta está vacía' "borró el archivo"; toca '^Agregar$'; opcion 'Carpeta nueva'; sleep 1; t text 'Tareas'; toca '^Crear$'; sale '^Tareas$' "creó una carpeta"; foto carpeta
+toca '^Agregar$'; opcion 'Traer del celular'; sleep 2.5; foto selector; adb shell dumpsys window | grep mCurrentFocus | tail -1 | grep -q "$P" && mal "no se abrió el selector de Android"; t keyevent BACK; sleep 1.5; adb shell dumpsys window | grep mCurrentFocus | tail -1 | grep -q "$P" || t keyevent BACK; sleep 1; espera app=archivos "vuelve de Android a donde estaba"
+
+# las abiertas
+t swipe $((W / 2)) $Y $((W / 2)) $((H * 11 / 20)) 1200 ; sleep 1.2; estado | grep -q "tareas=1" || { adb shell "input motionevent DOWN $((W / 2)) $Y; for y in 95 90 85 80 75 70 65; do input motionevent MOVE $((W / 2)) \$(($H * y / 100)); done; sleep 0.4; input motionevent UP $((W / 2)) $((H * 65 / 100))" 2>/dev/null; sleep 1.2; }
+if estado | grep -q "tareas=1"; then echo "bien: subir y esperar muestra las apps abiertas"; foto abiertas; quieto "las abiertas"; toca_todas=1; t keyevent BACK; sleep 1; else [ "$API" -ge 30 ] 2>/dev/null && mal "no se ven las apps abiertas"; [[ "$(estado)" == *"app=- "* ]] || sube; sleep 1; fi
+# salir, volver, apagar la pantalla y quedarse sin memoria
+dock Notas; espera app=notas "Notas otra vez"; sleep 1; t keyevent HOME; sleep 2; abre; sleep 1.5; espera app=notas "al volver sigue donde estaba"; estado | grep -q "cerrojo=0" || mal "se bloqueó solo por salir un momento"
+t keyevent HOME; sleep 3; adb shell am kill $P; sleep 1; [ -z "$(adb shell pidof $P)" ] && echo "(Android cerró la app)"; abre; sleep 3; espera app=notas "si Android la cierra por memoria, vuelve a la misma app"; sale 'Hola desde MoonOS' "con sus notas"; foto sin-memoria
+t keyevent SLEEP; sleep 2; t keyevent WAKEUP; sleep 1; adb shell wm dismiss-keyguard; sleep 1.5; desbloquea; espera app=notas "después del bloqueo sigue la app"; t keyevent BACK; sleep 1; t swipe $((W / 3)) $((H / 2)) $((W / 3)) $((H / 2)) 800; espera menu=1 "menú del escritorio"; foto menu-escritorio; opcion 'Salir a Android'; sleep 1.5; adb shell dumpsys window | grep mCurrentFocus | tail -1 | grep -q "$P" && mal "no salió a Android" || echo "bien: sale a Android"; cayo "al salir y volver"
+
+# el tamaño de la letra y una pantalla corta
+abre; sleep 1; adb shell settings put system font_scale 1.3; adb shell wm size 1080x1920; sleep 4; abre; sleep 2; estado | grep -q cerrojo=1 && desbloquea; W0=$W; H0=$H; W=1080; H=1920; Y=$((H - 24 * D / 160)); foto corta-inicio; dock Ajustes; espera app=ajustes "abre Ajustes en una pantalla corta"; sleep 1; foto corta-ajustes; sube; sleep 1.2; dock Calculadora; sleep 1.5; foto corta-calculadora; sube; sleep 1; adb shell settings put system font_scale 1.0; adb shell wm size reset; sleep 4; W=$W0; H=$H0; Y=$((H - 24 * D / 160)); cayo "al cambiar la pantalla"
+# miles de toques al azar, sin salir de MoonOS
+abre; sleep 1; adb shell monkey -p $P --pct-syskeys 0 --pct-appswitch 0 --pct-majornav 0 --pct-nav 0 --throttle 25 -s 11 3500 > "$S/monkey.txt" 2>&1; tail -3 "$S/monkey.txt"; grep -qE "CRASH|NOT RESPONDING" "$S/monkey.txt" && mal "falló con los toques al azar: $(grep -m2 -E 'CRASH|NOT RESPONDING|Long Msg' "$S/monkey.txt")"; sleep 2; cayo "con los toques al azar"; foto despues; abre; sleep 2; for _ in 1 2 3 4 5 6 7 8; do t keyevent BACK; sleep .7; done; estado | grep -q cerrojo=1 && desbloquea; espera app=- "después de miles de toques, atrás lleva al inicio"; aqui "y sigue en MoonOS"; foto final
+adb shell dumpsys meminfo $P | tr -d '\r' | grep -E "TOTAL" | head -1; ls "$S" | wc -l; cayo ""
+[ ${#MAL[@]} = 0 ] || { echo "Algo no respondió:"; printf ' - %s\n' "${MAL[@]}"; exit 1; }; echo "MoonOS Móvil funciona"

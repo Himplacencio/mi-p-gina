@@ -1,0 +1,54 @@
+name: MoonOS Móvil
+# Compila MoonOS Móvil (android-movil/) y lo usa en celulares virtuales con Android 8, 11 y 14, con los botones de Android y con sus gestos.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['android-movil/**', 'android/src/**', 'android/res/**', '.github/workflows/moonos-movil.yml']
+permissions:
+  contents: read
+concurrency:
+  group: movil-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 26, abajo: botones }
+          - { api: 30, abajo: gestos }
+          - { api: 34, abajo: botones }
+          - { api: 34, abajo: gestos }
+    env:
+      API: ${{ matrix.api }}
+      ANDROID_AVD_HOME: /home/runner/.android/avd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: La calculadora, sin celular
+        run: mkdir /tmp/cuentas && javac -encoding UTF-8 -d /tmp/cuentas android-movil/src/com/moonoslinux/inicio/Cuenta.java android-movil/prueba/Pruebas.java && java -cp /tmp/cuentas com.moonoslinux.inicio.Pruebas
+      - name: Herramientas
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          S="$ANDROID_HOME/cmdline-tools/latest/bin"; IMG="system-images;android-$API;google_apis;x86_64"
+          yes | "$S/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$S/sdkmanager" --install "platform-tools" "emulator" "platforms;android-36" "build-tools;36.0.0" "$IMG" >/dev/null
+          mkdir -p "$ANDROID_AVD_HOME"; echo no | "$S/avdmanager" create avd -n cel -k "$IMG" -d pixel_5 >/dev/null; ls -la /dev/kvm
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+      - name: Compilar
+        run: mkdir -p ~/.android; bash android-movil/construir.sh /tmp/movil.apk
+      - name: Encender el celular virtual
+        run: |
+          nohup emulator -avd cel -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 -cores 4 > /tmp/emu.log 2>&1 &
+          for i in $(seq 1 100); do
+            [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { sleep 15; adb wait-for-device; adb shell getprop ro.build.version.release || { echo "se cortó la conexión: otra vuelta"; sleep 5; continue; }; exit 0; }
+            pgrep -f 'qemu-system|emulator' >/dev/null || break; sleep 3
+          done; echo 'El celular virtual no encendió:'; tail -40 /tmp/emu.log; exit 1
+      - name: Usar MoonOS Móvil
+        run: bash android-movil/probar.sh /tmp/movil.apk /tmp/resultado ${{ matrix.abajo }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'movil-${{ matrix.api }}-${{ matrix.abajo }}', path: /tmp/resultado, retention-days: 7 }

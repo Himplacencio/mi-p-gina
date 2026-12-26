@@ -44,6 +44,10 @@ public final class Inicio extends Activity implements Casa {
     }
     /** ¿Este celular deja que el teclado pinte encima de nuestra barra? Solo pasa con muesca y con la barra de Android escondida. */
     boolean tapaTeclado() { return Build.VERSION.SDK_INT >= 30 && corta && !U.si("barra", false); }
+    /** Lo que nunca llega hasta la barra de arriba: no se copia encima del teclado. */
+    boolean sinTecho(View v) { return v == esc || v == cajon || v == cajon.busca; }
+    /** MoonOS Móvil (android-movil) usa estas mismas piezas, pero no toca nada del celular. */
+    static final boolean MOVIL = false; boolean abierta(Apps.App a) { return false; }
     float ancho() { return raiz != null && raiz.getWidth() > 0 ? raiz.getWidth() : getResources().getDisplayMetrics().widthPixels; }
     float alto() { return raiz != null && raiz.getHeight() > 0 ? raiz.getHeight() : getResources().getDisplayMetrics().heightPixels; }
     String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; } }

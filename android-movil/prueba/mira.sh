@@ -1,0 +1,13 @@
+#!/bin/bash
+# Dibuja MoonOS Móvil en el computador, sin celular: ANDROID_HOME=… bash mira.sh <carpeta de trabajo> <carpeta de capturas> [ancho alto densidad]
+# Usa las mismas piezas que el grabador del video (moonos/marketing/video/app/grabar): si faltan, primero hay que correr su armar.sh con esa carpeta.
+set -e
+A=$(cd "$(dirname "$0")/.."; pwd); R=$(cd "$1"; pwd); mkdir -p "$2"; SAL=$(cd "$2"; pwd); H="${ANDROID_HOME:?}"; T=$R/movil$3; L=$A/../android; G=$A/../moonos/marketing/video/app/grabar; export JAVA_TOOL_OPTIONS= LC_ALL=C.UTF-8; unset _JAVA_OPTIONS
+B="$H/build-tools/$(ls "$H/build-tools" | sort -V | tail -1)"; P="$H/platforms/android-36/android.jar"; rm -rf "$T"; mkdir -p "$T"/{fuente,clases,rec/com/android/tools}
+while read -r c; do cp "$L/src/com/moonoslinux/inicio/$c.java" "$T/fuente/"; done < "$A/compartidos.txt"; cp "$A"/src/com/moonoslinux/inicio/*.java "$A/prueba/Mira.java" "$G/Reloj.java" "$T/fuente/"
+find "$T/fuente" -name '*.java' ! -name Reloj.java ! -name Mira.java -print0 | xargs -0 sed -i -E 's/(android\.view\.)?Choreographer\.getInstance\(\)/Reloj.yo()/g; s/(android\.os\.)?SystemClock\.uptimeMillis\(\)/Reloj.ms()/g; s/ValueAnimator\.areAnimatorsEnabled\(\)/true/g; s/Bitmap\.Config\.HARDWARE/Bitmap.Config.ARGB_8888/g'
+"$B/aapt2" compile --dir "$L/res" -o "$T/r1.zip"; "$B/aapt2" compile --dir "$A/res" -o "$T/r2.zip"; "$B/aapt2" link -o "$T/rec/a.apk" -I "$P" --manifest "$A/AndroidManifest.xml" -A "$L/assets" --java "$T/gen" --custom-package com.moonoslinux.inicio --auto-add-overlay "$T/r1.zip" -R "$T/r2.zip"
+printf 'android_merged_assets=%s\nandroid_merged_manifest=%s\nandroid_resource_apk=%s\nandroid_custom_package=com.moonoslinux.inicio\n' "$L/assets" "$A/AndroidManifest.xml" "$T/rec/a.apk" > "$T/rec/com/android/tools/test_config.properties"
+javac -nowarn -Xlint:-options -source 17 -target 17 -encoding UTF-8 -classpath "$P:$(ls "$R"/lib/*.jar | tr '\n' ':')" -d "$T/clases" $(find "$T/fuente" "$T/gen" -name '*.java') 2>&1 | grep -v "^Note" || true
+una() { java -Xmx3g -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dparte="$1" -Dsal="$SAL" -Dw="${W:-1080}" -Dh="${ALTO:-2400}" -Ddpi="${DPI:-440}" -Drobolectric.offline=true -Drobolectric.dependency.dir="$R/sdk" --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.io=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED -cp "$T/clases:$T/rec:$(ls "$R"/lib/*.jar | tr '\n' ':'):$P" org.junit.runner.JUnitCore com.moonoslinux.inicio.Mira 2>&1 | grep -vE "^\s+at (org.junit|java|jdk|org.robolectric)" > "$T/parte$1.txt"; }
+W=$3; ALTO=$4; DPI=$5; PARTES=${PARTES:-1 2}; for p in $PARTES; do una $p & done; wait; for p in $PARTES; do cat "$T/parte$p.txt"; done

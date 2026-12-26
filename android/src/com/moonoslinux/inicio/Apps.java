@@ -23,10 +23,12 @@ import java.util.concurrent.Executors;
 final class Apps {
     static final class App {
         String nombre, busca, clave; ComponentName comp; boolean juego; Bitmap color; int tono = 0xFF2A2640;
-        String corto; float cortoAncho;
+        String corto; float cortoAncho; Runnable propia;          // propia: una app de MoonOS Móvil, que se abre adentro
     }
     /** El ícono en gris. Se aplica al dibujar: guardar otra copia de cada ícono gastaba el doble de memoria. */
     static final ColorFilter GRIS; static { ColorMatrix m = new ColorMatrix(); m.setSaturation(0); m.postConcat(new ColorMatrix(new float[]{.86f, 0, 0, 0, 0, 0, .86f, 0, 0, 0, 0, 0, .88f, 0, 0, 0, 0, 0, 1, 0})); GRIS = new ColorMatrixColorFilter(m); }
+    /** Las apps de MoonOS Móvil, que van primero (en el launcher no hay), y si también se muestran las del celular. */
+    final ArrayList<App> propias = new ArrayList<>(); boolean delCelular = true;
     final ArrayList<App> todas = new ArrayList<>(); final ArrayList<App> dock = new ArrayList<>();
     private final Context c; private final Runnable cambio; private final ExecutorService hilo = Executors.newSingleThreadExecutor(); private final Handler mano = new Handler(Looper.getMainLooper());
     private final LauncherApps la; private final LauncherApps.Callback oye; private int vuelta; private boolean cerrada;
@@ -42,6 +44,9 @@ final class Apps {
     /** Un aviso de Android ya en camino puede llegar después de cerrar la pantalla: desde aquí no se carga ni se muestra nada más. */
     void cierra() { cerrada = true; vuelta++; la.unregisterCallback(oye); mano.removeCallbacksAndMessages(null); hilo.shutdown(); }
 
+    App propia(String clave, String nombre, Drawable i, Runnable r) { App a = new App(); a.clave = "moonos:" + clave; a.nombre = nombre; a.busca = limpio(nombre); a.propia = r; Paint med = U.texto(12, U.media, -1); a.corto = nombre; a.cortoAncho = med.measureText(nombre); dibuja(a, i, Math.round(U.dp(76))); propias.add(a); return a; }
+    /** Las propias aparecen de una vez, sin esperar a que se lean las del celular. */
+    void primero() { if (todas.isEmpty()) pone(new ArrayList<>()); }
     static String limpio(String s) { return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT); }
 
     void carga() {
@@ -64,7 +69,7 @@ final class Apps {
         });
     }
 
-    private void pone(ArrayList<App> n) { todas.clear(); todas.addAll(n); armaDock(); cambio.run(); }
+    private void pone(ArrayList<App> n) { todas.clear(); todas.addAll(propias); if (delCelular) todas.addAll(n); armaDock(); cambio.run(); }
 
     /** El ícono completo: cuadrado de esquinas suaves, a color, con el tono que usa la burbuja al abrir. */
     static void dibuja(App a, Drawable i, int lado) {
@@ -88,12 +93,13 @@ final class Apps {
     }
 
     App busca(String clave) { for (App a : todas) if (a.clave.equals(clave)) return a; return null; }
-    private App delPaquete(String p) { if (p != null) for (App a : todas) if (a.comp.getPackageName().equals(p)) return a; return null; }
+    private App delPaquete(String p) { if (p != null) for (App a : todas) if (a.comp != null && a.comp.getPackageName().equals(p)) return a; return null; }
     private String quien(Intent i) { ResolveInfo r = c.getPackageManager().resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY); return r == null || r.activityInfo == null ? null : r.activityInfo.packageName; }
 
     private void armaDock() {
         dock.clear(); String g = U.pref.getString("dock", null);
         if (g != null) { for (String s : g.split("\n")) { App a = busca(s); if (a != null) dock.add(a); } return; }
+        if (!propias.isEmpty()) { dock.addAll(propias.subList(0, Math.min(5, propias.size()))); return; }
         // la primera vez: teléfono, mensajes, navegador, cámara y fotos
         String[] p = {quien(new Intent(Intent.ACTION_DIAL)), delPaquete("com.whatsapp") != null ? "com.whatsapp" : sms(), quien(new Intent(Intent.ACTION_VIEW, Uri.parse("https://moonoslinux.com"))), quien(new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)), delPaquete("com.google.android.apps.photos") != null ? "com.google.android.apps.photos" : "com.vivo.gallery"};
         for (String s : p) { App a = delPaquete(s); if (a != null && !dock.contains(a)) dock.add(a); }
