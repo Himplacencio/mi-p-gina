@@ -14,6 +14,7 @@ on:
     paths:
       - 'moonos/profile/airootfs/**'
       - 'moonos/paquete/**'
+      - 'moonos/vigia/**'
       - '.github/workflows/moonos-repo.yml'
   workflow_dispatch:
 
@@ -35,6 +36,7 @@ jobs:
         run: |
           VER="$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y.%m.%d.%H%M)"
           echo "Versión: $VER"
+          bash moonos/vigia/construir.sh moonos/profile/airootfs
           mkdir -p /tmp/nuevos
           sudo docker run --rm -v "$PWD/moonos:/src:ro" -v /tmp/nuevos:/out archlinux:latest bash -c "
             set -e

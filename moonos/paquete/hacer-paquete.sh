@@ -24,7 +24,7 @@ incluir=(
   usr/local/bin/moonos-gamemode-config usr/local/bin/moonos-luna usr/local/bin/moonos-hola usr/share/moonos/fuentes usr/local/bin/moonos-luna-rapida usr/local/bin/moonos-brillo usr/local/bin/moonos-novedades usr/local/bin/moonos-postinstall
   usr/local/bin/moonos-steam-gamemode usr/local/bin/moonos-tienda usr/local/bin/moonos-acerca usr/local/bin/moonos-tiempo usr/local/bin/moonos-eclipse usr/local/bin/moonos-clima usr/local/bin/moonos-musica
   usr/share/applications/moonos-acerca.desktop usr/share/applications/moonos-tiempo.desktop usr/share/applications/moonos-eclipse.desktop etc/xdg/autostart/moonos-tiempo.desktop usr/share/applications/moonos-clima.desktop usr/share/applications/moonos-musica.desktop
-  usr/local/bin/moonos-mando etc/xdg/autostart/moonos-mando.desktop
+  usr/local/bin/moonos-vigia etc/xdg/autostart/moonos-mando.desktop
   usr/local/bin/cenit usr/share/applications/cenit.desktop usr/share/cenit usr/lib/firefox/cenit.cfg usr/lib/firefox/defaults/pref/cenit.js usr/share/icons/hicolor/scalable/apps/cenit.svg
   usr/local/bin/moonos-turbo usr/local/bin/moonos-user-setup
   usr/local/bin/moonos-ia usr/local/bin/gravity usr/share/applications/gravity.desktop usr/share/applications/gravity-disco-c.desktop
@@ -61,7 +61,7 @@ incluir=(
   etc/systemd/zram-generator.conf etc/sysctl.d/99-moonos.conf
 )
 for r in "${incluir[@]}"; do
-    [[ -e "$SRC/$r" ]] || { echo "Paquete: falta $r" >&2; exit 1; }
+    [[ -e "$SRC/$r" ]] || { echo "Paquete: falta $r$([[ $r == */moonos-vigia ]] && echo " (se compila con moonos/vigia/construir.sh)")" >&2; exit 1; }
     mkdir -p "$RAIZ/$(dirname "$r")"
     cp -a "$SRC/$r" "$RAIZ/$r"
 done
@@ -91,7 +91,7 @@ pkgname=moonos-base
 pkgver=$VER
 pkgrel=1
 pkgdesc="Lo propio de MoonOS: Bienvenida, Luna, Tienda, Actualizaciones, diseño y temas"
-arch=(any)
+arch=(x86_64)
 url="https://moonoslinux.com/"
 license=(GPL-3.0-or-later)
 depends=(poppler unrar ffmpeg snapper snap-pac grub-btrfs inotify-tools python python-evdev python-dbus python-pyqt6 firefox firefox-i18n-es-mx firefox-ublock-origin qt6-multimedia qt6-multimedia-ffmpeg python-mutagen flatpak pacman-contrib fakeroot libnotify krename

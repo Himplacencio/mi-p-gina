@@ -94,6 +94,9 @@ moonos/
 En Arch Linux o cualquier Linux con Docker:
 
 ```bash
+# Primero, lo que está en Rust (necesita rustup o el paquete rust-musl):
+bash moonos/vigia/construir.sh moonos/profile/airootfs
+
 # En Arch Linux:
 sudo ./moonos/build.sh
 

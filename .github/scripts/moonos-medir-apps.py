@@ -179,7 +179,7 @@ def medir():
         ronda("MoonOS tal cual", APPS, todo)
         if MODO == "primerdia":
             primer_dia(todo); raise SystemExit
-        print(sh("pkill -f moonos-tiempo; pkill -f barra-de-juego; pkill -f moonos-barra-juego; pkill -f moonos-luna; pkill -f moonos-volver; sleep 2; ps aux --sort=-%mem | head -8 | cut -c1-120"))
+        print(sh("pkill -f moonos-tiempo; pkill moonos-vigia; pkill -f barra-de-juego; pkill -f moonos-barra-juego; pkill -f moonos-luna; pkill -f moonos-volver; sleep 2; ps aux --sort=-%mem | head -8 | cut -c1-120"))
         ronda("Sin los programas de MoonOS en segundo plano", APPS[:3], todo)
         print(sh("busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects unloadEffect s blur"))
         ronda("Además sin el desenfoque de las ventanas", APPS[:3], todo)

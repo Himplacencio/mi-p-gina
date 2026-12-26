@@ -32,6 +32,7 @@ Nunca se comparte el acceso a la cuenta de nadie: todo entra por Pull Request.
 | Lista de paquetes de la ISO | `moonos/profile/packages.x86_64` |
 | Permisos de los programas nuevos (755) | `moonos/profile/profiledef.sh` |
 | Apps propias (Python + PyQt6): Bienvenida, Tienda, Luna, Actualizaciones… | `moonos/profile/airootfs/usr/local/bin/` |
+| Lo que queda siempre encendido, en Rust | `moonos/vigia/` (se compila con su `construir.sh`) |
 | Dock, isla y demás widgets de Plasma | `moonos/profile/airootfs/usr/share/plasma/plasmoids/` |
 | Configuración del instalador (Calamares) | `moonos/profile/airootfs/usr/share/moonos/calamares/` |
 | Paquete `moonos-base` (lo que reciben los PCs ya instalados) | `moonos/paquete/hacer-paquete.sh` |

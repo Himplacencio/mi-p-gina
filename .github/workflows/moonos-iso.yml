@@ -57,6 +57,7 @@ jobs:
 
       - name: Construir la ISO dentro de Arch Linux
         run: |
+          bash moonos/vigia/construir.sh moonos/profile/airootfs
           sudo mkdir -p /mnt/moonos
           # misma versión del paquete moonos-base que publica el repositorio (fecha del commit)
           PKGVER="$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y.%m.%d.%H%M)"
