@@ -12,7 +12,7 @@ import java.util.ArrayList;
 
 /** «Launchpad»: todas las apps en páginas, con buscador. */
 final class Cajon extends Capa {
-    private static final int COL = 4; final EditText busca; private ArrayList<Apps.App> ver = new ArrayList<>(); private final Paint nom = U.texto(12, U.media, -1), nada = U.texto(15, U.media, 0xCCFFFFFF), pista = U.texto(15.5f, U.media, 0x99FFFFFF); private final Desliza hoja = new Desliza(this::invalidate);
+    private int col = 4; final EditText busca; private ArrayList<Apps.App> ver = new ArrayList<>(); private final Paint nom = U.texto(12, U.media, -1), nada = U.texto(15, U.media, 0xCCFFFFFF), pista = U.texto(15.5f, U.media, 0x99FFFFFF); private final Desliza hoja = new Desliza(this::invalidate);
     private int fil = 5, pag = 1; private float cel, celH, arr, ico; private Apps.App tocada; private final Resorte hunde = new Resorte(0, 420, .7f, x -> invalidate()), cambia = new Resorte(1, 260, .9f, x -> invalidate()); private float x0, y0, ax; private int modo; private VelocityTracker vel; private final int slop; private final Runnable largo = this::sostiene; private float suelto; private final RectF caja = new RectF();
 
     Cajon(Inicio in) {
@@ -26,7 +26,7 @@ final class Cajon extends Capa {
         if (!n.equals(ver)) { boolean f = !ver.isEmpty() && getVisibility() == VISIBLE && !q.isEmpty(); ver = n; if (f) { cambia.fija(.55f); cambia.a(1); } } mide(); if (hoja.x > hoja.max || !q.isEmpty()) { hoja.para(); hoja.x = q.isEmpty() ? hoja.max : 0; } invalidate();
     }
     void mide() {
-        int w = getWidth(), h = getHeight(); if (w == 0) return; float m = U.dp(14); arr = in.barra.alto() + U.dp(12) + U.dp(46) + U.dp(16); float ab = in.dock.arribaDe() - U.dp(34), hay = ab - arr; fil = (int) U.lim((float) Math.floor(hay / U.dp(94)), 3, 6); celH = hay / fil; cel = (w - 2 * m) / COL; ico = Math.min(U.dp(60), cel * .72f); pag = Math.max(1, (ver.size() + COL * fil - 1) / (COL * fil)); hoja.max = (pag - 1) * w;
+        int w = getWidth(), h = getHeight(); if (w == 0) return; float m = U.dp(14); arr = in.barra.alto() + U.dp(12) + U.dp(46) + U.dp(16); float ab = in.dock.arribaDe() - U.dp(34), hay = ab - arr; boolean gr = w > U.dp(560); col = gr ? 6 : 4; fil = (int) U.lim((float) Math.floor(hay / U.dp(gr ? 124 : 94)), 3, gr ? 8 : 6); celH = hay / fil; cel = (w - 2 * m) / col; ico = Math.min(U.dp(60), cel * .72f); pag = Math.max(1, (ver.size() + col * fil - 1) / (col * fil)); hoja.max = (pag - 1) * w;
         android.widget.FrameLayout.LayoutParams l = (android.widget.FrameLayout.LayoutParams) busca.getLayoutParams(); int an = Math.min(w - U.r(56), U.r(360)), y = Math.round(in.barra.alto() + U.dp(12)); if (l != null && (l.width != an || l.topMargin != y)) { l.width = an; l.height = U.r(46); l.topMargin = y; l.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL; busca.setLayoutParams(l); } caja.set((w - an) / 2f, y, (w + an) / 2f, y + U.dp(46));
     }
     @Override protected void onSizeChanged(int w, int h, int a, int b) { mide(); }
@@ -45,9 +45,9 @@ final class Cajon extends Capa {
         int w = getWidth(); float x = ap.x, a = U.suave(.35f, .95f, x); if (w == 0 || x <= .002f) return; float m = U.dp(14); c.save(); c.translate(0, (1 - U.lim(x)) * U.dp(26)); in.fondo.vidrio(c, caja, caja.height() / 2, 0x4A000000, a); U.icono(c, getContext(), R.drawable.ic_buscar, caja.left + U.dp(24), caja.centerY(), U.dp(20), U.alfa(0xB3FFFFFF, a));
         if (busca.length() == 0) { pista.setColor(U.alfa(0x99FFFFFF, a)); c.drawText("Buscar apps", caja.left + U.dp(44), caja.centerY() - (pista.ascent() + pista.descent()) / 2, pista); } c.restore();          // la pista propia del campo salía corrida, debajo de la lupa
         if (ver.isEmpty()) { nada.setColor(U.alfa(0xCCFFFFFF, a)); c.drawText(in.apps.todas.isEmpty() ? "Buscando tus apps…" : "No hay ninguna app con ese nombre", w / 2f, arr + U.dp(80), nada); return; }
-        int por = COL * fil, p0 = (int) Math.floor(hoja.x / w), n = ver.size(); float en = cambia.x;
+        int por = col * fil, p0 = (int) Math.floor(hoja.x / w), n = ver.size(); float en = cambia.x;
         for (int g = Math.max(0, p0); g <= Math.min(pag - 1, p0 + 1); g++) for (int i = g * por; i < Math.min(n, (g + 1) * por); i++) {
-            int k = i - g * por, f = k / COL, q = k % COL; Apps.App o = ver.get(i); if (in.burbuja.tapa(o)) continue; float dx = g * w - hoja.x, cx = m + cel * (q + .5f), cy = arr + celH * f + U.dp(6) + ico / 2;
+            int k = i - g * por, f = k / col, q = k % col; Apps.App o = ver.get(i); if (in.burbuja.tapa(o)) continue; float dx = g * w - hoja.x, cx = m + cel * (q + .5f), cy = arr + celH * f + U.dp(6) + ico / 2;
             // cada fila llega un poco después que la de arriba, y las columnas se abren desde el centro
             float t0 = f * .055f, e = U.lim((x - t0) / (1 - t0)), ez = x > 1 ? 1 + (x - 1) * .5f : e, z = (.62f + .38f * ez) * (en < 1 ? .8f + .2f * en : 1) * (o == tocada ? 1 - .13f * hunde.x : 1), al = U.suave(.12f, .85f, e) * U.lim(en); cx = w / 2f + (cx - w / 2f) * (.72f + .28f * ez) + dx + dx * .10f * Math.abs((q - 1.5f)) * (dx > 0 ? 1 : -1) * Math.signum(dx) * Math.signum(q - 1.5f) * .5f; cy += (1 - e) * U.dp(64);
             if (al < .01f) continue; float l = ico * z; this.t.set(cx - l / 2, cy - l / 2, cx + l / 2, cy + l / 2); p.setAlpha((int) (255 * al)); if (o.color != null) c.drawBitmap(o.color, null, this.t, p); nom.setColor(U.alfa(-1, al)); c.drawText(o.corto, cx, cy + ico / 2 + U.dp(18), nom);
@@ -55,8 +55,8 @@ final class Cajon extends Capa {
         p.setAlpha(255); if (pag > 1) { float y = in.dock.arribaDe() - U.dp(17), d = U.dp(12), xx = w / 2f - (pag - 1) * d / 2, pos = U.lim(hoja.x / w, 0, pag - 1); for (int i = 0; i < pag; i++) { float v = Math.max(0, 1 - Math.abs(pos - i)); p.setColor(U.alfa(-1, a * (.35f + .65f * v))); this.t.set(xx + i * d - U.dp(2.6f) - v * U.dp(3), y - U.dp(2.6f), xx + i * d + U.dp(2.6f) + v * U.dp(3), y + U.dp(2.6f)); c.drawRoundRect(this.t, U.dp(3), U.dp(3), p); } p.setColor(-1); }
     }
 
-    private int cual(float x, float y) { int w = getWidth(), por = COL * fil, g = Math.round(hoja.x / w), f = (int) Math.floor((y - arr) / celH), q = (int) Math.floor((x - U.dp(14)) / cel); if (f < 0 || f >= fil || q < 0 || q >= COL) return -1; int i = g * por + f * COL + q; return i < ver.size() ? i : -1; }
-    private RectF lugar(int i) { int k = i % (COL * fil); float cx = U.dp(14) + cel * (k % COL + .5f), cy = arr + celH * (k / COL) + U.dp(6) + ico / 2; return new RectF(cx - ico / 2, cy - ico / 2, cx + ico / 2, cy + ico / 2); }
+    private int cual(float x, float y) { int w = getWidth(), por = col * fil, g = Math.round(hoja.x / w), f = (int) Math.floor((y - arr) / celH), q = (int) Math.floor((x - U.dp(14)) / cel); if (f < 0 || f >= fil || q < 0 || q >= col) return -1; int i = g * por + f * col + q; return i < ver.size() ? i : -1; }
+    private RectF lugar(int i) { int k = i % (col * fil); float cx = U.dp(14) + cel * (k % col + .5f), cy = arr + celH * (k / col) + U.dp(6) + ico / 2; return new RectF(cx - ico / 2, cy - ico / 2, cx + ico / 2, cy + ico / 2); }
     private void lanza(int i) { teclado(false); in.lanza(ver.get(i), lugar(i), null, -1); }
     private void sostiene() { if (modo != 0 || tocada == null) return; modo = 9; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); int i = ver.indexOf(tocada); teclado(false); RectF l = lugar(i); in.menuApp(tocada, l.centerX(), l.bottom); hunde.a(0); }
     @Override public boolean onTouchEvent(MotionEvent e) {

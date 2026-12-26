@@ -12,20 +12,17 @@ concurrency:
 jobs:
   probar:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { api: 26, abajo: botones }
-          - { api: 30, abajo: gestos }
-          - { api: 34, abajo: botones }
-          - { api: 34, abajo: gestos }
+        celular: ['26 botones', '30 gestos', '34 botones', '34 gestos']
+        parte: [1, 2, 3]          # cada parte en su celular, a la vez
     env:
-      API: ${{ matrix.api }}
       ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - uses: actions/checkout@v4
+      - run: read -r api abajo <<< "${{ matrix.celular }}"; echo "API=$api" >> "$GITHUB_ENV"; echo "ABAJO=$abajo" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - name: La calculadora, sin celular
@@ -48,7 +45,7 @@ jobs:
             pgrep -f 'qemu-system|emulator' >/dev/null || break; sleep 3
           done; echo 'El celular virtual no encendió:'; tail -40 /tmp/emu.log; exit 1
       - name: Usar MoonOS Móvil
-        run: bash android-movil/probar.sh /tmp/movil.apk /tmp/resultado ${{ matrix.abajo }}
+        run: bash android-movil/probar.sh /tmp/movil.apk /tmp/resultado "$ABAJO" ${{ matrix.parte }}
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'movil-${{ matrix.api }}-${{ matrix.abajo }}', path: /tmp/resultado, retention-days: 7 }
+        with: { name: 'movil-${{ matrix.celular }}-${{ matrix.parte }}', path: /tmp/resultado, retention-days: 7 }
