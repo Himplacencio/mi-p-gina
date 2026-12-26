@@ -20,6 +20,8 @@ dile() { adb shell am start -W -n $P/.Chat -a $P.PREGUNTAR --es android.intent.e
 encima() { adb shell dumpsys window | tr -d '\r' | grep -E "mCurrentFocus" | tail -1; }
 adb uninstall $P >/dev/null 2>&1; adb install -r "$APK" || exit 1; adb logcat -c; adb logcat -b crash -c; adb shell am start -W -n $P/.Chat >/dev/null; sleep 3; foto inicio; sale 'Para conversar, elige una IA' "la bienvenida"
 dile '¿cuánto es 12 x 3 - 7?'; sale 'Da 29' "una cuenta"; dile '¿Qué día es hoy?'; sale 'Hoy es ' "la fecha"; dile 'Cuéntame un chiste'; sale 'hace falta una IA' "sin IA lo explica"; foto ordenes
+# si Android vuelve a crear la pantalla (aquí, al cambiar el tamaño de la letra), lo escrito y el chat siguen
+adb shell am start -W -n $P/.Chat -a $P.PREGUNTAR --es android.intent.extra.TEXT "'texto a medias'" >/dev/null; sleep 1; adb shell settings put system font_scale 1.15; sleep 3; sale 'texto a medias' "lo escrito no se pierde"; sale 'Hoy es ' "el chat no se pierde"; adb shell settings put system font_scale 1.0; sleep 3
 dile 'abre los ajustes'; sleep 2; encima | grep -q settings && echo "bien: abrió los ajustes" || MAL+=("no abrió la app: $(encima)"); adb shell input keyevent HOME; sleep 1
 dile 'pon una alarma a las seis y media de la mañana'; sleep 2; foto alarma; adb shell am start -W -n $P/.Chat >/dev/null; sale '06:30' "la alarma"
 dile 'abre la aplicación inexistente'; sale 'No encontré' "una app que no está"
