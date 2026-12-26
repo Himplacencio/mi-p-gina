@@ -76,7 +76,7 @@ public final class Inicio extends Activity implements Casa {
     /** A qué altura del borde va la línea de inicio, y cuánto le dejan libre abajo las apps. */
     float linea() { return U.dp(26); }          // más arriba de los 24 dp donde Android se queda con el dedo para mostrar sus botones
     float pie() { return U.dp(42); }
-    float verLinea() { return arranque.anda() || teclado > 0 && !cerrojo.abierta || video != null ? 0 : 1; }
+    float verLinea() { return arranque.anda() || teclado > 0 && !cerrojo.abierta || video != null ? 0 : borde ? 1 : 1 - U.lim(cede.x); }
     String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; } }
 
     /** Cómo se ve lo de atrás según lo que esté abierto encima. */
@@ -122,13 +122,13 @@ public final class Inicio extends Activity implements Casa {
     @SuppressWarnings("deprecation") private static final int TODA = (View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     /** Android asomó sus botones (por el teclado, o porque el gesto de inicio empezó justo en el borde): se guardan enseguida, para que el próximo gesto no caiga encima de ellos. Desde el borde de arriba siempre se pueden volver a ver. */
     @SuppressWarnings("deprecation") private void guardaBarras() {
-        if (!adelante || teclado > 0) return; if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController k = getWindow().getInsetsController(); if (k != null) { k.show(WindowInsets.Type.navigationBars()); k.hide(WindowInsets.Type.systemBars()); } return; }
+        if (!adelante || teclado > 0) return; if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController k = getWindow().getInsetsController(); if (k != null) { k.show(WindowInsets.Type.systemBars()); k.hide(WindowInsets.Type.systemBars()); } return; }
         View d = getWindow().getDecorView(); d.setSystemUiVisibility(TODA & ~View.SYSTEM_UI_FLAG_HIDE_NAVIGATION); d.post(() -> { if (adelante) d.setSystemUiVisibility(TODA); });
     }
     private final Runnable barrasFuera = this::guardaBarras; private float bajaY; private boolean cedio, borde;
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
         toque = e.getEventTime(); int a = e.getActionMasked(); if (a == MotionEvent.ACTION_DOWN) { if (barra.musica) barra.invalidate(); bajaY = e.getY(); cedio = false; borde = teclado == 0 && video == null && bajaY > alto() - U.dp(25); raiz.removeCallbacks(barrasFuera); if (cede.meta == 1 && bajaY > U.dp(60)) { raiz.removeCallbacks(regresa); raiz.postDelayed(regresa, 700); } }
-        else if ((a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) && borde && bajaY - e.getY() > U.dp(12)) raiz.postDelayed(barrasFuera, 60);
+        else if (borde && a != MotionEvent.ACTION_CANCEL && bajaY - e.getY() > U.dp(25)) { borde = false; cede.a(1); raiz.removeCallbacks(regresa); raiz.postDelayed(regresa, 800); raiz.postDelayed(barrasFuera, 80); }
         else if (a == MotionEvent.ACTION_MOVE && !cedio && bajaY <= U.dp(26) && e.getY() - bajaY > U.dp(12)) { cedio = true; cede.a(1); raiz.removeCallbacks(regresa); raiz.postDelayed(regresa, 3600); }          // Android muestra su barra encima un momento: la nuestra le deja el lugar para que no se vean las dos juntas
         return super.dispatchTouchEvent(e);
     }

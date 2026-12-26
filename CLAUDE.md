@@ -296,6 +296,15 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - Lo que llega de otra app queda escrito pero no se manda solo, y lo que contesta la IA nunca se toma como orden. **Falta probarla en un celular de verdad** (velocidad y batería sin medir).
   - «Mi API» es la opción recomendada (lo dijo el dueño: no exige al equipo). Los servicios retiran modelos seguido: revisar los de `Api.java` y los de `SERVICIOS` en `moonos-ia`; en el PC, los que se retiren se agregan a `RETIRADOS`,
     que también cambia lo que cada persona guardó.
+- **MoonOS Móvil (26 de diciembre de 2026, en desarrollo):** el dueño pidió «un sistema operativo, pero en vez de root, una app». Es MoonOS completo dentro de una app (`android-movil/`, `com.moonoslinux.movil`): arranque,
+  bloqueo, escritorio, ventanas con gestos, apps abiertas y cinco apps propias (Archivos, Navegador, Notas, Calculadora y Ajustes). No cambia la pantalla de inicio ni pide permisos especiales. Presentarlo como «una experiencia completa
+  dentro de tu Android», nunca como un sistema que reemplaza a Android. WhatsApp, TikTok y los juegos se abren en Android, fuera de sus ventanas; no modificar apps de otros (a la gente le bloquean la cuenta).
+  - Comparte con el launcher los archivos de `compartidos.txt` (escritorio, dock, isla, fondos, centro de control): un cambio en `android/src` hay que probarlo en las dos apps. Las diferencias van en `Inicio.java` (cada app tiene el suyo).
+  - Los bordes: Android se queda con los 24 dp de abajo y, al deslizar desde ahí o desde los lados, asoma sus botones unos segundos; el gesto siguiente caía encima de ellos y sacaba de MoonOS. Por eso los lados van en
+    `setSystemGestureExclusionRects`, la línea de inicio va a 26 dp y `guardaBarras()` los esconde enseguida. Desde el borde de arriba siempre se pueden ver: es la salida.
+  - Notas y Archivos se borran al desinstalar la app, y se avisa. Google no deja iniciar sesión dentro del Navegador (así es con cualquier app que muestre páginas).
+  - Prueba: `moonos-movil.yml` (Android 8, 11 y 14, con botones y con gestos) y `prueba/mira.sh`, que la dibuja y la toca en el computador en un minuto, también en tamaño de tablet.
+  - La 0.1.0 se le mandó al dueño el 26 de diciembre. **Falta que la pruebe en su celular**; no anunciarla antes.
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
   prometer un día exacto.
