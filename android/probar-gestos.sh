@@ -12,7 +12,7 @@ negra() { local x r g b; adb exec-out screencap > "$T/p"; for x in 200 270 330 7
 adb shell settings put secure enabled_accessibility_services '""'; adb uninstall $P >/dev/null; adb uninstall $Q >/dev/null; adb install -r "$APK" >/dev/null || exit 1; bash "$AQUI/prueba/construir.sh" "$T/prueba.apk" >/dev/null && adb install -r "$T/prueba.apk" >/dev/null || exit 1
 [ "$API" -ge 29 ] && adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; adb shell wm size 1080x2404; adb shell wm density 440; sleep 3; adb logcat -c; adb logcat -b crash -c; adb shell cmd package set-home-activity $P/.Inicio; adb shell am start -W -n $P/.Inicio >/dev/null
 adb shell settings put secure enabled_accessibility_services $P/$P.Sistema; adb shell settings put secure accessibility_enabled 1; sleep 5; es "gestos=0" "vienen apagados"; foto con-botones
-interruptor() { t keyevent HOME; sleep 2; t swipe 300 1000 300 1000 700; sleep 1.5; t tap 420 1560; sleep 2; t tap $(fila "Gestos de MoonOS"); sleep 1.2; foto "ajustes-$1"; t keyevent BACK; sleep 1.5; }
+interruptor() { t keyevent HOME; sleep 2; a_ajustes; t tap $(fila "Gestos de MoonOS"); sleep 1.2; foto "ajustes-$1"; t keyevent BACK; sleep 1.5; }
 interruptor encender; es "gestos=1" "se encienden en los ajustes de MoonOS"; f=$(dato franja); echo "Franja de abajo: $f px, navegación $(adb shell settings get secure navigation_mode | tr -d '\r')"; [ "${f:-0}" -ge 80 ] || MAL+=("la franja no tapa los botones ($f px)")
 sleep 2; foto inicio; quieto "el inicio con los gestos puestos"
 ajustes; foto en-otra-app; negra $((f / 2)) "en otra app"; quieto "otra app con los gestos puestos"

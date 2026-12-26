@@ -17,6 +17,8 @@ for n in re.findall(r"<node [^>]*>", sys.stdin.read()):
         x, y, z, w = map(int, re.findall(r"\d+", a["bounds"])); print((x + z) // 2, (y + w) // 2); break' "$1"); [ -n "$p" ] && t tap $p; }
 # dónde quedó una fila de los ajustes de MoonOS, por su nombre
 fila() { adb shell dumpsys activity $P/.Inicio | tr -d '\r' | grep -oE "«$1»=[0-9]+,[0-9]+" | head -1 | cut -d= -f2 | tr , ' '; }
+# abre los ajustes de MoonOS desde el inicio (dónde queda la fila del menú, según la pantalla); recién abierta, la app puede volver a mostrarse y cerrar el menú: entonces se repite y se avisa
+a_ajustes() { local v; for v in 1 2 3; do t swipe 300 1000 300 1000 700; sleep 1.5; t tap 420 "${1:-1560}"; sleep 2; [ -n "$(fila "Copiar diagnóstico")" ] && return; echo "Los ajustes de MoonOS no se abrieron (vez $v)"; t keyevent BACK; sleep 1.5; done; MAL+=("los ajustes de MoonOS no se abren"); foto sin-ajustes; }
 # si la app se cayó no tiene sentido seguir: cada comprobación esperaría en vano y la prueba parecería pegada
 cayo() { adb logcat -d -b crash | grep -q "Process: $P" || return 1; adb logcat -d -b crash > "$S/caidas.txt"; adb logcat -d | tail -300 > "$S/registro.txt"; echo "la app se cayó" > "$S/fallas.txt"; echo "La app se cayó:"; head -40 "$S/caidas.txt"; exit 1; }
 # cuántas veces se dibuja MoonOS en ese rato (segundos): con todo quieto tiene que ser casi nada
