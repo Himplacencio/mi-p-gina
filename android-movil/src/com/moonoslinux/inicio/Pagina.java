@@ -13,7 +13,7 @@ import java.util.*;
 /** Una página puesta como app: su nombre, su dirección y su ícono. El ícono es el que la misma página ofrece para eso; mientras no se tenga, su inicial. */
 final class Pagina {
     static final String CLAVE = "moonos:web-"; private static final int[] TONOS = {0xFF7C68F0, 0xFFE0566B, 0xFF3FA36C, 0xFF4F7BE8, 0xFF12A3B4, 0xFFD9923A, 0xFFC4559E, 0xFF6B6880};
-    final int n; final String url; String nombre; Apps.App app; private boolean buscado;
+    final int n; final String url; String nombre; Apps.App app; private volatile boolean buscado;
     Pagina(int n, String nombre, String url) { this.n = n; this.nombre = nombre; this.url = url; }
     String id() { return "web-" + n; }
 
@@ -34,7 +34,7 @@ final class Pagina {
     // ---- el ícono
     private File archivo(Inicio in) { return new File(in.getFilesDir(), "paginas/" + n + ".png"); }
     Drawable dibujo(Inicio in) { Bitmap b = archivo(in).exists() ? BitmapFactory.decodeFile(archivo(in).getPath()) : null; return b != null ? new BitmapDrawable(in.getResources(), b) : letra(); }
-    private Drawable letra() {
+    Drawable letra() {
         int c = TONOS[Math.floorMod(String.valueOf(casa(url)).hashCode(), TONOS.length)]; String s = nombre.isEmpty() ? "?" : nombre.substring(0, nombre.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT); Paint p = U.texto(20, U.negrita, -1); p.setTextAlign(Paint.Align.CENTER);
         return new AdaptiveIconDrawable(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{c, U.mezcla(c, 0xFF000000, .42f)}), new Drawable() {
             @Override public void draw(Canvas k) { Rect b = getBounds(); p.setTextSize(b.width() * .30f); k.drawText(s, b.exactCenterX(), b.exactCenterY() - (p.ascent() + p.descent()) / 2, p); }
@@ -49,13 +49,13 @@ final class Pagina {
         new Thread(() -> {
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection(); c.setConnectTimeout(8000); c.setReadTimeout(8000); c.setRequestProperty("User-Agent", agente); ByteArrayOutputStream o = new ByteArrayOutputStream();
-                try (InputStream i = c.getInputStream()) { byte[] q = new byte[16384]; for (int k; (k = i.read(q)) > 0; ) { o.write(q, 0, k); if (o.size() > 1 << 20) return; } } finally { c.disconnect(); }
-                byte[] d = o.toByteArray(); BitmapFactory.Options m = new BitmapFactory.Options(); m.inJustDecodeBounds = true; BitmapFactory.decodeByteArray(d, 0, d.length, m); if (m.outWidth < 48 || m.outHeight < 48) return; m.inJustDecodeBounds = false; m.inSampleSize = Math.max(1, Math.min(m.outWidth, m.outHeight) / 192); Bitmap b = BitmapFactory.decodeByteArray(d, 0, d.length, m); if (b == null) return;
+                try (InputStream i = c.getInputStream()) { byte[] q = new byte[16384]; for (int k; (k = i.read(q)) > 0; ) { o.write(q, 0, k); if (o.size() > 1 << 20) { buscado = false; return; } } } finally { c.disconnect(); }
+                byte[] d = o.toByteArray(); BitmapFactory.Options m = new BitmapFactory.Options(); m.inJustDecodeBounds = true; BitmapFactory.decodeByteArray(d, 0, d.length, m); if (m.outWidth < 48 || m.outHeight < 48) { buscado = false; return; } m.inJustDecodeBounds = false; m.inSampleSize = Math.max(1, Math.min(m.outWidth, m.outHeight) / 192); Bitmap b = BitmapFactory.decodeByteArray(d, 0, d.length, m); if (b == null) { buscado = false; return; }
                 new Handler(Looper.getMainLooper()).post(() -> usa(in, b, f));
-            } catch (IOException | RuntimeException e) { /* sin ícono: queda la inicial */ }
+            } catch (IOException | RuntimeException e) { buscado = false; /* sin ícono por ahora: queda la inicial, y se prueba con el próximo que ofrezca la página */ }
         }, "icono").start();
     }
     /** El ícono chico de la pestaña, solo si no hubo uno mejor y no se va a ver borroso. */
     void reserva(Inicio in, Bitmap b) { if (!conIcono(in) && Math.min(b.getWidth(), b.getHeight()) >= 48) usa(in, b, archivo(in)); }
-    private void usa(Inicio in, Bitmap b, File f) { if (!in.paginas.contains(this)) return; f.getParentFile().mkdirs(); try (OutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } catch (IOException e) { f.delete(); } Apps.dibuja(app, new BitmapDrawable(in.getResources(), b), Math.round(U.dp(76))); in.cambioApps(); }
+    private void usa(Inicio in, Bitmap b, File f) { if (!in.paginas.contains(this) || in.isDestroyed()) return; f.getParentFile().mkdirs(); try (OutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } catch (IOException e) { f.delete(); } Apps.dibuja(app, new BitmapDrawable(in.getResources(), b), Math.round(U.dp(76))); in.cambioApps(); }
 }

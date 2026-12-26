@@ -130,7 +130,7 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
 - **Apps sueltas al lado del dock (26 de diciembre, lo reportó el dueño):** el menú de KDE solo conoce sus propios docks y ofrece «Añadir al panel», que deja un widget
   `org.kde.plasma.icon` que no crece. `recogerSueltos()` en `org.moonos.dock` lo fija en el dock y quita el suelto (solo apps: las carpetas y páginas se quedan).
 - **La pantalla se bloqueaba jugando con mando (26 de diciembre, lo reportó el dueño):** en la máquina virtual pasa siempre: KWin 6.8 trae un detector de mandos (`gamecontroller`), pero viene
-  sin cargar (no sale en `LoadedPlugins`). `moonos-mando` (autostart) pide que no se bloquee mientras se usa y lo retira al minuto de soltarlo. Prueba: `moonos-mando.yml`.
+  sin cargar (no sale en `LoadedPlugins`). `moonos-vigia mando` (autostart) pide que no se bloquee mientras se usa y lo retira al minuto de soltarlo. Prueba: `moonos-mando.yml`.
 - **Dock nuevo:** activar el cambio automático para los PCs ya instalados (`moonos-dock-nuevo`,
   apagado con `MOONOS_DOCK_NUEVO`) después de que el dueño lo pruebe en su PC.
 - **Estilo macOS (diciembre de 2026):** íconos «MoonOS-Sur» (WhiteSur **sin el logo ni los íconos de Apple**:
@@ -154,7 +154,7 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - MoonOS Lite (XFCE, para PCs antiguos de 64 bits);
   - tema y página de inicio de MoonOS para Firefox;
   - video comparando FPS en Forza Horizon 5 (Windows vs MoonOS, con el benchmark del juego).
-- **Contador de uso de apps** (pedido por la gente, 9 de diciembre): hecho como `moonos-tiempo` («Tiempo de uso»).
+- **Contador de uso de apps** (pedido por la gente, 9 de diciembre): hecho como `moonos-tiempo` («Tiempo de uso»; cuenta `moonos-vigia tiempo`).
   Se eligen las apps (del menú, Flatpak, juegos de Steam por su AppId, AppImage o programas sueltos) y muestra horas de
   hoy, la semana y en total; cuenta en segundo plano (`--vigilar`, autostart) solo con la app abierta y sin pantalla
   bloqueada. Datos en `~/.local/share/moonos/tiempo`. Falta probarlo en el PC del dueño.
@@ -192,6 +192,10 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   `/etc/MangoHud.conf` **no** sirve para esto: MangoHud lo lee antes que el de la persona y le taparía lo que elija.
 - **Mouse invertido con RustDesk** (lo reportó un tester): en local ya funciona (se arregló desactivando el panel
   táctil), pero a través de RustDesk sigue invertido. Falta revisar.
+- **Rust (26 de diciembre de 2026, el dueño: «lo que conviene en rust hazlo en rust»):** `moonos/vigia/` es un solo programa con lo que queda siempre encendido (contar el tiempo de uso y el mando). Medido
+  igual que el de Python que reemplaza: el contador bajó de 18 MB a 0,6 MB de memoria y usa un tercio del procesador. No se guarda compilado: lo hace `construir.sh` antes de la ISO y del paquete (que por eso es `x86_64`).
+  Las reglas para reconocer una app están dos veces (`coincide` en `moonos-tiempo` y en `tiempo.rs`): se cambian juntas, y `prueba.py` compara las dos en 60.000 casos. Las ventanas, las pantallas y lo que solo
+  corre un momento se quedan como están: ahí Rust no se nota.
 - **Licencia:** el dueño confirmó la **GPL-3.0** el 20 de diciembre de 2026 (`LICENSE` en la raíz, «o posterior», como ya decía
   `hacer-paquete.sh`). Guía para colaboradores en `CONTRIBUTING.md`; las partes de terceros están en `README.md`.
 - **Escritorio fluido (24 de diciembre de 2026):** el dueño mandó 4 videos de escritorios (estilo Mac, driftwm y GNOME) y pidió traer

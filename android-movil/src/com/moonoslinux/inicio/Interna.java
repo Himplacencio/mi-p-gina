@@ -21,6 +21,8 @@ abstract class Interna {
     void muestra() { }
     /** Deja de estar adelante: aquí se guarda lo que esté a medias. */
     void oculta() { }
+    /** Cambió la lista de apps: se agregó o se quitó una, o llegaron sus íconos. */
+    void cambiaron() { }
     /** Se cierra del todo. */
     void termina() { }
 }

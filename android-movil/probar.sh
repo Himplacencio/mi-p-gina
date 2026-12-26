@@ -9,7 +9,8 @@ estado() { adb shell dumpsys activity $A | tr -d '\r' | grep -m1 "MoonOS app="; 
 mal() { echo "MAL: $1"; MAL+=("$1"); foto mal; [ ${#MAL[@]} -lt 9 ] || { echo "Demasiadas cosas mal: no tiene sentido seguir"; cayo ""; exit 1; }; }
 # espera "lo que debe decir el estado" "qué se está probando" [segundos]
 espera() { local e i; for i in $(seq 1 $((${3:-9} * 2))); do e=$(estado); [[ " $e " == *" $1 "* ]] && { echo "bien: $2"; return 0; }; sleep .4; done; mal "$2: se esperaba «$1» y dice «${e:0:210}»"; return 1; }
-dock() { t tap $(estado | grep -oE "\[$1\]=[0-9]+,[0-9]+" | cut -d= -f2 | tr , ' '); }
+dock() { t tap $(estado | grep -oE "\[$1\]=[0-9]+,[0-9]+" | head -1 | cut -d= -f2 | tr , ' '); }
+todas() { dock MoonOS; espera cajon=1 "todas las apps"; sleep .9; dock "$1"; }
 opcion() { local p; for _ in 1 2 3 4 5; do sleep .5; p=$(estado | grep -oE "«$1»=[0-9]+,[0-9]+" | cut -d= -f2 | tr , ' '); [ -n "$p" ] && { t tap $p; sleep .8; return 0; }; done; mal "el menú no tiene «$1»"; }
 ve() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml > "$T/u.xml"; }
 en() { python3 - "$T/u.xml" "$1" <<'Q'
@@ -50,7 +51,7 @@ if [[ $PARTES == *1* ]]; then          # abrir, volver y cambiar de app con los 
 dock Archivos; espera app=archivos "abre Archivos desde el dock"; sleep 1; foto archivos; quieto "Archivos"; sube; espera app=- "subir desde la línea va al inicio"; aqui "el gesto no saca de MoonOS"; sleep 1; foto vuelta
 dock Notas; espera app=notas "abre Notas"; sleep .8; toca 'Nota nueva'; sleep 2; estado | grep -q "teclado=0 " && mal "no se abrió el teclado"; t text 'Hola%sMoonOS'; sleep 1; foto nota-teclado; t keyevent BACK; sleep 1; espera teclado=0 "atrás guarda el teclado"; t keyevent BACK; sale 'Hola MoonOS' "la nota se guardó"; foto notas
 dock_no=$(estado | grep -oE "app=[a-z]+"); [ "$dock_no" = app=notas ] || mal "se salió de Notas"
-t keyevent BACK; espera app=- "atrás va al inicio"; sleep 1; dock Calculadora; espera app=calculadora "abre Calculadora"; sleep .8; for k in '^7$' '^8$' '^Por$' '^1$' '^2$'; do toca "$k"; done; toca '^Igual$'; sale '^936$' "78 × 12 = 936"; foto calculadora
+t keyevent BACK; espera app=- "atrás va al inicio"; sleep 1; todas Calculadora; espera app=calculadora "abre Calculadora"; sleep .8; for k in '^7$' '^8$' '^Por$' '^1$' '^2$'; do toca "$k"; done; toca '^Igual$'; sale '^936$' "78 × 12 = 936"; foto calculadora
 t swipe $((W / 4)) $Y $((W * 9 / 10)) $Y 130; espera app=notas "de lado en la línea cambia a la app anterior"; t swipe $LADO $((H / 2)) $((W / 2)) $((H / 2)) 150; sleep 1.5; e=$(estado); case "$e" in *"app=- "*) echo "bien: deslizar desde el lado vuelve";; *) [ "$3" = gestos ] && mal "el lado no vuelve: ${e:0:120}" || mal "el lado no vuelve: ${e:0:120}";; esac
 aqui "el gesto del lado no saca de MoonOS"
 # seguido y desde el borde mismo, donde Android quiere mostrar sus botones: no tiene que sacar de MoonOS
@@ -59,7 +60,12 @@ t swipe $((W / 2)) $Y $((W / 2)) $((H * 2 / 5)) 200 & sleep .1; wait $!; sleep 1
 # el centro de control y la barra de Android, que nunca se tienen que ver juntas
 t tap $((W * 9 / 10)) $((14 * D / 160)); espera centro=1 "centro de control"; sleep .8; foto centro; t keyevent BACK; espera centro=0 "atrás lo cierra"; sleep .6
 t swipe $((W / 3)) 1 $((W / 3)) $((H / 5)) 220; sleep .5; foto barra-de-android; espera barra=0 "la barra de MoonOS deja su lugar a la de Android" 3; espera barra=100 "y después vuelve" 12; adb shell cmd statusbar collapse; sleep 1.5; aqui "al cerrar las notificaciones sigue en MoonOS"
+# las apps del celular van aparte y se abren en Android; las páginas de la Tienda, adentro
+estado | grep -qE "\[(Clock|Reloj)\]" && mal "las apps del celular salen mezcladas con las de MoonOS"; todas Celular; espera app=celular "abre Celular"; sleep 2.5; foto celular; toca '^(Clock|Reloj)$'; espera cuadro=1 "la primera vez explica que sale de MoonOS"; sleep .6; foto sale-de-moonos; toca '^Abrir$'; sleep 3; adb shell dumpsys window | grep mCurrentFocus | tail -1 | grep -q "$P" && mal "no se abrió la app del celular"; foto app-del-celular; abre; sleep 1.5; espera app=celular "al volver sigue en Celular"; sube; espera app=- "y al inicio"; sleep 1
+dock Tienda; espera app=tienda "abre la Tienda"; sleep 1; foto tienda; toca '^Agregar TikTok$'; ve; en '^Abrir TikTok$' >/dev/null && echo "bien: agrega una página con un toque" || mal "la Tienda no agregó la página"; sleep 3; foto tienda-agregada; sube; espera app=- "de la Tienda al inicio"; sleep .8; estado | grep -q '\[TikTok\]' && echo "bien: la página queda en el dock" || mal "la página no quedó en el dock"
 cayo "con los gestos"
+# las páginas de verdad: solo se fotografían (dependen de internet y de cada sitio), para revisarlas a ojo antes de ofrecerlas en la Tienda
+if [ "$API$3" = 34gestos ]; then dock Navegador; sleep 2; for u in $(grep -oE '"https://[^"]+"' "$AQUI/src/com/moonoslinux/inicio/Tienda.java" | tr -d '"' | grep / | grep -v apple-touch | sort -u); do [ "$u" = https:// ] && continue; toca '^Dirección$|Busca en internet'; t text "$u"; t keyevent ENTER; sleep 9; foto "sitio-$(echo "$u" | sed -E 's#https://##; s#[^a-z0-9.]+#-#g')"; done; sube; cayo "con las páginas de verdad"; fi
 fi
 
 if [[ $PARTES == *2* ]]; then          # el navegador
@@ -80,7 +86,7 @@ toca '^Agregar$'; opcion 'Traer del celular'; sleep 2.5; foto selector; adb shel
 fi
 
 if [[ $PARTES == *3* ]]; then          # las abiertas
-dock Notas; espera app=notas "abre Notas"; sleep .8; toca 'Nota nueva'; sleep 2; t text 'Hola%sMoonOS'; sleep 1; t keyevent BACK; sleep 1; sube; espera app=- "vuelve al inicio con una nota abierta"; sleep 1; dock Calculadora; espera app=calculadora "abre Calculadora"; sleep 1
+dock Notas; espera app=notas "abre Notas"; sleep .8; toca 'Nota nueva'; sleep 2; t text 'Hola%sMoonOS'; sleep 1; t keyevent BACK; sleep 1; sube; espera app=- "vuelve al inicio con una nota abierta"; sleep 1; todas Calculadora; espera app=calculadora "abre Calculadora"; sleep 1
 t swipe $((W / 2)) $Y $((W / 2)) $((H * 11 / 20)) 1200 ; sleep 1.2; estado | grep -q "tareas=1" || { adb shell "input motionevent DOWN $((W / 2)) $Y; for y in 95 90 85 80 75 70 65; do input motionevent MOVE $((W / 2)) \$(($H * y / 100)); done; sleep 0.4; input motionevent UP $((W / 2)) $((H * 65 / 100))" 2>/dev/null; sleep 1.2; }
 if estado | grep -q "tareas=1"; then echo "bien: subir y esperar muestra las apps abiertas"; foto abiertas; quieto "las abiertas"; toca_todas=1; t keyevent BACK; sleep 1; else [ "$API" -ge 30 ] 2>/dev/null && mal "no se ven las apps abiertas"; [[ "$(estado)" == *"app=- "* ]] || sube; sleep 1; fi
 # salir, volver, apagar la pantalla y quedarse sin memoria
@@ -89,7 +95,7 @@ t keyevent HOME; sleep 3; adb shell am kill $P; sleep 1; [ -z "$(adb shell pidof
 t keyevent SLEEP; sleep 2; t keyevent WAKEUP; sleep 1; adb shell wm dismiss-keyguard; sleep 1.5; desbloquea; espera app=notas "después del bloqueo sigue la app"; sube; espera app=- "y al inicio"; sleep 1; t swipe $((W / 3)) $((H / 2)) $((W / 3)) $((H / 2)) 800; espera menu=1 "menú del escritorio"; foto menu-escritorio; opcion 'Salir a Android'; sleep 1.5; adb shell dumpsys window | grep mCurrentFocus | tail -1 | grep -q "$P" && mal "no salió a Android" || echo "bien: sale a Android"; cayo "al salir y volver"
 
 # el tamaño de la letra y una pantalla corta
-abre; sleep 1; adb shell settings put system font_scale 1.3; adb shell wm size 1080x1920; sleep 4; abre; sleep 2; estado | grep -q cerrojo=1 && desbloquea; W0=$W; H0=$H; W=1080; H=1920; Y=$((H - 27 * D / 160)); foto corta-inicio; dock Ajustes; espera app=ajustes "abre Ajustes en una pantalla corta"; sleep 1; foto corta-ajustes; sube; sleep 1.2; dock Calculadora; sleep 1.5; foto corta-calculadora; sube; sleep 1; adb shell settings put system font_scale 1.0; adb shell wm size reset; sleep 4; W=$W0; H=$H0; Y=$((H - 27 * D / 160)); cayo "al cambiar la pantalla"
+abre; sleep 1; adb shell settings put system font_scale 1.3; adb shell wm size 1080x1920; sleep 4; abre; sleep 2; estado | grep -q cerrojo=1 && desbloquea; W0=$W; H0=$H; W=1080; H=1920; Y=$((H - 27 * D / 160)); foto corta-inicio; dock Ajustes; espera app=ajustes "abre Ajustes en una pantalla corta"; sleep 1; foto corta-ajustes; sube; sleep 1.2; todas Calculadora; sleep 1.5; foto corta-calculadora; sube; sleep 1; adb shell settings put system font_scale 1.0; adb shell wm size reset; sleep 4; W=$W0; H=$H0; Y=$((H - 27 * D / 160)); cayo "al cambiar la pantalla"
 # miles de toques al azar, sin salir de MoonOS
 azar() { abre; sleep 1; adb shell monkey -p $P --pct-syskeys 0 --pct-appswitch 0 --pct-majornav 0 --pct-nav 0 --throttle 25 -s 11 3500 > "$S/monkey.txt" 2>&1; tail -3 "$S/monkey.txt"; }
 azar; if grep -qE "CRASH|NOT RESPONDING" "$S/monkey.txt" && ! grep -E "CRASH|NOT RESPONDING" "$S/monkey.txt" | grep -q "$P"; then echo "(se quedó pegado Android y no MoonOS: $(grep -m1 -E 'CRASH|NOT RESPONDING' "$S/monkey.txt"); se repite entera)"; sleep 12; azar; fi

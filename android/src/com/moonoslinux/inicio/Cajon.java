@@ -9,6 +9,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import java.util.ArrayList;
+import java.util.List;
 
 /** «Launchpad»: todas las apps en páginas, con buscador. */
 final class Cajon extends Capa {
@@ -22,7 +23,7 @@ final class Cajon extends Capa {
         busca.setOnEditorActionListener((v, a, e) -> { if (!ver.isEmpty() && busca.length() > 0) lanza(0); return true; });
     }
     void filtra() {
-        String q = Apps.limpio(busca.getText().toString().trim()); ArrayList<Apps.App> n = new ArrayList<>(); if (q.isEmpty()) n.addAll(in.apps.todas); else { for (Apps.App a : in.apps.todas) if (a.busca.startsWith(q)) n.add(a); for (Apps.App a : in.apps.todas) if (!a.busca.startsWith(q) && a.busca.contains(q)) n.add(a); }
+        String q = Apps.limpio(busca.getText().toString().trim()); ArrayList<Apps.App> n = new ArrayList<>(); if (q.isEmpty()) n.addAll(in.apps.todas); else { in.apps.conIconos(); List<Apps.App> de = in.apps.conCelular(); for (Apps.App a : de) if (a.busca.startsWith(q)) n.add(a); for (Apps.App a : de) if (!a.busca.startsWith(q) && a.busca.contains(q)) n.add(a); }
         if (!n.equals(ver)) { boolean f = !ver.isEmpty() && getVisibility() == VISIBLE && !q.isEmpty(); ver = n; if (f) { cambia.fija(.55f); cambia.a(1); } } mide(); if (hoja.x > hoja.max || !q.isEmpty()) { hoja.para(); hoja.x = q.isEmpty() ? hoja.max : 0; } invalidate();
     }
     void mide() {
@@ -57,6 +58,8 @@ final class Cajon extends Capa {
 
     private int cual(float x, float y) { int w = getWidth(), por = col * fil, g = Math.round(hoja.x / w), f = (int) Math.floor((y - arr) / celH), q = (int) Math.floor((x - U.dp(14)) / cel); if (f < 0 || f >= fil || q < 0 || q >= col) return -1; int i = g * por + f * col + q; return i < ver.size() ? i : -1; }
     private RectF lugar(int i) { int k = i % (col * fil); float cx = U.dp(14) + cel * (k % col + .5f), cy = arr + celH * (k / col) + U.dp(6) + ico / 2; return new RectF(cx - ico / 2, cy - ico / 2, cx + ico / 2, cy + ico / 2); }
+    /** Para la prueba: los íconos que se ven y dónde están. */
+    String lugares() { StringBuilder s = new StringBuilder(); if (abierta) for (int i = Math.round(hoja.x / Math.max(1, getWidth())) * col * fil, k = 0; i < ver.size() && k < col * fil; i++, k++) { RectF r = lugar(i); s.append(" [").append(ver.get(i).nombre).append("]=").append(Math.round(r.centerX())).append(',').append(Math.round(r.centerY())); } return s.toString(); }
     private void lanza(int i) { teclado(false); in.lanza(ver.get(i), lugar(i), null, -1); }
     private void sostiene() { if (modo != 0 || tocada == null) return; modo = 9; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); int i = ver.indexOf(tocada); teclado(false); RectF l = lugar(i); in.menuApp(tocada, l.centerX(), l.bottom); hunde.a(0); }
     @Override public boolean onTouchEvent(MotionEvent e) {
