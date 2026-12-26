@@ -48,6 +48,11 @@ final class U {
     }
 
     static Paint texto(float dp, Typeface t, int color) { Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG); p.setTextSize(dp(dp)); p.setTypeface(t); p.setColor(color); return p; }
+    /** Escribe en el espacio que hay: si no cabe, achica un poco la letra y, si aun así no cabe, corta con «…». */
+    static void cabe(Canvas c, String s, float x, float y, float an, Paint p) {
+        float z = p.getTextSize(), w = p.measureText(s); if (w > an) { p.setTextSize(z * Math.max(.88f, an / w)); if (p.measureText(s) > an) s = android.text.TextUtils.ellipsize(s, new android.text.TextPaint(p), Math.max(0, an), android.text.TextUtils.TruncateAt.END).toString(); }
+        c.drawText(s, x, y, p); p.setTextSize(z);
+    }
     static Paint pinta(int color) { Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG); p.setColor(color); return p; }
 
     /** Dibuja un ícono propio, centrado. */

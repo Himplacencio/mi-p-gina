@@ -268,6 +268,9 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - El panel se cierra solo cuando se abre *otra* app: el aviso de la app que ya estaba debajo y el cartel «pantalla completa» de Android no cuentan.
   - Sin el permiso de Accesibilidad no cambia nada fuera del inicio, y no se notaba (el dueño creyó que ya estaba todo puesto, porque los interruptores salían
     encendidos): desde la 0.1.5 la guía dice «Apagado» y los interruptores se ven apagados hasta que «Panel y barra» esté en «Listo».
+  - **«No me salen las opciones» (0.1.10, 26 de diciembre):** en la completa los ajustes tienen 13 filas y en una pantalla corta caben 11 o 12: al deslizar, «Panel de MoonOS» (la primera) quedaba
+    escondida justo bajo el título, sin ninguna señal. Ahora «Activar» va en el título mientras falta el permiso y unas flechas avisan que hay más filas. Los celulares de la prueba son altos y ahí
+    cabía todo: `probar-completa.sh` revisa también una pantalla corta. Los textos se achican o se cortan con «…» si no caben (`U.cabe`).
   - «Copiar diagnóstico» (Ajustes de MoonOS, última fila) copia el modelo, la versión y lo que hizo la barra, para arreglar fallas en celulares que no tenemos.
   - Está en la página (sección «MoonOS para Android», lo pidió el dueño el 24 de diciembre) como **versión de prueba**. El archivo va en `descargas/` con la versión en
     el nombre; al cambiarlo hay que actualizar en `index.html` el enlace, la versión y la huella SHA-256, y subir `versionCode` en el manifiesto.

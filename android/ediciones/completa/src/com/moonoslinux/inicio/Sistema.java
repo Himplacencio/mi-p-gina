@@ -46,12 +46,12 @@ public final class Sistema extends AccessibilityService implements Casa {
     static Ajustes guia(Inicio in) {
         Ajustes a = new Ajustes(in, "Panel de MoonOS", "En todo el celular. No puede leer tu pantalla"); Uri yoMismo = Uri.fromParts("package", in.getPackageName(), null); java.util.function.BooleanSupplier no = () -> yo == null; a.falta = no; a.pide = "Apagado: toca «Activar» en «Panel y barra»";
         Ajustes.Fila t = a.pal(R.drawable.ic_celular, "Barra en todas las apps", "La de MoonOS tapa la de Android", "tira", true); t.luego = () -> { if (yo != null) yo.acomoda(); };
-        return a.con(a.paso(R.drawable.ic_luna, "Panel y barra", "En Accesibilidad, elige MoonOS", Sistema::activo, () -> Apps.ir(in, Settings.ACTION_ACCESSIBILITY_SETTINGS)),
+        return a.con(a.paso(R.drawable.ic_luna, "Panel y barra", "Elige MoonOS en la lista", Sistema::activo, () -> Apps.ir(in, Settings.ACTION_ACCESSIBILITY_SETTINGS)),
             a.paso(R.drawable.ic_campana, "Tus avisos", "Para mostrarlos en nuestro panel", () -> Avisos.yo != null, () -> Apps.ir(in, "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")),
             a.paso(R.drawable.ic_sol, "Brillo y giro", "Para cambiarlos desde el panel", () -> Settings.System.canWrite(in), () -> in.startActivity(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, yoMismo))), Ajustes.tras(t, no), Ajustes.tras(a.pal(R.drawable.ic_campana, "Avisos arriba", "Si Android no los asoma, los asoma MoonOS", "asoma", true), no),
             Ajustes.tras(a.pal(R.drawable.ic_candado, "Pantalla de bloqueo", "Reloj, música y avisos antes de tu clave", "bloqueo", true), no), Ajustes.tras(a.pal(R.drawable.ic_charla, "Leer avisos bloqueado", "Muestra lo que dicen sin poner la clave", "bloqueodice", false), no),
             a.acc(R.drawable.ic_fondos, "Tu fondo donde va la clave", "En la pantalla del PIN, que es de Android", () -> in.fondo.bloqueo(() -> in.aviso("Listo: también está en la pantalla de tu clave"), () -> in.aviso("Este celular no dejó cambiar ese fondo"))),
-            a.acc(R.drawable.ic_luna, "¿No aparece el bloqueo?", "Permisos → Mostrar en la pantalla de bloqueo", () -> in.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, yoMismo))),
+            a.acc(R.drawable.ic_luna, "¿No aparece el bloqueo?", "Permisos → Pantalla de bloqueo", () -> in.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, yoMismo))),
             a.acc(R.drawable.ic_info, "¿Dice «Ajuste restringido»?", "Toca aquí → ⋮ → Permitir ajustes restringidos", () -> in.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, yoMismo))));
     }
 
