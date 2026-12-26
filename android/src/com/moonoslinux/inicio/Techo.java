@@ -16,7 +16,7 @@ import android.view.*;
  * pedirle que no lo haga.
  */
 @SuppressLint("ViewConstructor") final class Techo extends View {
-    static Techo actual; private final Inicio in; private boolean puesto, fijo, escribe, tapa, ve, listo; private long hasta; private WindowManager wm; private final Runnable quita = this::quita, baja = () -> { escribe = false; cambia(); }, destapa = () -> { tapa = false; cambia(); }; private final ViewTreeObserver.OnDrawListener espejo = this::invalidate;
+    static Techo actual; private final Inicio in; private boolean puesto, fijo, escribe, tapa, ve; private int cuadros; private long hasta, pintado; private WindowManager wm; private final Runnable quita = this::quita, baja = () -> { escribe = false; cambia(); }, destapa = () -> { tapa = false; cambia(); }; private final ViewTreeObserver.OnDrawListener espejo = this::invalidate;
     Techo(Inicio in) { super(in); this.in = in; }
 
     /** Se pone al entrar al buscador, antes de que suba el teclado, y se queda un momento al salir, mientras baja. */
@@ -39,9 +39,12 @@ import android.view.*;
     void tapa(long ms) { if (!fijo) return; if (!tapa || SystemClock.uptimeMillis() + ms > hasta) suelta(ms); if (!tapa) { tapa = true; cambia(); } }
     /** Se quita después de ese rato, aunque fuera a quedar más. */
     void suelta(long ms) { hasta = SystemClock.uptimeMillis() + ms; in.raiz.removeCallbacks(destapa); in.raiz.postDelayed(destapa, ms); }
-    /** ¿Ya se ve la copia? Un inicio recién creado todavía no tiene nada que copiar. */
-    boolean listo() { return ve && listo; }
-    private void cambia() { boolean v = fijo && (escribe || tapa); if (v == ve) return; ve = v; listo = false; if (v) in.raiz.getViewTreeObserver().addOnDrawListener(espejo); else in.raiz.getViewTreeObserver().removeOnDrawListener(espejo); invalidate(); }
+    /**
+     * ¿Ya se ve la copia en la pantalla? Dibujarla no alcanza: esta ventana se acaba de agregar y su primer cuadro espera turno detrás del primero del inicio,
+     * que es pesado. Android no avisa cuándo se ve: se espera a que haya dibujado tres cuadros y un poco más.
+     */
+    boolean listo() { return ve && cuadros >= 3 && SystemClock.uptimeMillis() - pintado > 300; }
+    private void cambia() { boolean v = fijo && (escribe || tapa); if (v == ve) return; ve = v; cuadros = 0; if (v) in.raiz.getViewTreeObserver().addOnDrawListener(espejo); else in.raiz.getViewTreeObserver().removeOnDrawListener(espejo); invalidate(); }
     void quita() {
         for (Runnable r : new Runnable[]{quita, baja, destapa}) in.raiz.removeCallbacks(r); if (!puesto) return; escribe = tapa = false; if (fijo) { cambia(); fijo = false; if (actual == this) actual = null; } else in.raiz.getViewTreeObserver().removeOnDrawListener(espejo); puesto = false;
         try { wm.removeViewImmediate(this); } catch (RuntimeException e) { /* Android ya la había quitado, junto con el permiso */ }
@@ -49,7 +52,7 @@ import android.view.*;
     boolean puesto() { return fijo ? ve : puesto; }
 
     @Override protected void onDraw(Canvas c) {
-        if (fijo && !ve || in.raiz.getWidth() == 0) return; c.drawColor(0xFF0B0A14); listo = true;
+        if (fijo && !ve || in.raiz.getWidth() == 0) return; c.drawColor(0xFF0B0A14); if (cuadros < 3) { pintado = SystemClock.uptimeMillis(); if (++cuadros < 3) postInvalidateOnAnimation(); }
         for (int i = 0; i < in.raiz.getChildCount(); i++) {
             View v = in.raiz.getChildAt(i); float a = v.getAlpha(); if (v == in.esc || v == in.cajon || v == in.cajon.busca || v.getVisibility() != VISIBLE || a < .01f || v.getY() >= getHeight()) continue;
             int s = c.save(); c.translate(v.getLeft(), v.getTop()); c.concat(v.getMatrix()); if (a < .99f) c.saveLayerAlpha(0, 0, v.getWidth(), getHeight(), (int) (255 * a)); v.draw(c); c.restoreToCount(s);

@@ -36,17 +36,27 @@ final class Tira extends FrameLayout {
     @Override protected void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); despierta(); }
     void mira() {
         if (!puesta) return; if (Build.VERSION.SDK_INT >= 30) { WindowInsets i = wm.getCurrentWindowMetrics().getWindowInsets(); arriba = Bordes.arriba(s, i); muesca = Bordes.muesca(i, ancho()); }
-        boolean q = oculta(); if (q && !llena && !duda) { duda = true; postDelayed(mira, 220); } else { llena = q; duda = false; } mide();          // se esconde recién a la segunda, por si es solo el cambio de una app a otra
+        boolean q = oculta(); long va = SystemClock.uptimeMillis() - salio;
+        // recién salidos del inicio (que la tiene escondida) Android sigue diciendo «escondida» mientras la app termina de abrir: todavía no se le cree
+        if (q && !llena && va < ABRIENDO) { duda = false; removeCallbacks(mira); postDelayed(mira, ABRIENDO - va + 20); mide(); return; }
+        if (llena && !q && va < 2500) apuros++;
+        if (q && !llena && !duda) { duda = true; postDelayed(mira, 220); } else { llena = q; duda = false; } s.cambioPantalla(); mide();          // se esconde recién a la segunda, por si es solo el cambio de una app a otra
     }
     /** Al volver al inicio se queda hasta que él ponga su copia encima (ver Techo): si no, se ve la barra de Android, que recién se está yendo. */
     private final Runnable suelta = new Runnable() { public void run() { if (queda && (Techo.actual == null || !Techo.actual.listo()) && SystemClock.uptimeMillis() - llego < 3000) { postDelayed(this, 50); return; } queda = false; mide(); } };
     /** Se entra o se sale de la pantalla de inicio de MoonOS. */
-    void inicio() { removeCallbacks(suelta); queda = Sistema.enInicio && modo == 1 && !U.si("barra", false); if (queda) { llego = SystemClock.uptimeMillis(); postDelayed(suelta, 250); } llena = duda = false; mide(); if (!Sistema.enInicio) postDelayed(mira, 700); }
+    void inicio() { removeCallbacks(suelta); queda = Sistema.enInicio && modo == 1 && !U.si("barra", false); if (queda) { llego = SystemClock.uptimeMillis(); postDelayed(suelta, 250); } llena = duda = false; if (!Sistema.enInicio) salio = SystemClock.uptimeMillis(); mide(); if (!Sistema.enInicio) postDelayed(mira, 700); }
+    private static final int ABRIENDO = 1200; private long salio;
     boolean llena() { return llena; }
-    String estado() { return "tira=" + modo + " oculta=" + (oculta() ? 1 : 0); }
+    /** Dónde termina la barra (con la isla cerrada). */
+    float abajo() { return Math.max(arriba, U.dp(32)); }
+    /** Cuántas veces se fue antes de tiempo, al volver al inicio o al abrir una app: ahí se asoma la barra de Android. Lo mira la prueba, porque dura 2 décimas y una captura se lo puede perder. */
+    private int apuros;
+    String estado() { return "tira=" + modo + " apuros=" + apuros + " oculta=" + (oculta() ? 1 : 0); }
     /** Modo 1: la barra entera (más alta con la isla abierta); 2: solo el borde; 3: sin dibujar nada, si la persona prefiere ver la de Android. */
     void mide() {
-        if (!puesta) return; boolean otro = pinto != barra.alto(); pinto = barra.alto(); int q = Sistema.enInicio && !queda || llena && !asoma ? 2 : U.si("tira", true) ? 1 : 3;
+        if (!puesta) return; boolean otro = pinto != barra.alto(); pinto = barra.alto(); int q = queda ? 1 : Sistema.enInicio || llena && !asoma ? 2 : U.si("tira", true) ? 1 : 3;          // «queda» manda: el inicio también es pantalla completa, y con eso se iba antes de tiempo
+        if (modo == 1 && q == 2 && Sistema.enInicio && !U.si("barra", false) && (Techo.actual == null || !Techo.actual.listo())) apuros++;
         if (q != modo) { otro = true; modo = q; barra.setVisibility(q == 1 ? VISIBLE : INVISIBLE); if ((q == 1) != anda) { anda = !anda; if (anda) barra.empieza(); else barra.termina(); } if (q != 1 && barra.abierta) barra.abre(false); }
         int h = q == 2 ? U.r(5) : q == 1 && barra.abierta ? U.r(170) : Math.round(barra.alto()); if (h != lp.height) { otro = true; lp.height = h; wm.updateViewLayout(this, lp); } if (otro) { invalidate(); barra.invalidate(); }          // solo se vuelve a dibujar si algo cambió
     }

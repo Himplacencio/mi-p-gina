@@ -63,6 +63,14 @@ public final class Inicio extends Activity implements Casa {
     // ---- abrir y volver
     void lanza(Apps.App a, RectF de, Dock d, int i) { if (burbuja.abierta) return; burbuja.sale(a, de, d, i); raiz.removeCallbacks(suelta); if (U.mov()) cede.a(1); if (apps.abre(this, a, raiz, de)) raiz.postDelayed(suelta, 6000); else { burbuja.cierra(); cede.a(0); aviso("No se pudo abrir " + a.nombre); } }
     private boolean cerrarTodo(boolean uno) { Capa[] l = {menu, guia, ligero, ajustes, fiesta, centro, fondos, cajon}; boolean s = false; if (barra.abierta) { barra.abre(false); s = true; if (uno) return true; } for (Capa c : l) if (c != null && c.abierta) { c.cierra(); s = true; if (uno) return true; } return s; }
+    /** La que se está viendo, si es esta app la que está adelante. */
+    static Inicio visible;
+    /** Subieron el dedo desde la línea de los gestos de MoonOS. */
+    void desdeLaLinea() { if (!cerrarTodo(false)) cajon.abre(); }
+    /** Dibuja en otra ventana lo mismo que se ve aquí, desde esa altura hacia abajo. */
+    void copia(Canvas c, int desde) {
+        c.drawColor(0xFF0B0A14); for (int i = 0; i < raiz.getChildCount(); i++) { View v = raiz.getChildAt(i); float a = v.getAlpha(); if (v.getVisibility() != View.VISIBLE || a < .01f || v == cajon.busca) continue; int s = c.save(); c.translate(v.getLeft(), v.getTop() - desde); c.concat(v.getMatrix()); if (a < .99f) c.saveLayerAlpha(0, 0, v.getWidth(), v.getHeight(), (int) (255 * a)); v.draw(c); c.restoreToCount(s); }
+    }
     @Override public void onBackPressed() { if (cajon.abierta && cajon.busca.length() > 0 && !menu.abierta) { cajon.busca.setText(""); return; } cerrarTodo(true); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); Sistema.cierra(); if (Intent.ACTION_MAIN.equals(i.getAction())) cerrarTodo(false); revisaInicio(); }
     @Override protected void onStart() { super.onStart(); fondo.vuelve(); barra.empieza(); esc.minuto(); }
@@ -70,10 +78,10 @@ public final class Inicio extends Activity implements Casa {
     /** Android avisa cuando le falta memoria: detrás de otra app, el fondo grande no hace falta. */
     @Override public void onTrimMemory(int n) { super.onTrimMemory(n); if (n >= TRIM_MEMORY_BACKGROUND && !adelante) fondo.suelta(); }
     @Override protected void onResume() {
-        super.onResume(); adelante = true; toque = android.os.SystemClock.uptimeMillis(); Sistema.inicio(true); barra(); techo.tapa(1500); revisaInicio(); if (guia != null) guia.invalidate(); if (burbuja.abierta) { if (cajon.abierta) { cajon.abierta = false; cajon.ap.fija(0); } centro.cierra(); burbuja.cierra(); } if (!suya) raiz.postDelayed(regresa, 160);
+        super.onResume(); adelante = true; visible = this; toque = android.os.SystemClock.uptimeMillis(); Sistema.inicio(true); barra(); techo.tapa(2600); revisaInicio(); if (guia != null) guia.invalidate(); if (burbuja.abierta) { if (cajon.abierta) { cajon.abierta = false; cajon.ap.fija(0); } centro.cierra(); burbuja.cierra(); } if (!suya) raiz.postDelayed(regresa, 160);
         java.util.Calendar h = java.util.Calendar.getInstance(); if (Barra.falta() == null && h.get(java.util.Calendar.YEAR) == 2027 && h.get(java.util.Calendar.DAY_OF_YEAR) <= 3 && !U.si("feliz2027", false)) { U.pon("feliz2027", true); fiesta.fuegos(30); }
     }
-    @Override protected void onPause() { adelante = false; techo.sigue(); Sistema.inicio(false); raiz.removeCallbacks(suelta); super.onPause(); }
+    @Override protected void onPause() { adelante = false; if (visible == this) visible = null; techo.sigue(); Sistema.inicio(false); raiz.removeCallbacks(suelta); super.onPause(); }
     @Override protected void onDestroy() { techo.quita(); apps.cierra(); centro.termina(); fondo.cierra(); super.onDestroy(); }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) barra(); else if (adelante && desdeArriba()) Sistema.robado(); }
 

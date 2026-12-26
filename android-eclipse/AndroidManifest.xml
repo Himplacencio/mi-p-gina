@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Eclipse para Android: la IA de MoonOS. Va aparte del launcher, que sigue sin permiso de internet.
+     Internet se usa solo para bajar la IA (una vez) y, si la persona elige «Mi API», para mandar la pregunta a su servicio. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.moonoslinux.eclipse" android:versionCode="1" android:versionName="0.1.0">
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
+    <uses-feature android:name="android.hardware.camera.flash" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+    <queries>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
+        <intent><action android:name="android.intent.action.SET_ALARM"/></intent>
+        <intent><action android:name="android.intent.action.SET_TIMER"/></intent>
+    </queries>
+    <!-- sin copia de seguridad: la llave de «Mi API» y los chats no salen del celular -->
+    <application android:label="Eclipse" android:icon="@mipmap/icono" android:theme="@style/Eclipse" android:allowBackup="false" android:dataExtractionRules="@xml/sin_copia" android:extractNativeLibs="true" android:networkSecurityConfig="@xml/red" android:appCategory="productivity">
+        <activity android:name=".Chat" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize|stateHidden"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|navigation|density">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+            <!-- desde el launcher o el botón «Compartir»: el texto queda escrito, pero solo la persona lo manda -->
+            <intent-filter><action android:name="com.moonoslinux.eclipse.PREGUNTAR"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+            <intent-filter android:label="Preguntar a Eclipse"><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
+        </activity>
+        <!-- la IA vive en un proceso aparte: al cerrarlo se devuelve toda la memoria, y si Android lo mata, el chat sigue -->
+        <service android:name=".Motor" android:exported="false" android:process=":motor"/>
+    </application>
+</manifest>

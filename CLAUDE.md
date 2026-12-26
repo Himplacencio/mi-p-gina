@@ -240,11 +240,19 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     En una corrida la barra encima de otra app se redibujó 12 veces en 8 segundos (Android 14) y no se repitió: no se encontró la causa.
   - **Barras mezcladas (0.1.7):** al llegar un aviso o al volver al inicio se veían juntas la barra de Android y la nuestra. `Techo.tapa()` pone la copia encima y la tira negra se queda hasta que
     esa copia está dibujada. Con los avisos solo se hace en marcas con Android casi puro (`ASOMA` en `Sistema.java`): en las demás podría esconder un pedazo del aviso, y en Android 8 lo tapa el aviso mismo.
+    Dos reglas la quitaban unas décimas antes de tiempo (arreglado después de la 0.1.8): el inicio también cuenta como pantalla completa, y al abrir una app Android sigue
+    diciendo «barra escondida» hasta que termina de abrir. `apuros` (en `Tira.estado()`) cuenta si vuelve a pasar: las capturas se lo pierden, mirar el video cuadro por cuadro.
   - **Batería (25 de diciembre):** el dueño avisó que la 0.1.5 completa le gastaba batería en su vivo. En el celular virtual, quieta casi no gasta, así que se quitó lo que
     solo se nota con el uso real (0.1.6): la isla se redibujaba 4 veces por segundo mientras sonaba algo (un video también cuenta), se leían todos los avisos cada vez que
     cambiaba uno y la pantalla de bloqueo seguía atenta con la pantalla apagada. «Copiar diagnóstico» ahora dice cuánto procesador usó. **La causa en su celular no está confirmada.**
   - **El panel se abría solo con cada notificación (0.1.5, lo reportó el dueño):** cuando un aviso se asoma arriba, Android manda el mismo evento que al abrir su panel (van en
     la misma ventana), y otro al irse. Desde la 0.1.6 solo cuenta si tocaron el borde de arriba hace poco o si no acaba de llegar un aviso. La prueba usa `Juego --ez asoma true`.
+  - **Avisos que no se asoman arriba (0.1.9, lo reportó el dueño, edición completa):** Android solo asoma los que cada app marcó como urgentes (importancia alta), y muchas marcas lo
+    traen apagado. `Asoma.java` espera 0,65 s a ver si Android lo muestra (el evento de su ventana) y, si no, lo asoma MoonOS; no en silencio, bloqueado, con el panel abierto ni con los
+    avisos sin sonido. Además, un aviso recién llegado ya no se toma por el panel de Android aunque hayan tocado arriba (`suPanel`, `quita`). Se apaga en «Panel de MoonOS» → «Avisos arriba».
+    Android 8 no manda ese evento: ahí se confía en que asoma los urgentes. Prueba: `probar-avisos.sh`. «Copiar diagnóstico» dice cuántos asomó cada uno.
+    Si la app que manda el aviso ya está a la vista, o hay un juego o video a pantalla completa, solo se asoman los urgentes. Pasa en Android 8, 11 y 14 (25 de diciembre); **falta que el dueño la pruebe en su vivo**.
+    En una corrida el inicio de la básica se redibujó 10 veces en 8 segundos (Android 14) y no se repitió: ahora la prueba mide de nuevo y anota el momento de cada dibujo.
   - **Pantalla de bloqueo (0.1.5, edición completa, la pidió el dueño):** `Bloqueo.java` es una pantalla que va *encima* del bloqueo de Android (`showWhenLocked`), se
     pone al apagar la pantalla y al deslizar le pide a Android que abra. El PIN, el patrón y la huella son siempre los de Android: no se pueden ni se deben
     cambiar. Si algo falla, se quita y queda la de Android. Los avisos muestran solo la app y cuántos son, salvo que la persona active «Leer avisos bloqueado».
@@ -260,6 +268,13 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - El panel se cierra solo cuando se abre *otra* app: el aviso de la app que ya estaba debajo y el cartel «pantalla completa» de Android no cuentan.
   - Sin el permiso de Accesibilidad no cambia nada fuera del inicio, y no se notaba (el dueño creyó que ya estaba todo puesto, porque los interruptores salían
     encendidos): desde la 0.1.5 la guía dice «Apagado» y los interruptores se ven apagados hasta que «Panel y barra» esté en «Listo».
+  - **Xiaomi y los gestos (0.1.11, 26 de diciembre):** un Xiaomi 14 Pro se quedó sin gestos al poner MoonOS de inicio. Es de Xiaomi: bloquea sus gestos con cualquier pantalla de inicio que no sea la
+    suya (Smart Launcher lo explica en su ayuda) y vuelve a los tres botones; ninguna app puede encenderlos. Por eso la completa trae los suyos, **apagados** de entrada (Ajustes → «Gestos de MoonOS»,
+    `Gestos.java`): lados para volver, línea de abajo para ir al inicio y, con el dedo quieto, recientes. Una franja tapa los tres botones (el dueño no quería verlos), pero ese espacio no se recupera.
+    Se quitan a pantalla completa, de lado y bloqueado. Prueba: `probar-gestos.sh`. **Falta probarlos en un Xiaomi de verdad.** En un vivo V50 la 0.1.9 funcionó bien (lo contó el dueño).
+  - **«No me salen las opciones» (0.1.10, 26 de diciembre):** en la completa los ajustes tienen 13 filas y en una pantalla corta caben 11 o 12: al deslizar, «Panel de MoonOS» (la primera) quedaba
+    escondida justo bajo el título, sin ninguna señal. Ahora «Activar» va en el título mientras falta el permiso y unas flechas avisan que hay más filas. Los celulares de la prueba son altos y ahí
+    cabía todo: `probar-completa.sh` revisa también una pantalla corta. Los textos se achican o se cortan con «…» si no caben (`U.cabe`).
   - «Copiar diagnóstico» (Ajustes de MoonOS, última fila) copia el modelo, la versión y lo que hizo la barra, para arreglar fallas en celulares que no tenemos.
   - Está en la página (sección «MoonOS para Android», lo pidió el dueño el 24 de diciembre) como **versión de prueba**. El archivo va en `descargas/` con la versión en
     el nombre; al cambiarlo hay que actualizar en `index.html` el enlace, la versión y la huella SHA-256, y subir `versionCode` en el manifiesto.
@@ -267,6 +282,14 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     tenga la app debe desinstalarla para poner una versión nueva.
   - `probar.sh` compara la pantalla antes y después de cada toque: falla si algo no se abre o no se cierra, no solo si la app se cae.
   - Si se abre desde su ícono y después se pone de inicio, Android crea **dos** pantallas de MoonOS: `solaUna()` deja solo la de inicio.
+- **Eclipse para Android (26 de diciembre de 2026, en desarrollo):** lo pidió la gente y el dueño dijo que sí. App aparte en `android-eclipse/` (`com.moonoslinux.eclipse`), para que el launcher siga sin
+  permiso de internet. Tres partes: órdenes con reglas fijas y sin IA (`Ordenes.java`), la IA del celular y «Mi API» (llave de cada persona).
+  - La IA es Qwen3.5 2B comprimida (`UD-Q2_K_XL`, 1 GB, Apache 2.0), descarga opcional con su huella. En la prueba del 26 de diciembre fue la mejor de tres de 1 GB o menos, pero igual inventa datos (dijo
+    que Argentina ganó el Mundial 2010, y que la capital de Australia es Sídney) y falla con las órdenes: por eso van con reglas. Pide casi 2 GB de memoria: recomendada para celulares de 8 GB o más.
+  - El motor es llama.cpp (`motor/`, versión fija) en un proceso aparte: se apaga solo sin uso, y si Android lo mata por memoria, el chat sigue.
+  - Lo que llega de otra app queda escrito pero no se manda solo, y lo que contesta la IA nunca se toma como orden. **Falta probarla en un celular de verdad** (velocidad y batería sin medir).
+  - «Mi API» es la opción recomendada (lo dijo el dueño: no exige al equipo). Los servicios retiran modelos seguido: revisar los de `Api.java` y los de `SERVICIOS` en `moonos-ia` (en el PC siguen
+    puestos dos viejos: `llama-3.3-70b-versatile`, retirado por Groq en agosto, y `gemini-2.5-flash`, con retiro desde el 1 de diciembre).
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
   prometer un día exacto.

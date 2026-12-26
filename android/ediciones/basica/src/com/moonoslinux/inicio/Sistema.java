@@ -12,4 +12,5 @@ final class Sistema {
     static android.view.WindowManager.LayoutParams techo(int alto) { return null; }
     static String resumen() { return "sin panel propio"; }
     static Ajustes guia(Inicio in) { return null; }
+    static Ajustes.Fila gestos(Inicio in, Ajustes a) { return null; }
 }
