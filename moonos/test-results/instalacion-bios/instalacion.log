@@ -1,6 +1,6 @@
-[    0.139571][    T1] virt/tdx: TDX not supported by the host platform
+[    0.151803][    T1] virt/tdx: TDX not supported by the host platform
 :: running early hook [udev]
-Starting systemd-udevd version 262.2-1-arch
+Starting systemd-udevd version 263-1-arch
 :: running early hook [archiso_pxe_nbd]
 :: running hook [udev]
 :: Triggering uevents...
@@ -18,10 +18,10 @@ Starting systemd-udevd version 262.2-1-arch
 :: Device '/dev/loop0' mounted successfully.
 :: running late hook [archiso_pxe_common]
 :: running cleanup hook [udev]
-P+q6E616D65\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J
+P+q6E616D65\[c[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J
 [0;1;39mWelcome to [0m[38;2;170;150;255mMoonOS[0m[0;1;39m![0m
 
-]3008;start=73d4d7aee24d41779a7208d00631bc79;user=root;hostname=moonos;machineid=e2ec11c38c4f4eecab6c4d5f2f03e409;bootid=3df30f2ed4b842b8b4e09a18a63644ef;pid=1;pidfdid=1;comm=systemd;type=boot\[    5.673747][    T1] systemd[1]: Failed to preset all unit: Unit /etc/systemd/system/systemd-networkd-wait-online.service is masked
+]3008;start=3b85a8220bae4574aa5a066b46eb7e4d;user=root;hostname=moonos;machineid=82d80e79e25b4eed8aac76464a720200;bootid=cf86d8033cd04eea8ff97dd0d7e21bca;pid=1;pidfdid=1;comm=systemd;type=boot\[    5.497128][    T1] systemd[1]: Failed to preset all unit: Unit /etc/systemd/system/systemd-networkd-wait-online.service is masked
 [[0;32m  OK  [0m] Created slice [0;1;39mSlice /system/dirmngr[0m.
 [[0;32m  OK  [0m] Created slice [0;1;39mSlice /system/getty[0m.
 [[0;32m  OK  [0m] Created slice [0;1;39mSlice /system/gpg-agent[0m.
@@ -33,6 +33,7 @@ Starting systemd-udevd version 262.2-1-arch
 [[0;32m  OK  [0m] Created slice [0;1;39mSlice /system/serial-getty[0m.
 [[0;32m  OK  [0m] Created slice [0;1;39mSlice /system/systemd-zram-setup[0m.
 [[0;32m  OK  [0m] Created slice [0;1;39mUser and Session Slice[0m.
+[[0;32m  OK  [0m] Created slice [0;1;39mMoonOS: trabajos en segundo plano sin apuro[0m.
 [[0;32m  OK  [0m] Started [0;1;39mDispatch Password Requests to Console Directory Watch[0m.
 [[0;32m  OK  [0m] Started [0;1;39mForward Password Requests to Wall Directory Watch[0m.
 [[0;32m  OK  [0m] Set up automount [0;1;39mArbitrary Executa…ormats File System Automount Point[0m.
@@ -45,9 +46,7 @@ Starting systemd-udevd version 262.2-1-arch
 [[0;32m  OK  [0m] Reached target [0;1;39mRemote Encrypted Volumes[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mRemote File Systems[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mRemote Integrity Protected Volumes[0m.
-[[0;32m  OK  [0m] Reached target [0;1;39mRemote Verity Protected Volumes[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mSlice Units[0m.
-[[0;32m  OK  [0m] Reached target [0;1;39mLocal Verity Protected Volumes[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mDevice-mapper event daemon FIFOs[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mLVM2 poll daemon socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mQuery the User Interactively for a Password[0m.
@@ -55,9 +54,11 @@ Starting systemd-udevd version 262.2-1-arch
 [[0;32m  OK  [0m] Listening on [0;1;39mCredential Encryption/Decryption[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mDisk Encryption Enrollment Service Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mFactory Reset Management[0m.
+[[0;32m  OK  [0m] Listening on [0;1;39mFirst Boot Settings Service Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mHostname Service Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mJournal Audit Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mJournal Socket (/dev/log)[0m.
+[[0;32m  OK  [0m] Listening on [0;1;39mJournal Metrics Varlink Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mJournal Sockets[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mDDI File System Mounter Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mConsole Output Muting Service Socket[0m.
@@ -65,10 +66,16 @@ Starting systemd-udevd version 262.2-1-arch
 [[0;32m  OK  [0m] Listening on [0;1;39mNetwork Management Varlink Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mNetwork Management Netlink Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mNamespace Resource Manager Socket[0m.
+[[0;32m  OK  [0m] Listening on [0;1;39mPTY Broker Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mDisk Repartitioning Service Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mReport System Basic Metrics Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mCGroup Report Varlink Socket[0m.
+[[0;32m  OK  [0m] Listening on [0;1;39mDisk Health Report Varlink Socket[0m.
+[[0;32m  OK  [0m] Listening on [0;1;39mDisk Space Report Varlink Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mReport Files Metrics Socket[0m.
+[[0;32m  OK  [0m] Listening on [0;1;39mHardware Monitor Report Varlink Socket[0m.
+[[0;32m  OK  [0m] Listening on [0;1;39mNetwork Statistics Report Varlink Socket[0m.
+[[0;32m  OK  [0m] Listening on [0;1;39mPower Source Report Varlink Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mReport Signing Socket (Local Software Key)[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mSystem Report Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mResolve Monitor Varlink Socket[0m.
@@ -77,6 +84,7 @@ Starting systemd-udevd version 262.2-1-arch
 [[0;32m  OK  [0m] Listening on [0;1;39mSimple File System Backed Storage Provider[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mSystem Install Tool[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mSystem Updates[0m.
+[[0;32m  OK  [0m] Listening on [0;1;39mTime & Date Service Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mudev Kernel Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mudev Varlink Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mUser Database Manager Socket[0m.
@@ -89,62 +97,66 @@ Starting systemd-udevd version 262.2-1-arch
          Mounting [0;1;39mKernel Configuration File System[0m...
          Mounting [0;1;39mFUSE Control File System[0m...
          Starting [0;1;39mJournal Service[0m...
+         Starting [0;1;39mEnroll Certificates into Kernel Keyrings[0m...
          Starting [0;1;39mLoad Kernel Modules[0m...
          Starting [0;1;39mGenerate Network Units from Kernel Command Line[0m...
          Starting [0;1;39mRemount Root and Kernel File Systems[0m...
 [[0;32m  OK  [0m] Reached target [0;1;39mLocal Encrypted Volumes[0m.
          Starting [0;1;39mLoad udev Rules from Credentials[0m...
          Starting [0;1;39mColdplug All udev Devices[0m...
-[[0;32m  OK  [0m] Finished [0;1;39mGenerate Network Units from Kernel Command Line[0m.
-[[0;32m  OK  [0m] Finished [0;1;39mCreate List of Static Device Nodes[0m.
-[[0;32m  OK  [0m] Reached target [0;1;39mPreparation for Network[0m.
-[[0;32m  OK  [0m] Listening on [0;1;39mNetwork Management Resolve Hook Socket[0m.
-         Starting [0;1;39mCreate Static Device Nodes in /dev gracefully[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mRemount Root and Kernel File Systems[0m.
          Starting [0;1;39mLoad/Save OS Random Seed[0m...
-[[0;32m  OK  [0m] Finished [0;1;39mLoad udev Rules from Credentials[0m.
-[[0;32m  OK  [0m] Started [0;1;39mJournal Service[0m.
-         Starting [0;1;39mFlush Journal to Persistent Storage[0m...
+[[0;32m  OK  [0m] Finished [0;1;39mCreate List of Static Device Nodes[0m.
+[[0;32m  OK  [0m] Finished [0;1;39mGenerate Network Units from Kernel Command Line[0m.
 [[0;32m  OK  [0m] Mounted [0;1;39mHuge Pages File System[0m.
 [[0;32m  OK  [0m] Mounted [0;1;39mPOSIX Message Queue File System[0m.
 [[0;32m  OK  [0m] Mounted [0;1;39mKernel Debug File System[0m.
 [[0;32m  OK  [0m] Mounted [0;1;39mKernel Trace File System[0m.
 [[0;32m  OK  [0m] Mounted [0;1;39mKernel Configuration File System[0m.
 [[0;32m  OK  [0m] Mounted [0;1;39mFUSE Control File System[0m.
+[[0;32m  OK  [0m] Reached target [0;1;39mPreparation for Network[0m.
+[[0;32m  OK  [0m] Listening on [0;1;39mNetwork Management Resolve Hook Socket[0m.
+         Starting [0;1;39mCreate Static Device Nodes in /dev gracefully[0m...
+[[0;32m  OK  [0m] Started [0;1;39mJournal Service[0m.
+         Starting [0;1;39mFlush Journal to Persistent Storage[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mLoad/Save OS Random Seed[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mFirst Boot Complete[0m.
-[[0;32m  OK  [0m] Finished [0;1;39mColdplug All udev Devices[0m.
-[[0;32m  OK  [0m] Finished [0;1;39mFlush Journal to Persistent Storage[0m.
+[[0;32m  OK  [0m] Finished [0;1;39mLoad udev Rules from Credentials[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mLoad Kernel Modules[0m.
          Starting [0;1;39mApply Kernel Variables[0m...
+[[0;32m  OK  [0m] Finished [0;1;39mFlush Journal to Persistent Storage[0m.
+[[0;32m  OK  [0m] Finished [0;1;39mColdplug All udev Devices[0m.
          Starting [0;1;39mUser Database Manager[0m...
-[[0;32m  OK  [0m] Started [0;1;39mUser Database Manager[0m.
-         Starting [0;1;39mLoad Kernel Module tun[0m...
+[[0;32m  OK  [0m] Finished [0;1;39mMonitoring of LVM2 mirror…using dmeventd or progress polling[0m.
+[[0;32m  OK  [0m] Finished [0;1;39mEnroll Certificates into Kernel Keyrings[0m.
+[[0;32m  OK  [0m] Reached target [0;1;39mLocal Verity Protected Volumes (Pre)[0m.
+[[0;32m  OK  [0m] Reached target [0;1;39mRemote Verity Protected Volumes[0m.
+[[0;32m  OK  [0m] Reached target [0;1;39mLocal Verity Protected Volumes[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mApply Kernel Variables[0m.
          Starting [0;1;39mCLI Netfilter Manager[0m...
-[[0;32m  OK  [0m] Finished [0;1;39mMonitoring of LVM2 mirror…using dmeventd or progress polling[0m.
+[[0;32m  OK  [0m] Started [0;1;39mUser Database Manager[0m.
+         Starting [0;1;39mLoad Kernel Module tun[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mLoad Kernel Module tun[0m.
          Starting [0;1;39mNamespace Resource Manager[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mCLI Netfilter Manager[0m.
-[[0m[0;31m*     [0m] (1 of 4) A start job is running for…in /dev gracefully (3s / no limit)
-M[K[[0;1;31m*[0m[0;31m*    [0m] (1 of 4) A start job is running for…in /dev gracefully (3s / no limit)
-M[K[[0;31m*[0;1;31m*[0m[0;31m*   [0m] (1 of 4) A start job is running for…in /dev gracefully (4s / no limit)
-M[K[[0;32m  OK  [0m] Started [0;1;39mNamespace Resource Manager[0m.
-[K[[0;32m  OK  [0m] Finished [0;1;39mCreate Static Device Nodes in /dev gracefully[0m.
+[[0;32m  OK  [0m] Started [0;1;39mNamespace Resource Manager[0m.
+[[0;32m  OK  [0m] Finished [0;1;39mCreate Static Device Nodes in /dev gracefully[0m.
          Starting [0;1;39mCreate System Users[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mCreate System Users[0m.
          Starting [0;1;39mJournal Metrics Report Socket[0m...
          Starting [0;1;39mJournal Log Access Socket[0m...
          Starting [0;1;39mNetwork Name Resolution[0m...
          Starting [0;1;39mCreate Static Device Nodes in /dev[0m...
-[[0;32m  OK  [0m] Listening on [0;1;39mJournal Metrics Report Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mJournal Log Access Socket[0m.
+[[0;32m  OK  [0m] Listening on [0;1;39mJournal Metrics Report Socket[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mCreate Static Device Nodes in /dev[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mPreparation for Local File Systems[0m.
          Starting [0;1;39mRule-based Manager for Device Events and Files[0m...
 [[0;32m  OK  [0m] Started [0;1;39mNetwork Name Resolution[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mHost and Network Name Lookups[0m.
          Starting [0;1;39mNetwork Time Synchronization[0m...
+[[0;32m  OK  [0m] Reached target [0;1;39mVirtual Machines and Containers[0m.
+[[0;32m  OK  [0m] Listening on [0;1;39mDisk Image Download Service Socket[0m.
 [[0;32m  OK  [0m] Started [0;1;39mNetwork Time Synchronization[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mSystem Time Set[0m.
 [[0;32m  OK  [0m] Started [0;1;39mRule-based Manager for Device Events and Files[0m.
@@ -158,13 +170,8 @@ Starting systemd-udevd version 262.2-1-arch
          Activating swap [0;1;39mCompressed Swap on /dev/zram0[0m...
 [[0;32m  OK  [0m] Activated swap [0;1;39mCompressed Swap on /dev/zram0[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mSwaps[0m.
-[[0;32m  OK  [0m] Started [0;1;39mNetwork Management[0m.
          Mounting [0;1;39mDirectorio temporal /etc/pacman.d/gnupg (solo modo Live)[0m...
          Mounting [0;1;39mTemporary Directory /tmp[0m...
-[[0;32m  OK  [0m] Reached target [0;1;39mVirtual Machines and Containers[0m.
-[[0;32m  OK  [0m] Listening on [0;1;39mDisk Image Download Service Socket[0m.
-         Starting [0;1;39mEnable Persistent Storage in systemd-networkd[0m...
-[[0;32m  OK  [0m] Finished [0;1;39mVirtual Console Setup[0m.
 [[0;32m  OK  [0m] Mounted [0;1;39mDirectorio temporal /etc/pacman.d/gnupg (solo modo Live)[0m.
 [[0;32m  OK  [0m] Mounted [0;1;39mTemporary Directory /tmp[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mLocal File Systems[0m.
@@ -175,18 +182,21 @@ Starting systemd-udevd version 262.2-1-arch
          Starting [0;1;39mCreate System Files and Directories[0m...
          Starting [0;1;39mLoad JSON user/group Records from Credentials[0m...
          Starting [0;1;39mListen Kernel Core Dump Socket[0m...
+[[0;32m  OK  [0m] Started [0;1;39mNetwork Management[0m.
+         Starting [0;1;39mEnable Persistent Storage in systemd-networkd[0m...
+[[0;32m  OK  [0m] Finished [0;1;39mVirtual Console Setup[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mEnable Persistent Storage in systemd-networkd[0m.
-[[0;32m  OK  [0m] Finished [0;1;39mSave Transient machine-id to Disk[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mLoad JSON user/group Records from Credentials[0m.
+[[0;32m  OK  [0m] Finished [0;1;39mSave Transient machine-id to Disk[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mCreate System Files and Directories[0m.
          Starting [0;1;39mRebuild Journal Catalog[0m...
          Starting [0;1;39mRecord System Boot/Shutdown in UTMP[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mRecord System Boot/Shutdown in UTMP[0m.
 [[0;32m  OK  [0m] Started [0;1;39mListen Kernel Core Dump Socket[0m.
-[[0;32m  OK  [0m] Finished [0;1;39mRebuild Journal Catalog[0m.
          Starting [0;1;39mKernel Core Pattern Register[0m...
-         Starting [0;1;39mUpdate is Completed[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mKernel Core Pattern Register[0m.
+[[0;32m  OK  [0m] Finished [0;1;39mRebuild Journal Catalog[0m.
+         Starting [0;1;39mUpdate is Completed[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mUpdate is Completed[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mSystem Initialization[0m.
 [[0;32m  OK  [0m] Started [0;1;39mRefresh existing PGP keys of archlinux-keyring regularly[0m.
@@ -203,8 +213,10 @@ Starting systemd-udevd version 262.2-1-arch
 [[0;32m  OK  [0m] Listening on [0;1;39mGnuPG cryptographic a…rase cache for /etc/pacman.d/gnupg[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mGnuPG public key mana…nt service for /etc/pacman.d/gnupg[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mAuthorization Manager Agent Helper[0m.
+[[0;32m  OK  [0m] Listening on [0;1;39mUser Login Management Metrics Varlink Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mUser Login Management Varlink Socket[0m.
 [[0;32m  OK  [0m] Listening on [0;1;39mVirtual Machine and C…tainer Registration Service Socket[0m.
+[[0;32m  OK  [0m] Listening on [0;1;39mVarlink Monitor Socket[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mSocket Units[0m.
          Starting [0;1;39mD-Bus System Message Bus[0m...
          Starting [0;1;39mMoonOS: activar el firewall (ufw) la primera vez[0m...
@@ -215,9 +227,9 @@ Starting systemd-udevd version 262.2-1-arch
          Starting [0;1;39mMoonOS: prepara la sesión Live[0m...
          Starting [0;1;39mHome Area Manager[0m...
          Starting [0;1;39mUser Login Management[0m...
+[[0;32m  OK  [0m] Started [0;1;39mUser Login Management[0m.
 [[0;32m  OK  [0m] Started [0;1;39mHome Area Manager[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mHome Area Activation[0m.
-[[0;32m  OK  [0m] Started [0;1;39mUser Login Management[0m.
 [[0;32m  OK  [0m] Started [0;1;39mGnuPG cryptographic agent …rase cache for /etc/pacman.d/gnupg[0m.
          Starting [0;1;39mHostname Service[0m...
 [[0;32m  OK  [0m] Started [0;1;39mHostname Service[0m.
@@ -226,14 +238,14 @@ Starting systemd-udevd version 262.2-1-arch
 [[0;32m  OK  [0m] Reached target [0;1;39mNetwork[0m.
          Starting [0;1;39mNetwork Manager Wait Online[0m...
 [[0;32m  OK  [0m] Started [0;1;39mNetwork Manager Script Dispatcher Service[0m.
-[[0;32m  OK  [0m] Finished [0;1;39mNetwork Manager Wait Online[0m.
-[[0;32m  OK  [0m] Reached target [0;1;39mNetwork is Online[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mMoonOS: prepara la sesión Live[0m.
          Starting [0;1;39mPermit User Sessions[0m...
 [[0;32m  OK  [0m] Finished [0;1;39mPermit User Sessions[0m.
 [[0;32m  OK  [0m] Started [0;1;39mSimple Desktop Display Manager[0m.
 [[0;32m  OK  [0m] Started [0;1;39mSerial Getty on ttyS0[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mLogin Prompts[0m.
+[[0;32m  OK  [0m] Finished [0;1;39mNetwork Manager Wait Online[0m.
+[[0;32m  OK  [0m] Reached target [0;1;39mNetwork is Online[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mMulti-User System[0m.
          Starting [0;1;39mPower Profiles daemon[0m...
          Starting [0;1;39mAuthorization Manager[0m...
@@ -241,12 +253,12 @@ Starting systemd-udevd version 262.2-1-arch
 [[0;32m  OK  [0m] Started [0;1;39mPower Profiles daemon[0m.
 [[0;32m  OK  [0m] Reached target [0;1;39mGraphical Interface[0m.
 [[0;32m  OK  [0m] Finished [0;1;39mInicializa el llavero de pacman (solo modo Live)[0m.
-[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;start=f630823cd8f74fb1ac971d7343ba9ffd;user=root;hostname=moonos;machineid=e2ec11c38c4f4eecab6c4d5f2f03e409;bootid=3df30f2ed4b842b8b4e09a18a63644ef;pid=709;pidfdid=4227;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=e659992527d542209e4976f1c287731a;type=service\P+q6E616D65\
-MoonOS 7.3.8-zen1-1-zen (ttyS0)
+[!p]104\[0m[?7h[1G[0J[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J[18t7[32766;32766H[6n8]3008;start=e4193a12d72f42509b171c1a4d42bf52;user=root;hostname=moonos;machineid=82d80e79e25b4eed8aac76464a720200;bootid=cf86d8033cd04eea8ff97dd0d7e21bca;pid=719;pidfdid=4294;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=5c3d2b7df225419bb316f70ad2f57308;type=service\P+q6E616D65\[c
+MoonOS 7.3.10-zen1-1-zen (ttyS0)
 
 moonos login: liveuser
-]3008;start=8851852ccfc64f6db47be52200fddf6c;user=root;hostname=moonos;machineid=e2ec11c38c4f4eecab6c4d5f2f03e409;bootid=3df30f2ed4b842b8b4e09a18a63644ef;pid=709;pidfdid=4227;comm=login;targetuser=liveuser;sessionid=3;type=session\]3008;start=6ed9529b-d1bc-4c68-8702-2ad74c191f38;type=shell;machineid=e2ec11c38c4f4eecab6c4d5f2f03e409;user=liveuser;hostname=moonos;bootid=3df30f2e-d4b8-42b8-b4e0-9a18a63644ef;pid=1186;cwd=/home/liveuser\[?2004h[liveuser@moonos ~]$ export TERM=dumb PAGER=cat SYSTEMD_PAGER=cat
-[?2004l]3008;start=08960df9-5c64-42e5-9bbe-f6dc352a78b4;type=command;machineid=e2ec11c38c4f4eecab6c4d5f2f03e409;user=liveuser;hostname=moonos;bootid=3df30f2e-d4b8-42b8-b4e0-9a18a63644ef;pid=1186;cwd=/home/liveuser\]3008;end=08960df9-5c64-42e5-9bbe-f6dc352a78b4;exit=success\]3008;start=6ed9529b-d1bc-4c68-8702-2ad74c191f38;type=shell;machineid=e2ec11c38c4f4eecab6c4d5f2f03e409;user=liveuser;hostname=moonos;bootid=3df30f2e-d4b8-42b8-b4e0-9a18a63644ef;pid=1186;cwd=/home/liveuser\base64 -d > /tmp/instalar.sh <<'FIN'
+]3008;start=409d4594a62c4cdc9403763b840074db;user=root;hostname=moonos;machineid=82d80e79e25b4eed8aac76464a720200;bootid=cf86d8033cd04eea8ff97dd0d7e21bca;pid=719;pidfdid=4294;comm=login;targetuser=liveuser;sessionid=3;type=session\]3008;start=ee53c553-a56c-4869-8c2e-25506d623f9b;type=shell;machineid=82d80e79e25b4eed8aac76464a720200;user=liveuser;hostname=moonos;bootid=cf86d803-3cd0-4eea-8ff9-7dd0d7e21bca;pid=1202;cwd=/home/liveuser\[?2004h[liveuser@moonos ~]$ export TERM=dumb PAGER=cat SYSTEMD_PAGER=cat
+[?2004l]3008;start=2204280c-61b7-4922-bee5-128eed1cc70b;type=command;machineid=82d80e79e25b4eed8aac76464a720200;user=liveuser;hostname=moonos;bootid=cf86d803-3cd0-4eea-8ff9-7dd0d7e21bca;pid=1202;cwd=/home/liveuser\]3008;end=2204280c-61b7-4922-bee5-128eed1cc70b;exit=success\]3008;start=ee53c553-a56c-4869-8c2e-25506d623f9b;type=shell;machineid=82d80e79e25b4eed8aac76464a720200;user=liveuser;hostname=moonos;bootid=cf86d803-3cd0-4eea-8ff9-7dd0d7e21bca;pid=1202;cwd=/home/liveuser\base64 -d > /tmp/instalar.sh <<'FIN'
 IyEvYmluL2Jhc2gKIyBQcnVlYmEgYXV0b23DoXRpY2E6IGluc3RhbGEgTW9vbk9TIGVuIC9kZXYv
 dmRhIGRlc2RlIGVsIG1vZG8gTGl2ZSwgY29uIGxvcyBtaXNtb3MgcGFzb3MgcXVlIGhhY2UgZWwK
 IyBpbnN0YWxhZG9yIChDYWxhbWFyZXMpIHkgZW4gZWwgbWlzbW8gb3JkZW46IHBhcnRpY2lvbmVz
@@ -390,10 +402,10 @@ c2VyYWRkIC1tIC1HIHdoZWVsLGF1ZGlvLHZpZGVvLHN0b3JhZ2UsaW[liveuser@moonos ~]$ base6
 > <iAvbW50IHx8IHVtb3VudCAtbFIgL21udAplY2hvICJJTlNUQUxB
 > Q0lPTi1PSyIK
 > FIN
-]3008;start=250686cb-4b3b-4ffc-a656-dd7afb344814;type=command;machineid=e2ec11c38c4f4eecab6c4d5f2f03e409;user=liveuser;hostname=moonos;bootid=3df30f2e-d4b8-42b8-b4e0-9a18a63644ef;pid=1186;cwd=/home/liveuser\]3008;end=250686cb-4b3b-4ffc-a656-dd7afb344814;exit=success\]3008;start=6ed9529b-d1bc-4c68-8702-2ad74c191f38;type=shell;machineid=e2ec11c38c4f4eecab6c4d5f2f03e409;user=liveuser;hostname=moonos;bootid=3df30f2e-d4b8-42b8-b4e0-9a18a63644ef;pid=1186;cwd=/home/liveuser\[liveuser@moonos ~]$ <itrd|aviso|==>)|rror|ERROR'; echo __FIN_$((40+2))__
-]3008;start=8a6c2ab7-865b-4b35-b08c-417ca4334425;type=command;machineid=e2ec11c38c4f4eecab6c4d5f2f03e409;user=liveuser;hostname=moonos;bootid=3df30f2e-d4b8-42b8-b4e0-9a18a63644ef;pid=1186;cwd=/home/liveuser\[   33.869609][ T1279] EXT4-fs (vda2): VFS: Can't find ext4 filesystem
-[   33.871992][ T1279] EXT4-fs (vda2): VFS: Can't find ext4 filesystem
-[   33.872574][ T1279] EXT4-fs (vda2): VFS: Can't find ext4 filesystem
+]3008;start=f092f9b9-d04c-4a25-814d-d3f471629682;type=command;machineid=82d80e79e25b4eed8aac76464a720200;user=liveuser;hostname=moonos;bootid=cf86d803-3cd0-4eea-8ff9-7dd0d7e21bca;pid=1202;cwd=/home/liveuser\]3008;end=f092f9b9-d04c-4a25-814d-d3f471629682;exit=success\]3008;start=ee53c553-a56c-4869-8c2e-25506d623f9b;type=shell;machineid=82d80e79e25b4eed8aac76464a720200;user=liveuser;hostname=moonos;bootid=cf86d803-3cd0-4eea-8ff9-7dd0d7e21bca;pid=1202;cwd=/home/liveuser\[liveuser@moonos ~]$ <itrd|aviso|==>)|rror|ERROR'; echo __FIN_$((40+2))__
+]3008;start=dca05ef6-114b-4b8a-93a7-7b3210ab7e46;type=command;machineid=82d80e79e25b4eed8aac76464a720200;user=liveuser;hostname=moonos;bootid=cf86d803-3cd0-4eea-8ff9-7dd0d7e21bca;pid=1202;cwd=/home/liveuser\[   31.521622][ T1295] EXT4-fs (vda2): VFS: Can't find ext4 filesystem
+[   31.521824][ T1295] EXT4-fs (vda2): VFS: Can't find ext4 filesystem
+[   31.521916][ T1295] EXT4-fs (vda2): VFS: Can't find ext4 filesystem
 --- copiando el sistema (/run/archiso/bootmnt/arch/x86_64/airootfs.sfs)
 --- moonos-postinstall
 ==> Se está generando la clave principal de pacman, puede tardar un poco.
@@ -405,13 +417,13 @@ c2VyYWRkIC1tIC1HIHdoZWVsLGF1ZGlvLHZpZGVvLHN0b3JhZ2UsaW[liveuser@moonos ~]$ base6
 ==> Actualizando la base de datos de claves de confianza...
 ==> Building image from preset: /etc/mkinitcpio.d/linux-zen.preset: 'default'
 ==> Using default configuration file: '/etc/mkinitcpio.conf'
-==> Starting build: '7.3.8-zen1-1-zen'
+==> Starting build: '7.3.10-zen1-1-zen'
 ==> Generating module dependencies
 ==> Creating zstd-compressed initcpio image: '/boot/initramfs-linux-zen.img'
 ==> Initcpio image generation successful
 ==> Building image from preset: /etc/mkinitcpio.d/linux-zen.preset: 'fallback'
 ==> Using default configuration file: '/etc/mkinitcpio.conf'
-==> Starting build: '7.3.8-zen1-1-zen'
+==> Starting build: '7.3.10-zen1-1-zen'
 ==> WARNING: Possibly missing firmware for module: 'ast'
 ==> WARNING: Possibly missing firmware for module: 'xhci_pci_renesas'
 ==> WARNING: Possibly missing firmware for module: 'aic94xx'
@@ -423,17 +435,17 @@ c2VyYWRkIC1tIC1HIHdoZWVsLGF1ZGlvLHZpZGVvLHN0b3JhZ2UsaW[liveuser@moonos ~]$ base6
 ==> Generating module dependencies
 ==> Creating zstd-compressed initcpio image: '/boot/initramfs-linux-zen-fallback.img'
 ==> Initcpio image generation successful
-==> dkms remove --no-depmod nvidia/620.85.02 -k 7.3.8-zen1-1-zen
-==> depmod 7.3.8-zen1-1-zen
+==> dkms remove --no-depmod nvidia/620.85.02 -k 7.3.10-zen1-1-zen
+==> depmod 7.3.10-zen1-1-zen
 ==> Building image from preset: /etc/mkinitcpio.d/linux-zen.preset: 'default'
 ==> Using default configuration file: '/etc/mkinitcpio.conf'
-==> Starting build: '7.3.8-zen1-1-zen'
+==> Starting build: '7.3.10-zen1-1-zen'
 ==> Generating module dependencies
 ==> Creating zstd-compressed initcpio image: '/boot/initramfs-linux-zen.img'
 ==> Initcpio image generation successful
 ==> Building image from preset: /etc/mkinitcpio.d/linux-zen.preset: 'fallback'
 ==> Using default configuration file: '/etc/mkinitcpio.conf'
-==> Starting build: '7.3.8-zen1-1-zen'
+==> Starting build: '7.3.10-zen1-1-zen'
 ==> WARNING: Possibly missing firmware for module: 'ast'
 ==> WARNING: Possibly missing firmware for module: 'xhci_pci_renesas'
 ==> WARNING: Possibly missing firmware for module: 'aic94xx'
@@ -447,13 +459,13 @@ c2VyYWRkIC1tIC1HIHdoZWVsLGF1ZGlvLHZpZGVvLHN0b3JhZ2UsaW[liveuser@moonos ~]$ base6
 ==> Initcpio image generation successful
 ==> Building image from preset: /etc/mkinitcpio.d/linux-zen.preset: 'default'
 ==> Using default configuration file: '/etc/mkinitcpio.conf'
-==> Starting build: '7.3.8-zen1-1-zen'
+==> Starting build: '7.3.10-zen1-1-zen'
 ==> Generating module dependencies
 ==> Creating zstd-compressed initcpio image: '/boot/initramfs-linux-zen.img'
 ==> Initcpio image generation successful
 ==> Building image from preset: /etc/mkinitcpio.d/linux-zen.preset: 'fallback'
 ==> Using default configuration file: '/etc/mkinitcpio.conf'
-==> Starting build: '7.3.8-zen1-1-zen'
+==> Starting build: '7.3.10-zen1-1-zen'
 ==> WARNING: Possibly missing firmware for module: 'ast'
 ==> WARNING: Possibly missing firmware for module: 'xhci_pci_renesas'
 ==> WARNING: Possibly missing firmware for module: 'aic94xx'
@@ -468,14 +480,14 @@ c2VyYWRkIC1tIC1HIHdoZWVsLGF1ZGlvLHZpZGVvLHN0b3JhZ2UsaW[liveuser@moonos ~]$ base6
 ==> Building image from preset: /etc/mkinitcpio.d/linux-zen.preset: 'default'
 ==> Using default configuration file: '/etc/mkinitcpio.conf'
 ==> Using drop-in configuration file: 'moonos-volver.conf'
-==> Starting build: '7.3.8-zen1-1-zen'
+==> Starting build: '7.3.10-zen1-1-zen'
 ==> Generating module dependencies
 ==> Creating zstd-compressed initcpio image: '/boot/initramfs-linux-zen.img'
 ==> Initcpio image generation successful
 ==> Building image from preset: /etc/mkinitcpio.d/linux-zen.preset: 'fallback'
 ==> Using default configuration file: '/etc/mkinitcpio.conf'
 ==> Using drop-in configuration file: 'moonos-volver.conf'
-==> Starting build: '7.3.8-zen1-1-zen'
+==> Starting build: '7.3.10-zen1-1-zen'
 ==> WARNING: Possibly missing firmware for module: 'ast'
 ==> WARNING: Possibly missing firmware for module: 'xhci_pci_renesas'
 ==> WARNING: Possibly missing firmware for module: 'aic94xx'
@@ -491,7 +503,7 @@ c2VyYWRkIC1tIC1HIHdoZWVsLGF1ZGlvLHZpZGVvLHN0b3JhZ2UsaW[liveuser@moonos ~]$ base6
 ==> Building image from preset: /etc/mkinitcpio.d/linux-zen.preset: 'default'
 ==> Using default configuration file: '/etc/mkinitcpio.conf'
 ==> Using drop-in configuration file: 'moonos-volver.conf'
-==> Starting build: '7.3.8-zen1-1-zen'
+==> Starting build: '7.3.10-zen1-1-zen'
 ==> WARNING: consolefont: no font found in configuration
 ==> Generating module dependencies
 ==> Creating zstd-compressed initcpio image: '/boot/initramfs-linux-zen.img'
@@ -499,7 +511,7 @@ c2VyYWRkIC1tIC1HIHdoZWVsLGF1ZGlvLHZpZGVvLHN0b3JhZ2UsaW[liveuser@moonos ~]$ base6
 ==> Building image from preset: /etc/mkinitcpio.d/linux-zen.preset: 'fallback'
 ==> Using default configuration file: '/etc/mkinitcpio.conf'
 ==> Using drop-in configuration file: 'moonos-volver.conf'
-==> Starting build: '7.3.8-zen1-1-zen'
+==> Starting build: '7.3.10-zen1-1-zen'
 ==> WARNING: Possibly missing firmware for module: 'ast'
 ==> WARNING: Possibly missing firmware for module: 'xhci_pci_renesas'
 ==> WARNING: consolefont: no font found in configuration
@@ -516,11 +528,11 @@ c2VyYWRkIC1tIC1HIHdoZWVsLGF1ZGlvLHZpZGVvLHN0b3JhZ2UsaW[liveuser@moonos ~]$ base6
 Instalación terminada. No se notificó ningún error.
 If you think an error has occurred, please file a bug report at "https://github.com/Antynea/grub-btrfs"
 --- entradas de GRUB
-menuentry 'MoonOS Linux, with Linux linux-zen' --class moonos --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-linux-zen-advanced-c8ffc1a8-01dd-4363-80d8-1d61b86ecffc' {
-	linux	/@/boot/vmlinuz-linux-zen root=UUID=c8ffc1a8-01dd-4363-80d8-1d61b86ecffc rw rootflags=subvol=@  quiet nowatchdog console=tty0 console=ttyS0,115200
+menuentry 'MoonOS Linux, with Linux linux-zen' --class moonos --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-linux-zen-advanced-ec783b34-2168-45f9-bdaf-4d5fb5e3ef9f' {
+	linux	/@/boot/vmlinuz-linux-zen root=UUID=ec783b34-2168-45f9-bdaf-4d5fb5e3ef9f rw rootflags=subvol=@  quiet nowatchdog console=tty0 console=ttyS0,115200
 	initrd	/@/boot/initramfs-linux-zen.img
-menuentry 'MoonOS Linux, with Linux linux-zen (fallback initramfs)' --class moonos --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-linux-zen-fallback-c8ffc1a8-01dd-4363-80d8-1d61b86ecffc' {
-	linux	/@/boot/vmlinuz-linux-zen root=UUID=c8ffc1a8-01dd-4363-80d8-1d61b86ecffc rw rootflags=subvol=@  quiet nowatchdog console=tty0 console=ttyS0,115200
+menuentry 'MoonOS Linux, with Linux linux-zen (fallback initramfs)' --class moonos --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-linux-zen-fallback-ec783b34-2168-45f9-bdaf-4d5fb5e3ef9f' {
+	linux	/@/boot/vmlinuz-linux-zen root=UUID=ec783b34-2168-45f9-bdaf-4d5fb5e3ef9f rw rootflags=subvol=@  quiet nowatchdog console=tty0 console=ttyS0,115200
 	initrd	/@/boot/initramfs-linux-zen-fallback.img
 INSTALACION-OK
 __FIN_42__
