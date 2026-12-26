@@ -143,11 +143,12 @@ public final class Inicio extends Activity implements Casa {
     private final Runnable sinBotones = new Runnable() { public void run() { if (teclado > 0) return; mideTapado(); if (veces > 0 && tapado < U.dp(20) || veces >= 4) return; veces++; guardaBarras(); raiz.postDelayed(this, 350); } }; private float tapado; private int veces;
     /** Cuánto de abajo tapa Android ahora mismo: su teclado o sus botones. */
     private void mideTapado() { Rect r = new Rect(); raiz.getWindowVisibleDisplayFrame(r); int[] y = new int[2]; raiz.getLocationOnScreen(y); tapado = y[1] + raiz.getHeight() - r.bottom; }
-    private final Runnable barrasFuera = this::guardaBarras; private float bajaY; private boolean cedio, borde;
+    private final Runnable barrasFuera = this::guardaBarras; private float bajaY; private boolean cedio, borde, lado;
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
         toque = e.getEventTime(); int a = e.getActionMasked(); if (a == MotionEvent.ACTION_DOWN) { if (barra.musica) barra.invalidate(); bajaY = e.getY(); cedio = false; borde = teclado == 0 && video == null && bajaY > alto() - U.dp(25); raiz.removeCallbacks(barrasFuera); if (cede.meta == 1 && bajaY > U.dp(60)) { raiz.removeCallbacks(regresa); raiz.postDelayed(regresa, 700); } }
         else if (borde && a != MotionEvent.ACTION_CANCEL && bajaY - e.getY() > U.dp(25)) { borde = false; cede.a(1); raiz.removeCallbacks(regresa); raiz.postDelayed(regresa, 800); raiz.postDelayed(barrasFuera, 80); }
-        else if (a == MotionEvent.ACTION_MOVE && !cedio && bajaY <= U.dp(26) && e.getY() - bajaY > U.dp(12)) { cedio = true; cede.a(1); raiz.removeCallbacks(regresa); raiz.postDelayed(regresa, 3600); }          // Android muestra su barra encima un momento: la nuestra le deja el lugar para que no se vean las dos juntas
+        else if (!cedio && bajaY <= U.dp(26) && (a == MotionEvent.ACTION_CANCEL || (a == MotionEvent.ACTION_MOVE || a == MotionEvent.ACTION_UP) && e.getY() - bajaY > U.dp(12))) { cedio = true; cede.a(1); raiz.removeCallbacks(regresa); raiz.postDelayed(regresa, 3600); }          // Android muestra su barra encima un momento: la nuestra le deja el lugar para que no se vean las dos juntas
+        if (Build.VERSION.SDK_INT >= 29 && a == MotionEvent.ACTION_DOWN) lado = teclado == 0 && video == null && (e.getX() < U.dp(20) || e.getX() > ancho() - U.dp(20)); else if (lado && (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL)) { lado = false; raiz.postDelayed(barrasFuera, 80); }          // desde los lados también se le pueden asomar a Android
         return super.dispatchTouchEvent(e);
     }
 

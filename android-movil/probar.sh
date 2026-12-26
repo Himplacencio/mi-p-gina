@@ -6,7 +6,7 @@ adb() { timeout 90 adb "$@"; }
 foto() { n=$((n + 1)); adb exec-out screencap -p > "$S/$(printf %02d $n)-$1.png"; }
 t() { adb shell input "$@"; }
 estado() { adb shell dumpsys activity $A | tr -d '\r' | grep -m1 "MoonOS app="; }
-mal() { echo "MAL: $1"; MAL+=("$1"); foto mal; [ ${#MAL[@]} -lt 9 ] || { echo "Demasiadas cosas mal: no tiene sentido seguir"; cayo ""; exit 1; }; }
+mal() { echo "MAL: $1"; MAL+=("$1"); foto mal; [ -n "$(adb shell pidof $P)" ] || { echo "(MoonOS ya no estaba abierto; Android dice por qué:)"; adb shell dumpsys activity exit-info $P 2>/dev/null | tr -d "\r" | grep -E "timestamp|reason|description|importance" | head -4; adb logcat -d -b system,main 2>/dev/null | grep -E "Killing|Force stopping|WebViewUpdate|lowmemorykiller" | tail -6; }; [ ${#MAL[@]} -lt 9 ] || { echo "Demasiadas cosas mal: no tiene sentido seguir"; cayo ""; exit 1; }; }
 # espera "lo que debe decir el estado" "qué se está probando" [segundos]
 espera() { local e i; for i in $(seq 1 $((${3:-9} * 2))); do e=$(estado); [[ " $e " == *" $1 "* ]] && { echo "bien: $2"; return 0; }; sleep .4; done; mal "$2: se esperaba «$1» y dice «${e:0:210}»"; return 1; }
 dock() { t tap $(estado | grep -oE "\[$1\]=[0-9]+,[0-9]+" | head -1 | cut -d= -f2 | tr , ' '); }
