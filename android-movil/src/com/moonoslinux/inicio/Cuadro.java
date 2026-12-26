@@ -23,6 +23,8 @@ final class Cuadro extends FrameLayout {
         arma(t, null, "Cancelar", si, 0xFF7C68F0, listo); campo = Pieza.campo(in, ""); campo.setBackground(Pieza.fondo(0xFF2F2C42, 22)); campo.setText(antes); campo.setContentDescription(t); int p = antes.lastIndexOf('.'); campo.setSelection(0, p > 0 ? p : antes.length()); campo.setOnEditorActionListener((v, a, e) -> { listo.run(); return true; }); carta.addView(campo, 1, Pieza.lp(-1, U.r(48), 0, 0, 16, 0, 0)); carta.addView(mal, 2, Pieza.lp(-1, -2, 0, 6, 8, 0, 0)); campo.requestFocus(); in.abreTeclado(campo);
     }
     void pista(String s) { if (campo != null) campo.setHint(s); }
+    /** Lo que ya venía escrito queda elegido entero (un archivo deja afuera su «.txt»; un nombre no). */
+    void entero() { if (campo != null) campo.selectAll(); }
     void cierra() { if (!abierta) return; abierta = false; in.teclado(false); ap.a(0); }
     void acomoda() { setPadding(0, Math.round(in.arriba), 0, Math.round(in.teclado)); }
 }

@@ -45,7 +45,7 @@ final class Arranque extends View {
     @Override protected void onDraw(Canvas c) {
         float s = (android.os.SystemClock.uptimeMillis() - nace) / 1000f, w = getWidth(), h = getHeight(), a = U.suave(.05f, .6f, s), l = U.dp(104) * (.86f + .14f * U.frena(s / .9f)), cy = h * .43f; p.setAlpha((int) (255 * a)); t.set(w / 2 - l / 2, cy - l / 2, w / 2 + l / 2, cy + l / 2); c.drawBitmap(luna, null, t, p); n.setColor(U.alfa(-1, U.suave(.3f, .9f, s))); c.drawText("MoonOS", w / 2, cy + U.dp(96), n);
         boolean listo = in.fondo.listo() && s > 1.35f || s > 5; float q = listo ? 1 : Math.min(.92f, U.suave(.2f, 1.7f, s)), an = U.dp(132), y = h * .78f, e = U.suave(.3f, .8f, s); t.set(w / 2 - an / 2, y, w / 2 + an / 2, y + U.dp(4)); p.setColor(U.alfa(0x26FFFFFF, e)); c.drawRoundRect(t, U.dp(2), U.dp(2), p); t.right = t.left + an * q; p.setColor(U.alfa(-1, e)); c.drawRoundRect(t, U.dp(2), U.dp(2), p); p.setColor(-1);
-        if (listo && !sale) { sale = true; in.encendido(); va.a(0); } else if (!sale) postInvalidateOnAnimation();
+        if (listo && !sale) { sale = true; setClickable(false); in.encendido(); va.a(0); } else if (!sale) postInvalidateOnAnimation();
     }
 }
 
