@@ -30,6 +30,13 @@ if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then    
     adb shell "input motionevent DOWN 130 2250; for x in 190 250 320 390 460 530 600 680 760 840 900 820 740 660 600; do input motionevent MOVE \$x 2250; done"; sleep .4; foto dock; adb shell input motionevent UP 600 1500; vuelve dock
 fi
 t tap 420 2250; sleep 2; abre app-abierta; t keyevent HOME; vuelve app-abierta; foto de-vuelta; barra "barra=100 android=0 levantado=0" "al volver de una app"
+# llega un aviso estando en el inicio, o abren el panel de Android: él muestra su barra sin decirlo, y la nuestra le deja el lugar (Android 8 no da cómo saberlo)
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then
+    adb shell pm grant com.moonoslinux.prueba android.permission.POST_NOTIFICATIONS 2>/dev/null; adb shell am start -W -n com.moonoslinux.prueba/.Juego --ez normal true --ez asoma true >/dev/null; t keyevent HOME; sleep 1.6; adb exec-out screencap > "$T/sin"; llego=0; juntas=0
+    for i in $(seq 1 16); do adb exec-out screencap > "$T/con"; e=$(estado); h=$(python3 "$AQUI/comparar.py" --franja 180 330 "$T/sin" "$T/con"); echo "Aviso en el inicio, $i: abajo cambió $h %, $e"; [ "${h%.*}" -ge 15 ] && { llego=$((llego + 1)); python3 "$AQUI/comparar.py" --png "$T/con" "$S/aviso-$i.png"; [ $llego -gt 1 ] && [[ "$e" != *"barra=0 "* ]] && juntas=$((juntas + 1)); }; [ $llego -gt 0 ] && [ "${h%.*}" -lt 15 ] && python3 "$AQUI/comparar.py" --png "$T/con" "$S/aviso-$i-despues.png"; sleep .5; done
+    [ $llego -gt 1 ] || echo "OJO: el aviso no se asomó en el inicio, no se pudo mirar"; [ $juntas -le 1 ] || MAL+=("con un aviso asomado se ven las dos barras juntas ($juntas de $llego capturas)"); barra "barra=100 android=0" "después de un aviso"; adb logcat -d -s MoonOS:I | grep "su barra" | tail -8
+    adb shell cmd statusbar expand-notifications; sleep 2; e=$(estado); echo "Con el panel de Android abierto: $e"; [[ "$e" == *"barra=0 "* ]] || MAL+=("con el panel de Android abierto sigue nuestra barra ($e)"); foto panel-de-android; adb shell cmd statusbar collapse; barra "barra=100 android=0" "al cerrar el panel de Android"; adb shell am force-stop com.moonoslinux.prueba; base
+fi
 t swipe 300 1300 300 1300 700; abre menu; t keyevent BACK; vuelve menu
 t swipe 800 1300 300 1300 160; abre fondos; t swipe 760 1050 380 1050 140; sleep 1.5; foto fondos-2; t tap 540 1050; sleep 3.5; foto fondo-nuevo; base
 t tap 960 60; abre controles; t tap 540 210; sleep 1.2; foto monitor; t tap 860 210; sleep 1.2; foto juegos; t tap 540 1700; vuelve controles
@@ -43,6 +50,7 @@ interruptor() { t swipe 300 1000 300 1000 700; sleep 1.2; t tap 420 1560; sleep 
 negro() { local a b c; adb exec-out screencap > "$T/p"; read -r a b c < <(python3 "$AQUI/comparar.py" --punto $ISLA 40 "$T/p"); echo "Isla $1: $a $b $c"; [ $((a + b + c)) -lt 36 ]; }
 negro "encendida" || MAL+=("no se ve la isla antes de quitarla"); interruptor Isla sin-isla; foto sin-isla; negro "apagada" && MAL+=("la isla sigue ahí después de quitarla"); base; t tap $ISLA 75; sleep 1.5; vuelve toque-sin-isla
 interruptor Isla con-isla; negro "otra vez" || MAL+=("la isla no volvió al encenderla"); base
+interruptor "Íconos pequeños" iconos-pequenos; foto dock-pequeno; t swipe 540 1500 540 700 180; abre apps-pequenas; t keyevent BACK; sleep 1.5; interruptor "Íconos pequeños" iconos-grandes; vuelve iconos-pequenos
 # un teclado que pinta de casi blanco el lugar de la barra de arriba (pasa en celulares con muesca, como el del dueño): MoonOS lo tapa
 # (a veces Android pone encima su cartel de «pantalla completa», que tapa el teclado: se cierra)
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then

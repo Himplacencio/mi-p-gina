@@ -19,7 +19,7 @@ final class Dock extends View {
     float arribaDe() { mide(); return getTop() + base - lado - U.dp(9); }
 
     private void mide() {
-        int w = getWidth(), n = n(); sep = U.dp(8); lado = Math.min(U.dp(52), (w - U.dp(44) - sep * (n - 1)) / n); base = getHeight() - in.abajo - U.dp(in.abajo > U.dp(8) ? 14 : 20) - U.dp(2); if (cx.length != n) { cx = new float[n]; cw = new float[n]; }
+        int w = getWidth(), n = n(); sep = U.dp(8); lado = Math.min(U.dp(52), (w - U.dp(44) - sep * (n - 1)) / n) * (U.chicos() ? .85f : 1); base = getHeight() - in.abajo - U.dp(in.abajo > U.dp(8) ? 14 : 20) - U.dp(2); if (cx.length != n) { cx = new float[n]; cw = new float[n]; }
         float tot = lado * n + sep * (n - 1), ini = (w - tot) / 2, f = Math.max(0, fuerza.x), sum = 0, sig = lado * 1.12f, tope = (w - U.dp(26)) / tot; float[] e = new float[n]; for (int i = 0; i < n; i++) { float d = dedo.x - (ini + i * (lado + sep) + lado / 2); e[i] = .50f * f * (float) Math.exp(-d * d / (2 * sig * sig)); sum += lado * (1 + e[i]); }
         sum += sep * (n - 1); float k = Math.min(1, tope * tot / sum), x = (w - sum * k) / 2; for (int i = 0; i < n; i++) { cw[i] = lado * (1 + e[i]) * k; cx[i] = x + cw[i] / 2; x += cw[i] + sep * k; }
         caja.set(cx[0] - cw[0] / 2 - U.dp(9), base - lado - U.dp(9), cx[n - 1] + cw[n - 1] / 2 + U.dp(9), base + U.dp(9));

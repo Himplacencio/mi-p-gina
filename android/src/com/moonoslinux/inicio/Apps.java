@@ -23,7 +23,7 @@ import java.util.concurrent.Executors;
 final class Apps {
     static final class App {
         String nombre, busca, clave; ComponentName comp; boolean juego; Bitmap color; int tono = 0xFF2A2640;
-        String corto; float cortoAncho; Runnable propia;          // propia: una app de MoonOS Móvil, que se abre adentro
+        String corto; float cabe; Runnable propia;          // propia: una app de MoonOS Móvil, que se abre adentro
     }
     /** El ícono en gris. Se aplica al dibujar: guardar otra copia de cada ícono gastaba el doble de memoria. */
     static final ColorFilter GRIS; static { ColorMatrix m = new ColorMatrix(); m.setSaturation(0); m.postConcat(new ColorMatrix(new float[]{.86f, 0, 0, 0, 0, 0, .86f, 0, 0, 0, 0, 0, .88f, 0, 0, 0, 0, 0, 1, 0})); GRIS = new ColorMatrixColorFilter(m); }
@@ -47,7 +47,7 @@ final class Apps {
     void cierra() { cerrada = true; vuelta++; la.unregisterCallback(oye); mano.removeCallbacksAndMessages(null); hilo.shutdown(); }
 
     App propia(String clave, String nombre, Drawable i, Runnable r) { App a = new App(); a.clave = "moonos:" + clave; a.propia = r; nombra(a, nombre); dibuja(a, i, Math.round(U.dp(76))); propias.add(a); return a; }
-    static void nombra(App a, String s) { android.text.TextPaint med = new android.text.TextPaint(U.texto(12, U.media, -1)); a.nombre = s; a.busca = limpio(s); a.corto = TextUtils.ellipsize(s, med, U.dp(80), TextUtils.TruncateAt.END).toString(); a.cortoAncho = med.measureText(a.corto); }
+    static void nombra(App a, String s) { a.nombre = s; a.busca = limpio(s); a.cabe = 0; }
     /** Se agregó o se quitó una propia: la lista se rehace sin volver a leer las del celular. */
     void cambianPropias() { pone(new ArrayList<>(celular)); }
     /** Las propias aparecen de una vez, sin esperar a que se lean las del celular. */
@@ -63,12 +63,11 @@ final class Apps {
     void carga() {
         if (cerrada) return; final int esta = ++vuelta; final int lado = Math.round(U.dp(76)); final HashMap<String, App> antes = new HashMap<>(); for (App a : todas) antes.put(a.clave, a); for (App a : celular) antes.put(a.clave, a); final Set<String> puestas = new HashSet<>(Arrays.asList(U.pref.getString("dock", "").split("\n")));
         hilo.execute(() -> {
-            PackageManager pm = c.getPackageManager(); Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER); ArrayList<App> n = new ArrayList<>(); Paint med = U.texto(12, U.media, -1); float cabe = U.dp(80);
+            PackageManager pm = c.getPackageManager(); Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER); ArrayList<App> n = new ArrayList<>();
             for (ResolveInfo r : pm.queryIntentActivities(i, 0)) {
                 if (r.activityInfo.packageName.equals(c.getPackageName())) continue;
                 App a = new App(); a.comp = new ComponentName(r.activityInfo.packageName, r.activityInfo.name); a.clave = a.comp.flattenToString(); a.nombre = String.valueOf(r.loadLabel(pm)).trim(); a.busca = limpio(a.nombre);
                 a.juego = r.activityInfo.applicationInfo.category == ApplicationInfo.CATEGORY_GAME || (r.activityInfo.applicationInfo.flags & ApplicationInfo.FLAG_IS_GAME) != 0;
-                a.corto = TextUtils.ellipsize(a.nombre, new android.text.TextPaint(med), cabe, TextUtils.TruncateAt.END).toString(); a.cortoAncho = med.measureText(a.corto);
                 n.add(a);
             }
             Collator o = Collator.getInstance(); o.setStrength(Collator.PRIMARY); Collections.sort(n, (a, b) -> o.compare(a.nombre, b.nombre));
