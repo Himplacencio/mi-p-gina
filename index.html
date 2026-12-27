@@ -3,12 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MoonOS</title>
+<title>MoonOS · Linux para jugar, basado en Arch</title>
+<link rel="canonical" href="https://moonoslinux.com/">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="MoonOS: una distribución Linux para jugar, basada en Arch Linux, con KDE Plasma, drivers automáticos y modo juego.">
 <meta property="og:title" content="MoonOS">
 <meta property="og:description" content="Linux para jugar basado en Arch: kernel zen, KDE Plasma, drivers automáticos, modo juego y asistente de voz.">
 <meta property="og:image" content="https://moonoslinux.com/moonos/web/wallpaper.jpg">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://moonoslinux.com/">
+<meta property="og:site_name" content="MoonOS">
+<meta property="og:locale" content="es_LA">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="moonos/web/logo.png">
 <link rel="icon" href="moonos/web/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -68,7 +75,7 @@ p { margin: 0; }
 }
 .eyebrow { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--lavender); }
 .lead { color: var(--ink-soft); font-size: 1.08rem; max-width: 60ch; }
-section { padding-block: 72px; }
+section { padding-block: 72px; scroll-margin-top: 64px; }
 .section-head { display: grid; gap: 10px; margin-bottom: 32px; }
 
 /* Stars behind everything */
@@ -264,7 +271,7 @@ details p { padding-bottom: 18px; color: var(--ink-soft); }
 }
 
 /* Footer */
-footer { border-top: 1px solid var(--line); padding-block: 36px 48px; }
+footer { border-top: 1px solid var(--line); padding-block: 36px 96px; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: center; }
 .moonphase { display: flex; align-items: center; gap: 12px; font-family: var(--font-mono); font-size: 0.85rem; color: var(--ink-soft); }
 .moonphase canvas { width: 28px; height: 28px; }
@@ -481,7 +488,7 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
           </ol>
           <p class="small">MoonOS es gratis. Si te gusta, puedes <a href="#apoyar">apoyar el proyecto</a>.</p>
           <p class="small" id="dl-note">Las descargas se publican en GitHub Releases. Son gratuitas y no necesitas cuenta.</p>
-          <p class="small" id="dl-beta" hidden>¿Quieres lo más nuevo? Hay una <a id="dl-beta-link" href="https://github.com/Himplacencio/mi-p-gina/releases" target="_blank" rel="noopener">versión Beta</a> (<span id="dl-beta-ver"></span>): trae las novedades antes, pero puede tener fallas.</p>
+          <p class="small" id="dl-beta" hidden>¿Quieres lo más nuevo? Ya salió una <a id="dl-beta-link" href="https://github.com/Himplacencio/mi-p-gina/releases" target="_blank" rel="noopener">versión más reciente en prueba</a> (<span id="dl-beta-ver"></span>): trae las novedades antes, pero puede tener más fallas.</p>
         </div>
         <div class="verify">
           <h3>Comprueba la descarga</h3>
@@ -783,14 +790,15 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
   });
 
   /* Última versión desde GitHub Releases */
-  const fmtSize = n => n >= 1e9 ? (n / 1073741824).toFixed(2).replace(".", ",") + " GB" : Math.round(n / 1048576) + " MB";
+  const fmtSize = n => n >= 1e9 ? (n / 1073741824).toFixed(2).replace(".", ",") + " GB" : n >= 1048576 ? Math.round(n / 1048576) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
   const icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
   function notYet(msg) {
     $("dl-status").textContent = msg;
-    $("dl-note").textContent = "La primera versión está en preparación. Mientras tanto puedes probar la demo en el navegador o seguir el proyecto en GitHub.";
+    $("dl-note").textContent = "No pudimos mostrar la versión aquí ahora mismo. Con el botón de arriba la descargas directo desde GitHub Releases.";
   }
-  fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } })
-    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+  const latest = fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } })
+    .then(r => r.ok ? r.json() : Promise.reject(r.status));
+  latest
     .then(rel => {
       const assets = rel.assets || [];
       const iso = assets.find(a => /\.iso$/.test(a.name));
@@ -829,12 +837,12 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
         $("paso-iso").textContent = isoName; $("paso-tam").textContent = fmtSize(total);
       }
     })
-    .catch(() => notYet("Próximamente"));
+    .catch(() => notYet("Descarga en GitHub"));
 
   /* Canal Beta: si hay una ISO más nueva que la Estable, se ofrece aparte (sin reemplazar la principal) */
   Promise.all([
     fetch(`https://api.github.com/repos/${REPO}/releases?per_page=30`, { headers: { Accept: "application/vnd.github+json" } }).then(r => r.ok ? r.json() : []),
-    fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } }).then(r => r.ok ? r.json() : null),
+    latest.catch(() => null),
   ]).then(([todas, estable]) => {
     const beta = (todas || []).find(r => r.prerelease && /^moonos-/.test(r.tag_name) && (r.assets || []).some(a => /\.iso/.test(a.name)));
     if (!beta || (estable && new Date(beta.published_at) <= new Date(estable.published_at))) return;
