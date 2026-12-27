@@ -163,6 +163,7 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   como logrado sin esa prueba. **Epic respondió (15 de diciembre de 2026):** por ahora EAC v2 solo acepta
   distribuciones grandes en su lista; más adelante buscarán una forma segura para las pequeñas. Hoy MoonOS no está aceptada.
   Video que lo cuenta: `montar-fortnite-respuesta.js` (20 de diciembre).
+  Fortnite **ya salió en Linux** el 2 de diciembre de 2026, en beta y con Proton. Pide Secure Boot con una llave que Epic reconozca, TPM 2.0 e IOMMU; lo probaron en Ubuntu, Fedora, Bazzite, CachyOS y Omarchy (prensa, 27 de diciembre).
 - **«Volver atrás» (10 de diciembre):** copias del sistema antes de cada actualización (snapper + snap-pac +
   grub-btrfs, `moonos-copias` y la app `moonos-volver`), arrancables desde GRUB. Prueba: `moonos-volver-prueba.yml`.
   Falta probar en un PC real arrancar una copia desde el menú de GRUB.
