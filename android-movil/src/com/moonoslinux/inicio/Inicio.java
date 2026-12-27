@@ -23,8 +23,8 @@ public final class Inicio extends Activity implements Casa {
     static final boolean MOVIL = true; interface Abre { void abre(); }
     final ArrayList<Pagina> paginas = new ArrayList<>(); Apps apps; Fondo fondo; Escritorio esc; Cajon cajon; Dock dock; Mesa mesa; Fondos fondos; Centro centro; Fiesta fiesta; Cerrojo cerrojo; Barra barra; Menu menu; Burbuja burbuja; Cuadro cuadro; Linea linea; Arranque arranque; private Techo techo;
     final Abre ajustes = () -> abreApp("ajustes"), guia = ajustes; final boolean ofrece = false, ofrecePanel = false;
-    Raiz raiz; float arriba, abajo, teclado; RectF muesca; boolean adelante, restaura; long toque; private boolean corta; private View video; private Runnable alSalir;
-    private final Resorte sube = new Resorte(0, 90, .86f, x -> capas()), cede = new Resorte(0, 260, 1, x -> capas()); private final Runnable regresa = () -> cede.a(0), suelta = () -> { if (adelante && burbuja.abierta) { burbuja.cierra(); cede.a(0); } };
+    Raiz raiz; float arriba, abajo, teclado; RectF muesca; boolean adelante, restaura; long toque; private boolean corta, sinFoco; private Manda manda; private View video; private Runnable alSalir;
+    private final Resorte sube = new Resorte(0, 90, .86f, x -> capas()), cede = new Resorte(0, 260, 1, x -> capas()); private final Runnable regresa = () -> { if (!sinFoco && (manda == null || !manda.ajena)) cede.a(0); }, suelta = () -> { if (adelante && burbuja.abierta) { burbuja.cierra(); cede.a(0); } };
     private final BroadcastReceiver apagada = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { if (U.si("cerrojo", true) && !arranque.anda()) { cierraTodo(); cerrojo.pon(); } } };
 
     // ---- encender
@@ -33,7 +33,7 @@ public final class Inicio extends Activity implements Casa {
         apps = new Apps(this, this::cambioApps); apps.delCelular = U.si("celular", false); apps.iconos = apps.delCelular; propias(); fondo = new Fondo(this); esc = new Escritorio(this); cajon = new Cajon(this); dock = new Dock(this); mesa = new Mesa(this); fondos = new Fondos(this); centro = new Centro(this); fiesta = new Fiesta(this); cerrojo = new Cerrojo(this); barra = new Barra(this, this); menu = new Menu(this); burbuja = new Burbuja(this); cuadro = new Cuadro(this); linea = new Linea(this); arranque = new Arranque(this); techo = new Techo(this);
         fondo.cambio = () -> { esc.tinta(); barra.tinta(); repinta(); }; raiz = new Raiz(this); raiz.setClipChildren(false); for (View v : new View[]{fondo, esc, cajon, cajon.busca}) raiz.addView(v, -1, v == cajon.busca ? U.r(46) : -1);
         raiz.addView(dock, new FrameLayout.LayoutParams(-1, U.r(200), Gravity.BOTTOM)); for (View v : new View[]{mesa, fondos, centro, fiesta, cerrojo}) raiz.addView(v, -1, -1); raiz.addView(barra, new FrameLayout.LayoutParams(-1, U.r(170), Gravity.TOP)); for (View v : new View[]{menu, burbuja, cuadro, linea, arranque}) raiz.addView(v, -1, -1);
-        raiz.setOnApplyWindowInsetsListener(this::bordes); raiz.setFocusableInTouchMode(true); raiz.setDefaultFocusHighlightEnabled(false); for (int k = 0; k < raiz.getChildCount(); k++) raiz.getChildAt(k).setDefaultFocusHighlightEnabled(false); if (Build.VERSION.SDK_INT >= 29) raiz.setForceDarkAllowed(false); setContentView(raiz);
+        raiz.setOnApplyWindowInsetsListener(this::bordes); raiz.setFocusableInTouchMode(true); raiz.setDefaultFocusHighlightEnabled(false); for (int k = 0; k < raiz.getChildCount(); k++) raiz.getChildAt(k).setDefaultFocusHighlightEnabled(false); if (Build.VERSION.SDK_INT >= 29) raiz.setForceDarkAllowed(false); setContentView(raiz); if (Build.VERSION.SDK_INT >= 30) manda = new Manda(this, () -> adelante && hasWindowFocus() && video == null, this::prestada);
         if (Build.VERSION.SDK_INT < 30) raiz.getViewTreeObserver().addOnGlobalLayoutListener(() -> { mideTapado(); ponTeclado(tapado > U.dp(120) ? tapado : 0); });          // antes de Android 11 el teclado no avisa: se mide lo que queda a la vista
         apps.primero(); registerReceiver(apagada, new IntentFilter(Intent.ACTION_SCREEN_OFF)); if (b == null ? U.si("cerrojo", true) : b.getBoolean("cerrojo")) cerrojo.pon(); esc.llega.a(1); capas();
         if (b != null) { arranque.setVisibility(View.GONE); arranque.omite(); encendido(); String q = b.getString("app"); if (q != null) raiz.post(() -> { restaura = true; abreApp(q); restaura = false; }); }          // Android la había cerrado por memoria: se sigue donde estaba, sin arranque ni bloqueo
@@ -82,7 +82,7 @@ public final class Inicio extends Activity implements Casa {
         corta = Build.VERSION.SDK_INT >= 30 && i.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout()).top > 0; if (Build.VERSION.SDK_INT >= 30) ponTeclado(i.getInsets(WindowInsets.Type.ime()).bottom);
         if (a != arriba || z != abajo || !Objects.equals(muesca, antes)) { arriba = a; abajo = z; raiz.post(() -> { ((FrameLayout.LayoutParams) dock.getLayoutParams()).height = U.r(140) + (int) abajo; dock.requestLayout(); cajon.mide(); mesa.ajusta(); barra.invalidate(); esc.invalidate(); linea.invalidate(); }); } return i;
     }
-    private void ponTeclado(float t) { if (t == teclado) return; teclado = t; if (t == 0 && Build.VERSION.SDK_INT < 30) { veces = 0; raiz.removeCallbacks(sinBotones); raiz.postDelayed(sinBotones, 120); } raiz.post(() -> { if (mesa.activa != null) { mesa.activa.acomoda(); if (teclado == 0 && !cuadro.abierta) mesa.activa.que.sinTeclado(); } cuadro.acomoda(); techo.pon(teclado > 0); linea.invalidate(); }); }
+    private void ponTeclado(float t) { if (t == teclado) return; teclado = t; if (manda != null) manda.causa(); if (t == 0 && Build.VERSION.SDK_INT < 30) { veces = 0; raiz.removeCallbacks(sinBotones); raiz.postDelayed(sinBotones, 120); } raiz.post(() -> { if (mesa.activa != null) { mesa.activa.acomoda(); if (teclado == 0 && !cuadro.abierta) mesa.activa.que.sinTeclado(); } cuadro.acomoda(); techo.pon(teclado > 0); linea.invalidate(); }); }
     boolean tapaTeclado() { return Build.VERSION.SDK_INT >= 30 && corta; }
     boolean sinTecho(View v) { return v != barra && !(v == fondo && !capasOscuras()); }
     float ancho() { return raiz != null && raiz.getWidth() > 0 ? raiz.getWidth() : getResources().getDisplayMetrics().widthPixels; }
@@ -121,22 +121,26 @@ public final class Inicio extends Activity implements Casa {
     void sale() { aviso("MoonOS sigue como lo dejaste"); moveTaskToBack(true); }
 
     // ---- la vida de la pantalla
+    @Override public void onAttachedToWindow() { super.onAttachedToWindow(); if (manda != null) manda.empieza(); }
+    /** Android muestra su barra por su cuenta (deslizaron desde un borde, llegó un aviso, abrieron su panel), o ya la guardó: la nuestra le deja el lugar. */
+    private void prestada(boolean s) { raiz.removeCallbacks(regresa); if (s) { barra.abre(false); cede.fija(1); } else raiz.postDelayed(regresa, 420); }
     @Override protected void onStart() { super.onStart(); fondo.vuelve(); barra.empieza(); esc.minuto(); cerrojo.minuto(); if (mesa.activa != null && !cerrojo.abierta) mesa.activa.que.muestra(); }
     @Override protected void onStop() { techo.quita(); barra.termina(); if (mesa.activa != null) mesa.activa.que.oculta(); super.onStop(); }
-    @Override protected void onResume() { super.onResume(); adelante = true; toque = android.os.SystemClock.uptimeMillis(); inmersivo(); if (burbuja.abierta) burbuja.cierra(); raiz.removeCallbacks(suelta); raiz.postDelayed(regresa, 160); }
-    @Override protected void onPause() { adelante = false; raiz.removeCallbacks(suelta); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); adelante = true; if (manda != null) manda.olvida(); toque = android.os.SystemClock.uptimeMillis(); inmersivo(); if (burbuja.abierta) burbuja.cierra(); raiz.removeCallbacks(suelta); raiz.postDelayed(regresa, 160); }
+    @Override protected void onPause() { adelante = sinFoco = false; raiz.removeCallbacks(suelta); super.onPause(); }
     @Override protected void onDestroy() { unregisterReceiver(apagada); techo.quita(); for (Ventana v : new ArrayList<>(mesa.lista)) v.que.termina(); apps.cierra(); centro.termina(); fondo.cierra(); super.onDestroy(); }
     @Override public void onTrimMemory(int n) { super.onTrimMemory(n); if (mesa == null || adelante) return; if (n >= TRIM_MEMORY_BACKGROUND) { fondo.suelta(); mesa.aligera(); } }
-    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) inmersivo(); }
+    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (!f && manda != null && adelante) { sinFoco = true; manda.olvida(); prestada(true); } else if (f && sinFoco) { sinFoco = false; manda.olvida(); prestada(false); } if (f) inmersivo(); }
     /** MoonOS ocupa toda la pantalla. Al deslizar desde un borde, Android muestra sus barras un momento, y se guardan solas. */
     @SuppressWarnings("deprecation") private void inmersivo() {
+        if (manda != null) manda.causa();
         Window w = getWindow(); if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController k = w.getInsetsController(); if (k != null) { k.setSystemBarsBehavior(2); k.hide(WindowInsets.Type.systemBars()); } return; }
         w.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); w.getDecorView().setSystemUiVisibility(TODA);
     }
     @SuppressWarnings("deprecation") private static final int TODA = (View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     /** Android asomó sus botones (por el teclado, o porque el gesto de inicio empezó justo en el borde): se guardan enseguida, para que el próximo gesto no caiga encima de ellos. Desde el borde de arriba siempre se pueden volver a ver. */
     @SuppressWarnings("deprecation") private void guardaBarras() {
-        if (!adelante || teclado > 0) return; if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController k = getWindow().getInsetsController(); if (k != null) { k.show(WindowInsets.Type.systemBars()); k.hide(WindowInsets.Type.systemBars()); } return; }
+        if (!adelante || teclado > 0) return; if (manda != null) manda.causa(); if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController k = getWindow().getInsetsController(); if (k != null) { k.show(WindowInsets.Type.systemBars()); k.hide(WindowInsets.Type.systemBars()); } return; }
         View d = getWindow().getDecorView(); d.setSystemUiVisibility(TODA & ~View.SYSTEM_UI_FLAG_HIDE_NAVIGATION); d.post(() -> { if (adelante) d.setSystemUiVisibility(TODA); });
     }
     /** Antes de Android 11, al cerrar el teclado sus botones pueden quedarse un rato: se guardan, y se insiste solo si siguen ahí (volver a pedirlo sin mirar los haría asomarse otra vez). */
