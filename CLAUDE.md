@@ -285,6 +285,9 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     cabía todo: `probar-completa.sh` revisa también una pantalla corta. Los textos se achican o se cortan con «…» si no caben (`U.cabe`).
   - **Listas que se quedaban cortas (26 de diciembre, para la próxima versión):** en un celular lento el primer aviso de movimiento llega con el dedo ya lejos. Al empezar a deslizar hay que
     descontar solo el margen (`y0 += margen`), no saltar a donde está el dedo (`y0 = y`), y contar también el lugar donde se suelta. Lo encontró la prueba de la pantalla corta en Android 14.
+  - **Íconos pequeños y barras mezcladas (27 de diciembre, para la próxima versión):** lo contó alguien con un realme. «Íconos pequeños» (Ajustes, viene apagado) pone 5 columnas y el dock más bajo; también está en
+    MoonOS Móvil. En «Todas las apps», la página de al lado se asomaba por la derecha (las columnas quedaban corridas aun quietas). Y al llegar un aviso, Android muestra su barra encima de la nuestra sin decirle a la app
+    que se ve: lo único que avisa es que cambió quién la maneja, y `Manda.java` pregunta ahí (desde Android 11). **Falta verlo en un celular de verdad.**
   - «Copiar diagnóstico» (Ajustes de MoonOS, última fila) copia el modelo, la versión y lo que hizo la barra, para arreglar fallas en celulares que no tenemos.
   - Está en la página (sección «MoonOS para Android», lo pidió el dueño el 24 de diciembre) como **versión de prueba**. El archivo va en `descargas/` con la versión en
     el nombre; al cambiarlo hay que actualizar en `index.html` el enlace, la versión y la huella SHA-256, y subir `versionCode` en el manifiesto.
