@@ -33,7 +33,7 @@ t swipe 540 1500 540 700 180; abre apps; t tap 540 185; sleep 1.2; foto teclado;
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then          # antes de Android 11 no se puede dejar el dedo puesto desde aquí
     adb shell "input motionevent DOWN 130 2250; for x in 190 250 320 390 460 530 600 680 760 840 900 820 740 660 600; do input motionevent MOVE \$x 2250; done"; sleep .4; foto dock; adb shell input motionevent UP 600 1500; vuelve dock
 fi
-t tap 420 2250; sleep 2; abre app-abierta; t keyevent HOME; for i in 1 2 3 4 5; do adb exec-out screencap > "$T/v$i"; done; for i in 1 2 3 4 5; do python3 "$AQUI/comparar.py" --png "$T/v$i" "$S/volviendo-$i.png"; done; vuelve app-abierta; foto de-vuelta; barra "barra=100 android=0 levantado=0" "al volver de una app"
+t tap 420 2250; sleep 2; abre app-abierta; asienta; t keyevent HOME; for i in 1 2 3 4 5; do adb exec-out screencap > "$T/v$i"; done; for i in 1 2 3 4 5; do python3 "$AQUI/comparar.py" --png "$T/v$i" "$S/volviendo-$i.png"; done; vuelve app-abierta; foto de-vuelta; barra "barra=100 android=0 levantado=0" "al volver de una app"
 # llega un aviso estando en el inicio, o abren el panel de Android: él muestra su barra sin decirlo, y la nuestra le deja el lugar (Android 8 no da cómo saberlo)
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then
     adb shell pm grant com.moonoslinux.prueba android.permission.POST_NOTIFICATIONS 2>/dev/null; adb shell am start -W -n com.moonoslinux.prueba/.Juego --ez normal true --ez asoma true >/dev/null; t keyevent HOME; sleep 1.6; cp "$T/base" "$T/sin"; llego=0; juntas=0          # se compara con el inicio quieto de antes: en un celular lento, a esta altura todavía puede verse la otra app
