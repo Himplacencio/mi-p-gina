@@ -18,6 +18,7 @@ jobs:
       matrix:
         api: [26, 30, 34]
         edicion: [basica, completa]
+        include: [{api: 31, edicion: basica}, {api: 33, edicion: basica}]
     env:
       API: ${{ matrix.api }}
       EDICION: ${{ matrix.edicion }}

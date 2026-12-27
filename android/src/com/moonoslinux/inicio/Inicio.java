@@ -79,7 +79,7 @@ public final class Inicio extends Activity implements Casa {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); Sistema.cierra(); if (Intent.ACTION_MAIN.equals(i.getAction())) cerrarTodo(false); revisaInicio(); }
     @Override public void onAttachedToWindow() { super.onAttachedToWindow(); if (manda != null) manda.empieza(); }
     /** Android muestra su barra por su cuenta, con un aviso o con su panel abierto (o ya la guardó): la nuestra se quita de una vez, y vuelve cuando la otra terminó de irse. */
-    private void prestada(boolean s) { raiz.removeCallbacks(regresa); if (s) { barra.abre(false); cede.fija(1); } else raiz.postDelayed(regresa, 700); }
+    private void prestada(boolean s) { raiz.removeCallbacks(regresa); if (s) { barra.abre(false); cede.fija(1); } else raiz.postDelayed(regresa, 500); }
     @Override protected void onStart() { super.onStart(); fondo.vuelve(); barra.empieza(); esc.minuto(); }
     @Override protected void onStop() { techo.quita(); barra.termina(); super.onStop(); }
     /** Android avisa cuando le falta memoria: detrás de otra app, el fondo grande no hace falta. */
