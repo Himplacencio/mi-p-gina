@@ -123,10 +123,10 @@ public final class Inicio extends Activity implements Casa {
     // ---- la vida de la pantalla
     @Override public void onAttachedToWindow() { super.onAttachedToWindow(); if (manda != null) manda.empieza(); }
     /** Android muestra su barra por su cuenta (deslizaron desde un borde, llegó un aviso, abrieron su panel), o ya la guardó: la nuestra le deja el lugar. */
-    private void prestada(boolean s) { raiz.removeCallbacks(regresa); if (s) { barra.abre(false); cede.fija(1); } else raiz.postDelayed(regresa, 420); }
+    private void prestada(boolean s) { raiz.removeCallbacks(regresa); if (s) { barra.abre(false); cede.fija(1); } else raiz.postDelayed(regresa, 700); }
     @Override protected void onStart() { super.onStart(); fondo.vuelve(); barra.empieza(); esc.minuto(); cerrojo.minuto(); if (mesa.activa != null && !cerrojo.abierta) mesa.activa.que.muestra(); }
     @Override protected void onStop() { techo.quita(); barra.termina(); if (mesa.activa != null) mesa.activa.que.oculta(); super.onStop(); }
-    @Override protected void onResume() { super.onResume(); adelante = true; if (manda != null) manda.olvida(); toque = android.os.SystemClock.uptimeMillis(); inmersivo(); if (burbuja.abierta) burbuja.cierra(); raiz.removeCallbacks(suelta); raiz.postDelayed(regresa, 160); }
+    @Override protected void onResume() { super.onResume(); adelante = true; if (manda != null) manda.olvida(); toque = android.os.SystemClock.uptimeMillis(); inmersivo(); if (burbuja.abierta) burbuja.cierra(); raiz.removeCallbacks(suelta); raiz.postDelayed(regresa, 450); }
     @Override protected void onPause() { adelante = sinFoco = false; raiz.removeCallbacks(suelta); super.onPause(); }
     @Override protected void onDestroy() { unregisterReceiver(apagada); techo.quita(); for (Ventana v : new ArrayList<>(mesa.lista)) v.que.termina(); apps.cierra(); centro.termina(); fondo.cierra(); super.onDestroy(); }
     @Override public void onTrimMemory(int n) { super.onTrimMemory(n); if (mesa == null || adelante) return; if (n >= TRIM_MEMORY_BACKGROUND) { fondo.suelta(); mesa.aligera(); } }

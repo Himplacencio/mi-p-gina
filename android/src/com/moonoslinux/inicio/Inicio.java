@@ -79,13 +79,13 @@ public final class Inicio extends Activity implements Casa {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); Sistema.cierra(); if (Intent.ACTION_MAIN.equals(i.getAction())) cerrarTodo(false); revisaInicio(); }
     @Override public void onAttachedToWindow() { super.onAttachedToWindow(); if (manda != null) manda.empieza(); }
     /** Android muestra su barra por su cuenta, con un aviso o con su panel abierto (o ya la guardó): la nuestra se quita de una vez, y vuelve cuando la otra terminó de irse. */
-    private void prestada(boolean s) { raiz.removeCallbacks(regresa); if (s) { barra.abre(false); cede.fija(1); } else raiz.postDelayed(regresa, 500); }
+    private void prestada(boolean s) { raiz.removeCallbacks(regresa); if (s) { barra.abre(false); cede.fija(1); } else raiz.postDelayed(regresa, 700); }
     @Override protected void onStart() { super.onStart(); fondo.vuelve(); barra.empieza(); esc.minuto(); }
     @Override protected void onStop() { techo.quita(); barra.termina(); super.onStop(); }
     /** Android avisa cuando le falta memoria: detrás de otra app, el fondo grande no hace falta. */
     @Override public void onTrimMemory(int n) { super.onTrimMemory(n); if (n >= TRIM_MEMORY_BACKGROUND && !adelante) fondo.suelta(); }
     @Override protected void onResume() {
-        super.onResume(); adelante = true; if (manda != null) manda.olvida(); visible = this; toque = android.os.SystemClock.uptimeMillis(); Sistema.inicio(true); barra(); techo.tapa(2600); revisaInicio(); if (guia != null) guia.invalidate(); if (burbuja.abierta) { if (cajon.abierta) { cajon.abierta = false; cajon.ap.fija(0); } centro.cierra(); burbuja.cierra(); } if (!suya) raiz.postDelayed(regresa, 160);
+        super.onResume(); adelante = true; if (manda != null) manda.olvida(); visible = this; toque = android.os.SystemClock.uptimeMillis(); Sistema.inicio(true); barra(); techo.tapa(2600); revisaInicio(); if (guia != null) guia.invalidate(); if (burbuja.abierta) { if (cajon.abierta) { cajon.abierta = false; cajon.ap.fija(0); } centro.cierra(); burbuja.cierra(); } if (!suya) raiz.postDelayed(regresa, Sistema.activo() ? 160 : 450);
         java.util.Calendar h = java.util.Calendar.getInstance(); if (Barra.falta() == null && h.get(java.util.Calendar.YEAR) == 2027 && h.get(java.util.Calendar.DAY_OF_YEAR) <= 3 && !U.si("feliz2027", false)) { U.pon("feliz2027", true); fiesta.fuegos(30); }
     }
     @Override protected void onPause() { adelante = sinFoco = false; if (visible == this) visible = null; techo.sigue(); Sistema.inicio(false); raiz.removeCallbacks(suelta); super.onPause(); }
@@ -110,7 +110,7 @@ public final class Inicio extends Activity implements Casa {
     }
     /** Mientras se ve la barra de Android, la de MoonOS le deja el lugar; al rato se guarda y vuelve la nuestra. */
     private long ultima; private int seguidas;          // si el celular insiste en mostrar su barra, no se pelea con él sin parar: gastaría batería
-    private void deAndroid(boolean s) { suya = s; if (manda != null) manda.olvida(); if (s) { long ya = android.os.SystemClock.uptimeMillis(); seguidas = ya - ultima < 1500 ? seguidas + 1 : 0; ultima = ya; U.CUENTA[3]++; } raiz.removeCallbacks(guarda); raiz.removeCallbacks(regresa); boolean panel = Sistema.activo(); if (s) { barra.abre(false); if (!panel) { cede.fija(1); raiz.postDelayed(borde, 320); } if (!U.si("barra", false)) raiz.postDelayed(guarda, !panel ? 2600 : seguidas > 5 ? 5000 : 40); } else raiz.postDelayed(regresa, 320); }          // se quita de una vez, y vuelve cuando la otra ya se fue: nunca se ven juntas
+    private void deAndroid(boolean s) { suya = s; if (manda != null) manda.olvida(); if (s) { long ya = android.os.SystemClock.uptimeMillis(); seguidas = ya - ultima < 1500 ? seguidas + 1 : 0; ultima = ya; U.CUENTA[3]++; } raiz.removeCallbacks(guarda); raiz.removeCallbacks(regresa); boolean panel = Sistema.activo(); if (s) { barra.abre(false); if (!panel) { cede.fija(1); raiz.postDelayed(borde, 320); } if (!U.si("barra", false)) raiz.postDelayed(guarda, !panel ? 2600 : seguidas > 5 ? 5000 : 40); } else raiz.postDelayed(regresa, 700); }          // se quita de una vez, y vuelve cuando la otra ya se fue (Android la desvanece de a poco): nunca se ven juntas
     /** Los íconos de la barra de Android, claros u oscuros según lo que haya detrás. */
     @SuppressWarnings("deprecation") private void colorAndroid() {
         Window w = getWindow(); boolean osc = !capasOscuras() && barra.tinta != -1;
