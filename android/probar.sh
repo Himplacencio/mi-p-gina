@@ -9,11 +9,15 @@ adb shell wm size 1080x2404; adb shell wm density 440; adb shell cmd overlay ena
 # recién instalada: se abre desde su ícono, sale el aviso para ponerla de inicio y se pone
 adb shell cmd uimode night yes >/dev/null; adb shell am start -W -n $P/.Inicio >/dev/null; sleep 4; foto recien-instalada
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then          # como lo haría una persona: tocar el aviso y elegir MoonOS
-    t tap 480 1960; sleep 3; foto elegir-inicio; texto MoonOS; sleep 1.5
-    # apps que cambian justo mientras se cierra la primera pantalla de MoonOS (así se caía la 0.1.1)
-    adb shell 'for i in 1 2 3 4 5 6 7 8 9 10 11 12; do pm disable-user --user 0 com.google.android.youtube; pm enable com.google.android.youtube; done' >/dev/null 2>&1 & C=$!
-    texto "Set as default"; wait $C; sleep 4; foto elegida
-    adb shell cmd role holders android.app.role.HOME 2>/dev/null | grep -q "$P" || adb shell cmd role get-role-holders android.app.role.HOME 2>/dev/null | grep -q "$P" || adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | grep -q "$P" || { MAL+=("tocar el aviso no dejó a MoonOS como inicio"); adb logcat -d | grep -iE "role|PermissionController|AndroidRuntime" | tail -60 > "$S/elegir-inicio.txt"; }
+    es_inicio() { adb shell cmd role holders android.app.role.HOME 2>/dev/null | grep -q "$P" || adb shell cmd role get-role-holders android.app.role.HOME 2>/dev/null | grep -q "$P" || adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | grep -q "$P"; }
+    for v in 1 2; do          # la ventana es de Android: en un celular recién encendido puede tardar, y a veces se cierra sola mientras termina de prepararse. Se avisa y se toca otra vez, como haría cualquiera
+        t tap 480 1960; for i in $(seq 1 8); do sleep 1.5; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml | grep -qi 'text="Set as default"' && break; done; foto elegir-inicio; texto MoonOS; sleep 1.5
+        # apps que cambian justo mientras se cierra la primera pantalla de MoonOS (así se caía la 0.1.1)
+        adb shell 'for i in 1 2 3 4 5 6 7 8 9 10 11 12; do pm disable-user --user 0 com.google.android.youtube; pm enable com.google.android.youtube; done' >/dev/null 2>&1 & C=$!
+        texto "Set as default"; wait $C; sleep 4; foto elegida; es_inicio && break
+        echo "OJO: la ventana de Android se cerró sin dejar a MoonOS como inicio (vez $v; tardó $i en salir)"; adb logcat -d | grep -iE "ActivityTaskManager|ActivityManager|Role|AndroidRuntime: [^UV]|MoonOS" | grep -v "Updating user" | tail -90 > "$S/elegir-inicio-$v.txt"
+    done
+    es_inicio || MAL+=("tocar el aviso no dejó a MoonOS como inicio")
 fi
 adb shell cmd package set-home-activity $P/.Inicio; t keyevent HOME; sleep 5; foto escritorio; base; quieto "la pantalla de inicio"
 v=$(adb shell dumpsys activity activities | grep -oE "ActivityRecord\{[0-9a-f]+ u0 $P/\.Inicio" | sort -u | wc -l); [ "$v" = 1 ] || MAL+=("hay $v pantallas de MoonOS abiertas en vez de una")
