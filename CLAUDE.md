@@ -131,6 +131,10 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   `org.kde.plasma.icon` que no crece. `recogerSueltos()` en `org.moonos.dock` lo fija en el dock y quita el suelto (solo apps: las carpetas y páginas se quedan).
 - **La pantalla se bloqueaba jugando con mando (26 de diciembre, lo reportó el dueño):** en la máquina virtual pasa siempre: KWin 6.8 trae un detector de mandos (`gamecontroller`), pero viene
   sin cargar (no sale en `LoadedPlugins`). `moonos-vigia mando` (autostart) pide que no se bloquee mientras se usa y lo retira al minuto de soltarlo. Prueba: `moonos-mando.yml`.
+- **Dock pegado (28 de diciembre, lo contaron dos personas en el Discord):** con una ventana maximizada la barra se escondía con el mouse encima y los íconos grandes quedaban flotando (al abrir una app
+  con un atajo, o al subir desde el borde). La lupa vuelve a ser ventana hija de la barra (`transientParent`). Prueba: `moonos-dock.yml` (dock de la ISO, 23 de 34; con el arreglo, 34 de 34). Mira la papelera en
+  las capturas, porque Plasma dice que la barra se ve aunque esté escondida. **El dueño quiere probarlo en su PC antes de publicarlo.**
+- **Micrófono de Luna y Eclipse (28 de diciembre):** `pw-record` de PipeWire 1.6, sin `--raw`, entrega un archivo AU con los bytes al revés y Vosk solo oye ruido. Falta probarlo con un micrófono de verdad.
 - **Dock nuevo:** activar el cambio automático para los PCs ya instalados (`moonos-dock-nuevo`,
   apagado con `MOONOS_DOCK_NUEVO`) después de que el dueño lo pruebe en su PC.
 - **Estilo macOS (diciembre de 2026):** íconos «MoonOS-Sur» (WhiteSur **sin el logo ni los íconos de Apple**:
@@ -175,7 +179,7 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   el dock quedaban estirados y sin el estilo Noche. En las pruebas: 9 de 22 máquinas antes, 0 de 32 después. **No guardar nunca una
   referencia a una tarea (`activeTask`, `makeModelIndex`): pedirla en el momento.** Prueba: `moonos-caidas.yml` (varias máquinas a la
   vez, porque la falla no sale siempre). El cambio del dock del 15 de diciembre (31a7223, la lupa como hija de la barra) se deshizo
-  por sospecha, pero no era la causa: se puede volver a poner.
+  por sospecha, pero no era la causa: volvió el 28 de diciembre (ver «Dock pegado»).
 - **Apps lentas el primer día (24 de diciembre de 2026):** si MoonOS se instala sin internet, el primer arranque con internet hace un
   `pacman -Syu` y arma los drivers (`moonos-drivers.service`), y mientras tanto todo abre lento. Ahora corre en `moonosfondo.slice` (un
   slice propio de primer nivel: dentro de `system.slice` el peso no compite con las apps), y `moonos-user-setup` avisa al empezar y al
