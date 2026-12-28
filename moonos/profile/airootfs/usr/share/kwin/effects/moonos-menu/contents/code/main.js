@@ -102,12 +102,35 @@ var barraMoonOS = {
         w.setData(Effect.WindowForceBlurRole, true);
         w.moonosSeIba = seVa;
         w.moonosBarra = barraMoonOS.mover(w, seVa);
+        w.moonosDesde = Date.now();
+    },
+    // Los íconos agrandados del dock van en su propia ventana: si aparece mientras la barra todavía viene subiendo, sube con
+    // ella lo que le falte (con estas curvas, lo que falta de la animación es la misma animación más corta y desde más cerca).
+    acompanar: function (w) {
+        if (!w.dock || String(w.windowClass).indexOf("plasmashell") !== 0) return;     // KWin también la cuenta como barra
+        const b = w.geometry;
+        effects.stackingOrder.forEach(function (d) {
+            if (d === w || !d.moonosBarra || d.moonosSeIba) return;
+            const g = d.geometry, todo = animationTime(barraMoonOS.venir), falta = 1 - (Date.now() - d.moonosDesde) / todo;
+            if (falta <= 0.05 || falta > 1 || b.x >= g.x + g.width || b.x + b.width <= g.x || b.y >= g.y + g.height || b.y + b.height <= g.y) return;
+            const s = barraMoonOS.salida(d), parte = Math.pow(falta, 3);
+            animate({
+                window: w,
+                duration: Math.round(todo * falta),
+                curve: QEasingCurve.OutCubic,
+                animations: [
+                    { type: Effect.Translation, from: { value1: s.x * parte, value2: s.y * parte }, to: { value1: 0, value2: 0 } },
+                    { type: Effect.Opacity, from: 1 - falta * falta, to: 1.0, curve: QEasingCurve.OutQuad }
+                ]
+            });
+        });
     },
     vigilar: function (w) {
         if (w.dock && String(w.windowClass).indexOf("plasmashell") === 0) w.windowHiddenChanged.connect(barraMoonOS.cambio);
     },
     init: function () {
         effects.windowAdded.connect(barraMoonOS.vigilar);
+        effects.windowAdded.connect(barraMoonOS.acompanar);
         effects.stackingOrder.forEach(barraMoonOS.vigilar);
         effect.animationEnded.connect(function (w) { if (w) delete w.moonosBarra; });
     }
