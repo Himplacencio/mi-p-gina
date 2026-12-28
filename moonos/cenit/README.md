@@ -8,7 +8,7 @@ Reemplaza al MoonBrowser viejo (Qt WebEngine), que se borró en diciembre de 202
 ## Dónde está cada cosa (en `moonos/profile/airootfs/`)
 
 - `usr/local/bin/cenit`: el lanzador. Crea el perfil en `~/.local/share/moonos/cenit`, enlaza los
-  estilos y abre `firefox --profile … --name cenit` con `CENIT=1`.
+  estilos y abre Firefox con ese perfil, `CENIT=1` y el nombre de programa `cenit` (`92-moonos-cenit.hook`), que es como lo reconoce el dock.
 - `usr/lib/firefox/defaults/pref/cenit.js` + `usr/lib/firefox/cenit.cfg`: los ajustes (autoconfig de
   Firefox). **Solo se aplican si `CENIT=1`**: Firefox abierto de forma normal no cambia. Son valores
   predeterminados, así que cada persona los puede cambiar en Ajustes.
