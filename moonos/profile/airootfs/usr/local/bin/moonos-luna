@@ -1603,7 +1603,9 @@ class Oreja(QObject):
         except OSError as e:
             self.error.emit(str(e)); return
         try:
-            proc = subprocess.Popen(["pw-record", "--rate", "16000", "--channels", "1", "--format", "s16", "-"],
+            # «--raw» es necesario: sin él, pw-record entrega un archivo AU, con los bytes de cada muestra al revés,
+            # y Vosk solo oye ruido (así, Luna y Eclipse no entendían nada por el micrófono).
+            proc = subprocess.Popen(["pw-record", "--raw", "--rate", "16000", "--channels", "1", "--format", "s16", "-"],
                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         except OSError:
             self.error.emit("No encontré el micrófono."); return
