@@ -957,6 +957,9 @@ def charla_extra(t, r, tiene):
         return r("Enciendo el Bluetooth.", run=["bluetoothctl", "power", "on"])
     if tiene(r"\b(desactiva|apaga)\b.*\bbluetooth\b"):
         return r("Apago el Bluetooth.", run=["bluetoothctl", "power", "off"])
+    if tiene(r"\bmicrofono\b") and tiene(r"satura|fuerte|bajo|bajito|ajusta|arregla|calibra|escucha mal|volumen") \
+            and os.path.exists("/usr/local/bin/moonos-microfono"):
+        return r("Te abro el ajuste del micrófono: hablas unos segundos y queda en su punto.", run=["/usr/local/bin/moonos-microfono"])
     if tiene(r"estilo noche|estilo negro|estilo oscuro") and os.path.exists("/usr/local/bin/moonos-estilo-noche"):
         if tiene(r"\b(quita|saca|desactiva|apaga)\b"):
             return r("Listo: vuelve el vidrio de MoonOS.", run=["/usr/local/bin/moonos-estilo-noche", "quitar"])
@@ -972,9 +975,9 @@ def charla_extra(t, r, tiene):
         return r(f"Listo: MoonOS ahora es {nombre}." if not solo else f"Listo: detalles en {nombre}.",
                  run=[LUNA_BIN if os.path.exists(LUNA_BIN) else sys.argv[0], "--color", COLORES[nombre], "0" if solo else "0.32"])
     if tiene(r"modo oscuro|tema oscuro|ponlo oscuro"):
-        return r("Modo oscuro activado.", run=["plasma-apply-colorscheme", "BreezeDark"])
+        return r("Modo oscuro activado.", run=["/usr/local/bin/moonos-estilo", "tema", "oscuro"])
     if tiene(r"modo claro|tema claro|ponlo claro"):
-        return r("Modo claro activado.", run=["plasma-apply-colorscheme", "BreezeLight"])
+        return r("Modo claro activado.", run=["/usr/local/bin/moonos-estilo", "tema", "claro"])
     if tiene(r"renombra(r)? .*archivos|renombrar en masa|cambiar (el )?nombre de (varios|muchos|todos)"):
         return r("Te abro KRename: agrega los archivos y elige cómo nombrarlos.", abrir="org.kde.krename.desktop")
     if tiene(r"cambia(r)? (el |los )?fondo|fondos? de pantalla|(abre|muestra|ver) (los )?fondos") and os.path.exists("/usr/share/applications/moonos-fondos.desktop"):

@@ -141,9 +141,20 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - La isla abierta es `Grande.qml`, una ventana *layer shell* propia: a las de Plasma (`PlasmaCore.Dialog`, de cualquier tipo) KWin las empuja debajo de la barra y no podían nacer de la píldora. Nunca pide el teclado, y un juego a
     pantalla completa la tapa (`PantallaCompleta.qml` además la cierra, para que el disco no siga girando detrás).
   - Se vio en la copia de la ISO: escribiendo a la vez, con dos monitores y en una pantalla de 1371×771. Cerrada no gasta procesador; abierta y con música sí se nota sin tarjeta de video. **Falta verla en un PC real.**
-  - `moonos/probar.sh` pone la isla y el dock de la rama en la carpeta de la persona, sin contraseña (`quitar` los saca). Lo que está ahí le tapa a Plasma lo del sistema: por eso `moonos-user-setup` borra esa copia cuando la isla
+  - `moonos/probar.sh` pone la isla, el dock, «Hazlo tuyo» y el ajuste del micrófono de la rama en la carpeta de la persona, sin contraseña (`quitar` los saca). Lo que está ahí le tapa a Plasma lo del sistema: por eso `moonos-user-setup` borra esa copia cuando la isla
     nueva ya llegó con el paquete. No poner archivos nuevos a mano en `/usr/share`: después pacman no puede actualizar porque ya existen.
   - El texto de una casilla (`QCheckBox`) no baja de línea: uno largo ensanchaba la página «Hazlo tuyo» de Bienvenida y la cortaba a la derecha. La explicación va aparte, con `detalle()`.
+- **«Hazlo tuyo» quedaba a medias (28 de diciembre, lo contó Layla en el Discord):** cada casilla lanzaba su script sin esperar al anterior. Ahora todos pasan por `comun.sh` (`usr/share/moonos/estilos/`), que los pone en
+  fila y, si se tocó dos veces lo mismo, hace solo lo último. Los cambios sueltos los hace `moonos-estilo`. Lo que se aprendió:
+  - `reconfigure` de KWin **no** enciende ni apaga efectos: además de escribirlo hay que llamar a `loadEffect`/`unloadEffect` (por eso «Ventanas gelatina» nunca funcionó, ni el Modo PC antiguo hasta reiniciar).
+  - Los íconos de Plasma no cambian todos al cambiar el tema: el dock los pide de nuevo (`iconos` en su configuración). `view-app-grid` no existe en Breeze: el Launchpad usa `moonos-launchpad`, propio.
+  - Al crear una barra por script, `launchers` va como lista y no como texto: con texto, la barra Clásica salía sin las apps fijadas.
+  - No usar `plasma-apply-lookandfeel` para claro u oscuro: cambia también íconos, cursor y botones.
+- **Cenit salía como Firefox en el dock (28 de diciembre):** Plasma 6.8 reconoce la ventana por el nombre del programa, no por `--name`. `92-moonos-cenit.hook` deja `/usr/lib/firefox/cenit`, el mismo archivo de Firefox con otro
+  nombre, y el lanzador lo usa si está al día.
+- **Micrófono saturado (28 de diciembre, lo reportó el dueño en su PC):** PipeWire pone los micrófonos al 100 %, y en muchas placas eso incluye todo el refuerzo (hasta 60 dB). `moonos-microfono` lo baja una vez por micrófono al
+  iniciar sesión (solo si sigue justo al 100 %) y tiene una ventana que mide la voz y lo ajusta. `50-moonos-microfono.conf` impide que Discord y los navegadores lo suban solos. Se probó con un micrófono virtual:
+  **falta que el dueño lo confirme en su PC**.
 - **Sonido de encendido (28 de diciembre):** el dueño pidió quitar la animación del «hello» (`moonos-hola`, borrada) y el saludo de Luna, y dejar solo un sonido. `moonos-sonido-inicio` lo toca una vez por
   encendido; se dibuja desde cero con `moonos/sonidos/hacer-sonido.py` (el dueño eligió «eclipse»; el primero le sonó muy agudo) y se apaga en Bienvenida → «Hazlo tuyo». Quien ya tenía apagado el saludo de Luna sigue sin sonido.
 - **Micrófono de Luna y Eclipse (28 de diciembre):** `pw-record` de PipeWire 1.6, sin `--raw`, entrega un archivo AU con los bytes al revés y Vosk solo oye ruido. Falta probarlo con un micrófono de verdad.

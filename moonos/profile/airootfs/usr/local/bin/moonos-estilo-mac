@@ -9,14 +9,11 @@
 #       moonos-estilo-mac quitar   → vuelve a Breeze (íconos, cursor y ventanas de KDE)
 # Solo cambia lo que esté instalado; si falta un tema, ese punto se deja como estaba.
 set -u
-kw() { kwriteconfig6 "$@" >/dev/null 2>&1 || true; }
+source /usr/share/moonos/estilos/comun.sh
+turno mac
 recargar_ventanas() {
     qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 \
         || dbus-send --session --dest=org.kde.KWin --type=method_call /KWin org.kde.KWin.reconfigure >/dev/null 2>&1 || true
-}
-iconos() {
-    if [[ -x /usr/lib/plasma-changeicons ]]; then /usr/lib/plasma-changeicons "$1" >/dev/null 2>&1 && return; fi
-    kw --file kdeglobals --group Icons --key Theme "$1"
 }
 
 # letra para toda la interfaz (la de KDE es «Noto Sans»)
@@ -41,8 +38,7 @@ buscador() {
 
 if [[ "${1:-}" == quitar ]]; then
     letra "Noto Sans"
-    kw --file kwinrc --group Plugins --key magiclampEnabled false
-    kw --file kwinrc --group Plugins --key squashEnabled true
+    efecto magiclamp false no; efecto squash true si
     buscador false "$BUSCAR"
     iconos breeze-dark
     plasma-apply-cursortheme breeze_cursors >/dev/null 2>&1 || true
@@ -67,8 +63,7 @@ if [[ -d /usr/share/aurorae/themes/WhiteSur-dark ]]; then
 fi
 fc-list 2>/dev/null | grep -q "Inter" && letra "Inter"
 # minimizar «como genio»: la ventana se escurre hacia el dock (efecto Lámpara mágica de KWin)
-kw --file kwinrc --group Plugins --key squashEnabled false
-kw --file kwinrc --group Plugins --key magiclampEnabled true
+efecto squash false no; efecto magiclamp true si
 buscador true "$BUSCAR	Meta+Space"
 recargar_ventanas
 exit 0

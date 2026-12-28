@@ -93,6 +93,11 @@ if [[ -e /usr/share/plasma/plasmoids/org.moonos.isla/contents/ui/Grande.qml ]]; 
     for parte in plasma/plasmoids/org.moonos.isla plasma/plasmoids/org.moonos.dock kwin/effects/moonos-menu; do
         if [[ -e "$propia/$parte/.prueba" ]]; then rm -rf "${propia:?}/${parte:?}"; fi
     done
+    if [[ -d "$propia/moonos/prueba" && -x /usr/local/bin/moonos-estilo ]]; then
+        rm -rf "${propia:?}/moonos/prueba"
+        rm -f "$propia"/applications/moonos-prueba-{hazlo,mic}.desktop "$propia/icons/hicolor/scalable/apps/moonos-launchpad.svg" \
+              "${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire-pulse.conf.d/50-moonos-microfono.conf"
+    fi
 fi
 
 # Steam abre en inglés la primera vez, aunque el sistema esté en español (lo contó alguien en Discord). Antes de que se
