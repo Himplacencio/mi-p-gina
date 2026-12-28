@@ -83,17 +83,18 @@ pasos = []
 
 
 def medida(foto):
-    """Cuánto cambian los colores en la franja de los íconos (con el dock a la vista, mucho; con la terminal, casi nada)."""
+    """Cuánto cambian los colores donde va la papelera, que está en la barra y no en los íconos grandes: con la barra
+    a la vista, bastante; si se escondió, casi nada (aunque los íconos grandes hayan quedado flotando)."""
     subprocess.run(["sudo", "chmod", "a+r", foto], check=False)
     d = open(foto, "rb").read()
     datos = d[-ANCHO * ALTO * 3:]
     y = ALTO - 38
-    fila = [datos[(y * ANCHO + x) * 3 + 1] for x in range(700, 1220)]
+    fila = [datos[(y * ANCHO + x) * 3 + 1] for x in range(1118, 1165)]
     return sum(abs(a - b) > 12 for a, b in zip(fila, fila[1:]))
 
 
 def fila_visible(foto):
-    return medida(foto) > 25
+    return medida(foto) >= 3
 
 
 def mirar(nombre, dock, lupa):
@@ -141,8 +142,10 @@ mirar("escritorio-vacio", True, False)
 for vuelta in (1, 2):
     mover(960, 700, 900, FILA); time.sleep(1.5)
     mirar(f"mouse-en-el-dock-{vuelta}", True, True)
-    tecla("ctrl-alt-t"); time.sleep(4); tecla("meta_l-pgup"); time.sleep(3)
-    mirar(f"app-abierta-con-el-teclado-{vuelta}", None, None)
+    tecla("ctrl-alt-t"); time.sleep(4)
+    if vuelta == 1: tecla("meta_l-pgup")                  # después Konsole se acuerda y abre maximizada
+    time.sleep(3)
+    mirar(f"app-abierta-con-el-teclado-{vuelta}", True, True)
     if vuelta == 1: mouse(960, 400)                       # el mouse se va de un salto
     else: mover(900, FILA, 960, 400, 14)                  # y ahora de a poco
     time.sleep(3)
@@ -164,6 +167,17 @@ for vuelta in (1, 2):
     mirar(f"app-cerrada-{vuelta}", True, None)
     mouse(960, 400); time.sleep(2.5)
     mirar(f"escritorio-otra-vez-{vuelta}", True, False)
+# 5) el mouse pasa rápido por el dock justo cuando se usa el atajo: con el mouse ya lejos, no tiene que quedar nada
+for n, espera in enumerate((0.0, 0.1, 0.25, 0.4, 0.8), 1):
+    mover(700, 800, 900, FILA, 40); mover(900, FILA, 1000, FILA, 25)
+    tecla("ctrl-alt-t"); time.sleep(espera)
+    mover(1000, FILA, 1000, 400, 60); time.sleep(5)
+    mirar(f"paso-rapido-{n}", False, False)
+    al_dock(); time.sleep(0.6)
+    mirar(f"paso-rapido-{n}-vuelve", True, True)
+    mover(960, FILA, 960, 400, 14); time.sleep(2.5)
+    mirar(f"paso-rapido-{n}-lejos", False, False)
+    tecla("alt-f4"); time.sleep(2.5)
 orden("journalctl --user -b --no-pager -o cat | grep -E 'org.moonos.dock|moonos-dock|dumped|SEGV' | grep -v DOCKDBG | sort | uniq -c | tail -15; coredumpctl --no-pager list 2>&1 | tail -4; echo DATOS$((1+1))", rb"DATOS2", 30)
 malos = [f"{n} ({'+'.join(m)})" for n, m in pasos if m]
 print(f"RESULTADO dock {VARIANTE}: {len(pasos) - len(malos)} de {len(pasos)} bien" + (" · mal: " + ", ".join(malos) if malos else ""))
