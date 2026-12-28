@@ -9,6 +9,7 @@ import json
 import os
 import re
 import socket
+import subprocess
 import sys
 import time
 
@@ -81,17 +82,33 @@ def no_medido(por):
 pasos = []
 
 
+def medida(foto):
+    """Cuánto cambian los colores en la franja de los íconos (con el dock a la vista, mucho; con la terminal, casi nada)."""
+    subprocess.run(["sudo", "chmod", "a+r", foto], check=False)
+    d = open(foto, "rb").read()
+    datos = d[-ANCHO * ALTO * 3:]
+    y = ALTO - 38
+    fila = [datos[(y * ANCHO + x) * 3 + 1] for x in range(700, 1220)]
+    return sum(abs(a - b) > 12 for a, b in zip(fila, fila[1:]))
+
+
+def fila_visible(foto):
+    return medida(foto) > 25
+
+
 def mirar(nombre, dock, lupa):
     """Captura y lo que cree el dock. «dock» y «lupa»: si deberían verse (None = da igual)."""
-    pedir("screendump", filename=os.path.join(DIR, f"{len(pasos) + 1:02d}-{nombre}.ppm"))
+    foto = os.path.join(DIR, f"{len(pasos) + 1:02d}-{nombre}.ppm")
+    pedir("screendump", filename=foto); time.sleep(0.4)
     m = orden("journalctl --user -b --no-pager -o cat | grep -o 'DOCKDBG.*' | tail -1 | tr -d '\"'; echo FIN$((1+1))", rb"(DOCKDBG [^\r\n]*)[\s\S]*FIN2", 20)
     dicho = m.group(1).decode() if m else "nada"
     v = dict(x.split("=") for x in dicho.split()[1:] if "=" in x)
     mal = []
-    if dock is not None and (v.get("barra") == "true") != dock: mal.append("barra")
+    se_ve = fila_visible(foto)      # Plasma dice que la ventana de la barra se ve aunque esté escondida: se mira la foto
+    if dock is not None and se_ve != dock: mal.append("barra")
     if lupa is not None and (v.get("lupa") == "true") != lupa: mal.append("lupa")
     pasos.append((nombre, mal))
-    print(f"{'MAL ' + '+'.join(mal) if mal else 'bien'} | {nombre} | {dicho}", flush=True)
+    print(f"{'MAL ' + '+'.join(mal) if mal else 'bien'} | {nombre} | en la foto: {medida(foto)} | {dicho}", flush=True)
 
 
 if not esperar(rb"login:", 300): no_medido("no llegó al inicio de sesión")

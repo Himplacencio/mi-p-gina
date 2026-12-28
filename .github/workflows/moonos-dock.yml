@@ -57,7 +57,7 @@ jobs:
           sudo chmod 666 /tmp/vm/*.sock
           set +e; python3 .github/scripts/moonos-dock-test.py /tmp/vm ${{ matrix.variante }} | tee /tmp/vm/r.txt; R=${PIPESTATUS[0]}
           tail -1 /tmp/vm/r.txt >> "$GITHUB_STEP_SUMMARY"
-          mkdir /tmp/fotos; cp /tmp/vm/r.txt /tmp/vm/serie.log /tmp/fotos/
+          sudo chmod a+r /tmp/vm/*.ppm; mkdir /tmp/fotos; cp /tmp/vm/r.txt /tmp/vm/serie.log /tmp/fotos/
           for f in /tmp/vm/*.ppm; do ffmpeg -v error -i "$f" -vf scale=1280:-1 "/tmp/fotos/$(basename "$f" .ppm).png"; done
           tail -30 /tmp/vm/serie.log | cut -c1-250
           exit $R
