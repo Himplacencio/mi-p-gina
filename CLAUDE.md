@@ -135,7 +135,7 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   con un atajo, o al subir desde el borde). La lupa vuelve a ser ventana hija de la barra (`transientParent`). Prueba: `moonos-dock.yml` (dock de la ISO, 23 de 34; con el arreglo, 34 de 34). Mira la papelera en
   las capturas, porque Plasma dice que la barra se ve aunque esté escondida. **El dueño quiere probarlo en su PC antes de publicarlo.**
 - **Sonido de encendido (28 de diciembre):** el dueño pidió quitar la animación del «hello» (`moonos-hola`, borrada) y el saludo de Luna, y dejar solo un sonido. `moonos-sonido-inicio` lo toca una vez por
-  encendido; se dibuja desde cero con `moonos/sonidos/hacer-sonido.py` y se apaga en Bienvenida → «Hazlo tuyo». Quien ya tenía apagado el saludo de Luna sigue sin sonido.
+  encendido; se dibuja desde cero con `moonos/sonidos/hacer-sonido.py` (el dueño eligió «eclipse»; el primero le sonó muy agudo) y se apaga en Bienvenida → «Hazlo tuyo». Quien ya tenía apagado el saludo de Luna sigue sin sonido.
 - **Micrófono de Luna y Eclipse (28 de diciembre):** `pw-record` de PipeWire 1.6, sin `--raw`, entrega un archivo AU con los bytes al revés y Vosk solo oye ruido. Falta probarlo con un micrófono de verdad.
 - **Dock nuevo:** activar el cambio automático para los PCs ya instalados (`moonos-dock-nuevo`,
   apagado con `MOONOS_DOCK_NUEVO`) después de que el dueño lo pruebe en su PC.
