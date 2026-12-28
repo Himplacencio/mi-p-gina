@@ -134,6 +134,14 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
 - **Dock pegado (28 de diciembre, lo contaron dos personas en el Discord):** con una ventana maximizada la barra se escondía con el mouse encima y los íconos grandes quedaban flotando (al abrir una app
   con un atajo, o al subir desde el borde). La lupa vuelve a ser ventana hija de la barra (`transientParent`). Prueba: `moonos-dock.yml` (dock de la ISO, 23 de 34; con el arreglo, 34 de 34). Mira la papelera en
   las capturas, porque Plasma dice que la barra se ve aunque esté escondida. **El dueño quiere probarlo en su PC antes de publicarlo.**
+- **El dock se iba de golpe (28 de diciembre, lo pidió el dueño):** el Estilo fluido apaga `slidingpopups` de KDE, y ese efecto también deslizaba las barras que se esconden. Ahora lo hace `barraMoonOS`, dentro de
+  `moonos-menu`: escucha `windowHiddenChanged` y, si la barra cambia de idea a mitad de camino, vuelve desde donde está. Sin el Estilo fluido sigue la animación de KDE. **Falta verlo en un PC real.**
+- **Isla que se abre sola (28 de diciembre, la pidió el dueño «como en el launcher»):** al pasar el puntero crece desde la píldora; un clic (o el alfiler) la deja fija, y la rueda cambia el volumen. Trae hora, RAM y temperatura,
+  música, copias en marcha, los 2 últimos avisos, temporizador y accesos. Se elige en Bienvenida (`alPasar`, con `var PASAR` en `isla.js`).
+  - La isla abierta es `Grande.qml`, una ventana *layer shell* propia: a las de Plasma (`PlasmaCore.Dialog`, de cualquier tipo) KWin las empuja debajo de la barra y no podían nacer de la píldora. Nunca pide el teclado, y un juego a
+    pantalla completa la tapa (`PantallaCompleta.qml` además la cierra, para que el disco no siga girando detrás).
+  - Se vio en la copia de la ISO: escribiendo a la vez, con dos monitores y en una pantalla de 1371×771. Cerrada no gasta procesador; abierta y con música sí se nota sin tarjeta de video. **Falta verla en un PC real.**
+  - El texto de una casilla (`QCheckBox`) no baja de línea: uno largo ensanchaba la página «Hazlo tuyo» de Bienvenida y la cortaba a la derecha. La explicación va aparte, con `detalle()`.
 - **Sonido de encendido (28 de diciembre):** el dueño pidió quitar la animación del «hello» (`moonos-hola`, borrada) y el saludo de Luna, y dejar solo un sonido. `moonos-sonido-inicio` lo toca una vez por
   encendido; se dibuja desde cero con `moonos/sonidos/hacer-sonido.py` (el dueño eligió «eclipse»; el primero le sonó muy agudo) y se apaga en Bienvenida → «Hazlo tuyo». Quien ya tenía apagado el saludo de Luna sigue sin sonido.
 - **Micrófono de Luna y Eclipse (28 de diciembre):** `pw-record` de PipeWire 1.6, sin `--raw`, entrega un archivo AU con los bytes al revés y Vosk solo oye ruido. Falta probarlo con un micrófono de verdad.

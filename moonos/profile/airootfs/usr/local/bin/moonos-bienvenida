@@ -73,9 +73,10 @@ def plasma_script(js):
 SONIDO_INICIO = str(Path(__file__).resolve().with_name("moonos-sonido-inicio"))
 
 
-def isla_puesta():
-    """Si la isla (o la música, en la barra clásica) se ve en la barra. Se lee del archivo de Plasma: preguntarle a él
-    al abrir Bienvenida dejaría la ventana pegada si el escritorio todavía está cargando."""
+def isla_tiene(clave="mostrar", cuales=("org.moonos.isla", "org.moonos.musica")):
+    """Si la isla (o la música, en la barra clásica) se ve en la barra; con «alPasar», si se abre al pasar el puntero.
+    Se lee del archivo de Plasma: preguntarle a él al abrir Bienvenida dejaría la ventana pegada si el escritorio
+    todavía está cargando."""
     archivo = CONF.parent / "plasma-org.kde.plasma.desktop-appletsrc"
     try:
         texto = archivo.read_text(encoding="utf-8", errors="replace")
@@ -86,9 +87,9 @@ def isla_puesta():
         nombre, _, cuerpo = parte.partition("\n")
         grupos[nombre.strip()] = dict(li.split("=", 1) for li in cuerpo.splitlines() if "=" in li)
     puestas = [n for n, g in grupos.items() if re.fullmatch(r"\[Containments\]\[\d+\]\[Applets\]\[\d+\]", n)
-               and g.get("plugin") in ("org.moonos.isla", "org.moonos.musica")
+               and g.get("plugin") in cuales
                and grupos.get(n.split("[Applets]")[0], {}).get("plugin") == "org.kde.panel"]
-    return any(grupos.get(n + "[Configuration][General]", {}).get("mostrar", "true") != "false" for n in puestas)
+    return any(grupos.get(n + "[Configuration][General]", {}).get(clave, "true") != "false" for n in puestas)
 
 
 def kwin_reconfigure():
@@ -151,7 +152,7 @@ QLabel#toast { background: #1d3b33; color: #7be3b0; border-radius: 8px; padding:
 QFrame#card { background: #1a1640; border: 1px solid #2f2a66; border-radius: 14px; }
 QPushButton { background: #221d52; border: 1px solid #39337a; border-radius: 10px; padding: 9px 16px; font-size: 13.5px; }
 QPushButton:hover { border-color: #a996ff; }
-QPushButton:checked { background: #a996ff; color: #120e2e; border-color: #a996ff; font-weight: 700; }
+QPushButton:checked { background: #a996ff; color: #120e2e; border-color: #a996ff; }
 QPushButton#primary { background: #a996ff; color: #120e2e; border: 0; font-size: 17px; font-weight: 800; padding: 14px 26px; border-radius: 14px; }
 QPushButton#primary:hover { background: #bcadff; }
 QPushButton#swatch { border-radius: 16px; min-width: 32px; max-width: 32px; min-height: 32px; max-height: 32px; padding: 0; border: 3px solid transparent; }
@@ -178,6 +179,13 @@ class Card(QFrame):
             t = QLabel(title); t.setObjectName("h2"); self.lay.addWidget(t)
         if text:
             d = QLabel(text); d.setObjectName("muted"); d.setWordWrap(True); self.lay.addWidget(d)
+
+
+def detalle(texto):
+    """La explicación de una casilla. Va aparte porque el texto de una casilla no baja de línea: uno largo ensancha la
+    página entera y todo queda cortado a la derecha."""
+    d = QLabel(texto); d.setObjectName("muted"); d.setWordWrap(True); d.setContentsMargins(30, 0, 0, 4)
+    return d
 
 
 def row(*widgets, stretch=True):
@@ -434,28 +442,30 @@ class Bienvenida(QMainWindow):
         wid.toggled.connect(lambda on: (self.estilo("widgets" if on else "sin-widgets", "Widgets " + ("activados ✨" if on else "quitados"))))
         c.lay.addWidget(wid)
         if Path("/usr/local/bin/moonos-estilo-mac").exists():
-            mac = QCheckBox("Estilo macOS: íconos, cursor, botones redondos a la izquierda, letra Inter, minimizar «como genio» y buscador al centro (Meta + Espacio)")
+            mac = QCheckBox("Estilo macOS")
             self.casilla_mac = mac
             self.revisar_estilo_mac()
             mac.toggled.connect(lambda on: (run("/usr/local/bin/moonos-estilo-mac", *([] if on else ["quitar"])),
                                             self.notify("Estilo macOS " + ("activado" if on else "quitado: vuelve el de KDE"))))
             c.lay.addWidget(mac)
+            c.lay.addWidget(detalle("Íconos, cursor, botones redondos a la izquierda, letra Inter, minimizar «como genio» y buscador al centro (Meta + Espacio)."))
         if Path("/usr/local/bin/moonos-estilo-noche").exists():
-            noche = QCheckBox("Estilo Noche: barra y dock casi negros, íconos del dock en gris (con color al pasar el mouse), "
-                              "colores grises y negros con acento azul y el fondo «Cápsulas»")
+            noche = QCheckBox("Estilo Noche")
             marca = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "moonos-estilo-noche"
             noche.setChecked(marca.exists())
             noche.toggled.connect(lambda on: (run("/usr/local/bin/moonos-estilo-noche", *([] if on else ["quitar"])),
                                               self.notify("Estilo Noche " + ("activado 🌑" if on else "quitado: vuelve el vidrio de MoonOS"))))
             c.lay.addWidget(noche)
+            c.lay.addWidget(detalle("Barra y dock casi negros, íconos del dock en gris (con color al pasar el mouse), colores grises y negros con acento azul y el fondo «Cápsulas»."))
         if Path("/usr/local/bin/moonos-estilo-fluido").exists():
-            fluido = QCheckBox("Estilo fluido: el día gigante en el escritorio, ventanas que se abren como una burbuja, menús que crecen, "
-                               "RAM y temperatura en la barra, y la pantalla de bloqueo con la música (si tienes el fondo «Cápsulas», pasa a «Dunas de plata»)")
+            fluido = QCheckBox("Estilo fluido")
             marca_f = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "moonos-estilo-fluido"
             fluido.setChecked(marca_f.exists())
             fluido.toggled.connect(lambda on: (run("/usr/local/bin/moonos-estilo-fluido", *([] if on else ["quitar"])),
                                                self.notify("Estilo fluido " + ("activado ✨" if on else "quitado"))))
             c.lay.addWidget(fluido)
+            c.lay.addWidget(detalle("El día gigante en el escritorio, ventanas que se abren como una burbuja, menús que crecen, un dock que se va suave, RAM y "
+                                      "temperatura en la barra y la pantalla de bloqueo con la música. Si tienes el fondo «Cápsulas», pasa a «Dunas de plata»."))
         v.addWidget(c)
 
         # Detalles: íconos, letra, cursor, botones de ventana y tamaño del dock
@@ -521,15 +531,19 @@ class Bienvenida(QMainWindow):
         v.addWidget(c)
 
         # Música
-        c = Card("Isla y música en la barra", "La isla es la píldora negra del centro de la barra de arriba: muestra la canción que suena, "
-                                              "el volumen y la batería. Si no te gusta, quítala: la música y el volumen siguen en el "
-                                              "Centro de control, al lado de la hora.")
+        c = Card("Isla y música en la barra", "La isla es la píldora negra del centro de la barra de arriba. Pasa el puntero por encima y se abre: "
+                                              "la hora, la música, los últimos avisos, un temporizador, el volumen y accesos rápidos. Con un clic "
+                                              "se queda abierta. Si no te gusta, quítala: la música y el volumen siguen en el Centro de control, "
+                                              "al lado de la hora.")
         mus = QCheckBox("Mostrar la isla (en la barra clásica, la música)")
-        mus.setChecked(isla_puesta())
+        mus.setChecked(isla_tiene())
         mus.toggled.connect(self.musica_en_barra)
+        pasar = QCheckBox("Abrir la isla al pasar el puntero (si no, solo con un clic)")
+        pasar.setChecked(isla_tiene("alPasar", ("org.moonos.isla",)))
+        pasar.toggled.connect(lambda on: self.isla("PASAR", on, "La isla se abre al pasar el puntero" if on else "La isla se abre con un clic"))
         spot = QPushButton("🎵  Instalar Spotify (Tienda MoonOS)")
         spot.clicked.connect(lambda: run("/usr/local/bin/moonos-tienda"))
-        c.lay.addWidget(mus); c.lay.addWidget(row(spot))
+        c.lay.addWidget(mus); c.lay.addWidget(pasar); c.lay.addWidget(row(spot))
         v.addWidget(c)
 
         # Sonido de encendido
@@ -608,12 +622,15 @@ class Bienvenida(QMainWindow):
             self.notify("Barra clásica")
 
     def musica_en_barra(self, on):
+        self.isla("MOSTRAR", on, "Isla puesta en la barra" if on else "Isla quitada de la barra")
+
+    def isla(self, cual, on, aviso):
         try:
             js = Path("/usr/share/moonos/estilos/isla.js").read_text(encoding="utf-8")
         except OSError:
             return
-        plasma_script(f"var MOSTRAR = {'true' if on else 'false'};\n" + js)
-        self.notify("Isla puesta en la barra" if on else "Isla quitada de la barra")
+        plasma_script(f"var {cual} = {'true' if on else 'false'};\n" + js)
+        self.notify(aviso)
 
     def firewall(self, on, caja):
         """Prende o apaga ufw; pide la contraseña. Si se cancela, la casilla vuelve a como estaba."""

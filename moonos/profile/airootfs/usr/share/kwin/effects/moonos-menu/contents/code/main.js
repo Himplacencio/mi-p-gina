@@ -3,6 +3,7 @@
  * aparecen creciendo suave desde un poco más chicas, con un fundido, y se van igual al cerrarse.
  * Reemplaza al efecto «Ventanas emergentes deslizantes» de KDE (en /etc/xdg/kwinrc se apaga).
  * Solo toca las ventanitas de plasmashell: las ventanas de las apps siguen con su animación normal.
+ * Más abajo, la animación del dock al esconderse y volver, que en KDE también hacía ese efecto.
  */
 "use strict";
 
@@ -61,3 +62,55 @@ var menuMoonOS = {
 };
 
 menuMoonOS.init();
+
+/*
+ * El dock (y cualquier barra que se esconda sola): baja suave hacia su borde mientras se desvanece, y vuelve igual.
+ * En KDE lo hace el mismo efecto que este reemplaza: al apagarlo, el dock aparecía y desaparecía de golpe.
+ */
+var barraMoonOS = {
+    irse: 460,
+    venir: 380,
+
+    // cuánto hay que correrla para que salga de la pantalla por el borde que tiene más cerca
+    salida: function (w) {
+        const p = w.screen.geometry, b = w.geometry;
+        const lados = [
+            { d: p.y + p.height - (b.y + b.height), x: 0, y: p.y + p.height - b.y },
+            { d: b.y - p.y, x: 0, y: p.y - (b.y + b.height) },
+            { d: b.x - p.x, x: p.x - (b.x + b.width), y: 0 },
+            { d: p.x + p.width - (b.x + b.width), x: p.x + p.width - b.x, y: 0 }
+        ].filter((l) => l.x === 0 ? b.width >= b.height : b.height > b.width);
+        return lados.reduce((a, l) => l.d < a.d ? l : a);
+    },
+    mover: function (w, seVa) {
+        const s = barraMoonOS.salida(w), fuera = { value1: s.x, value2: s.y }, sitio = { value1: 0, value2: 0 };
+        return animate({
+            window: w,
+            duration: animationTime(seVa ? barraMoonOS.irse : barraMoonOS.venir),
+            curve: seVa ? QEasingCurve.InOutCubic : QEasingCurve.OutCubic,
+            animations: [
+                { type: Effect.Translation, from: seVa ? sitio : fuera, to: seVa ? fuera : sitio },
+                { type: Effect.Opacity, from: seVa ? 1.0 : 0.0, to: seVa ? 0.0 : 1.0, curve: seVa ? QEasingCurve.InCubic : QEasingCurve.OutQuad }
+            ]
+        });
+    },
+    cambio: function (w) {
+        if (effects.hasActiveFullScreenEffect) return;
+        const seVa = !w.visible;
+        // si cambia de idea a mitad de camino, vuelve desde donde está y no desde el principio
+        if (w.moonosBarra && redirect(w.moonosBarra, w.moonosSeIba === seVa ? Effect.Forward : Effect.Backward)) return;
+        w.setData(Effect.WindowForceBlurRole, true);
+        w.moonosSeIba = seVa;
+        w.moonosBarra = barraMoonOS.mover(w, seVa);
+    },
+    vigilar: function (w) {
+        if (w.dock && String(w.windowClass).indexOf("plasmashell") === 0) w.windowHiddenChanged.connect(barraMoonOS.cambio);
+    },
+    init: function () {
+        effects.windowAdded.connect(barraMoonOS.vigilar);
+        effects.stackingOrder.forEach(barraMoonOS.vigilar);
+        effect.animationEnded.connect(function (w) { if (w) delete w.moonosBarra; });
+    }
+};
+
+barraMoonOS.init();

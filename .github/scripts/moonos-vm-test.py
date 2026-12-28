@@ -247,6 +247,16 @@ if mon_path:
     for v in ("false", "true"):
         run(f"busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \"var MOSTRAR = {v}; $(cat /usr/share/moonos/estilos/isla.js)\"", 5)
         shot("5e-sin-isla" if v == "false" else "5f-con-isla")
+    # la isla abierta (con el puntero se abre sola; aquí, con un atajo puesto solo para esta prueba)
+    run("busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "
+        "'panels().forEach(function (p) { p.widgets(\"org.moonos.isla\").forEach(function (w) { w.globalShortcut = \"Meta+Ctrl+I\"; print(\"isla en la barra\") }) })'; "
+        "notify-send -a MoonOS 'Aviso de prueba' 'Se ve en la isla'", 5)
+    monitor("sendkey meta_l-ctrl-i")
+    time.sleep(4)
+    shot("5g-isla-abierta")
+    monitor("sendkey meta_l-ctrl-i")
+    time.sleep(2)
+    shot("5h-isla-cerrada")
     # Estilo fluido (viene puesto en las instalaciones nuevas): efectos, Modo juego, carrusel de fondos y bloqueo
     run("cat ~/.config/moonos-estilo-fluido; busctl --user get-property org.kde.KWin /Effects org.kde.kwin.Effects loadedEffects | tr ' ' '\\n' | grep -E 'moonos|scale|sliding'; "
         "kreadconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin", 4)
