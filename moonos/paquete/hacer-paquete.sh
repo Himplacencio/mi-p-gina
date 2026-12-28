@@ -25,7 +25,7 @@ incluir=(
   usr/local/bin/moonos-steam-gamemode usr/local/bin/moonos-tienda usr/local/bin/moonos-acerca usr/local/bin/moonos-tiempo usr/local/bin/moonos-eclipse usr/local/bin/moonos-clima usr/local/bin/moonos-musica
   usr/share/applications/moonos-acerca.desktop usr/share/applications/moonos-tiempo.desktop usr/share/applications/moonos-eclipse.desktop etc/xdg/autostart/moonos-tiempo.desktop usr/share/applications/moonos-clima.desktop usr/share/applications/moonos-musica.desktop
   usr/local/bin/moonos-vigia etc/xdg/autostart/moonos-mando.desktop
-  usr/local/bin/cenit usr/share/applications/cenit.desktop usr/share/cenit usr/lib/firefox/cenit.cfg usr/lib/firefox/defaults/pref/cenit.js usr/share/icons/hicolor/scalable/apps/cenit.svg usr/share/icons/hicolor/scalable/apps/moonos-launchpad.svg
+  usr/local/bin/cenit usr/share/applications/cenit.desktop usr/share/cenit usr/lib/firefox/cenit.cfg usr/lib/firefox/defaults/pref/cenit.js usr/share/icons/hicolor
   usr/local/bin/moonos-turbo usr/local/bin/moonos-user-setup
   usr/local/bin/moonos-ia usr/local/bin/gravity usr/share/applications/gravity.desktop usr/share/applications/gravity-disco-c.desktop
   usr/share/applications/gravity-configurar.desktop usr/share/desktop-directories/gravity.directory etc/xdg/menus/applications-merged/gravity.menu

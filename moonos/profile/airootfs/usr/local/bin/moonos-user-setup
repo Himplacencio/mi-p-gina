@@ -191,6 +191,20 @@ if [[ -e "$flag" ]]; then
         busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \
             "$(cat /usr/share/moonos/estilos/agregar-control.js)" >/dev/null 2>&1 && touch "$control"
     fi
+    # Logo nuevo (28 de diciembre de 2026): el botón del menú pasa a la luna de una tinta, una vez, solo si tenía el logo de MoonOS
+    luna="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-luna-barra-hecha"
+    if [[ ! -e "$luna" && -f /usr/share/icons/hicolor/scalable/apps/moonos-barra-symbolic.svg ]]; then
+        for _ in $(seq 1 60); do
+            busctl --user list 2>/dev/null | grep -q '^org.kde.plasmashell ' && break
+            sleep 1
+        done
+        sleep 3
+        busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \
+            "panels().forEach(function (p) { ['kickoff', 'kicker'].forEach(function (t) { p.widgets('org.kde.plasma.' + t).forEach(function (w) {
+                w.currentConfigGroup = ['General'];
+                if (w.readConfig('icon', '') == '/usr/share/pixmaps/moonos.png') { w.writeConfig('icon', 'moonos-barra-symbolic'); w.reloadConfig(); } }); }); });" \
+            >/dev/null 2>&1 && touch "$luna"
+    fi
     # Menús de vidrio esmerilado (diciembre de 2026): se rehace el tema «MoonOS Vidrio» una vez, solo si
     # lo está usando (si eligió otro tema, no se toca). El «2» (24 de diciembre) quita unas franjas oscuras en los bordes.
     menus="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-menus-vidrio2-hecho"

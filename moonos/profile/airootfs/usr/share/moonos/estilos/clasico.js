@@ -22,7 +22,7 @@ var p = new Panel;
 p.location = 'bottom';
 p.height = Math.round(gridUnit * 2.6);
 var menu = p.addWidget('org.kde.plasma.kickoff');
-try { menu.currentConfigGroup = ['General']; menu.writeConfig('icon', '/usr/share/pixmaps/moonos.png'); } catch (e) {}
+try { menu.currentConfigGroup = ['General']; menu.writeConfig('icon', 'moonos-barra-symbolic'); } catch (e) {}
 var tareas = p.addWidget('org.kde.plasma.icontasks');
 try { tareas.currentConfigGroup = ['General']; tareas.writeConfig('launchers', APPS); tareas.reloadConfig(); } catch (e) {}
 p.addWidget('org.kde.plasma.marginsseparator');

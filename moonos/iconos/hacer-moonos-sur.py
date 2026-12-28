@@ -10,6 +10,7 @@ import collections, os, sys
 
 WS, BREEZE, SALIDA = sys.argv[1:4]
 LOGO = "/usr/share/pixmaps/moonos.png"
+LUNA = "/usr/share/icons/hicolor/scalable/apps/moonos-barra-symbolic.svg"     # de una tinta, para el botón del menú
 
 # archivo de WhiteSur que copia a Apple → ícono de Breeze que se usa si no hay uno con el mismo nombre
 APPLE = {
@@ -69,9 +70,9 @@ os.makedirs(dest, exist_ok=True)
 hechos, sin_breeze = 0, []
 for real, defecto in APPLE.items():
     for nombre in sorted(set(grupos.get(real, []) + [real])):
-        destino = os.path.join(dest, nombre + (".png" if defecto is None else ".svg"))
+        destino = os.path.join(dest, nombre + (".png" if defecto is None and not nombre.endswith("symbolic") else ".svg"))
         if defecto is None:
-            objetivo = LOGO
+            objetivo = LUNA if nombre.endswith("symbolic") else LOGO
         elif nombre in breeze:
             objetivo = "/usr/share/icons/breeze/" + breeze[nombre]
         elif defecto in breeze:

@@ -29,7 +29,7 @@ top.location = 'top';
 top.height = Math.round(gridUnit * 1.35);
 try { top.floating = false; top.opacity = 'translucent'; } catch (e) {}
 var menu = top.addWidget('org.kde.plasma.kickoff');
-try { menu.currentConfigGroup = ['General']; menu.writeConfig('icon', '/usr/share/pixmaps/moonos.png'); } catch (e) {}
+try { menu.currentConfigGroup = ['General']; menu.writeConfig('icon', 'moonos-barra-symbolic'); } catch (e) {}
 // como en macOS: el nombre de la app que estás usando, en negrita, y después su menú
 if (knownWidgetTypes.indexOf('org.moonos.appnombre') >= 0) top.addWidget('org.moonos.appnombre');
 top.addWidget('org.kde.plasma.appmenu');
