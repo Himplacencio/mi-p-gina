@@ -443,7 +443,7 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
       </div>
       <ol class="steps">
         <li><h3>Descarga la ISO</h3><p>Desde la sección de abajo. Pesa menos de 4 GB.</p></li>
-        <li><h3>Grábala en un USB</h3><p>Con <a href="https://www.ventoy.net" rel="noopener" target="_blank">Ventoy</a>, <a href="https://rufus.ie" rel="noopener" target="_blank">Rufus</a> o <a href="https://etcher.balena.io" rel="noopener" target="_blank">balenaEtcher</a>.</p></li>
+        <li><h3>Grábala en un USB</h3><p>Con <a href="https://www.ventoy.net" rel="noopener" target="_blank">Ventoy</a>, <a href="https://rufus.ie" rel="noopener" target="_blank">Rufus</a> o <a href="https://etcher.balena.io" rel="noopener" target="_blank">balenaEtcher</a>. <b>Se borra todo lo que haya en el USB</b>: guarda antes tus archivos en otro lugar.</p></li>
         <li><h3>Arranca desde el USB</h3><p>Reinicia y elige el USB en el menú de arranque (suele ser F12, F11 o Esc). Entrarás al modo Live sin tocar tu disco.</p></li>
         <li><h3>Pulsa “Instalar MoonOS”</h3><p>El instalador te guía: idioma, disco (puede ir junto a Windows) y usuario.</p></li>
       </ol>
@@ -477,7 +477,7 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
               <div class="hash"><code id="paso-win"></code><button type="button" data-copiar="paso-win">Copiar</button></div></li>
             <li><b>En Linux o Mac:</b> abre una terminal en esa carpeta y pega:
               <div class="hash"><code id="paso-linux"></code><button type="button" data-copiar="paso-linux">Copiar</button></div></li>
-            <li><b>Listo:</b> te queda <code id="paso-iso">la ISO</code> (<span id="paso-tam"></span>). Grábala en un USB con <a href="https://www.ventoy.net" target="_blank" rel="noopener">Ventoy</a> o <a href="https://rufus.ie" target="_blank" rel="noopener">Rufus</a>, o pruébala en VirtualBox.</li>
+            <li><b>Listo:</b> te queda <code id="paso-iso">la ISO</code> (<span id="paso-tam"></span>). Grábala en un USB con <a href="https://www.ventoy.net" target="_blank" rel="noopener">Ventoy</a> o <a href="https://rufus.ie" target="_blank" rel="noopener">Rufus</a> (<b>se borra todo lo que haya en el USB</b>), o pruébala en VirtualBox.</li>
           </ol>
           <p class="small">MoonOS es gratis. Si te gusta, puedes <a href="#apoyar">apoyar el proyecto</a>.</p>
           <p class="small" id="dl-note">Las descargas se publican en GitHub Releases. Son gratuitas y no necesitas cuenta.</p>
@@ -563,8 +563,8 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
         <h2>Antes de instalar</h2>
       </div>
       <div class="faq">
-        <details><summary>¿Cómo lo pruebo en VirtualBox?</summary><p>1) Une las dos partes de la ISO (pasos en «Descargar»). 2) En VirtualBox: <b>Nueva</b>, elige <code>moonos.iso</code>, tipo <b>Linux</b>, versión <b>Arch Linux (64-bit)</b> y marca «Omitir instalación desatendida». 3) Dale <b>4096 MB</b> de RAM, 2 a 4 procesadores y un disco de 40 GB. 4) En Configuración → Sistema → Placa base, marca <b>UEFI</b> (y deja Secure Boot sin marcar). 5) En Pantalla, pon 128 MB de video y el controlador <b>VMSVGA</b>. 6) Inicia y espera uno o dos minutos.</p></details>
-        <details><summary>No arranca: «Failed to load ldlinux.c32» o la ISO no aparece</summary><p>Casi siempre es una ISO mal unida (por ejemplo, partes de dos versiones distintas o una descarga sin terminar). Comprueba su tamaño (<span id="faq-tam">tiene que ser el que sale en «Descargar»</span>) y su huella: en Windows abre <code>cmd</code> en la carpeta y escribe <code>powershell Get-FileHash moonos.iso</code>, y compárala con la de la sección «Comprueba la descarga». Si no coincide, borra la ISO, deja solo las dos partes de una misma versión y vuelve a unirlas. Si VirtualBox no muestra el archivo, es porque solo lista los que terminan en <code>.iso</code>: elige «Otro…» y busca <code>moonos.iso</code>.</p></details>
+        <details><summary>¿Cómo lo pruebo en VirtualBox?</summary><p>1) Une las dos partes de la ISO (pasos en «Descargar»). 2) En VirtualBox: <b>Nueva</b>, elige <code><span class="iso-nombre">moonos-*.iso</span></code>, tipo <b>Linux</b>, versión <b>Arch Linux (64-bit)</b> y marca «Omitir instalación desatendida». 3) Dale <b>4096 MB</b> de RAM, 2 a 4 procesadores y un disco de 40 GB. 4) En Configuración → Sistema → Placa base, marca <b>UEFI</b> (y deja Secure Boot sin marcar). 5) En Pantalla, pon 128 MB de video y el controlador <b>VMSVGA</b>. 6) Inicia y espera uno o dos minutos.</p></details>
+        <details><summary>No arranca: «Failed to load ldlinux.c32» o la ISO no aparece</summary><p>Casi siempre es una ISO mal unida (por ejemplo, partes de dos versiones distintas o una descarga sin terminar). Comprueba su tamaño (<span id="faq-tam">tiene que ser el que sale en «Descargar»</span>) y su huella: en Windows abre <code>cmd</code> en la carpeta y escribe <code>powershell Get-FileHash <span class="iso-nombre">moonos-*.iso</span></code>, y compárala con la de la sección «Comprueba la descarga». Si no coincide, borra la ISO, deja solo las dos partes de una misma versión y vuelve a unirlas. Si VirtualBox no muestra el archivo, es porque solo lista los que terminan en <code>.iso</code>: elige «Otro…» y busca <code><span class="iso-nombre">moonos-*.iso</span></code>.</p></details>
         <details><summary>El PC no arranca desde el USB</summary><p>Graba la ISO con Ventoy o con Rufus (esquema GPT, destino UEFI). Entra a la BIOS (F2 o Supr al encender) y desactiva <b>Secure Boot</b>; en Windows apaga el «Inicio rápido». Al encender, abre el menú de arranque (F12, F11, F8 o Esc según la marca) y elige el USB. Si no aparece, prueba otro puerto USB (mejor uno 2.0).</p></details>
         <details><summary>¿MoonOS es gratis?</summary><p>Sí, y lo seguirá siendo. MoonOS y sus programas son software libre (algunos juegos y Steam tienen sus propias condiciones). Si quieres apoyar el proyecto, puedes hacer una donación voluntaria.</p></details>
         <details><summary>¿Puedo instalarlo junto a Windows?</summary><p>Sí. El instalador ofrece “Instalar junto a Windows”: reduce la partición de Windows y al encender el PC eliges qué sistema usar.</p></details>
@@ -827,6 +827,7 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
         $("paso-win").textContent = `copy /b ${parts.map(p => p.name).join(" + ")} ${isoName}`;
         $("paso-linux").textContent = `cat ${isoName}.part* > ${isoName}`;
         $("paso-iso").textContent = isoName; $("paso-tam").textContent = fmtSize(total); $("faq-tam").textContent = fmtSize(total);
+        document.querySelectorAll(".iso-nombre").forEach(e => (e.textContent = isoName));
       }
     })
     .catch(() => notYet("Próximamente"));
