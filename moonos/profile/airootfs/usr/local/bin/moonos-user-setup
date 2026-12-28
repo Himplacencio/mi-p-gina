@@ -86,6 +86,15 @@ poner_mangohud() {
 }
 poner_mangohud
 
+# Quien probó la isla y el dock antes de que salieran (moonos/probar.sh) los tiene en su carpeta, que Plasma mira primero:
+# cuando ya vienen con el sistema, esa copia sobra y le taparía las mejoras siguientes.
+if [[ -e /usr/share/plasma/plasmoids/org.moonos.isla/contents/ui/Grande.qml ]]; then
+    propia="${XDG_DATA_HOME:-$HOME/.local/share}"
+    for parte in plasma/plasmoids/org.moonos.isla plasma/plasmoids/org.moonos.dock kwin/effects/moonos-menu; do
+        if [[ -e "$propia/$parte/.prueba" ]]; then rm -rf "${propia:?}/${parte:?}"; fi
+    done
+fi
+
 # Steam abre en inglés la primera vez, aunque el sistema esté en español (lo contó alguien en Discord). Antes de que se
 # abra por primera vez se le deja anotado el idioma del sistema. Si Steam ya se usó, no se toca nada: se cambia en
 # Steam → Configuración → Interfaz.

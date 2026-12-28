@@ -141,6 +141,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - La isla abierta es `Grande.qml`, una ventana *layer shell* propia: a las de Plasma (`PlasmaCore.Dialog`, de cualquier tipo) KWin las empuja debajo de la barra y no podían nacer de la píldora. Nunca pide el teclado, y un juego a
     pantalla completa la tapa (`PantallaCompleta.qml` además la cierra, para que el disco no siga girando detrás).
   - Se vio en la copia de la ISO: escribiendo a la vez, con dos monitores y en una pantalla de 1371×771. Cerrada no gasta procesador; abierta y con música sí se nota sin tarjeta de video. **Falta verla en un PC real.**
+  - `moonos/probar.sh` pone la isla y el dock de la rama en la carpeta de la persona, sin contraseña (`quitar` los saca). Lo que está ahí le tapa a Plasma lo del sistema: por eso `moonos-user-setup` borra esa copia cuando la isla
+    nueva ya llegó con el paquete. No poner archivos nuevos a mano en `/usr/share`: después pacman no puede actualizar porque ya existen.
   - El texto de una casilla (`QCheckBox`) no baja de línea: uno largo ensanchaba la página «Hazlo tuyo» de Bienvenida y la cortaba a la derecha. La explicación va aparte, con `detalle()`.
 - **Sonido de encendido (28 de diciembre):** el dueño pidió quitar la animación del «hello» (`moonos-hola`, borrada) y el saludo de Luna, y dejar solo un sonido. `moonos-sonido-inicio` lo toca una vez por
   encendido; se dibuja desde cero con `moonos/sonidos/hacer-sonido.py` (el dueño eligió «eclipse»; el primero le sonó muy agudo) y se apaga en Bienvenida → «Hazlo tuyo». Quien ya tenía apagado el saludo de Luna sigue sin sonido.
