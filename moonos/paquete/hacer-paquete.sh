@@ -21,7 +21,7 @@ RAIZ="$TMP/raiz"; mkdir -p "$RAIZ"
 incluir=(
   usr/local/bin/moonos-actualizar usr/local/bin/moonos-canal usr/local/bin/moonos-bienvenida usr/local/bin/moonos-branding
   usr/local/bin/moonos-dock-nuevo usr/local/bin/moonos-estilo-mac usr/local/bin/moonos-estilo-noche usr/local/bin/moonos-drivers usr/local/bin/moonos-firewall usr/local/bin/moonos-gamemode
-  usr/local/bin/moonos-gamemode-config usr/local/bin/moonos-luna usr/local/bin/moonos-hola usr/share/moonos/fuentes usr/local/bin/moonos-luna-rapida usr/local/bin/moonos-brillo usr/local/bin/moonos-novedades usr/local/bin/moonos-postinstall
+  usr/local/bin/moonos-gamemode-config usr/local/bin/moonos-luna usr/local/bin/moonos-sonido-inicio usr/share/moonos/sonidos usr/local/bin/moonos-luna-rapida usr/local/bin/moonos-brillo usr/local/bin/moonos-novedades usr/local/bin/moonos-postinstall
   usr/local/bin/moonos-steam-gamemode usr/local/bin/moonos-tienda usr/local/bin/moonos-acerca usr/local/bin/moonos-tiempo usr/local/bin/moonos-eclipse usr/local/bin/moonos-clima usr/local/bin/moonos-musica
   usr/share/applications/moonos-acerca.desktop usr/share/applications/moonos-tiempo.desktop usr/share/applications/moonos-eclipse.desktop etc/xdg/autostart/moonos-tiempo.desktop usr/share/applications/moonos-clima.desktop usr/share/applications/moonos-musica.desktop
   usr/local/bin/moonos-vigia etc/xdg/autostart/moonos-mando.desktop
@@ -53,7 +53,7 @@ incluir=(
   usr/share/wallpapers/MoonOS-Dunas usr/share/wallpapers/MoonOS-Cumbre usr/share/wallpapers/MoonOS-Panal usr/share/wallpapers/MoonOS-Bosque
   usr/share/wallpapers/MoonOS-Rojo usr/share/wallpapers/MoonOS-Aurora usr/share/wallpapers/MoonOS-Atardecer usr/share/wallpapers/MoonOS-Abismo
   usr/local/bin/moonos-copias usr/local/bin/moonos-volver etc/systemd/system/moonos-copias.service usr/share/applications/moonos-volver.desktop etc/xdg/autostart/moonos-volver.desktop
-  etc/xdg/autostart/moonos-bienvenida.desktop etc/xdg/autostart/moonos-luna-presentacion.desktop etc/xdg/autostart/moonos-luna-saludo.desktop
+  etc/xdg/autostart/moonos-bienvenida.desktop etc/xdg/autostart/moonos-luna-presentacion.desktop etc/xdg/autostart/moonos-sonido-inicio.desktop
   etc/xdg/autostart/moonos-user-setup.desktop etc/xdg/autostart/moonos-novedades.desktop
   etc/xdg/fastfetch/config.jsonc etc/xdg/plasma-workspace/env/moonos-vm.sh etc/xdg/plasma-workspace/env/moonos-limpiar-plasmoides.sh
   etc/pacman.d/hooks/90-moonos-branding.hook etc/pacman.d/hooks/91-moonos-steam-gamemode.hook

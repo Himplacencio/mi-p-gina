@@ -70,6 +70,9 @@ def plasma_script(js):
         print("plasma_script falló:", e)
 
 
+SONIDO_INICIO = str(Path(__file__).resolve().with_name("moonos-sonido-inicio"))
+
+
 def isla_puesta():
     """Si la isla (o la música, en la barra clásica) se ve en la barra. Se lee del archivo de Plasma: preguntarle a él
     al abrir Bienvenida dejaría la ventana pegada si el escritorio todavía está cargando."""
@@ -527,6 +530,16 @@ class Bienvenida(QMainWindow):
         spot = QPushButton("🎵  Instalar Spotify (Tienda MoonOS)")
         spot.clicked.connect(lambda: run("/usr/local/bin/moonos-tienda"))
         c.lay.addWidget(mus); c.lay.addWidget(row(spot))
+        v.addWidget(c)
+
+        # Sonido de encendido
+        c = Card("Sonido de encendido", "Un sonido corto y suave de MoonOS cada vez que enciendes el PC.")
+        son = QCheckBox("Sonido al encender el PC")
+        son.setChecked(subprocess.run([SONIDO_INICIO, "estado"], capture_output=True, text=True, check=False).stdout.strip() != "no")
+        son.toggled.connect(lambda on: run(SONIDO_INICIO, "si" if on else "no"))
+        oir = QPushButton("🔊  Escucharlo")
+        oir.clicked.connect(lambda: run(SONIDO_INICIO, "probar"))
+        c.lay.addWidget(son); c.lay.addWidget(row(oir))
         v.addWidget(c)
 
         # Efectos
