@@ -70,7 +70,7 @@ PlasmoidItem {
         const abrir = {
             "bloquear": "loginctl lock-session",
             "apagar": "dbus-send --session --dest=org.kde.LogoutPrompt --type=method_call /LogoutPrompt org.kde.LogoutPrompt.promptShutDown",
-            "pantallas": "kcmshell6 kcm_kscreen",
+            "pantallas": "/usr/local/bin/moonos-pantallas",
             "sonido": "kcmshell6 kcm_pulseaudio",
             "procesos": "plasma-systemmonitor",
             "barrajuego": "/usr/local/bin/moonos-barra-juego",

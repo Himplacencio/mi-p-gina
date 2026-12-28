@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""Menú de pantallas de MoonOS (Meta + P, o solo al conectar otro monitor): duplicar, extender a la izquierda o a la derecha…
+
+Reemplaza al de KDE, que en un PC sin pantalla propia toma como principal la primera de su lista y no la de la persona: al
+elegir «izquierda» la otra quedaba a la derecha, y «solo la externa» apagaba la que no era (se comprobó con KScreen 6.8.4).
+Aquí la principal es la que Plasma tiene como principal (la que lleva la barra y el dock), y también se puede cambiar.
+
+    moonos-pantallas                                                abre el menú (con una sola pantalla, los ajustes)
+    moonos-pantallas izquierda|derecha|duplicar|principal|otra      lo hace sin preguntar
+    moonos-pantallas cambiar-principal                              la otra pasa a ser la principal
+    moonos-pantallas estado                                         qué pantallas hay y cuál cuenta como principal
+    moonos-pantallas --servicio                                     lo que llama Plasma en vez de su menú"""
+import glob, json, os, re, subprocess, sys
+from pathlib import Path
+
+SERVICIO, RUTA = "org.kde.kscreen.osdService", "/org/kde/kscreen/osdService"
+DE_KDE = "/usr/lib/kscreen_osd_service"
+MEMORIA = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "moonos/pantallas.json"
+QML = "/usr/share/moonos/pantallas/Pantallas.qml"
+
+
+def leer():
+    """Las pantallas conectadas, según KScreen."""
+    r = subprocess.run(["kscreen-doctor", "-j"], capture_output=True, text=True, timeout=10)
+    return [o for o in json.loads(r.stdout)["outputs"] if o.get("connected")]
+
+
+def propia(o):
+    """La pantalla de un notebook."""
+    return o.get("type") == 7 or bool(re.match(r"(?i)(eDP|LVDS|DSI)", o["name"]))
+
+
+def nombre(o):
+    """El nombre del monitor, que viene escrito en el mismo monitor (EDID): también sirve si está apagado."""
+    if propia(o):
+        return "Notebook"
+    for ruta in glob.glob(f"/sys/class/drm/card*-{o['name']}/edid"):
+        try:
+            d = Path(ruta).read_bytes()
+        except OSError:
+            continue
+        for i in (54, 72, 90, 108):
+            if d[i:i + 5] == b"\0\0\0\xfc\0":
+                n = d[i + 5:i + 18].split(b"\n")[0].decode("latin-1").strip()
+                if n:
+                    return n
+    return o["name"]
+
+
+def modo(o):
+    """El modo que tiene o, si está apagada, el que prefiere el monitor."""
+    modos = {m["id"]: m for m in o["modes"]}
+    for i in [o.get("currentModeId"), *o.get("preferredModes", [])]:
+        if i in modos:
+            return modos[i]
+    return max(modos.values(), key=lambda m: (m["size"]["width"] * m["size"]["height"], m["refreshRate"]), default=None)
+
+
+def medida(o):
+    """Cuánto ocupa en el escritorio: con su escala y si está girada."""
+    m = modo(o)
+    if not m:
+        return 1920, 1080
+    w, h = m["size"]["width"], m["size"]["height"]
+    if o.get("rotation") in (2, 8):
+        w, h = h, w
+    e = o.get("scale") or 1
+    return round(w / e), round(h / e)
+
+
+def clave(pantallas):
+    return " ".join(sorted(o["name"] for o in pantallas))
+
+
+def recordada(pantallas, nueva=None):
+    """La que era (o se eligió como) principal con este mismo juego de monitores: hace falta cuando una está apagada."""
+    try:
+        memoria = json.loads(MEMORIA.read_text())
+        antes = memoria.get(clave(pantallas))
+    except (OSError, ValueError, AttributeError):
+        memoria, antes = {}, None
+    if nueva and nueva != antes:
+        memoria[clave(pantallas)] = nueva
+        try:
+            MEMORIA.parent.mkdir(parents=True, exist_ok=True); MEMORIA.write_text(json.dumps(memoria))
+        except OSError:
+            pass
+    return nueva or antes
+
+
+def principal(pantallas):
+    """La principal de Plasma. Con una apagada: la que lo era con todas encendidas y, si no se sabe, la del notebook."""
+    prendidas = sorted((o for o in pantallas if o["enabled"]), key=lambda o: o.get("priority") or 99)
+    if len(prendidas) == len(pantallas):
+        recordada(pantallas, prendidas[0]["name"])
+        return prendidas[0]
+    era = recordada(pantallas)
+    return next((o for o in pantallas if o["name"] == era), None) or next((o for o in pantallas if propia(o)), None) or (prendidas or pantallas)[0]
+
+
+def ahora(pantallas, p, otra):
+    """Cuál de las opciones es la que está puesta."""
+    if not otra["enabled"]:
+        return "principal"
+    if not p["enabled"]:
+        return "otra"
+    if otra.get("replicationSource") or p.get("replicationSource"):
+        return "duplicar"
+    a, b = p["pos"]["x"], otra["pos"]["x"]
+    if b + medida(otra)[0] <= a:
+        return "izquierda"
+    return "derecha" if a + medida(p)[0] <= b else ""
+
+
+def ordenes(accion, pantallas):
+    """Lo que hay que pedirle a kscreen-doctor (vacío = ya está así)."""
+    p = principal(pantallas)
+    otras = [o for o in pantallas if o is not p]
+    if not otras:
+        return []
+
+    def pon(o, x, prioridad):
+        n = f"output.{o['name']}."
+        r = [n + "enable", n + "mirror.none", n + f"position.{x},0", n + f"priority.{prioridad}"]
+        if not o.get("currentModeId") and modo(o):
+            r.insert(1, n + "mode." + modo(o)["id"])
+        return r
+
+    if accion == "principal":
+        return pon(p, 0, 1) + [f"output.{o['name']}.disable" for o in otras]
+    if accion == "todas":
+        x, r = 0, []
+        for i, o in enumerate([p, *otras]):
+            r += pon(o, x, i + 1); x += medida(o)[0]
+        return r
+    if len(otras) > 1:
+        return []
+    otra = otras[0]
+    if accion == ahora(pantallas, p, otra):
+        return []          # ya está así: no se toca, para no perder si las dejó a distinta altura
+    if accion == "otra":
+        return pon(otra, 0, 1) + [f"output.{p['name']}.disable"]
+    if accion == "duplicar":
+        return pon(p, 0, 1) + [f"output.{otra['name']}.enable", f"output.{otra['name']}.mirror.{p['name']}"]
+    if accion == "izquierda":
+        return pon(otra, 0, 2) + pon(p, medida(otra)[0], 1)
+    if accion == "derecha":
+        return pon(p, 0, 1) + pon(otra, medida(p)[0], 2)
+    return []
+
+
+def cambiar_principal():
+    """La otra pasa a ser la principal. Cada monitor se queda donde está: solo se mudan la barra y el dock."""
+    pantallas = leer()
+    p = principal(pantallas)
+    otras = [o for o in pantallas if o is not p]
+    if len(otras) != 1:
+        return False
+    recordada(pantallas, otras[0]["name"])
+    if p["enabled"] and otras[0]["enabled"]:
+        subprocess.run(["kscreen-doctor", f"output.{otras[0]['name']}.priority.1", f"output.{p['name']}.priority.2"], timeout=20, check=False,
+                       stdout=subprocess.DEVNULL)
+    return True
+
+
+def hacer(accion):
+    if accion == "cambiar-principal":
+        return cambiar_principal()
+    pantallas = leer()
+    lista = ordenes(accion, pantallas)
+    if lista:
+        subprocess.run(["kscreen-doctor", *lista], timeout=20, check=False, stdout=subprocess.DEVNULL)
+    return len(pantallas) > 1
+
+
+def ajustes():
+    subprocess.Popen(["systemsettings", "kcm_kscreen"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def menu(servicio):
+    from PyQt6.QtCore import QCoreApplication, QObject, QTimer, QUrl, pyqtClassInfo, pyqtProperty, pyqtSignal, pyqtSlot
+    from PyQt6.QtDBus import QDBusAbstractAdaptor, QDBusConnection
+    from PyQt6.QtGui import QGuiApplication
+    from PyQt6.QtQml import QQmlApplicationEngine
+    QGuiApplication.setDesktopFileName("moonos-pantallas")
+    app = QGuiApplication(sys.argv[:1])
+    app.setQuitOnLastWindowClosed(False)
+
+    class Datos(QObject):
+        cambio = pyqtSignal()
+        otraVez = pyqtSignal()
+
+        def __init__(self):
+            super().__init__()
+            self._d = {}; self.ventana = None
+            self.motor = QQmlApplicationEngine()
+            self.fin = QTimer(self); self.fin.setSingleShot(True); self.fin.setInterval(60000); self.fin.timeout.connect(app.quit)
+
+        @pyqtProperty("QVariantMap", notify=cambio)
+        def d(self):
+            return self._d
+
+        def mirar(self):
+            pantallas = leer()
+            p = principal(pantallas) if pantallas else None
+            otras = [o for o in pantallas if o is not p]
+
+            def ficha(o):
+                w, h = medida(o)
+                return {"nombre": nombre(o), "ancho": w, "alto": h, "propia": propia(o)}
+            self._d = {"cuantas": len(pantallas), "principal": ficha(p) if p else {}, "otra": ficha(otras[0]) if otras else {},
+                       "nombres": [{"nombre": nombre(o), "principal": o is p} for o in sorted(pantallas, key=lambda o: o["id"])],
+                       "ahora": ahora(pantallas, p, otras[0]) if len(otras) == 1 else ""}
+            self.cambio.emit()
+            return p, otras
+
+        def abrir(self):
+            self.fin.stop()
+            if self.ventana and self.ventana.isVisible():
+                self.otraVez.emit(); return          # Meta + P de nuevo: pasa a la siguiente
+            p, otras = self.mirar()
+            if not otras and not servicio:
+                ajustes(); app.quit(); return
+            if self.ventana is None:
+                self.motor.setInitialProperties({"datos": self})
+                self.motor.load(QUrl.fromLocalFile(QML))
+                if not self.motor.rootObjects():
+                    raise RuntimeError("no se pudo abrir el menú")
+                self.ventana = self.motor.rootObjects()[0]
+            donde = next((s for s in app.screens() if p and s.name() == p["name"]), app.primaryScreen())
+            self.ventana.setScreen(donde)
+            self.ventana.setPosition(donde.geometry().topLeft())     # Qt vuelve a deducir la pantalla según el lugar de la ventana
+            self.ventana.setProperty("abierta", True); self.ventana.show()
+
+        @pyqtSlot(str)
+        def elegir(self, accion):
+            if accion == "ajustes":
+                ajustes()
+            elif accion:
+                hacer(accion)
+            self.cerrado()
+
+        @pyqtSlot()
+        def cambiarPrincipal(self):
+            cambiar_principal(); self.mirar()
+
+        @pyqtSlot()
+        def cerrado(self):
+            if self.ventana:
+                self.ventana.setProperty("abierta", False)      # también si se cierra solo, porque desconectaron el monitor
+                self.ventana.hide()
+            self.fin.start() if servicio else app.quit()
+
+    datos = Datos()
+
+    @pyqtClassInfo("D-Bus Interface", SERVICIO)
+    class Adaptador(QDBusAbstractAdaptor):
+        @pyqtSlot()
+        def showActionSelector(self):
+            QTimer.singleShot(0, abrir)
+
+        @pyqtSlot()
+        def hideOsd(self):
+            datos.cerrado()
+
+    def abrir():
+        try:
+            datos.abrir()
+        except Exception as e:          # si algo falla, el menú de KDE es mejor que ninguno
+            print("moonos-pantallas:", e, file=sys.stderr)
+            if servicio and os.access(DE_KDE, os.X_OK):
+                QDBusConnection.sessionBus().unregisterService(SERVICIO)
+                subprocess.Popen(["busctl", "--user", "call", SERVICIO, RUTA, SERVICIO, "showActionSelector"], start_new_session=True)
+                os.execv(DE_KDE, [DE_KDE])
+            QCoreApplication.exit(1)
+
+    if servicio:
+        datos.adaptador = Adaptador(datos)
+        bus = QDBusConnection.sessionBus()
+        if not bus.registerObject(RUTA, datos) or not bus.registerService(SERVICIO):
+            return 1
+        datos.fin.start()
+    else:
+        QTimer.singleShot(0, abrir)
+    return app.exec()
+
+
+def main():
+    que = sys.argv[1] if len(sys.argv) > 1 else ""
+    if que in ("izquierda", "derecha", "duplicar", "principal", "otra", "todas", "cambiar-principal"):
+        return 0 if hacer(que) else 1
+    if que == "estado":
+        pantallas = leer()
+        p = principal(pantallas)
+        for o in sorted(pantallas, key=lambda o: o["pos"]["x"]):
+            print(("★" if o is p else " "), nombre(o), "·", "{}×{}".format(*medida(o)), "· x =", o["pos"]["x"], "" if o["enabled"] else "· apagada")
+        otras = [o for o in pantallas if o is not p]
+        print("ahora:", ahora(pantallas, p, otras[0]) if len(otras) == 1 else "—")
+        return 0
+    try:
+        return menu(que == "--servicio")
+    except ImportError as e:
+        print("moonos-pantallas:", e, file=sys.stderr)
+        if que == "--servicio" and os.access(DE_KDE, os.X_OK):
+            os.execv(DE_KDE, [DE_KDE])
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

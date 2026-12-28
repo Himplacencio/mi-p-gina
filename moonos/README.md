@@ -86,7 +86,7 @@ moonos/
 | Idioma del modo Live   | `profile/airootfs/etc/locale.conf` (ahora `es_MX.UTF-8`)           |
 | Teclado del modo Live  | `etc/vconsole.conf` y `etc/X11/xorg.conf.d/00-keyboard.conf` (ahora latinoamericano) |
 | Fondo de pantalla      | `usr/share/wallpapers/MoonOS/contents/images/1920x1080.png`        |
-| Logo                   | `usr/share/pixmaps/moonos.png` y `usr/share/moonos/calamares/branding/moonos/logo.png` |
+| Logo e íconos          | `iconos/logos/*.svg`; `iconos/hacer-logos.py` los pone en cada lugar y tamaño |
 | Pasos del instalador   | `usr/share/moonos/calamares/`                                      |
 
 ## Construir en tu propio PC (opcional)

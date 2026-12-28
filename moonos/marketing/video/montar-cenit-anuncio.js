@@ -23,7 +23,7 @@ const G = JSON.parse(fs.readFileSync(path.join(__dirname, 'cenit-anuncio-tiempos
 const W = 1080, H = 1920, FPS = +(process.env.FPS || 30), DUR = G.dur;
 const AIRO = path.join(__dirname, '../../profile/airootfs');
 const FONDO = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(AIRO, 'usr/share/cenit/inicio/fondo.jpg')).toString('base64');
-const ICONO = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(AIRO, 'usr/share/icons/hicolor/scalable/apps/cenit.svg')).toString('base64');
+const ICONO = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(AIRO, '../../iconos/logos/cenit.svg')).toString('base64');
 
 const ACCESOS = [['Y', 'YouTube', '#FF8A8A', '#E0475E'], ['T', 'Twitch', '#B48CFF', '#7F55EE'], ['S', 'Steam', '#6FB8FF', '#2F6FE0'],
                  ['P', 'ProtonDB', '#5FD6B0', '#1F9C7C'], ['D', 'Discord', '#8C9DFF', '#5161E0'], ['M', 'MoonOS', '#FF9BD2', '#D4489A']];

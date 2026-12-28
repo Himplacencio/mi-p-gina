@@ -1,6 +1,6 @@
 #!/bin/bash
-# Prueba en tu PC lo nuevo de MoonOS antes de que salga en la Beta: la isla, el dock, los estilos de «Hazlo tuyo» y el ajuste del
-# micrófono. No pide contraseña y no toca el sistema: todo va a tu carpeta personal, que Plasma mira primero. Cuando la versión
+# Prueba en tu PC lo nuevo de MoonOS antes de que salga en la Beta: la isla, el dock, los estilos de «Hazlo tuyo», el ajuste del
+# micrófono y el menú de pantallas (Meta + P). No pide contraseña y no toca el sistema: todo va a tu carpeta personal, que Plasma mira primero. Cuando la versión
 # publicada llegue a tu PC, esta copia se borra sola (lo hace moonos-user-setup).
 #   bash probar.sh          los pone
 #   bash probar.sh quitar   vuelve a lo que tenías
@@ -17,9 +17,12 @@ archivos=(
 )
 
 # «Hazlo tuyo» y el micrófono: programas aparte, que se abren desde el menú con «(prueba)» en el nombre
-programas=(moonos-estilo moonos-estilo-mac moonos-estilo-noche moonos-estilo-fluido moonos-microfono moonos-bienvenida)
-estilos=(comun.sh dock.js clasico.js widgets.js sin-widgets.js isla.js)
+programas=(moonos-estilo moonos-estilo-mac moonos-estilo-noche moonos-estilo-fluido moonos-microfono moonos-bienvenida moonos-pantallas moonos-despierto)
+estilos=(comun.sh dock.js clasico.js widgets.js sin-widgets.js isla.js sin-pantallas-kde.js)
+pantallas=(Pantallas.qml Dibujo.qml luna.svg)
 icono=icons/hicolor/scalable/apps/moonos-launchpad.svg
+luna=icons/hicolor/scalable/apps/moonos-barra-symbolic.svg
+menu=systemd/user/plasma-kscreen-osd.service.d/60-moonos-prueba.conf     # Meta + P abre el menú de prueba
 sonido=pipewire/pipewire-pulse.conf.d/50-moonos-microfono.conf      # que Discord y los navegadores no suban solos el micrófono
 ajustes="${XDG_CONFIG_HOME:-$HOME/.config}"
 
@@ -31,7 +34,9 @@ quitar() {
             "panels().forEach(function (p) { p.widgets('org.kde.plasma.kickerdash').forEach(function (w) { w.currentConfigGroup = ['General'];
              if (w.readConfig('icon', '') == 'moonos-launchpad') w.writeConfig('icon', 'view-app-grid'); }); });" >/dev/null 2>&1 || true
         rm -rf "${prueba:?}"
-        rm -f "$datos/applications/moonos-prueba-hazlo.desktop" "$datos/applications/moonos-prueba-mic.desktop" "$datos/$icono" "$ajustes/$sonido"
+        rm -f "$datos/applications/moonos-prueba-hazlo.desktop" "$datos/applications/moonos-prueba-mic.desktop" "$datos/$icono" "$datos/$luna" "$ajustes/$sonido" "$ajustes/$menu"
+        rmdir "$ajustes/$(dirname "$menu")" 2>/dev/null || true
+        systemctl --user daemon-reload 2>/dev/null || true; systemctl --user stop plasma-kscreen-osd.service 2>/dev/null || true
     fi
     for p in "${partes[@]}"; do
         if [[ -e "$datos/$p/.prueba" ]]; then rm -rf "${datos:?}/${p:?}"; fi
@@ -59,7 +64,8 @@ for a in "${archivos[@]}"; do
 done
 for a in "${programas[@]}"; do bajar "usr/local/bin/$a" "prueba/bin/$a"; done
 for a in "${estilos[@]}"; do bajar "usr/share/moonos/estilos/$a" "prueba/estilos/$a"; done
-bajar "usr/share/$icono" "$icono"; bajar "etc/$sonido" "$sonido"
+for a in "${pantallas[@]}"; do bajar "usr/share/moonos/pantallas/$a" "prueba/pantallas/$a"; done
+bajar "usr/share/$icono" "$icono"; bajar "usr/share/$luna" "$luna"; bajar "etc/$sonido" "$sonido"
 for p in "${partes[@]}"; do
     if [[ -e "$datos/$p" && ! -e "$datos/$p/.prueba" ]]; then echo "Ya tienes tu propia versión en $datos/$p. No cambié nada."; exit 1; fi
 done
@@ -68,11 +74,13 @@ for p in "${partes[@]}"; do
     mkdir -p "$datos/$(dirname "$p")"; cp -r "$aparte/$p" "$datos/$p"; touch "$datos/$p/.prueba"
 done
 # los programas de prueba se llaman entre ellos, no a los del sistema
-sed -i -E "s#/usr/local/bin/(moonos-(estilo|microfono|bienvenida))#$prueba/bin/\\1#g; s#/usr/share/moonos/estilos#$prueba/estilos#g" \
+sed -i -E "s#/usr/local/bin/(moonos-(estilo|microfono|bienvenida|pantallas|despierto))#$prueba/bin/\\1#g; s#/usr/share/moonos/(estilos|pantallas)#$prueba/\\1#g" \
     "$aparte"/prueba/bin/* "$aparte"/prueba/estilos/*
-mkdir -p "$(dirname "$prueba")" "$datos/$(dirname "$icono")" "$datos/applications" "$ajustes/$(dirname "$sonido")"
+mkdir -p "$(dirname "$prueba")" "$datos/$(dirname "$icono")" "$datos/applications" "$ajustes/$(dirname "$sonido")" "$ajustes/$(dirname "$menu")"
 cp -r "$aparte/prueba" "$prueba"; chmod 755 "$prueba"/bin/*
-cp "$aparte/$icono" "$datos/$icono"; cp "$aparte/$sonido" "$ajustes/$sonido"
+cp "$aparte/$icono" "$datos/$icono"; cp "$aparte/$luna" "$datos/$luna"; cp "$aparte/$sonido" "$ajustes/$sonido"
+printf '[Service]\nExecStart=\nExecStart="%s" --servicio\nTimeoutStartSec=40\n' "$prueba/bin/moonos-pantallas" > "$ajustes/$menu"
+systemctl --user daemon-reload 2>/dev/null || true; systemctl --user stop plasma-kscreen-osd.service 2>/dev/null || true
 lanzador() { printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nIcon=%s\n' "$2" "$3" "$4" > "$datos/applications/$1.desktop"; }
 lanzador moonos-prueba-hazlo "Hazlo tuyo (prueba)" "$prueba/bin/moonos-bienvenida --siempre --pagina 1" moonos
 lanzador moonos-prueba-mic "Ajustar el micrófono (prueba)" "$prueba/bin/moonos-microfono" audio-input-microphone
@@ -82,4 +90,5 @@ sleep 2
 setsid -f "$prueba/bin/moonos-bienvenida" --siempre --pagina 1 >/dev/null 2>&1 || true
 setsid -f "$prueba/bin/moonos-microfono" >/dev/null 2>&1 || true
 echo "Listo. Se abrieron «Ajustar el micrófono» y «Hazlo tuyo» (también quedan en el menú, con «prueba» en el nombre)."
+echo "Con Meta + P se abre el menú de pantallas, y en «Hazlo tuyo» → «Energía y bloqueo» está la casilla para que el PC no se duerma."
 echo "Pasa el puntero por la isla de arriba y prueba el dock. Para volver a lo de antes, corre lo mismo con «quitar»."

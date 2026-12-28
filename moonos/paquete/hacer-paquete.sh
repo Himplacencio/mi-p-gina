@@ -49,6 +49,7 @@ incluir=(
   usr/share/kwin/effects/moonos-menu usr/share/kwin/effects/moonos-burbuja
   usr/local/bin/moonos-estilo-fluido usr/local/bin/moonos-letra usr/local/bin/moonos-microfono usr/share/applications/moonos-microfono.desktop etc/xdg/autostart/moonos-microfono.desktop etc/pipewire/pipewire-pulse.conf.d/50-moonos-microfono.conf usr/local/bin/moonos-fondos usr/share/moonos/fondos usr/share/fonts/moonos
   usr/share/applications/moonos-fondos.desktop usr/share/kglobalaccel/moonos-fondos.desktop
+  usr/local/bin/moonos-pantallas usr/share/moonos/pantallas usr/lib/systemd/user/plasma-kscreen-osd.service.d usr/local/bin/moonos-despierto
   usr/share/plasma/plasmoids/org.moonos.dia usr/share/plasma/wallpapers/org.moonos.bloqueo
   usr/share/wallpapers/MoonOS-Dunas usr/share/wallpapers/MoonOS-Cumbre usr/share/wallpapers/MoonOS-Panal usr/share/wallpapers/MoonOS-Bosque
   usr/share/wallpapers/MoonOS-Rojo usr/share/wallpapers/MoonOS-Aurora usr/share/wallpapers/MoonOS-Atardecer usr/share/wallpapers/MoonOS-Abismo

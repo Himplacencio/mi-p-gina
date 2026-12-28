@@ -187,6 +187,14 @@ PlasmoidItem {
     // deja la barra visible mientras se vea una ventana «hija» de ella: por eso la lupa se marca como hija.
     readonly property var ventanaBarra: root.Window.window
     onVentanaBarraChanged: atarLupa()
+    // si la barra se va a otra pantalla (o cambia de lugar) con el mouse encima, la lupa va con ella: antes los íconos
+    // grandes se quedaban solos en la pantalla de antes hasta mover el mouse
+    Connections {
+        target: root.ventanaBarra
+        function onScreenChanged() { if (root.lupaAbierta) Qt.callLater(root.ubicarLupa) }
+        function onXChanged() { if (root.lupaAbierta) Qt.callLater(root.ubicarLupa) }
+        function onYChanged() { if (root.lupaAbierta) Qt.callLater(root.ubicarLupa) }
+    }
     function atarLupa() {
         try {
             if (ventanaBarra && lupa.transientParent !== ventanaBarra) lupa.transientParent = ventanaBarra;

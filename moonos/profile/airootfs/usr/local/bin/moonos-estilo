@@ -35,6 +35,10 @@ barra)
     if [[ "$v" == dock ]]; then
         [[ -e "$conf/moonos-estilo-noche" ]] && dock_gris true
         [[ -e "$conf/moonos-estilo-fluido" ]] && pildoras true
+    fi
+    # la barra nueva trae de vuelta el menú de pantallas de KDE (la bandeja se arma un momento después)
+    if [[ -f "$E/sin-pantallas-kde.js" ]]; then
+        for _ in 1 2 3 4 5 6; do sleep 1; js "$(cat "$E/sin-pantallas-kde.js")" | grep -q 'bandeja lista' && break; done
     fi ;;
 widgets)
     if [[ "$v" == si ]]; then js "$(cat "$E/widgets.js")" >/dev/null; else js "$(cat "$E/sin-widgets.js")" >/dev/null; fi ;;

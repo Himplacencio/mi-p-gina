@@ -1,0 +1,48 @@
+#!/bin/bash
+# =============================================================
+#  moonos-despierto [siempre|normal|estado]
+#  Que el PC no se duerma solo: ni suspenderse, ni bloquearse, ni apagar la pantalla por inactividad.
+#  KDE lo reparte en cuatro lugares (enchufado, con batería, batería baja y el bloqueo, que va en otra página) y cambiar uno
+#  solo no alcanza: con «no suspender» puesto, igual se bloqueaba a los 5 minutos y un minuto después apagaba la pantalla.
+#  Bloquear, suspender o cerrar la tapa a mano sigue igual. «normal» devuelve lo que la persona tenía antes.
+#  Está en Bienvenida → «Hazlo tuyo» → «Energía y bloqueo».
+# =============================================================
+shopt -s extglob
+antes="${XDG_CONFIG_HOME:-$HOME/.config}/moonos/antes-despierto"
+# archivo | grupo | subgrupo | clave | valor para no dormirse
+lista=("kscreenlockerrc|Daemon||Autolock|false")
+for p in AC Battery LowBattery; do
+    lista+=("powerdevilrc|$p|SuspendAndShutdown|AutoSuspendAction|0" "powerdevilrc|$p|Display|TurnOffDisplayWhenIdle|false" "powerdevilrc|$p|Display|DimDisplayWhenIdle|false")
+done
+
+# separa una línea de la lista en $f (archivo), $g (los grupos), $k (clave) y $v (valor)
+parte() { local a b; IFS='|' read -r f a b k v <<<"$1"; g=(--group "$a"); [[ -z "$b" ]] || g+=(--group "$b"); }
+leer() { kreadconfig6 --file "$f" "${g[@]}" --key "$k" 2>/dev/null; }
+puesto() { local l; for l in "${lista[@]}"; do parte "$l"; [[ "$(leer)" == "$v" ]] || return 1; done; }
+avisar() {   # que lo tomen ahora, sin cerrar sesión
+    busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.kde.screensaver configure >/dev/null 2>&1
+    busctl --user call org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement org.kde.Solid.PowerManagement refreshStatus >/dev/null 2>&1
+    return 0
+}
+
+case "${1:-estado}" in
+    siempre)
+        if ! puesto; then
+            mkdir -p "${antes%/*}"
+            for l in "${lista[@]}"; do parte "$l"; echo "${l%|*}|$(leer)"; done > "$antes"
+            for l in "${lista[@]}"; do parte "$l"; kwriteconfig6 --file "$f" "${g[@]}" --key "$k" "$v"; done
+        fi
+        avisar ;;
+    normal)
+        if puesto; then
+            if [[ -s "$antes" ]]; then mapfile -t lista < "$antes"; else lista=("${lista[@]/%|*([^|])/|}"); fi
+            for l in "${lista[@]}"; do
+                parte "$l"
+                if [[ -n "$v" ]]; then kwriteconfig6 --file "$f" "${g[@]}" --key "$k" "$v"; else kwriteconfig6 --file "$f" "${g[@]}" --key "$k" --delete; fi
+            done
+            rm -f "$antes"
+        fi
+        avisar ;;
+    estado) if puesto; then echo siempre; else echo normal; fi ;;
+    *) sed -n '3,9s/^# *//p' "$0"; exit 1 ;;
+esac

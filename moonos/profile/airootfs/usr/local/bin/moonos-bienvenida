@@ -93,6 +93,8 @@ def plasma_script(js):
 
 ESTILO = "/usr/local/bin/moonos-estilo"
 MICROFONO = "/usr/local/bin/moonos-microfono"
+PANTALLAS = "/usr/local/bin/moonos-pantallas"
+DESPIERTO = "/usr/local/bin/moonos-despierto"
 SONIDO_INICIO = str(Path(__file__).resolve().with_name("moonos-sonido-inicio"))
 
 
@@ -616,6 +618,27 @@ class Bienvenida(QMainWindow):
             mic = QPushButton("🎙  Ajustar el micrófono")
             mic.clicked.connect(lambda: run(MICROFONO))
             c.lay.addWidget(row(mic))
+            v.addWidget(c)
+
+        # Pantallas
+        if Path(PANTALLAS).exists():
+            c = Card("Pantallas", "Si tienes más de un monitor: duplicar, extender a la izquierda o a la derecha, usar solo uno y elegir cuál es "
+                                  "la principal (la que lleva la barra y el dock). También se abre con Meta + P.")
+            pan = QPushButton("🖥  Elegir cómo usar las pantallas")
+            pan.clicked.connect(lambda: run(PANTALLAS))
+            c.lay.addWidget(row(pan))
+            v.addWidget(c)
+
+        # Energía y bloqueo
+        if Path(DESPIERTO).exists():
+            c = Card("Energía y bloqueo")
+            des = QCheckBox("Nunca suspender ni bloquear el PC por inactividad")
+            des.setChecked(subprocess.run([DESPIERTO, "estado"], capture_output=True, text=True, check=False).stdout.strip() == "siempre")
+            des.toggled.connect(lambda on: (run(DESPIERTO, "siempre" if on else "normal"),
+                                            self.notify("El PC se queda siempre encendido" if on else "El PC vuelve a descansar cuando no lo usas")))
+            c.lay.addWidget(des)
+            c.lay.addWidget(detalle("Tampoco se apaga la pantalla, ni enchufado ni con batería (así la batería dura menos). "
+                                    "Cuando quieras, puedes bloquearlo con Meta + L o suspenderlo tú."))
             v.addWidget(c)
 
         # Efectos

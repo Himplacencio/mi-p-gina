@@ -1080,6 +1080,16 @@ def entender(dicho):
         return r("¿Seguro que quieres apagar el computador?", run=["systemctl", "poweroff"], confirmar="Sí, apagar")
     if tiene(r"\b(reinicia|reiniciar)\b"):
         return r("¿Seguro que quieres reiniciar el computador?", run=["systemctl", "reboot"], confirmar="Sí, reiniciar")
+    if tiene(r"\b(no|nunca|jamas) (quiero que )?([mst]e )?(suspend[ae]s?|bloquees?|duermas?|hibernes?|apagues? la pantalla)\b(?<!suspende)|siempre (encendid|prendid|despiert)") \
+            and os.path.exists("/usr/local/bin/moonos-despierto"):
+        return r("Listo: el PC no se va a suspender ni a bloquear solo. Si quieres volver a lo de antes, está en Bienvenida, en Hazlo tuyo.",
+                 run=["/usr/local/bin/moonos-despierto", "siempre"])
+    if tiene(r"\b(pantallas|monitores)\b|\b(segund[ao]|otr[ao]|dos|extiend\w+|extend\w+|duplica\w*) (la |el )?(pantalla|monitor)|(pantalla|monitor) (principal|extern[ao])") \
+            and not tiene(r"captura|\bjuego|graba") and os.path.exists("/usr/local/bin/moonos-pantallas"):
+        lado = "izquierda" if tiene(r"\bizquierda\b") else "derecha" if tiene(r"\bderecha\b") else "duplicar" if tiene(r"\bduplica") else ""
+        if lado:
+            return r("Listo, así quedan tus pantallas.", run=["/usr/local/bin/moonos-pantallas", lado])
+        return r("Abro el menú de pantallas. También puedes abrirlo con Meta y la letra P.", run=["/usr/local/bin/moonos-pantallas"])
     if tiene(r"\bbloquea|bloquear\b"):
         return r("Listo, bloqueo la pantalla.", run=["loginctl", "lock-session"])
 

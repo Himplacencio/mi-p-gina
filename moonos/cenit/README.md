@@ -16,7 +16,7 @@ Reemplaza al MoonBrowser viejo (Qt WebEngine), que se borró en diciembre de 202
   MoonOS, claro y oscuro) y `userContent.css`.
 - `usr/share/cenit/inicio/`: página de inicio y de pestaña nueva (hora, saludo, búsqueda con
   DuckDuckGo y accesos que se pueden agregar y quitar). No se conecta a internet hasta que buscas.
-- `usr/share/applications/cenit.desktop` e ícono `usr/share/icons/hicolor/scalable/apps/cenit.svg`.
+- `usr/share/applications/cenit.desktop` e ícono `cenit.png` en cada tamaño de `usr/share/icons/hicolor/` (se dibuja con `moonos/iconos/hacer-logos.py`).
 - uBlock Origin viene del paquete `firefox-ublock-origin` de Arch.
 
 ## Prueba

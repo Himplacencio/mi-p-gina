@@ -155,6 +155,17 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
 - **Micrófono saturado (28 de diciembre, lo reportó el dueño en su PC):** PipeWire pone los micrófonos al 100 %, y en muchas placas eso incluye todo el refuerzo (hasta 60 dB). `moonos-microfono` lo baja una vez por micrófono al
   iniciar sesión (solo si sigue justo al 100 %) y tiene una ventana que mide la voz y lo ajusta. `50-moonos-microfono.conf` impide que Discord y los navegadores lo suban solos. Se probó con un micrófono virtual:
   **falta que el dueño lo confirme en su PC**.
+- **Pantallas al revés (28 de diciembre, lo reportó el dueño):** el menú de KDE (Meta + P, y el de la bandeja) toma como «principal» la primera pantalla de su lista cuando no hay una de notebook, no la que la persona eligió: por eso
+  «izquierda» dejaba la otra a la derecha y «solo la externa» apagaba la que no era (`osdaction.cpp` de KScreen; se comprobó en 6.8.4 y sigue así en su versión de desarrollo). Lo reemplaza `moonos-pantallas` (`usr/share/moonos/pantallas/`), que ocupa el mismo
+  lugar en D-Bus con `plasma-kscreen-osd.service.d/50-moonos.conf` y, si no puede abrirse, llama al de KDE. También elige la principal (la que lleva la barra y el dock) sin mover los monitores. El de la bandeja se quita con `sin-pantallas-kde.js`. Lo que se aprendió:
+  - Un menú que se abre debajo del puntero quieto recibe un aviso de movimiento igual: comparar la posición antes de elegir algo (elegía solo la tarjeta de abajo).
+  - `setScreen()` en una ventana *layer shell* no basta: Qt deduce la pantalla por su posición, así que hay que mover también la ventana.
+  - **Falta verlo en el PC del dueño con sus dos monitores.**
+- **«Se suspende igual» (28 de diciembre, lo reportó el dueño):** KDE reparte esto en cuatro lugares (enchufado, con batería, batería baja y el bloqueo, en otra página). Con solo «no suspender», igual se bloquea a los 5 minutos y un minuto después apaga
+  la pantalla. `moonos-despierto [siempre|normal|estado]` cambia todo junto, lo aplica al momento y guarda lo que había para devolverlo. Casilla en Bienvenida → «Hazlo tuyo» → «Energía y bloqueo», y frase de Luna. Se probó con el bloqueo de verdad y un logind de
+  mentira que anota quién pide suspender; **falta que el dueño lo confirme en su PC**.
+- **Logos (28 de diciembre, los eligió el dueño):** «Creciente» para MoonOS y «Cometa» para Cenit. Se dibujan con `moonos/iconos/hacer-logos.py` (los originales en `moonos/iconos/logos/`) y van en PNG por tamaño: el SVG de Qt no sabe recortar ni hacer
+  sombras, y a 32 px o menos usan una versión más simple. El botón del menú usa `moonos-barra-symbolic`, de una tinta, que toma el color de la barra. Las apps de Android todavía tienen la luna anterior: cambia con su próxima versión.
 - **Sonido de encendido (28 de diciembre):** el dueño pidió quitar la animación del «hello» (`moonos-hola`, borrada) y el saludo de Luna, y dejar solo un sonido. `moonos-sonido-inicio` lo toca una vez por
   encendido; se dibuja desde cero con `moonos/sonidos/hacer-sonido.py` (el dueño eligió «eclipse»; el primero le sonó muy agudo) y se apaga en Bienvenida → «Hazlo tuyo». Quien ya tenía apagado el saludo de Luna sigue sin sonido.
 - **Micrófono de Luna y Eclipse (28 de diciembre):** `pw-record` de PipeWire 1.6, sin `--raw`, entrega un archivo AU con los bytes al revés y Vosk solo oye ruido. Falta probarlo con un micrófono de verdad.

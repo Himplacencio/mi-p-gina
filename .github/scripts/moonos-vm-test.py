@@ -257,6 +257,15 @@ if mon_path:
     monitor("sendkey meta_l-ctrl-i")
     time.sleep(2)
     shot("5h-isla-cerrada")
+    # Meta + P: el menú de pantallas de MoonOS en vez del de KDE (aquí hay un solo monitor y lo dice)
+    monitor("sendkey meta_l-p")
+    time.sleep(6)
+    shot("5i-menu-de-pantallas")
+    monitor("sendkey esc")
+    run("systemctl --user status plasma-kscreen-osd.service --no-pager | grep -E 'Active|moonos-pantallas|kscreen_osd'; moonos-pantallas estado; "
+        "grep -cE '^extraItems=.*org.kde.kscreen' ~/.config/plasma-org.kde.plasma.desktop-appletsrc", 5)
+    # la casilla «Nunca suspender ni bloquear»
+    run("moonos-despierto siempre; moonos-despierto; cat ~/.config/powerdevilrc; moonos-despierto normal; moonos-despierto", 5)
     # Estilo fluido (viene puesto en las instalaciones nuevas): efectos, Modo juego, carrusel de fondos y bloqueo
     run("cat ~/.config/moonos-estilo-fluido; busctl --user get-property org.kde.KWin /Effects org.kde.kwin.Effects loadedEffects | tr ' ' '\\n' | grep -E 'moonos|scale|sliding'; "
         "kreadconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin", 4)
