@@ -1380,48 +1380,8 @@ if len(sys.argv) > 2 and sys.argv[1] == "--decir":  # dice el texto en voz alta 
     if _c.get("activa", True) and _c.get("voz") != "ninguna":
         hablar(" ".join(sys.argv[2:]), _c, esperar=True)
     sys.exit(0)
-if len(sys.argv) > 1 and sys.argv[1] == "--saludar":  # al iniciar el PC: «Buenos días, Ana» (una vez por encendido)
-    _c = leer_conf()
-    try:
-        _arranque = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
-    except OSError:
-        _arranque = ""
-    _marca = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "moonos" / "saludo-arranque"
-    try:
-        _ya = _marca.read_text().strip() == _arranque
-    except OSError:
-        _ya = False
-    if (_ya or es_live() or not _c.get("configurada") or not _c.get("activa", True)
-            or _c.get("saludo_inicio") is False):
-        sys.exit(0)
-    _marca.parent.mkdir(parents=True, exist_ok=True); _marca.write_text(_arranque)
-    if "--ya" not in sys.argv:
-        __import__("time").sleep(5)  # que el escritorio y el sonido terminen de cargar
-    _n = (_c.get("nombre") or "").strip()
-    # Bienvenida animada: «hello» escrito a mano y el nombre debajo (moonos-hola); Luna dice «Hola, Ana».
-    # Si no se puede mostrar (o se apagó en ajustes con "hola_animado": false), queda el aviso de siempre.
-    _anim = None
-    if _c.get("hola_animado", True) and shutil.which("moonos-hola"):
-        try:
-            _anim = subprocess.Popen(["moonos-hola", _n] if _n else ["moonos-hola"], stderr=subprocess.DEVNULL)
-        except OSError:
-            _anim = None
-    if _anim is not None:
-        _txt = f"Hola, {_n}." if _n else "¡Hola!"
-        __import__("time").sleep(8.5)  # cuando se empieza a escribir el nombre
-        if _c.get("voz") != "ninguna" and _anim.poll() in (None, 0):
-            hablar(_txt, _c, esperar=True)
-        try:
-            _anim.wait(timeout=30)
-        except subprocess.TimeoutExpired:
-            _anim.kill()
-        sys.exit(0)
-    _txt = f"{saludo_hora()}, {_n}." if _n else f"¡{saludo_hora()}!"
-    subprocess.run(["notify-send", "-a", nombre_asistente(_c), "-i", icono_asistente(_c), nombre_asistente(_c), _txt],
-                   check=False, stderr=subprocess.DEVNULL)
-    if _c.get("voz") != "ninguna":
-        hablar(_txt, _c, esperar=True)
-    sys.exit(0)
+if len(sys.argv) > 1 and sys.argv[1] == "--saludar":
+    sys.exit(0)  # el saludo al encender se quitó: ahora suena moonos-sonido-inicio. Queda por los PCs que aún tengan el inicio automático viejo.
 if len(sys.argv) > 3 and sys.argv[1] == "--decir-archivo":
     _c = leer_conf()
     if _c.get("voz") == "ninguna":
@@ -2239,9 +2199,6 @@ class Ajustes(QWidget):
         f, c = tarjeta("Activar a Luna", f"Ábrela con {ATAJO} o con su ícono en el dock, y háblale o escríbele.")
         act = QCheckBox("Luna activada"); act.setChecked(self.conf.get("activa", True))
         act.toggled.connect(lambda on: self._cambia("activa", on)); c.addWidget(act)
-        sal = QCheckBox("Saludarme por mi nombre al encender el PC («Buenos días, …»)")
-        sal.setChecked(self.conf.get("saludo_inicio", True))
-        sal.toggled.connect(lambda on: self._cambia("saludo_inicio", on)); c.addWidget(sal)
         abrir = QPushButton("🌙  Hablar con Luna ahora"); abrir.setObjectName("principal")
         abrir.clicked.connect(lambda: subprocess.Popen([sys.argv[0]], start_new_session=True))
         fila = QHBoxLayout(); fila.addWidget(abrir); fila.addStretch(1); c.addLayout(fila)
