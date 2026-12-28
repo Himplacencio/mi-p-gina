@@ -131,6 +131,9 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   `org.kde.plasma.icon` que no crece. `recogerSueltos()` en `org.moonos.dock` lo fija en el dock y quita el suelto (solo apps: las carpetas y páginas se quedan).
 - **La pantalla se bloqueaba jugando con mando (26 de diciembre, lo reportó el dueño):** en la máquina virtual pasa siempre: KWin 6.8 trae un detector de mandos (`gamecontroller`), pero viene
   sin cargar (no sale en `LoadedPlugins`). `moonos-mando` (autostart) pide que no se bloquee mientras se usa y lo retira al minuto de soltarlo. Prueba: `moonos-mando.yml`.
+- **Sonido de encendido (28 de diciembre):** el dueño pidió quitar la animación del «hello» (`moonos-hola`, borrada) y el saludo de Luna, y dejar solo un sonido. `moonos-sonido-inicio` lo toca una vez por
+  encendido; se dibuja desde cero con `moonos/sonidos/hacer-sonido.py` (el dueño eligió «eclipse»; el primero le sonó muy agudo) y se apaga en Bienvenida → «Hazlo tuyo». Quien ya tenía apagado el saludo de Luna sigue sin sonido.
+- **Micrófono de Luna y Eclipse (28 de diciembre):** `pw-record` de PipeWire 1.6, sin `--raw`, entrega un archivo AU con los bytes al revés y Vosk solo oye ruido. Falta probarlo con un micrófono de verdad.
 - **Dock nuevo:** activar el cambio automático para los PCs ya instalados (`moonos-dock-nuevo`,
   apagado con `MOONOS_DOCK_NUEVO`) después de que el dueño lo pruebe en su PC.
 - **Estilo macOS (diciembre de 2026):** íconos «MoonOS-Sur» (WhiteSur **sin el logo ni los íconos de Apple**:
