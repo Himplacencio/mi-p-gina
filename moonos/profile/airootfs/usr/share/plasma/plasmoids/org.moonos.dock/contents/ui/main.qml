@@ -177,7 +177,18 @@ PlasmoidItem {
         }
         return s;
     }
+    // La lupa es otra ventana: al pasar el mouse a ella, la barra (que se esconde sola cuando hay una ventana
+    // encima) creía que el mouse se había ido y se escondía, y los íconos grandes quedaban flotando. Plasma
+    // deja la barra visible mientras se vea una ventana «hija» de ella: por eso la lupa se marca como hija.
+    readonly property var ventanaBarra: root.Window.window
+    onVentanaBarraChanged: atarLupa()
+    function atarLupa() {
+        try {
+            if (ventanaBarra && lupa.transientParent !== ventanaBarra) lupa.transientParent = ventanaBarra;
+        } catch (e) { console.log("moonos-dock: no se pudo atar la lupa a la barra:", e) }
+    }
     function ubicarLupa() {
+        atarLupa();
         var g = fila.mapToGlobal(0, 0);
         lupa.x = Math.round(g.x - extraLado);
         lupa.y = Math.round(g.y + fila.height - lupaCaja.height);
