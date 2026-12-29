@@ -99,3 +99,22 @@ las más pequeñas), qué significa y que mientras tanto Fortnite se juega en la
 Las fotos no van en el repositorio: `correo.jpg` (con el logo, los nombres y el correo tapados) y `terminal.jpg`.
 
     node montar-fortnite-respuesta.js <carpeta-fotos> salida.mp4 [--sonido archivo]
+
+## Video: ya puedes apoyar MoonOS (`donaciones/`, 9:16, unos 34 s)
+
+Lo pidió el dueño el 28 de diciembre de 2026, al encender el botón de Ko-fi de la página. La luna va creciendo mientras se
+cuenta, y la página que sale en el celular es la de verdad (`index.html`). La música es propia (`sonido.py`).
+
+    cd donaciones
+    python3 sonido.py musica.wav [voz.wav]      # con voz, la música baja sola mientras se habla
+    node montar.js video musica.wav salida.mp4
+
+Los segundos de cada frase están en `tiempos.json`: cuando llegue la voz, se miden con `silencedetect` y se cambian ahí.
+Texto para la voz:
+
+> MoonOS es gratis. Y lo va a seguir siendo. Pero hacerlo lleva tiempo, y hacen falta herramientas. Por eso, ya puedes
+> apoyar el proyecto. Entra a moonoslinux punto com, busca «Apoya el proyecto», y toca Donar. Con eso vamos a comprar
+> mejores herramientas, probar MoonOS en más equipos y sacar más mejoras. ¿No puedes donar? No pasa nada. Úsalo,
+> cuéntanos qué falla, y compártelo. Gracias.
+
+No prometer montos, fechas ni premios a cambio: donar es voluntario y la descarga es la misma para todos.

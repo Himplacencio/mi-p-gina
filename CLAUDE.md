@@ -122,6 +122,9 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
 
 ## Pendiente (al 3 de diciembre de 2026)
 
+- **Donaciones (28 de diciembre de 2026):** el botón de la página («Apoya el proyecto») lleva a https://ko-fi.com/moonos (`DONATE_URL` en `index.html`). El video que lo cuenta está en `moonos/marketing/video/donaciones/`;
+  falta la voz del dueño. No prometer montos, fechas ni premios a cambio.
+
 - **Video «cómo actualizar con Luna»:**
   - la voz está en `moonos/marketing/video/voz-actualizar.mp3` (37 s);
   - la grabación de la VM se hizo con el modo `actualizar`;
