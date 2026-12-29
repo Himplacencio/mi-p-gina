@@ -84,6 +84,11 @@ PlasmoidItem {
             }
         }
     }
+    // al cambiar el tema de íconos, Plasma dejaba en el dock los del tema anterior: se piden de nuevo
+    property bool renovar: false
+    readonly property string temaIconos: Plasmoid.configuration.iconos || ""
+    onTemaIconosChanged: { renovar = true; finRenovar.restart() }
+    Timer { id: finRenovar; interval: 60; onTriggered: root.renovar = false }
     property bool copiando: false
     property bool porUsuario: false
     function fijarOQuitar(url, fijada) {
@@ -177,7 +182,26 @@ PlasmoidItem {
         }
         return s;
     }
+    // La lupa es otra ventana: al pasar el mouse a ella, la barra (que se esconde sola cuando hay una ventana
+    // encima) creía que el mouse se había ido y se escondía, y los íconos grandes quedaban flotando. Plasma
+    // deja la barra visible mientras se vea una ventana «hija» de ella: por eso la lupa se marca como hija.
+    readonly property var ventanaBarra: root.Window.window
+    onVentanaBarraChanged: atarLupa()
+    // si la barra se va a otra pantalla (o cambia de lugar) con el mouse encima, la lupa va con ella: antes los íconos
+    // grandes se quedaban solos en la pantalla de antes hasta mover el mouse
+    Connections {
+        target: root.ventanaBarra
+        function onScreenChanged() { if (root.lupaAbierta) Qt.callLater(root.ubicarLupa) }
+        function onXChanged() { if (root.lupaAbierta) Qt.callLater(root.ubicarLupa) }
+        function onYChanged() { if (root.lupaAbierta) Qt.callLater(root.ubicarLupa) }
+    }
+    function atarLupa() {
+        try {
+            if (ventanaBarra && lupa.transientParent !== ventanaBarra) lupa.transientParent = ventanaBarra;
+        } catch (e) { console.log("moonos-dock: no se pudo atar la lupa a la barra:", e) }
+    }
     function ubicarLupa() {
+        atarLupa();
         var g = fila.mapToGlobal(0, 0);
         lupa.x = Math.round(g.x - extraLado);
         lupa.y = Math.round(g.y + fila.height - lupaCaja.height);
@@ -232,7 +256,7 @@ PlasmoidItem {
 
                     Kirigami.Icon {
                         id: iconoGrande
-                        source: grande.model.decoration
+                        source: root.renovar ? "" : grande.model.decoration
                         width: Math.round(root.icono * root.zoom); height: width
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: parent.height - height - root.margen - (grande.abajo ? grande.abajo.rebote : 0)
@@ -320,7 +344,7 @@ PlasmoidItem {
 
                 Kirigami.Icon {
                     id: imagen
-                    source: tarea.model.decoration
+                    source: root.renovar ? "" : tarea.model.decoration
                     // se dibuja al tamaño grande y se achica en reposo: así no se pixela al crecer
                     width: Math.round(root.icono * root.zoom)
                     height: width

@@ -1,0 +1,69 @@
+name: El dock no se queda pegado
+
+# Mueve el mouse por el dock y abre ventanas con el teclado en dos máquinas virtuales: una con el dock que trae la
+# ISO («viejo») y otra con el del repositorio («nuevo»). Lo contó la gente en el Discord (28 de diciembre de 2026).
+on:
+  workflow_dispatch:
+    inputs:
+      iso_de_ejecucion:
+        description: 'Número de la ejecución de «Construir ISO de MoonOS» con la ISO que se quiere probar'
+        required: false
+  push:
+    branches: ['claude/**']
+    paths:
+      - '.github/workflows/moonos-dock.yml'
+      - '.github/scripts/moonos-dock-*.py'
+      - 'moonos/profile/airootfs/usr/share/plasma/plasmoids/org.moonos.dock/**'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  dock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        variante: [viejo, nuevo]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github
+            moonos/profile/airootfs/usr/share/plasma/plasmoids
+      - uses: actions/download-artifact@v4
+        with:
+          name: moonos-iso
+          path: /tmp/iso
+          run-id: ${{ inputs.iso_de_ejecucion || '51818817598' }}
+          github-token: ${{ github.token }}
+      - name: Encender y usar el dock
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 xorriso ffmpeg >/dev/null
+          mkdir -p /tmp/vm /tmp/p; ISO="$(ls /tmp/iso/*.iso | head -1)"
+          LABEL="$(xorriso -indev "$ISO" -pvd_info 2>/dev/null | sed -n 's/^Volume Id *: *//p')"
+          xorriso -osirrox on -indev "$ISO" -extract /arch/boot/x86_64/vmlinuz-linux-zen /tmp/vm/vmlinuz \
+            -extract /arch/boot/x86_64/initramfs-linux-zen.img /tmp/vm/initrd.img
+          cp .github/scripts/moonos-dock-preparar.py /tmp/p/preparar.py
+          cp moonos/profile/airootfs/usr/share/plasma/plasmoids/org.moonos.dock/contents/ui/main.qml /tmp/p/
+          xorriso -as mkisofs -quiet -r -J -V PRUEBA -o /tmp/vm/prueba.iso /tmp/p
+          sudo qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 6144 -kernel /tmp/vm/vmlinuz -initrd /tmp/vm/initrd.img \
+            -append "archisobasedir=arch archisolabel=$LABEL cow_spacesize=50% console=tty0 console=ttyS0,115200" \
+            -drive file="$ISO",media=cdrom,readonly=on -drive file=/tmp/vm/prueba.iso,media=cdrom,readonly=on -device virtio-vga,xres=1920,yres=1080 -display none \
+            -nic user,model=virtio-net-pci -device qemu-xhci -device usb-tablet \
+            -serial unix:/tmp/vm/serie.sock,server,nowait -qmp unix:/tmp/vm/qmp.sock,server,nowait -daemonize -pidfile /tmp/vm/qemu.pid
+          sudo chmod 666 /tmp/vm/*.sock
+          set +e; python3 .github/scripts/moonos-dock-test.py /tmp/vm ${{ matrix.variante }} | tee /tmp/vm/r.txt; R=${PIPESTATUS[0]}
+          tail -1 /tmp/vm/r.txt >> "$GITHUB_STEP_SUMMARY"
+          sudo chmod a+r /tmp/vm/*.ppm; mkdir /tmp/fotos; cp /tmp/vm/r.txt /tmp/vm/serie.log /tmp/fotos/
+          for f in /tmp/vm/*.ppm; do ffmpeg -v error -i "$f" -vf scale=1280:-1 "/tmp/fotos/$(basename "$f" .ppm).png"; done
+          tail -30 /tmp/vm/serie.log | cut -c1-250
+          exit $R
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dock-${{ matrix.variante }}
+          path: /tmp/fotos
+          retention-days: 7

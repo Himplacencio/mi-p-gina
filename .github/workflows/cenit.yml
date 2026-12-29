@@ -36,6 +36,7 @@ jobs:
           A=moonos/profile/airootfs
           cp -r $A/usr/share/cenit /usr/share/
           cp $A/usr/lib/firefox/cenit.cfg /usr/lib/firefox/
+          ln -f /usr/lib/firefox/firefox /usr/lib/firefox/cenit      # en MoonOS lo hace 92-moonos-cenit.hook
           cp $A/usr/lib/firefox/defaults/pref/cenit.js /usr/lib/firefox/defaults/pref/
           install -m755 $A/usr/local/bin/cenit /usr/local/bin/cenit
           useradd -m prueba

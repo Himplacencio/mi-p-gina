@@ -957,6 +957,9 @@ def charla_extra(t, r, tiene):
         return r("Enciendo el Bluetooth.", run=["bluetoothctl", "power", "on"])
     if tiene(r"\b(desactiva|apaga)\b.*\bbluetooth\b"):
         return r("Apago el Bluetooth.", run=["bluetoothctl", "power", "off"])
+    if tiene(r"\bmicrofono\b") and tiene(r"satura|fuerte|bajo|bajito|ajusta|arregla|calibra|escucha mal|volumen") \
+            and os.path.exists("/usr/local/bin/moonos-microfono"):
+        return r("Te abro el ajuste del micrófono: hablas unos segundos y queda en su punto.", run=["/usr/local/bin/moonos-microfono"])
     if tiene(r"estilo noche|estilo negro|estilo oscuro") and os.path.exists("/usr/local/bin/moonos-estilo-noche"):
         if tiene(r"\b(quita|saca|desactiva|apaga)\b"):
             return r("Listo: vuelve el vidrio de MoonOS.", run=["/usr/local/bin/moonos-estilo-noche", "quitar"])
@@ -972,9 +975,9 @@ def charla_extra(t, r, tiene):
         return r(f"Listo: MoonOS ahora es {nombre}." if not solo else f"Listo: detalles en {nombre}.",
                  run=[LUNA_BIN if os.path.exists(LUNA_BIN) else sys.argv[0], "--color", COLORES[nombre], "0" if solo else "0.32"])
     if tiene(r"modo oscuro|tema oscuro|ponlo oscuro"):
-        return r("Modo oscuro activado.", run=["plasma-apply-colorscheme", "BreezeDark"])
+        return r("Modo oscuro activado.", run=["/usr/local/bin/moonos-estilo", "tema", "oscuro"])
     if tiene(r"modo claro|tema claro|ponlo claro"):
-        return r("Modo claro activado.", run=["plasma-apply-colorscheme", "BreezeLight"])
+        return r("Modo claro activado.", run=["/usr/local/bin/moonos-estilo", "tema", "claro"])
     if tiene(r"renombra(r)? .*archivos|renombrar en masa|cambiar (el )?nombre de (varios|muchos|todos)"):
         return r("Te abro KRename: agrega los archivos y elige cómo nombrarlos.", abrir="org.kde.krename.desktop")
     if tiene(r"cambia(r)? (el |los )?fondo|fondos? de pantalla|(abre|muestra|ver) (los )?fondos") and os.path.exists("/usr/share/applications/moonos-fondos.desktop"):
@@ -1077,6 +1080,16 @@ def entender(dicho):
         return r("¿Seguro que quieres apagar el computador?", run=["systemctl", "poweroff"], confirmar="Sí, apagar")
     if tiene(r"\b(reinicia|reiniciar)\b"):
         return r("¿Seguro que quieres reiniciar el computador?", run=["systemctl", "reboot"], confirmar="Sí, reiniciar")
+    if tiene(r"\b(no|nunca|jamas) (quiero que )?([mst]e )?(suspend[ae]s?|bloquees?|duermas?|hibernes?|apagues? la pantalla)\b(?<!suspende)|siempre (encendid|prendid|despiert)") \
+            and os.path.exists("/usr/local/bin/moonos-despierto"):
+        return r("Listo: el PC no se va a suspender ni a bloquear solo. Si quieres volver a lo de antes, está en Bienvenida, en Hazlo tuyo.",
+                 run=["/usr/local/bin/moonos-despierto", "siempre"])
+    if tiene(r"\b(pantallas|monitores)\b|\b(segund[ao]|otr[ao]|dos|extiend\w+|extend\w+|duplica\w*) (la |el )?(pantalla|monitor)|(pantalla|monitor) (principal|extern[ao])") \
+            and not tiene(r"captura|\bjuego|graba") and os.path.exists("/usr/local/bin/moonos-pantallas"):
+        lado = "izquierda" if tiene(r"\bizquierda\b") else "derecha" if tiene(r"\bderecha\b") else "duplicar" if tiene(r"\bduplica") else ""
+        if lado:
+            return r("Listo, así quedan tus pantallas.", run=["/usr/local/bin/moonos-pantallas", lado])
+        return r("Abro el menú de pantallas. También puedes abrirlo con Meta y la letra P.", run=["/usr/local/bin/moonos-pantallas"])
     if tiene(r"\bbloquea|bloquear\b"):
         return r("Listo, bloqueo la pantalla.", run=["loginctl", "lock-session"])
 

@@ -19,7 +19,7 @@ final class Dock extends View {
     float arribaDe() { mide(); return getTop() + base - lado - U.dp(9); }
 
     private void mide() {
-        int w = getWidth(), n = n(); sep = U.dp(8); lado = Math.min(U.dp(52), (w - U.dp(44) - sep * (n - 1)) / n); base = getHeight() - in.abajo - U.dp(in.abajo > U.dp(8) ? 14 : 20) - U.dp(2); if (cx.length != n) { cx = new float[n]; cw = new float[n]; }
+        int w = getWidth(), n = n(); sep = U.dp(8); lado = Math.min(U.dp(52), (w - U.dp(44) - sep * (n - 1)) / n) * (U.chicos() ? .85f : 1); base = getHeight() - in.abajo - U.dp(in.abajo > U.dp(8) ? 14 : 20) - U.dp(2); if (cx.length != n) { cx = new float[n]; cw = new float[n]; }
         float tot = lado * n + sep * (n - 1), ini = (w - tot) / 2, f = Math.max(0, fuerza.x), sum = 0, sig = lado * 1.12f, tope = (w - U.dp(26)) / tot; float[] e = new float[n]; for (int i = 0; i < n; i++) { float d = dedo.x - (ini + i * (lado + sep) + lado / 2); e[i] = .50f * f * (float) Math.exp(-d * d / (2 * sig * sig)); sum += lado * (1 + e[i]); }
         sum += sep * (n - 1); float k = Math.min(1, tope * tot / sum), x = (w - sum * k) / 2; for (int i = 0; i < n; i++) { cw[i] = lado * (1 + e[i]) * k; cx[i] = x + cw[i] / 2; x += cw[i] + sep * k; }
         caja.set(cx[0] - cw[0] / 2 - U.dp(9), base - lado - U.dp(9), cx[n - 1] + cw[n - 1] / 2 + U.dp(9), base + U.dp(9));
@@ -33,7 +33,7 @@ final class Dock extends View {
         for (int i = 0; i < n(); i++) {
             float l = cw[i], y = base - Math.max(0, i == salta ? brinco.x : 0) * lado, x = cx[i]; t.set(x - l / 2, y - l, x + l / 2, y); if (in.burbuja.tapa(i, this)) continue;
             if (i == 0) { p.setShader(new LinearGradient(0, t.top, 0, t.bottom, 0xFF3A2F86, 0xFF14102F, Shader.TileMode.CLAMP)); forma.set(U.cuadro(t.left + l * .045f, t.top + l * .045f, l * .91f)); c.drawPath(forma, p); p.setShader(null); c.save(); c.clipPath(forma); t.inset(-l * .22f, -l * .22f); c.drawBitmap(luna, null, t, p); c.restore(); continue; }
-            Apps.App a = in.apps.dock.get(i - 1); if (a.color == null) { p.setColor(0x33FFFFFF); c.drawPath(U.cuadro(t.left, t.top, l), p); p.setColor(-1); continue; }
+            Apps.App a = in.apps.dock.get(i - 1); if (in.abierta(a)) { p.setColor(0xCCFFFFFF); c.drawCircle(x, base + U.dp(4.6f), U.dp(1.7f), p); p.setColor(-1); } if (a.color == null) { p.setColor(0x33FFFFFF); c.drawPath(U.cuadro(t.left, t.top, l), p); p.setColor(-1); continue; }
             float g = gris ? U.suave(.10f, .42f, l / lado - 1) : 1; if (g < 1) { p.setColorFilter(Apps.GRIS); c.drawBitmap(a.color, null, t, p); p.setColorFilter(null); } if (g > 0) { p.setAlpha((int) (255 * g)); c.drawBitmap(a.color, null, t, p); p.setAlpha(255); }
         }
         float q = rotulo.x; int i = elegido >= 0 ? elegido : antes;

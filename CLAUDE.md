@@ -130,7 +130,42 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
 - **Apps sueltas al lado del dock (26 de diciembre, lo reportó el dueño):** el menú de KDE solo conoce sus propios docks y ofrece «Añadir al panel», que deja un widget
   `org.kde.plasma.icon` que no crece. `recogerSueltos()` en `org.moonos.dock` lo fija en el dock y quita el suelto (solo apps: las carpetas y páginas se quedan).
 - **La pantalla se bloqueaba jugando con mando (26 de diciembre, lo reportó el dueño):** en la máquina virtual pasa siempre: KWin 6.8 trae un detector de mandos (`gamecontroller`), pero viene
-  sin cargar (no sale en `LoadedPlugins`). `moonos-mando` (autostart) pide que no se bloquee mientras se usa y lo retira al minuto de soltarlo. Prueba: `moonos-mando.yml`.
+  sin cargar (no sale en `LoadedPlugins`). `moonos-vigia mando` (autostart) pide que no se bloquee mientras se usa y lo retira al minuto de soltarlo. Prueba: `moonos-mando.yml`.
+- **Dock pegado (28 de diciembre, lo contaron dos personas en el Discord):** con una ventana maximizada la barra se escondía con el mouse encima y los íconos grandes quedaban flotando (al abrir una app
+  con un atajo, o al subir desde el borde). La lupa vuelve a ser ventana hija de la barra (`transientParent`). Prueba: `moonos-dock.yml` (dock de la ISO, 23 de 34; con el arreglo, 34 de 34). Mira la papelera en
+  las capturas, porque Plasma dice que la barra se ve aunque esté escondida. **El dueño quiere probarlo en su PC antes de publicarlo.**
+- **El dock se iba de golpe (28 de diciembre, lo pidió el dueño):** el Estilo fluido apaga `slidingpopups` de KDE, y ese efecto también deslizaba las barras que se esconden. Ahora lo hace `barraMoonOS`, dentro de
+  `moonos-menu`: escucha `windowHiddenChanged` y, si la barra cambia de idea a mitad de camino, vuelve desde donde está. Sin el Estilo fluido sigue la animación de KDE. **Falta verlo en un PC real.**
+- **Isla que se abre sola (28 de diciembre, la pidió el dueño «como en el launcher»):** al pasar el puntero crece desde la píldora; un clic (o el alfiler) la deja fija, y la rueda cambia el volumen. Trae hora, RAM y temperatura,
+  música, copias en marcha, los 2 últimos avisos, temporizador y accesos. Se elige en Bienvenida (`alPasar`, con `var PASAR` en `isla.js`).
+  - La isla abierta es `Grande.qml`, una ventana *layer shell* propia: a las de Plasma (`PlasmaCore.Dialog`, de cualquier tipo) KWin las empuja debajo de la barra y no podían nacer de la píldora. Nunca pide el teclado, y un juego a
+    pantalla completa la tapa (`PantallaCompleta.qml` además la cierra, para que el disco no siga girando detrás).
+  - Se vio en la copia de la ISO: escribiendo a la vez, con dos monitores y en una pantalla de 1371×771. Cerrada no gasta procesador; abierta y con música sí se nota sin tarjeta de video. **Falta verla en un PC real.**
+  - `moonos/probar.sh` pone la isla, el dock, «Hazlo tuyo» y el ajuste del micrófono de la rama en la carpeta de la persona, sin contraseña (`quitar` los saca). Lo que está ahí le tapa a Plasma lo del sistema: por eso `moonos-user-setup` borra esa copia cuando la isla
+    nueva ya llegó con el paquete. No poner archivos nuevos a mano en `/usr/share`: después pacman no puede actualizar porque ya existen.
+  - El texto de una casilla (`QCheckBox`) no baja de línea: uno largo ensanchaba la página «Hazlo tuyo» de Bienvenida y la cortaba a la derecha. La explicación va aparte, con `detalle()`.
+- **«Hazlo tuyo» quedaba a medias (28 de diciembre, lo contó Layla en el Discord):** cada casilla lanzaba su script sin esperar al anterior. Ahora todos pasan por `comun.sh` (`usr/share/moonos/estilos/`), que los pone en
+  fila y, si se tocó dos veces lo mismo, hace solo lo último. Los cambios sueltos los hace `moonos-estilo`. Lo que se aprendió:
+  - `reconfigure` de KWin **no** enciende ni apaga efectos: además de escribirlo hay que llamar a `loadEffect`/`unloadEffect` (por eso «Ventanas gelatina» nunca funcionó, ni el Modo PC antiguo hasta reiniciar).
+  - Los íconos de Plasma no cambian todos al cambiar el tema: el dock los pide de nuevo (`iconos` en su configuración). `view-app-grid` no existe en Breeze: el Launchpad usa `moonos-launchpad`, propio.
+  - Al crear una barra por script, `launchers` va como lista y no como texto: con texto, la barra Clásica salía sin las apps fijadas.
+  - No usar `plasma-apply-lookandfeel` para claro u oscuro: cambia también íconos, cursor y botones.
+- **Cenit salía como Firefox en el dock (28 de diciembre):** Plasma 6.8 reconoce la ventana por el nombre del programa, no por `--name`. `92-moonos-cenit.hook` deja `/usr/lib/firefox/cenit`, el mismo archivo de Firefox con otro
+  nombre, y el lanzador lo usa si está al día.
+- **Micrófono saturado (28 de diciembre, lo reportó el dueño en su PC):** PipeWire pone los micrófonos al 100 %, y en muchas placas eso incluye todo el refuerzo (hasta 60 dB). `moonos-microfono` lo baja una vez por micrófono al
+  iniciar sesión (solo si sigue justo al 100 %) y tiene una ventana que mide la voz y lo ajusta. `50-moonos-microfono.conf` impide que Discord y los navegadores lo suban solos. Se probó con un micrófono virtual:
+  **falta que el dueño lo confirme en su PC**.
+- **Pantallas al revés (28 de diciembre, lo reportó el dueño):** el menú de KDE (Meta + P, y el de la bandeja) toma como «principal» la primera pantalla de su lista cuando no hay una de notebook, no la que la persona eligió: por eso
+  «izquierda» dejaba la otra a la derecha y «solo la externa» apagaba la que no era (`osdaction.cpp` de KScreen; se comprobó en 6.8.4 y sigue así en su versión de desarrollo). Lo reemplaza `moonos-pantallas` (`usr/share/moonos/pantallas/`), que ocupa el mismo
+  lugar en D-Bus con `plasma-kscreen-osd.service.d/50-moonos.conf` y, si no puede abrirse, llama al de KDE. También elige la principal (la que lleva la barra y el dock) sin mover los monitores. El de la bandeja se quita con `sin-pantallas-kde.js`. Lo que se aprendió:
+  - Un menú que se abre debajo del puntero quieto recibe un aviso de movimiento igual: comparar la posición antes de elegir algo (elegía solo la tarjeta de abajo).
+  - `setScreen()` en una ventana *layer shell* no basta: Qt deduce la pantalla por su posición, así que hay que mover también la ventana.
+  - **Falta verlo en el PC del dueño con sus dos monitores.**
+- **«Se suspende igual» (28 de diciembre, lo reportó el dueño):** KDE reparte esto en cuatro lugares (enchufado, con batería, batería baja y el bloqueo, en otra página). Con solo «no suspender», igual se bloquea a los 5 minutos y un minuto después apaga
+  la pantalla. `moonos-despierto [siempre|normal|estado]` cambia todo junto, lo aplica al momento y guarda lo que había para devolverlo. Casilla en Bienvenida → «Hazlo tuyo» → «Energía y bloqueo», y frase de Luna. Se probó con el bloqueo de verdad y un logind de
+  mentira que anota quién pide suspender; **falta que el dueño lo confirme en su PC**.
+- **Logos (28 de diciembre, los eligió el dueño):** «Creciente» para MoonOS y «Cometa» para Cenit. Se dibujan con `moonos/iconos/hacer-logos.py` (los originales en `moonos/iconos/logos/`) y van en PNG por tamaño: el SVG de Qt no sabe recortar ni hacer
+  sombras, y a 32 px o menos usan una versión más simple. El botón del menú usa `moonos-barra-symbolic`, de una tinta, que toma el color de la barra. Las apps de Android todavía tienen la luna anterior: cambia con su próxima versión.
 - **Sonido de encendido (28 de diciembre):** el dueño pidió quitar la animación del «hello» (`moonos-hola`, borrada) y el saludo de Luna, y dejar solo un sonido. `moonos-sonido-inicio` lo toca una vez por
   encendido; se dibuja desde cero con `moonos/sonidos/hacer-sonido.py` (el dueño eligió «eclipse»; el primero le sonó muy agudo) y se apaga en Bienvenida → «Hazlo tuyo». Quien ya tenía apagado el saludo de Luna sigue sin sonido.
 - **Micrófono de Luna y Eclipse (28 de diciembre):** `pw-record` de PipeWire 1.6, sin `--raw`, entrega un archivo AU con los bytes al revés y Vosk solo oye ruido. Falta probarlo con un micrófono de verdad.
@@ -157,7 +192,7 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - MoonOS Lite (XFCE, para PCs antiguos de 64 bits);
   - tema y página de inicio de MoonOS para Firefox;
   - video comparando FPS en Forza Horizon 5 (Windows vs MoonOS, con el benchmark del juego).
-- **Contador de uso de apps** (pedido por la gente, 9 de diciembre): hecho como `moonos-tiempo` («Tiempo de uso»).
+- **Contador de uso de apps** (pedido por la gente, 9 de diciembre): hecho como `moonos-tiempo` («Tiempo de uso»; cuenta `moonos-vigia tiempo`).
   Se eligen las apps (del menú, Flatpak, juegos de Steam por su AppId, AppImage o programas sueltos) y muestra horas de
   hoy, la semana y en total; cuenta en segundo plano (`--vigilar`, autostart) solo con la app abierta y sin pantalla
   bloqueada. Datos en `~/.local/share/moonos/tiempo`. Falta probarlo en el PC del dueño.
@@ -166,6 +201,7 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   como logrado sin esa prueba. **Epic respondió (15 de diciembre de 2026):** por ahora EAC v2 solo acepta
   distribuciones grandes en su lista; más adelante buscarán una forma segura para las pequeñas. Hoy MoonOS no está aceptada.
   Video que lo cuenta: `montar-fortnite-respuesta.js` (20 de diciembre).
+  Fortnite **ya salió en Linux** el 2 de diciembre de 2026, en beta y con Proton. Pide Secure Boot con una llave que Epic reconozca, TPM 2.0 e IOMMU; lo probaron en Ubuntu, Fedora, Bazzite, CachyOS y Omarchy (prensa, 27 de diciembre).
 - **«Volver atrás» (10 de diciembre):** copias del sistema antes de cada actualización (snapper + snap-pac +
   grub-btrfs, `moonos-copias` y la app `moonos-volver`), arrancables desde GRUB. Prueba: `moonos-volver-prueba.yml`.
   Falta probar en un PC real arrancar una copia desde el menú de GRUB.
@@ -177,7 +213,7 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   el dock quedaban estirados y sin el estilo Noche. En las pruebas: 9 de 22 máquinas antes, 0 de 32 después. **No guardar nunca una
   referencia a una tarea (`activeTask`, `makeModelIndex`): pedirla en el momento.** Prueba: `moonos-caidas.yml` (varias máquinas a la
   vez, porque la falla no sale siempre). El cambio del dock del 15 de diciembre (31a7223, la lupa como hija de la barra) se deshizo
-  por sospecha, pero no era la causa: se puede volver a poner.
+  por sospecha, pero no era la causa: volvió el 28 de diciembre (ver «Dock pegado»).
 - **Apps lentas el primer día (24 de diciembre de 2026):** si MoonOS se instala sin internet, el primer arranque con internet hace un
   `pacman -Syu` y arma los drivers (`moonos-drivers.service`), y mientras tanto todo abre lento. Ahora corre en `moonosfondo.slice` (un
   slice propio de primer nivel: dentro de `system.slice` el peso no compite con las apps), y `moonos-user-setup` avisa al empezar y al
@@ -195,6 +231,10 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   `/etc/MangoHud.conf` **no** sirve para esto: MangoHud lo lee antes que el de la persona y le taparía lo que elija.
 - **Mouse invertido con RustDesk** (lo reportó un tester): en local ya funciona (se arregló desactivando el panel
   táctil), pero a través de RustDesk sigue invertido. Falta revisar.
+- **Rust (26 de diciembre de 2026, el dueño: «lo que conviene en rust hazlo en rust»):** `moonos/vigia/` es un solo programa con lo que queda siempre encendido (contar el tiempo de uso y el mando). Medido
+  igual que el de Python que reemplaza: el contador bajó de 18 MB a 0,6 MB de memoria y usa un tercio del procesador. No se guarda compilado: lo hace `construir.sh` antes de la ISO y del paquete (que por eso es `x86_64`).
+  Las reglas para reconocer una app están dos veces (`coincide` en `moonos-tiempo` y en `tiempo.rs`): se cambian juntas, y `prueba.py` compara las dos en 60.000 casos. Las ventanas, las pantallas y lo que solo
+  corre un momento se quedan como están: ahí Rust no se nota.
 - **Licencia:** el dueño confirmó la **GPL-3.0** el 20 de diciembre de 2026 (`LICENSE` en la raíz, «o posterior», como ya decía
   `hacer-paquete.sh`). Guía para colaboradores en `CONTRIBUTING.md`; las partes de terceros están en `README.md`.
 - **Escritorio fluido (24 de diciembre de 2026):** el dueño mandó 4 videos de escritorios (estilo Mac, driftwm y GNOME) y pidió traer
@@ -284,6 +324,10 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     cabía todo: `probar-completa.sh` revisa también una pantalla corta. Los textos se achican o se cortan con «…» si no caben (`U.cabe`).
   - **Listas que se quedaban cortas (26 de diciembre, para la próxima versión):** en un celular lento el primer aviso de movimiento llega con el dedo ya lejos. Al empezar a deslizar hay que
     descontar solo el margen (`y0 += margen`), no saltar a donde está el dedo (`y0 = y`), y contar también el lugar donde se suelta. Lo encontró la prueba de la pantalla corta en Android 14.
+  - **Íconos pequeños y barras mezcladas (27 de diciembre, para la próxima versión):** lo contó alguien con un realme. «Íconos pequeños» (Ajustes, viene apagado) pone 5 columnas y el dock más bajo; también está en
+    MoonOS Móvil. En «Todas las apps», la página de al lado se asomaba por la derecha (las columnas quedaban corridas aun quietas). Y al llegar un aviso, Android muestra su barra encima de la nuestra sin decirle a la app
+    que se ve: lo único que avisa es que cambió quién la maneja, y `Manda.java` pregunta ahí. Sirve desde Android 12; en Android 11 siempre dice que la presta y **se siguen mezclando**. Preguntar tiene dos trampas: desde
+    Android 14 deja pedida su barra (hay que esconderla de nuevo), y si otra orden interrumpe la pregunta, pedirle algo ahí mismo cierra la app. **Falta verlo en un celular de verdad.**
   - «Copiar diagnóstico» (Ajustes de MoonOS, última fila) copia el modelo, la versión y lo que hizo la barra, para arreglar fallas en celulares que no tenemos.
   - Está en la página (sección «MoonOS para Android», lo pidió el dueño el 24 de diciembre) como **versión de prueba**. El archivo va en `descargas/` con la versión en
     el nombre; al cambiarlo hay que actualizar en `index.html` el enlace, la versión y la huella SHA-256, y subir `versionCode` en el manifiesto.
@@ -299,6 +343,23 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - Lo que llega de otra app queda escrito pero no se manda solo, y lo que contesta la IA nunca se toma como orden. **Falta probarla en un celular de verdad** (velocidad y batería sin medir).
   - «Mi API» es la opción recomendada (lo dijo el dueño: no exige al equipo). Los servicios retiran modelos seguido: revisar los de `Api.java` y los de `SERVICIOS` en `moonos-ia`; en el PC, los que se retiren se agregan a `RETIRADOS`,
     que también cambia lo que cada persona guardó.
+- **MoonOS Móvil (26 de diciembre de 2026, en desarrollo):** el dueño pidió «un sistema operativo, pero en vez de root, una app». Es MoonOS completo dentro de una app (`android-movil/`, `com.moonoslinux.movil`): arranque,
+  bloqueo, escritorio, ventanas con gestos, apps abiertas y cinco apps propias (Archivos, Navegador, Notas, Calculadora y Ajustes). No cambia la pantalla de inicio ni pide permisos especiales. Presentarlo como «una experiencia completa
+  dentro de tu Android», nunca como un sistema que reemplaza a Android. WhatsApp, TikTok y los juegos se abren en Android, fuera de sus ventanas; no modificar apps de otros (a la gente le bloquean la cuenta).
+  - Comparte con el launcher los archivos de `compartidos.txt` (escritorio, dock, isla, fondos, centro de control): un cambio en `android/src` hay que probarlo en las dos apps. Las diferencias van en `Inicio.java` (cada app tiene el suyo).
+  - Los bordes: Android se queda con los 24 dp de abajo y, al deslizar desde ahí o desde los lados, asoma sus botones unos segundos; el gesto siguiente caía encima de ellos y sacaba de MoonOS. Por eso los lados van en
+    `setSystemGestureExclusionRects`, la línea de inicio va a 26 dp y `guardaBarras()` los esconde enseguida. Desde el borde de arriba siempre se pueden ver: es la salida.
+  - Notas y Archivos se borran al desinstalar la app, y se avisa. Google no deja iniciar sesión dentro del Navegador (así es con cualquier app que muestre páginas).
+  - Prueba: `moonos-movil.yml` (Android 8, 11 y 14, con botones y con gestos) y `prueba/mira.sh`, que la dibuja y la toca en el computador en un minuto, también en tamaño de tablet.
+  - Páginas como apps (0.1.1, las pidió el dueño): `Pagina.java`. Cada una tiene su ícono (el que ofrece la misma página) y su ventana sin barra de dirección. Si se va a otro sitio, la barra aparece y dice dónde está:
+    no quitarla, es lo que evita que otra página se haga pasar por ella. No se cambia el nombre con que el navegador se presenta para saltarse el bloqueo de Google al iniciar sesión.
+  - Las apps del celular van aparte (0.1.1): el dueño probó la 0.1.0 y dijo «se ve como mi interfaz no cambió nada», porque salían las mismas apps que en su celular y al abrirlas volvía la barra de Android. Ahora «Todas las apps»
+    muestra solo lo de MoonOS; las del celular están en «Celular» (y al buscar), y la primera vez se avisa que se abren en Android. En «Tienda» se agregan páginas conocidas con un toque: ahí van solo nombres y direcciones, nunca logos.
+  - Gestos en un celular lento (0.1.1): a veces Android avisa solo cuando el dedo se apoya y cuando se suelta, sin nada en el medio: hay que mirar también dónde se soltó. Y si asoma sus botones (por el teclado o por un gesto
+    desde el lado), se guardan enseguida, porque el gesto siguiente cae encima de ellos y saca de MoonOS.
+  - Reddit y Mapas (openstreetmap) no están en la Tienda: el primero no se pudo comprobar y el segundo apagaba el celular virtual. Con miles de toques al azar sobre la demo de la página, una vez Android avisó que MoonOS no
+    respondía; no se repitió. Si vuelve a pasar, la prueba guarda en qué estaba (`pegada.txt`) o por qué lo cerró Android.
+  - La 0.1.0 y la 0.1.1 se le mandaron al dueño el 26 de diciembre. **Falta que la pruebe en su celular**; no anunciarla antes.
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
   prometer un día exacto.

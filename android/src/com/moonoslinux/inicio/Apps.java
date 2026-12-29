@@ -23,48 +23,63 @@ import java.util.concurrent.Executors;
 final class Apps {
     static final class App {
         String nombre, busca, clave; ComponentName comp; boolean juego; Bitmap color; int tono = 0xFF2A2640;
-        String corto; float cortoAncho;
+        String corto; float cabe; Runnable propia;          // propia: una app de MoonOS Móvil, que se abre adentro
     }
     /** El ícono en gris. Se aplica al dibujar: guardar otra copia de cada ícono gastaba el doble de memoria. */
     static final ColorFilter GRIS; static { ColorMatrix m = new ColorMatrix(); m.setSaturation(0); m.postConcat(new ColorMatrix(new float[]{.86f, 0, 0, 0, 0, 0, .86f, 0, 0, 0, 0, 0, .88f, 0, 0, 0, 0, 0, 1, 0})); GRIS = new ColorMatrixColorFilter(m); }
+    /** Las apps de MoonOS Móvil, que van primero (en el launcher no hay), y si también se muestran las del celular. */
+    final ArrayList<App> propias = new ArrayList<>(); boolean delCelular = true;
+    /** Las del celular, se muestren o no con las demás. Sus íconos gastan memoria: si no se muestran, se leen recién cuando hacen falta. */
+    final ArrayList<App> celular = new ArrayList<>(); volatile boolean iconos = true;
     final ArrayList<App> todas = new ArrayList<>(); final ArrayList<App> dock = new ArrayList<>();
     private final Context c; private final Runnable cambio; private final ExecutorService hilo = Executors.newSingleThreadExecutor(); private final Handler mano = new Handler(Looper.getMainLooper());
-    private final LauncherApps la; private final LauncherApps.Callback oye; private int vuelta; private boolean cerrada;
+    private final LauncherApps la; private final LauncherApps.Callback oye; private int vuelta; private boolean cerrada; private final Runnable lee = this::carga;
 
     Apps(Context c, Runnable cambio) {
         this.c = c; this.cambio = cambio; la = (LauncherApps) c.getSystemService(Context.LAUNCHER_APPS_SERVICE);
         oye = new LauncherApps.Callback() {
-            public void onPackageRemoved(String p, UserHandle u) { carga(); } public void onPackageAdded(String p, UserHandle u) { carga(); } public void onPackageChanged(String p, UserHandle u) { carga(); }
-            public void onPackagesAvailable(String[] p, UserHandle u, boolean r) { carga(); } public void onPackagesUnavailable(String[] p, UserHandle u, boolean r) { carga(); }
+            public void onPackageRemoved(String p, UserHandle u) { pronto(); } public void onPackageAdded(String p, UserHandle u) { pronto(); } public void onPackageChanged(String p, UserHandle u) { pronto(); }
+            public void onPackagesAvailable(String[] p, UserHandle u, boolean r) { pronto(); } public void onPackagesUnavailable(String[] p, UserHandle u, boolean r) { pronto(); }
         };
         la.registerCallback(oye, mano); carga();
     }
     /** Un aviso de Android ya en camino puede llegar después de cerrar la pantalla: desde aquí no se carga ni se muestra nada más. */
     void cierra() { cerrada = true; vuelta++; la.unregisterCallback(oye); mano.removeCallbacksAndMessages(null); hilo.shutdown(); }
 
+    App propia(String clave, String nombre, Drawable i, Runnable r) { App a = new App(); a.clave = "moonos:" + clave; a.propia = r; nombra(a, nombre); dibuja(a, i, Math.round(U.dp(76))); propias.add(a); return a; }
+    static void nombra(App a, String s) { a.nombre = s; a.busca = limpio(s); a.cabe = 0; }
+    /** Se agregó o se quitó una propia: la lista se rehace sin volver a leer las del celular. */
+    void cambianPropias() { pone(new ArrayList<>(celular)); }
+    /** Las propias aparecen de una vez, sin esperar a que se lean las del celular. */
+    void primero() { if (todas.isEmpty()) pone(new ArrayList<>()); }
     static String limpio(String s) { return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT); }
 
+    /** Android avisa una vez por cada app que se actualiza, a veces decenas seguidas: se leen todas juntas cuando se calma. */
+    private void pronto() { mano.removeCallbacks(lee); mano.postDelayed(lee, 400); }
+    /** Si no cambió nada, no se toca nada: así nadie se vuelve a dibujar por gusto. */
+    private boolean iguales(ArrayList<App> n) { if (n.size() != celular.size() || todas.isEmpty()) return false; for (int i = 0; i < n.size(); i++) { App a = n.get(i), b = celular.get(i); if (!a.clave.equals(b.clave) || !a.nombre.equals(b.nombre) || a.color != b.color || a.juego != b.juego) return false; } return true; }
+    int lecturas() { return vuelta; }
+
     void carga() {
-        if (cerrada) return; final int esta = ++vuelta; final int lado = Math.round(U.dp(76)); final HashMap<String, App> antes = new HashMap<>(); for (App a : todas) antes.put(a.clave, a);
+        if (cerrada) return; final int esta = ++vuelta; final int lado = Math.round(U.dp(76)); final HashMap<String, App> antes = new HashMap<>(); for (App a : todas) antes.put(a.clave, a); for (App a : celular) antes.put(a.clave, a); final Set<String> puestas = new HashSet<>(Arrays.asList(U.pref.getString("dock", "").split("\n")));
         hilo.execute(() -> {
-            PackageManager pm = c.getPackageManager(); Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER); ArrayList<App> n = new ArrayList<>(); Paint med = U.texto(12, U.media, -1); float cabe = U.dp(80);
+            PackageManager pm = c.getPackageManager(); Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER); ArrayList<App> n = new ArrayList<>();
             for (ResolveInfo r : pm.queryIntentActivities(i, 0)) {
                 if (r.activityInfo.packageName.equals(c.getPackageName())) continue;
                 App a = new App(); a.comp = new ComponentName(r.activityInfo.packageName, r.activityInfo.name); a.clave = a.comp.flattenToString(); a.nombre = String.valueOf(r.loadLabel(pm)).trim(); a.busca = limpio(a.nombre);
                 a.juego = r.activityInfo.applicationInfo.category == ApplicationInfo.CATEGORY_GAME || (r.activityInfo.applicationInfo.flags & ApplicationInfo.FLAG_IS_GAME) != 0;
-                a.corto = TextUtils.ellipsize(a.nombre, new android.text.TextPaint(med), cabe, TextUtils.TruncateAt.END).toString(); a.cortoAncho = med.measureText(a.corto);
                 n.add(a);
             }
             Collator o = Collator.getInstance(); o.setStrength(Collator.PRIMARY); Collections.sort(n, (a, b) -> o.compare(a.nombre, b.nombre));
             // primero la lista (con los íconos que ya estaban); después, los que faltan
             for (App a : n) { App v = antes.get(a.clave); if (v != null && v.color != null) { a.color = v.color; a.tono = v.tono; } }
-            if (!antes.isEmpty()) mano.post(() -> { if (esta == vuelta) pone(n); });
-            for (App a : n) { if (a.color != null && antes.isEmpty()) continue; try { dibuja(a, pm.getActivityIcon(a.comp), lado); } catch (Exception e) { dibuja(a, pm.getDefaultActivityIcon(), lado); } }
-            mano.post(() -> { if (esta == vuelta) pone(n); });
+            if (!antes.isEmpty()) mano.post(() -> { if (esta == vuelta && !iguales(n)) pone(n); });
+            for (App a : n) { if (a.color != null && antes.isEmpty() || !iconos && !puestas.contains(a.clave)) continue; try { dibuja(a, pm.getActivityIcon(a.comp), lado); } catch (Exception e) { dibuja(a, pm.getDefaultActivityIcon(), lado); } App v = antes.get(a.clave); if (v != null && v.color != null && v.color.sameAs(a.color)) a.color = v.color; }
+            mano.post(() -> { if (esta == vuelta && !iguales(n)) pone(n); });
         });
     }
 
-    private void pone(ArrayList<App> n) { todas.clear(); todas.addAll(n); armaDock(); cambio.run(); }
+    private void pone(ArrayList<App> n) { celular.clear(); celular.addAll(n); todas.clear(); todas.addAll(propias); if (delCelular) todas.addAll(n); armaDock(); cambio.run(); }
 
     /** El ícono completo: cuadrado de esquinas suaves, a color, con el tono que usa la burbuja al abrir. */
     static void dibuja(App a, Drawable i, int lado) {
@@ -87,13 +102,17 @@ final class Apps {
         if (w > 0) { Color.RGBToHSV((int) (r / w), (int) (v / w), (int) (z / w), hsv); hsv[2] = Math.min(hsv[2], .62f); a.tono = Color.HSVToColor(hsv); }
     }
 
-    App busca(String clave) { for (App a : todas) if (a.clave.equals(clave)) return a; return null; }
-    private App delPaquete(String p) { if (p != null) for (App a : todas) if (a.comp.getPackageName().equals(p)) return a; return null; }
+    App busca(String clave) { for (App a : conCelular()) if (a.clave.equals(clave)) return a; return null; }
+    /** Todas, también las del celular que no se muestran: para buscar y para el dock. */
+    List<App> conCelular() { if (delCelular) return todas; ArrayList<App> l = new ArrayList<>(todas); l.addAll(celular); return l; }
+    void conIconos() { if (!iconos) { iconos = true; carga(); } }
+    private App delPaquete(String p) { if (p != null) for (App a : todas) if (a.comp != null && a.comp.getPackageName().equals(p)) return a; return null; }
     private String quien(Intent i) { ResolveInfo r = c.getPackageManager().resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY); return r == null || r.activityInfo == null ? null : r.activityInfo.packageName; }
 
     private void armaDock() {
         dock.clear(); String g = U.pref.getString("dock", null);
         if (g != null) { for (String s : g.split("\n")) { App a = busca(s); if (a != null) dock.add(a); } return; }
+        if (!propias.isEmpty()) { dock.addAll(propias.subList(0, Math.min(5, propias.size()))); return; }
         // la primera vez: teléfono, mensajes, navegador, cámara y fotos
         String[] p = {quien(new Intent(Intent.ACTION_DIAL)), delPaquete("com.whatsapp") != null ? "com.whatsapp" : sms(), quien(new Intent(Intent.ACTION_VIEW, Uri.parse("https://moonoslinux.com"))), quien(new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)), delPaquete("com.google.android.apps.photos") != null ? "com.google.android.apps.photos" : "com.vivo.gallery"};
         for (String s : p) { App a = delPaquete(s); if (a != null && !dock.contains(a)) dock.add(a); }
@@ -102,7 +121,7 @@ final class Apps {
     private String sms() { try { return Telephony.Sms.getDefaultSmsPackage(c); } catch (Exception e) { return null; } }
     void guardaDock() { StringBuilder s = new StringBuilder(); for (App a : dock) s.append(s.length() > 0 ? "\n" : "").append(a.clave); U.pref.edit().putString("dock", s.toString()).apply(); cambio.run(); }
 
-    List<App> juegos() { ArrayList<App> l = new ArrayList<>(); for (App a : todas) if (a.juego) l.add(a); return l; }
+    List<App> juegos() { conIconos(); ArrayList<App> l = new ArrayList<>(); for (App a : conCelular()) if (a.juego) l.add(a); return l; }
 
     boolean abre(android.app.Activity ac, App a, android.view.View v, RectF de) {
         Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(a.comp).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);

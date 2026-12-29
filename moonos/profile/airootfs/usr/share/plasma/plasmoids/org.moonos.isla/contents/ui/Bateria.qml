@@ -7,6 +7,8 @@ Item {
     signal cambio(bool cargando, real nivel)
     property bool listo: false
     property var enchufado: undefined
+    property bool hay: false             // el equipo tiene batería
+    property real nivel: 0               // 0..1
     Timer { interval: 4000; running: true; onTriggered: parent.listo = true }
     P5Support.DataSource {
         id: energia
@@ -15,6 +17,7 @@ Item {
         onDataChanged: {
             const bat = data["Battery"], ac = data["AC Adapter"]
             if (!bat || !ac || !bat["Has Battery"]) return
+            parent.hay = true; parent.nivel = (bat["Percent"] || 0) / 100
             const ahora = !!ac["Plugged in"]
             if (parent.enchufado !== undefined && ahora !== parent.enchufado && parent.listo)
                 parent.cambio(ahora, (bat["Percent"] || 0) / 100)

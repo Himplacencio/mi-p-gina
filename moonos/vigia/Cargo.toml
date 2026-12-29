@@ -1,0 +1,18 @@
+[package]
+name = "moonos-vigia"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Lo de MoonOS que queda siempre encendido: cuenta el tiempo de uso y cuida que la pantalla no se bloquee con el mando"
+
+[dependencies]
+libc = "0.2"
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

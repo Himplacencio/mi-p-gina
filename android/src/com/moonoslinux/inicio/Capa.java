@@ -25,6 +25,8 @@ final class Menu extends Capa {
         float al = U.dp(47) * c.length + U.dp(12) + (cab != null ? U.dp(30) : 0), l = U.lim(x - an * .3f, U.dp(12), in.ancho() - an - U.dp(12)), s = y + al + U.dp(16) > in.alto() - in.abajo ? y - al - U.dp(14) : y + U.dp(8); s = Math.max(in.arriba + U.dp(14), s); fin.set(l, s, l + an, s + al); if (!abierta) ap.fija(0); abre();
     }
     @Override void alCerrar() { Runnable r = luego; luego = null; if (r != null) r.run(); }
+    /** Para las pruebas: dónde quedó cada opción. */
+    String lugares() { StringBuilder b = new StringBuilder(); if (abierta) for (int i = 0; i < cosas.length; i++) b.append(" «").append(cosas[i].s).append("»=").append(Math.round(fin.centerX())).append(',').append(Math.round(filaY(i) + U.dp(23))); return b.toString(); }
     private float filaY(int i) { return fin.top + U.dp(6) + (cab != null ? U.dp(30) : 0) + i * U.dp(47); }
     @Override protected void onDraw(Canvas c) {
         float x = ap.x, r = U.dp(22), a = U.suave(0, .35f, x), k = Math.max(0, x); caja.set(U.mez(ox - U.dp(10), fin.left, k), U.mez(oy - U.dp(10), fin.top, k), U.mez(ox + U.dp(10), fin.right, k), U.mez(oy + U.dp(10), fin.bottom, k));

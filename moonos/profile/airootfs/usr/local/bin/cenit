@@ -12,4 +12,8 @@ if [ ! -L "$perfil/chrome" ]; then
     ln -s /usr/share/cenit/chrome "$perfil/chrome"
 fi
 export CENIT=1
-exec firefox --profile "$perfil" --name cenit --class Cenit "$@"
+# El mismo Firefox con el nombre «cenit» (lo deja 92-moonos-cenit.hook): así el dock sabe que Cenit ya está abierto. Si no
+# está al día con el Firefox instalado, se usa el normal.
+programa=firefox
+cmp -s /usr/lib/firefox/firefox /usr/lib/firefox/cenit && programa=/usr/lib/firefox/cenit
+exec "$programa" --profile "$perfil" --name cenit --class Cenit "$@"

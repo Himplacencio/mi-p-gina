@@ -247,6 +247,25 @@ if mon_path:
     for v in ("false", "true"):
         run(f"busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \"var MOSTRAR = {v}; $(cat /usr/share/moonos/estilos/isla.js)\"", 5)
         shot("5e-sin-isla" if v == "false" else "5f-con-isla")
+    # la isla abierta (con el puntero se abre sola; aquí, con un atajo puesto solo para esta prueba)
+    run("busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "
+        "'panels().forEach(function (p) { p.widgets(\"org.moonos.isla\").forEach(function (w) { w.globalShortcut = \"Meta+Ctrl+I\"; print(\"isla en la barra\") }) })'; "
+        "notify-send -a MoonOS 'Aviso de prueba' 'Se ve en la isla'", 5)
+    monitor("sendkey meta_l-ctrl-i")
+    time.sleep(4)
+    shot("5g-isla-abierta")
+    monitor("sendkey meta_l-ctrl-i")
+    time.sleep(2)
+    shot("5h-isla-cerrada")
+    # Meta + P: el menú de pantallas de MoonOS en vez del de KDE (aquí hay un solo monitor y lo dice)
+    monitor("sendkey meta_l-p")
+    time.sleep(6)
+    shot("5i-menu-de-pantallas")
+    monitor("sendkey esc")
+    run("systemctl --user status plasma-kscreen-osd.service --no-pager | grep -E 'Active|moonos-pantallas|kscreen_osd'; WAYLAND_DISPLAY=wayland-0 moonos-pantallas estado; echo -n menu-de-KDE-en-la-bandeja:; "
+        "grep -cE '^extraItems=.*org.kde.kscreen' ~/.config/plasma-org.kde.plasma.desktop-appletsrc", 5)
+    # la casilla «Nunca suspender ni bloquear»
+    run("moonos-despierto siempre; moonos-despierto; cat ~/.config/powerdevilrc; moonos-despierto normal; moonos-despierto", 5)
     # Estilo fluido (viene puesto en las instalaciones nuevas): efectos, Modo juego, carrusel de fondos y bloqueo
     run("cat ~/.config/moonos-estilo-fluido; busctl --user get-property org.kde.KWin /Effects org.kde.kwin.Effects loadedEffects | tr ' ' '\\n' | grep -E 'moonos|scale|sliding'; "
         "kreadconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin", 4)

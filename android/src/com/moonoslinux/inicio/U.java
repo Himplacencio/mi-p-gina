@@ -63,6 +63,8 @@ final class U {
 
     static boolean mov() { return Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled(); }
     static boolean si(String k, boolean de) { return pref.getBoolean(k, de); }
+    /** Íconos pequeños: más apps por página y el dock más bajo. */
+    static boolean chicos() { return si("chicos", false); }
     static void pon(String k, boolean v) { pref.edit().putBoolean(k, v).apply(); }
 
     /** El cuadrado de esquinas suaves de los íconos de MoonOS. */

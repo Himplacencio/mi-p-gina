@@ -23,6 +23,7 @@ final class Fondo extends View {
     Fondo(Context c) { super(c); pb.setStyle(Paint.Style.STROKE); actual = U.pref.getString("fondo", "dunas"); }
     File propia() { return new File(getContext().getFilesDir(), "mi-fondo.jpg"); }
 
+    boolean listo() { return nitido != null; }
     void zoom(float z) { if (z != zoom) { zoom = z; invalidate(); } }
     void velo(float v, float o) { if (v != velo || o != oscuro) { velo = v; oscuro = o; invalidate(); } }
 

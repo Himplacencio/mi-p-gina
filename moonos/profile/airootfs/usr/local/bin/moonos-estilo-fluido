@@ -7,39 +7,26 @@
 # No cambia los colores ni el fondo (eso se elige en «Fondos», moonos-fondos), con una excepción: sobre «Cápsulas» el día
 # gigante no se lee, así que ese fondo pasa a «Dunas de plata» (y vuelve al quitar el estilo).
 set -u
-conf="${XDG_CONFIG_HOME:-$HOME/.config}"
+source /usr/share/moonos/estilos/comun.sh
+turno fluido
 marca="$conf/moonos-estilo-fluido"         # existe mientras el estilo está puesto (guarda el bloqueo y el fondo de antes)
 DUNAS=/usr/share/wallpapers/MoonOS-Dunas/
-fondo_de() { grep -m1 '^Image=' "$conf/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null | cut -d= -f2-; }
 
-js() {
-    busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$1" >/dev/null 2>&1 \
-        || qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1" >/dev/null 2>&1 || true
-}
-efecto() {   # $1 = nombre, $2 = true | false | igual (como viene de fábrica); $3 = si queda cargado ahora
-    if [[ "$2" == igual ]]; then kwriteconfig6 --file kwinrc --group Plugins --key "$1Enabled" --delete >/dev/null 2>&1
-    else kwriteconfig6 --file kwinrc --group Plugins --key "$1Enabled" "$2" >/dev/null 2>&1; fi
-    local orden=unloadEffect; [[ "$3" == si ]] && orden=loadEffect
-    busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects "$orden" s "$1" >/dev/null 2>&1 || true
-}
 bloqueo() { kwriteconfig6 --file kscreenlockerrc --group Greeter "$@" >/dev/null 2>&1 || true; }
-pildoras() {   # $1 = true o false
-    js "var ps = panels(); for (var i = 0; i < ps.length; i++) { var ws = ps[i].widgets('org.moonos.control');
-        for (var j = 0; j < ws.length; j++) { ws[j].currentConfigGroup = ['General']; ws[j].writeConfig('pildoras', $1); } }"
-}
-
 if [[ "${1:-}" == quitar ]]; then
     efecto moonos-burbuja igual no; efecto moonos-menu igual no
     efecto scale igual si; efecto slidingpopups igual si
     pildoras false
-    js "var ds = desktops(); for (var i = 0; i < ds.length; i++) { var ws = ds[i].widgets('org.moonos.dia'); for (var j = 0; j < ws.length; j++) ws[j].remove(); }"
+    js "var ds = desktops(); for (var i = 0; i < ds.length; i++) { var ws = ds[i].widgets('org.moonos.dia'); for (var j = 0; j < ws.length; j++) ws[j].remove(); }" >/dev/null
     if [[ "$(kreadconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin 2>/dev/null)" == org.moonos.bloqueo ]]; then
         antes="$(sed -n 's/^bloqueo=//p' "$marca" 2>/dev/null)"
         if [[ -n "$antes" ]]; then bloqueo --key WallpaperPlugin "$antes"; else bloqueo --key WallpaperPlugin --delete; fi
         bloqueo --group LnF --group General --key alwaysShowClock --delete
     fi
-    fondo="$(sed -n 's/^fondo=//p' "$marca" 2>/dev/null)"
-    [[ -n "$fondo" && "$(fondo_de)" == *MoonOS-Dunas* ]] && /usr/local/bin/moonos-fondos --poner "${fondo#file://}" >/dev/null 2>&1
+    antes="$(sed -n 's/^fondo=//p' "$marca" 2>/dev/null)"
+    # «Cápsulas» es del Estilo Noche: si ya no está puesto, va el fondo de MoonOS de siempre
+    [[ "$antes" == *MoonOS-Capsulas* && ! -e "$conf/moonos-estilo-noche" ]] && antes=/usr/share/wallpapers/MoonOS-Seda/
+    [[ -n "$antes" && "$(fondo_de)" == *MoonOS-Dunas* ]] && /usr/local/bin/moonos-fondos --poner "${antes#file://}" >/dev/null 2>&1
     rm -f "$marca"
     exit 0
 fi

@@ -1,0 +1,68 @@
+#!/bin/bash
+# Los cambios sueltos de «Hazlo tuyo» (Bienvenida), uno a la vez y sin dejar nada a medias.
+#   moonos-estilo tema oscuro|claro           → colores claros u oscuros, sin tocar el resto del estilo
+#   moonos-estilo barra clasico|dock          → una barra abajo, o barra arriba + dock (se quedan las apps fijadas)
+#   moonos-estilo widgets si|no               → widgets de vidrio en el escritorio
+#   moonos-estilo vidrio si|no                → barras translúcidas con los colores de MoonOS, o lisas
+#   moonos-estilo flotante si|no              → la barra de las apps separada del borde
+#   moonos-estilo lugar bottom|top|left       → dónde va la barra (solo con el estilo clásico)
+#   moonos-estilo ancho todo|centrado         → cuánto ocupa (solo con el estilo clásico)
+#   moonos-estilo iconos TEMA  ·  cursor TEMA
+#   moonos-estilo efecto NOMBRE si|no         → un efecto de las ventanas (wobblywindows, blur…)
+set -u
+E=/usr/share/moonos/estilos
+source "$E/comun.sh"
+que="${1:-}"; v="${2:-}"
+[[ -n "$v" ]] || { sed -n '3,11s/^#//p' "$0"; exit 1; }
+[[ "$que" == efecto ]] && turno "efecto-$v" || turno "$que"
+
+# la barra de las apps del estilo clásico (con MoonOS Dock no se tocan: van una arriba y otra abajo)
+CLASICA="var ps = panels().filter(function (p) { return p.widgets('org.moonos.dock').length == 0 &&
+    (p.widgets('org.kde.plasma.icontasks').length || p.widgets('org.kde.plasma.taskmanager').length); });"
+
+case "$que" in
+tema)
+    # (antes se ponía el tema completo de KDE, que además cambiaba íconos, cursor y botones: el Estilo macOS quedaba a medias)
+    if [[ "$v" == claro ]]; then
+        [[ -e "$claro" ]] || printf 'iconos=%s\n' "$(kreadconfig6 --file kdeglobals --group Icons --key Theme 2>/dev/null)" > "$claro"
+        plasma-apply-colorscheme BreezeLight >/dev/null 2>&1 || true
+        iconos breeze; bordes WhiteSur
+    else colores_oscuros; salir_del_claro; fi ;;
+barra)
+    [[ -f "$E/$v.js" && ( "$v" == clasico || "$v" == dock ) ]] || exit 1
+    # las apps que la persona fijó pasan de una barra a la otra
+    js "var CONSERVAR = true; $(cat "$E/$v.js")" >/dev/null
+    if [[ "$v" == dock ]]; then
+        [[ -e "$conf/moonos-estilo-noche" ]] && dock_gris true
+        [[ -e "$conf/moonos-estilo-fluido" ]] && pildoras true
+    fi
+    # la barra nueva trae de vuelta el menú de pantallas de KDE (la bandeja se arma un momento después)
+    if [[ -f "$E/sin-pantallas-kde.js" ]]; then
+        for _ in 1 2 3 4 5 6; do sleep 1; js "$(cat "$E/sin-pantallas-kde.js")" | grep -q 'bandeja lista' && break; done
+    fi ;;
+widgets)
+    if [[ "$v" == si ]]; then js "$(cat "$E/widgets.js")" >/dev/null; else js "$(cat "$E/sin-widgets.js")" >/dev/null; fi ;;
+vidrio)
+    opaca=opaque
+    if [[ "$v" == si ]]; then opaca=translucent; colores_oscuros; else plasma-apply-colorscheme BreezeDark >/dev/null 2>&1 || true; fi
+    salir_del_claro
+    js "panels().forEach(function (p) { try { p.opacity = '$opaca'; } catch (e) {} });" >/dev/null ;;
+flotante)
+    js "panels().forEach(function (p) { if (p.widgets('org.moonos.dock').length || p.widgets('org.kde.plasma.icontasks').length)
+        try { p.floating = $([[ "$v" == si ]] && echo true || echo false); } catch (e) {} });" >/dev/null ;;
+lugar)
+    [[ "$v" =~ ^(bottom|top|left|right)$ ]] || exit 1
+    js "$CLASICA ps.forEach(function (p) { p.location = '$v'; });" >/dev/null ;;
+ancho)
+    if [[ "$v" == centrado ]]; then
+        js "$CLASICA ps.forEach(function (p) { try { p.lengthMode = 'fit'; p.alignment = 'center'; } catch (e) {} });" >/dev/null
+    else js "$CLASICA ps.forEach(function (p) { try { p.lengthMode = 'fill'; } catch (e) {} });" >/dev/null; fi ;;
+iconos) iconos "$v" ;;
+cursor) plasma-apply-cursortheme "$v" >/dev/null 2>&1 || true ;;
+efecto)
+    # el Estilo fluido trae los suyos en lugar de estos dos: mientras esté puesto, siguen apagados
+    [[ "$v" == scale || "$v" == slidingpopups ]] && [[ -e "$conf/moonos-estilo-fluido" ]] && exit 0
+    if [[ "${3:-}" == si ]]; then efecto "$v" true si; else efecto "$v" false no; fi ;;
+*) exit 1 ;;
+esac
+exit 0

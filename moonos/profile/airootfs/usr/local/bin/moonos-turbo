@@ -20,6 +20,7 @@ LOGO = "/usr/share/pixmaps/moonos.png"
 FONDO_FIJO = "/usr/share/wallpapers/MoonOS-Seda/contents/images/2560x1440.jpg"
 
 kw = lambda archivo, grupo, clave, valor: ["kwriteconfig6", "--file", archivo, "--group", grupo, "--key", clave, valor]  # noqa: E731
+efecto = lambda nombre, si: ["/usr/local/bin/moonos-estilo", "efecto", nombre, "si" if si else "no"]  # noqa: E731
 
 # (id, nivel, nombre, explicación, comandos para aplicar, comandos para deshacer, ¿marcado por defecto?)
 AJUSTES = [
@@ -36,8 +37,8 @@ AJUSTES = [
      [["systemctl", "--user", "stop", "moonos-actualizar.timer"]], [["systemctl", "--user", "start", "moonos-actualizar.timer"]], True),
     ("desenfoque", 2, "Quitar desenfoque y transparencias",
      "Las ventanas y barras dejan de usar el efecto vidrio, que gasta tarjeta gráfica.",
-     [kw("kwinrc", "Plugins", "blurEnabled", "false"), kw("kwinrc", "Plugins", "contrastEnabled", "false")],
-     [kw("kwinrc", "Plugins", "blurEnabled", "true"), kw("kwinrc", "Plugins", "contrastEnabled", "true")], True),
+     [efecto("blur", False), efecto("contrast", False)],
+     [efecto("blur", True), efecto("contrast", True)], True),
     ("animaciones_rapidas", 2, "Animaciones más rápidas",
      "Las ventanas se abren y cierran en la mitad del tiempo.",
      [kw("kdeglobals", "KDE", "AnimationDurationFactor", "0.5")], [kw("kdeglobals", "KDE", "AnimationDurationFactor", "0.7")], True),
@@ -49,10 +50,8 @@ AJUSTES = [
      [kw("kdeglobals", "KDE", "AnimationDurationFactor", "0")], [kw("kdeglobals", "KDE", "AnimationDurationFactor", "0.7")], True),
     ("sin_efectos", 3, "Sin efectos de ventanas",
      "Quita las sombras animadas, el «cubo» y otros efectos de KWin.",
-     [kw("kwinrc", "Plugins", "slideEnabled", "false"), kw("kwinrc", "Plugins", "fadeEnabled", "false"),
-      kw("kwinrc", "Plugins", "scaleEnabled", "false")],
-     [kw("kwinrc", "Plugins", "slideEnabled", "true"), kw("kwinrc", "Plugins", "fadeEnabled", "true"),
-      kw("kwinrc", "Plugins", "scaleEnabled", "true")], True),
+     [efecto("slide", False), efecto("fade", False), efecto("scale", False)],
+     [efecto("slide", True), efecto("fade", True), efecto("scale", True)], True),
     ("bluetooth", 3, "Apagar el Bluetooth",
      "Si no usas audífonos o controles Bluetooth, apagarlo libera un poco de batería y procesador.",
      [["bluetoothctl", "power", "off"]], [["bluetoothctl", "power", "on"]], False),

@@ -3,11 +3,19 @@
 // Las barras se crean desde cero: modificar la barra original de Plasma la dejaba invisible.
 var APPS = ['preferred://filemanager', 'preferred://browser', 'applications:steam.desktop',
             'applications:moonos-tienda.desktop', 'applications:moonos-luna.desktop', 'applications:org.kde.konsole.desktop'];
+// al pasar de un estilo al otro (moonos-estilo barra) se quedan las apps que la persona ya tenía fijadas
+if (typeof CONSERVAR !== 'undefined' && CONSERVAR) panels().forEach(function (p) {
+    ['org.moonos.dock', 'org.kde.plasma.icontasks'].forEach(function (t) { p.widgets(t).forEach(function (w) {
+        w.currentConfigGroup = ['General'];
+        var fijadas = String(w.readConfig('launchers', '')).split(',').filter(function (x) { return x.length > 0; });
+        if (fijadas.length > 0) APPS = fijadas;
+    }); });
+});
 
 function lanzadores(tareas) {
     try {
         tareas.currentConfigGroup = ['General'];
-        tareas.writeConfig('launchers', APPS.join(','));
+        tareas.writeConfig('launchers', APPS);
         tareas.reloadConfig();
     } catch (e) {}
 }
@@ -21,7 +29,7 @@ top.location = 'top';
 top.height = Math.round(gridUnit * 1.35);
 try { top.floating = false; top.opacity = 'translucent'; } catch (e) {}
 var menu = top.addWidget('org.kde.plasma.kickoff');
-try { menu.currentConfigGroup = ['General']; menu.writeConfig('icon', '/usr/share/pixmaps/moonos.png'); } catch (e) {}
+try { menu.currentConfigGroup = ['General']; menu.writeConfig('icon', 'moonos-barra-symbolic'); } catch (e) {}
 // como en macOS: el nombre de la app que estás usando, en negrita, y después su menú
 if (knownWidgetTypes.indexOf('org.moonos.appnombre') >= 0) top.addWidget('org.moonos.appnombre');
 top.addWidget('org.kde.plasma.appmenu');
@@ -54,7 +62,7 @@ dock.height = Math.round(gridUnit * 3.9);   // ~70 px con la letra normal (proba
 // a la izquierda, el «Launchpad»: todas las apps en una cuadrícula a pantalla completa
 if (knownWidgetTypes.indexOf('org.kde.plasma.kickerdash') >= 0) {
     var plataforma = dock.addWidget('org.kde.plasma.kickerdash');
-    try { plataforma.currentConfigGroup = ['General']; plataforma.writeConfig('icon', 'view-app-grid');
+    try { plataforma.currentConfigGroup = ['General']; plataforma.writeConfig('icon', 'moonos-launchpad');
         // como en macOS: se abre directo con todas las apps, en orden alfabético, sin «recientes»
         plataforma.writeConfig('showRecentApps', false); plataforma.writeConfig('showRecentDocs', false);
         plataforma.writeConfig('alphaSort', true);

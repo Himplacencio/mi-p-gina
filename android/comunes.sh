@@ -1,6 +1,8 @@
 # Lo que comparten las pruebas: capturas, toques y comparaciones. Se usa con «.» desde probar.sh y probar-completa.sh (que ponen S, P, T y AQUI)
 foto() { n=$((n + 1)); adb exec-out screencap -p > "$S/$(printf %02d $n)-$1.png"; }
 t() { adb shell input "$@"; }
+# espera a que la app que se abrió termine de acomodarse: algunas abren otra pantalla solas un rato después (Mensajes, la primera vez), y quedaba encima del inicio
+asienta() { local a b k=0; for _ in $(seq 1 14); do b=$(adb shell dumpsys window | tr -d '\r' | grep mCurrentFocus | tail -1); [ "$a" = "$b" ] && [[ "$b" == *u0* ]] && k=$((k + 1)) || k=0; [ $k -ge 4 ] && return; a=$b; sleep .7; done; }
 # así se ve el escritorio sin nada abierto; espera a que la pantalla quede quieta (dos capturas iguales), por si algo se sigue animando
 base() { adb exec-out screencap > "$T/base"; for _ in $(seq 1 12); do sleep .8; [ "$(cambio)" -le 1 ] && return; mv "$T/ahora" "$T/base"; done; MAL+=("la pantalla no se queda quieta"); }
 cambio() { adb exec-out screencap > "$T/ahora"; python3 "$AQUI/comparar.py" "$T/base" "$T/ahora"; }

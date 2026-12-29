@@ -1,0 +1,310 @@
+#!/usr/bin/python3
+"""Deja el micrófono a un volumen sano.
+
+En Linux el micrófono empieza al 100 %, y en muchos PCs ese 100 % incluye el refuerzo («boost») de la placa al máximo: hasta 60 dB.
+La voz llega recortada y suena fuerte y saturada (en Windows no pasa porque el refuerzo empieza apagado). No daña el micrófono.
+
+  moonos-microfono            → la ventana: hablas unos segundos y queda ajustado
+  moonos-microfono ajustar    → lo mismo en la terminal
+  moonos-microfono revisar    → al iniciar sesión: baja una sola vez los micrófonos que siguen con el refuerzo al máximo
+  moonos-microfono estado     → qué micrófono hay y cuánto refuerzo usa
+"""
+import array
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HECHOS = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "moonos" / "microfonos.json"
+REFUERZO_SANO = 20      # dB sobre lo que entrega el micrófono; más que esto, de fábrica, se recorta en muchos notebooks
+SEGUNDOS = 4
+VUELTAS = 5
+TOPE = 0.97             # desde aquí la muestra está recortada
+META_VOZ = -12.0        # dónde deben quedar los picos de la voz (0 = recortado)
+PISO = -46.0            # por debajo de esto no hubo voz
+
+
+def pactl(*a):
+    return subprocess.run(["pactl", *a], capture_output=True, text=True, timeout=8, env={**os.environ, "LC_ALL": "C"}).stdout
+
+
+def db(texto, si_no=0.0):
+    try:
+        return float(str(texto).replace("dB", "").strip())
+    except ValueError:      # «-inf»: en silencio
+        return si_no
+
+
+def microfonos():
+    """Los micrófonos (sin los «.monitor», que son la salida de los parlantes)."""
+    salida = []
+    try:
+        lista = json.loads(pactl("--format=json", "list", "sources") or "[]")
+    except (ValueError, OSError, subprocess.SubprocessError):
+        return salida
+    for f in lista:
+        if f.get("name", "").endswith(".monitor") or f.get("properties", {}).get("device.class") == "monitor":
+            continue
+        canales = list((f.get("volume") or {}).values())
+        if not canales:
+            continue
+        # «base» es el volumen con el que la placa no agrega nada: lo que falta de ahí al 100 % es todo el refuerzo que tiene
+        maximo = max(0.0, -db((f.get("base_volume") or {}).get("db", "0"), 0.0))
+        volumen = max(int(c.get("value", 65536)) for c in canales) / 65536
+        salida.append({"id": f["name"], "nombre": f.get("description") or f["name"], "volumen": volumen, "maximo": maximo,
+                       "mudo": bool(f.get("mute"))})
+    return salida
+
+
+def principal():
+    lista = microfonos()
+    elegido = pactl("get-default-source").strip()
+    return next((m for m in lista if m["id"] == elegido), lista[0] if lista else None)
+
+
+def a_db(volumen):
+    return 60 * math.log10(max(volumen, 0.001))
+
+
+def refuerzo(m):
+    return a_db(m["volumen"]) + m["maximo"]
+
+
+def poner(m, volumen):
+    m["volumen"] = max(0.03, min(1.0, volumen))
+    pactl("set-source-volume", m["id"], str(round(m["volumen"] * 65536)))
+
+
+# ---- escuchar y medir ----
+def grabar(m, segundos, nivel=None, seguir=lambda: True):
+    """Graba «segundos» y entrega las muestras. «--raw» hace falta: sin eso pw-record entrega un archivo AU."""
+    p = subprocess.Popen(["pw-record", "--raw", "--target", m["id"], "--rate", "48000", "--channels", "1", "--format", "s16", "-"],
+                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    todo, falta, fin = array.array("h"), int(48000 * segundos), time.monotonic() + segundos + 6
+    try:
+        while falta > 0 and seguir() and time.monotonic() < fin:
+            d = p.stdout.read(min(falta, 2400) * 2)
+            if not d:
+                break
+            t = array.array("h"); t.frombytes(d[:len(d) // 2 * 2])
+            todo.extend(t); falta -= len(t)
+            if nivel and t:
+                nivel(max(abs(x) for x in t) / 32768)
+    finally:
+        p.terminate()
+        p.wait(timeout=3)
+    return todo[4800:]      # el primer instante trae el chasquido de encender el micrófono
+
+
+def medir(muestras):
+    """(pico de la voz en dB, parte recortada). El pico es el percentil 99,5 por tramos: un golpe a la mesa no cuenta como voz."""
+    if len(muestras) < 4800:
+        return -90.0, 0.0
+    tramos = sorted(max(abs(x) for x in muestras[i:i + 960]) / 32768 for i in range(0, len(muestras) - 959, 960))
+    pico = tramos[min(len(tramos) - 1, int(len(tramos) * 0.95))]
+    recortadas = sum(1 for x in muestras if abs(x) >= TOPE * 32768) / len(muestras)
+    return 20 * math.log10(max(pico, 1e-5)), recortadas
+
+
+def siguiente(m, pico, recortado):
+    """El volumen que conviene después de medir; None si ya está bien."""
+    if recortado > 0.0005 or pico > -3:      # recortada: no se sabe cuánto se pasó, así que se baja bastante y se mide de nuevo
+        cambio = -22.0 if recortado > 0.12 else -14.0 if recortado > 0.01 else -9.0
+    elif pico < PISO:
+        return None
+    else:
+        cambio = META_VOZ - pico
+        if abs(cambio) < 4:
+            return None
+    nuevo = max(0.03, min(1.0, 10 ** ((a_db(m["volumen"]) + cambio) / 60)))
+    return None if abs(nuevo - m["volumen"]) < 0.01 else nuevo
+
+
+def ajustar(m, nivel=None, avisar=print, seguir=lambda: True):
+    """Mide y corrige hasta que la voz quede bien. Devuelve la frase para la persona."""
+    antes = m["volumen"]
+    if m["mudo"]:
+        return "El micrófono está silenciado. Actívalo y vuelve a probar."
+    for vuelta in range(VUELTAS):
+        avisar("Habla normal, como en una llamada…" if vuelta == 0 else "Sigue hablando, falta poco…")
+        pico, recortado = medir(grabar(m, SEGUNDOS, nivel, seguir))
+        if not seguir():
+            poner(m, antes)
+            return "Cancelado: quedó como estaba."
+        if pico < PISO:
+            if vuelta:
+                break
+            return "No se oyó ninguna voz. Revisa que sea el micrófono correcto y vuelve a probar."
+        nuevo = siguiente(m, pico, recortado)
+        if nuevo is None:
+            break
+        poner(m, nuevo)
+    anotar(m)
+    ahora = m["volumen"]
+    if ahora >= 0.995 and pico < META_VOZ - 10:
+        return "Ya está al máximo y se oye bajo: acércate al micrófono o prueba con otro."
+    if abs(ahora - antes) < 0.01:
+        return f"Está bien así: {round(ahora * 100)} %."
+    return f"Listo: pasó de {round(antes * 100)} % a {round(ahora * 100)} %."
+
+
+# ---- una sola vez por micrófono ----
+def leidos():
+    try:
+        return set(json.loads(HECHOS.read_text()))
+    except (OSError, ValueError, TypeError):
+        return set()
+
+
+def anotar(m):
+    try:
+        HECHOS.parent.mkdir(parents=True, exist_ok=True)
+        HECHOS.write_text(json.dumps(sorted(leidos() | {m["id"]})))
+    except OSError:
+        pass
+
+
+def revisar():
+    """Solo toca los que siguen justo al 100 %, como vienen, y con más refuerzo del sano. Lo que la persona ya cambió se respeta."""
+    for _ in range(20):
+        if (lista := microfonos()):
+            break
+        time.sleep(3)
+    vistos = leidos()
+    for m in lista:
+        if m["id"] in vistos:
+            continue
+        if m["volumen"] >= 0.995 and refuerzo(m) > REFUERZO_SANO + 1:
+            antes = refuerzo(m)
+            poner(m, 10 ** ((REFUERZO_SANO - m["maximo"]) / 60))
+            print(f"{m['nombre']}: refuerzo de {antes:.0f} a {refuerzo(m):.0f} dB (volumen {round(m['volumen'] * 100)} %)")
+        anotar(m)
+
+
+def estado():
+    lista, p = microfonos(), principal()
+    if not lista:
+        print("No hay ningún micrófono conectado.")
+    for m in lista:
+        print(f"{'→' if p and m['id'] == p['id'] else ' '} {m['nombre']}: volumen {round(m['volumen'] * 100)} %, "
+              f"refuerzo {refuerzo(m):.0f} dB de {m['maximo']:.0f} posibles{', silenciado' if m['mudo'] else ''}")
+
+
+# ---- la ventana ----
+def ventana():
+    import threading
+    import tempfile
+    import wave
+    from PyQt6.QtCore import QObject, pyqtSignal
+    from PyQt6.QtGui import QIcon
+    from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
+
+    class Avisos(QObject):
+        nivel = pyqtSignal(float)
+        texto = pyqtSignal(str)
+        fin = pyqtSignal(str)
+
+    class Ventana(QWidget):
+        def __init__(self):
+            super().__init__()
+            self.vivo, self.ocupado = True, False
+            self.setWindowTitle("Ajustar el micrófono")
+            self.setFixedWidth(460)
+            self.setStyleSheet("QWidget{background:#15151b;color:#f1f1f5;font-size:14px}"
+                               "QLabel#t{font-size:21px;font-weight:700}QLabel#m{color:#9a9aa8;font-size:12.5px}"
+                               "QProgressBar{background:#26262f;border:0;border-radius:5px;height:10px}"
+                               "QProgressBar::chunk{background:#4a90ff;border-radius:5px}"
+                               "QPushButton{background:#26262f;border:1px solid #3a3a46;border-radius:10px;padding:9px 16px}"
+                               "QPushButton:hover{border-color:#4a90ff}QPushButton:disabled{color:#6d6d78}"
+                               "QPushButton#p{background:#4a90ff;border:0;color:white;font-weight:700}QPushButton#p:disabled{background:#2c4a7a}")
+            v = QVBoxLayout(self); v.setContentsMargins(26, 24, 26, 22); v.setSpacing(12)
+            t = QLabel("Ajustar el micrófono"); t.setObjectName("t"); v.addWidget(t)
+            self.cual = QLabel(); self.cual.setObjectName("m"); self.cual.setWordWrap(True); v.addWidget(self.cual)
+            self.texto = QLabel("Si te escuchan muy fuerte, saturado o muy bajo, toca «Ajustar» y habla normal unos segundos. "
+                                "Lo que digas no se guarda ni sale de tu PC.")
+            self.texto.setWordWrap(True); v.addWidget(self.texto)
+            self.barra = QProgressBar(); self.barra.setTextVisible(False); self.barra.setRange(0, 100); v.addWidget(self.barra)
+            f = QHBoxLayout(); v.addLayout(f)
+            self.b1 = QPushButton("Ajustar"); self.b1.setObjectName("p"); self.b1.clicked.connect(lambda: self.tarea(self.hacer_ajuste))
+            self.b2 = QPushButton("Escucharme"); self.b2.clicked.connect(lambda: self.tarea(self.hacer_eco))
+            f.addWidget(self.b1); f.addWidget(self.b2); f.addStretch(1)
+            self.a = Avisos()
+            self.a.nivel.connect(lambda n: self.barra.setValue(int(max(0.0, min(1.0, 1 + 20 * math.log10(max(n, 1e-4)) / 50)) * 100)))
+            self.a.texto.connect(self.texto.setText)
+            self.a.fin.connect(self.terminar)
+            self.pintar()
+
+        def pintar(self):
+            m = principal()
+            self.cual.setText(f"{m['nombre']} · volumen {round(m['volumen'] * 100)} %" if m else "No hay ningún micrófono conectado.")
+            for b in (self.b1, self.b2):
+                b.setEnabled(bool(m) and not self.ocupado)
+
+        def tarea(self, que):
+            m = principal()
+            if not m or self.ocupado:
+                return
+            self.ocupado = True; self.pintar()
+
+            def correr():
+                try:
+                    r = que(m)
+                except (OSError, subprocess.SubprocessError) as e:
+                    r = f"No se pudo usar el micrófono: {e}"
+                if self.vivo:
+                    self.a.fin.emit(r)
+            self.hilo = threading.Thread(target=correr); self.hilo.start()
+
+        def hacer_ajuste(self, m):
+            return ajustar(m, self.a.nivel.emit, self.a.texto.emit, lambda: self.vivo) + " Toca «Escucharme» para comprobarlo."
+
+        def hacer_eco(self, m):
+            self.a.texto.emit("Di algo: en 3 segundos te lo reproduzco.")
+            datos = grabar(m, 3.1, self.a.nivel.emit, lambda: self.vivo)
+            self.a.texto.emit("Así te escuchan:")
+            with tempfile.NamedTemporaryFile(suffix=".wav", dir=os.environ.get("XDG_RUNTIME_DIR")) as f:
+                with wave.open(f.name, "wb") as w:
+                    w.setnchannels(1); w.setsampwidth(2); w.setframerate(48000); w.writeframes(datos.tobytes())
+                subprocess.run(["pw-play", f.name], timeout=12, check=False)
+            recortado = medir(datos)[1]
+            return "Se escucha saturado: toca «Ajustar»." if recortado > 0.0005 else "Si te gustó, ya está. Si no, toca «Ajustar»."
+
+        def terminar(self, frase):
+            self.ocupado = False; self.barra.setValue(0); self.texto.setText(frase); self.pintar()
+
+        def closeEvent(self, e):
+            self.vivo = False
+            if getattr(self, "hilo", None):
+                self.hilo.join(3)
+            e.accept()
+
+    app = QApplication(sys.argv); app.setDesktopFileName("moonos-microfono"); app.setApplicationDisplayName("Ajustar el micrófono")
+    app.setWindowIcon(QIcon.fromTheme("audio-input-microphone"))
+    w = Ventana(); w.show()
+    if os.environ.get("MOONOS_SHOT"):
+        from PyQt6.QtCore import QTimer
+        QTimer.singleShot(700, lambda: (w.grab().save(os.environ["MOONOS_SHOT"]), app.quit()))
+    return app.exec()
+
+
+def main():
+    que = sys.argv[1] if len(sys.argv) > 1 else ""
+    if que == "revisar":
+        revisar()
+    elif que == "estado":
+        estado()
+    elif que == "ajustar":
+        m = principal()
+        print(ajustar(m) if m else "No hay ningún micrófono conectado.")
+    elif que:
+        print(__doc__); return 1
+    else:
+        return ventana()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -24,7 +24,7 @@ final class Fondos extends Capa {
     private int vueltas() { return gira() ? ver.size() * 40 : 0; }
     private int ultimo() { return gira() ? ver.size() * 80 : Math.max(0, ver.size() - 1); }
     private String[] en(int i) { return ver.get(Math.floorMod(i, ver.size())); }
-    private void mide() { float w = in.ancho(), h = in.alto(); ch = h * .50f; cw = ch * .46f; paso = cw * .84f; cy = h * .44f; filY = cy + ch / 2 + U.dp(92); float bw = (Math.min(w, U.dp(400)) - U.dp(56)) / 2, y = filY + U.dp(34); b1.set(w / 2 - bw - U.dp(6), y, w / 2 - U.dp(6), y + U.dp(48)); b2.set(w / 2 + U.dp(6), y, w / 2 + bw + U.dp(6), y + U.dp(48)); }
+    private void mide() { float w = in.ancho(), h = in.alto(); ch = h * .50f; cw = ch * .46f; paso = cw * .84f; cy = h * .44f; filY = cy + ch / 2 + U.dp(92); float bw = (Math.min(w, U.dp(400)) - U.dp(56)) / 2, y = filY + U.dp(34); b1.set(w / 2 - bw - U.dp(6), y, w / 2 - U.dp(6), y + U.dp(48)); b2.set(w / 2 + U.dp(6), y, w / 2 + bw + U.dp(6), y + U.dp(48)); if (Inicio.MOVIL) { b1.offsetTo((w - b1.width()) / 2, y); b2.setEmpty(); } }
     @Override protected void onSizeChanged(int w, int h, int a, int b) { mide(); }
     private float filX(int i) { return in.ancho() / 2f + (i - (COLOR.length - 1) / 2f) * U.dp(44); }
 
@@ -37,7 +37,7 @@ final class Fondos extends Capa {
             if (k > .01f) { p.setColor(U.alfa(0xFF07060D, .42f * k * e)); c.drawRoundRect(t, r, r, p); } bo.setStrokeWidth(U.dp(1 + 1.4f * (1 - k))); bo.setColor(U.alfa(-1, e * (.16f + .74f * (1 - k)))); c.drawRoundRect(t, r, r, bo); c.restore(); }
         if (n > 0) { String[] f = en(cen); float v = a * (1 - Math.min(1, Math.abs(cen - p0) * 2)); tit.setColor(U.alfa(-1, v)); sub.setColor(U.alfa(0xB3FFFFFF, v)); c.drawText(f[1], W / 2, cy + ch / 2 + U.dp(40), tit); c.drawText(f[0].equals(in.fondo.actual) ? "Es tu fondo ahora" : "Toca para ponerlo", W / 2, cy + ch / 2 + U.dp(60), sub); }
         for (int i = 0; i < COLOR.length; i++) { float fx = filX(i), r = U.dp(i == color ? 12.5f : 10); if (i == 0) { p.setShader(new SweepGradient(fx, filY, new int[]{TONO[5], TONO[4], TONO[3], TONO[2], 0xFFB07BFF, TONO[5]}, null)); p.setAlpha((int) (255 * a)); c.drawCircle(fx, filY, r, p); p.setShader(null); } else { p.setColor(U.alfa(TONO[i], a)); c.drawCircle(fx, filY, r, p); } if (i == color) { bo.setStrokeWidth(U.dp(1.8f)); bo.setColor(U.alfa(-1, a)); c.drawCircle(fx, filY, U.dp(16.5f), bo); } }
-        boton(c, b1, R.drawable.ic_fondos, "Mis fotos", a, en == 1); boton(c, b2, R.drawable.ic_luna, "En el bloqueo", a, en == 2);
+        boton(c, b1, R.drawable.ic_fondos, "Mis fotos", a, en == 1); if (!b2.isEmpty()) boton(c, b2, R.drawable.ic_luna, "En el bloqueo", a, en == 2);
     }
     private void boton(Canvas c, RectF r, int ic, String s, float a, boolean ap) { in.fondo.vidrio(c, r, r.height() / 2, ap ? 0x55FFFFFF : 0x66100F16, a); float w = bot.measureText(s); U.icono(c, getContext(), ic, r.centerX() - w / 2 - U.dp(8), r.centerY(), U.dp(19), U.alfa(-1, a)); bot.setColor(U.alfa(-1, a)); c.drawText(s, r.centerX() + U.dp(8), r.centerY() + U.dp(5), bot); }
 

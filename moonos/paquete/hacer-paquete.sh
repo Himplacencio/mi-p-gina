@@ -20,12 +20,12 @@ RAIZ="$TMP/raiz"; mkdir -p "$RAIZ"
 # Qué va en el paquete (rutas dentro de airootfs). Lo exclusivo del modo Live no va.
 incluir=(
   usr/local/bin/moonos-actualizar usr/local/bin/moonos-canal usr/local/bin/moonos-bienvenida usr/local/bin/moonos-branding
-  usr/local/bin/moonos-dock-nuevo usr/local/bin/moonos-estilo-mac usr/local/bin/moonos-estilo-noche usr/local/bin/moonos-drivers usr/local/bin/moonos-firewall usr/local/bin/moonos-gamemode
+  usr/local/bin/moonos-dock-nuevo usr/local/bin/moonos-estilo usr/local/bin/moonos-estilo-mac usr/local/bin/moonos-estilo-noche usr/local/bin/moonos-drivers usr/local/bin/moonos-firewall usr/local/bin/moonos-gamemode
   usr/local/bin/moonos-gamemode-config usr/local/bin/moonos-luna usr/local/bin/moonos-sonido-inicio usr/share/moonos/sonidos usr/local/bin/moonos-luna-rapida usr/local/bin/moonos-brillo usr/local/bin/moonos-novedades usr/local/bin/moonos-postinstall
   usr/local/bin/moonos-steam-gamemode usr/local/bin/moonos-tienda usr/local/bin/moonos-acerca usr/local/bin/moonos-tiempo usr/local/bin/moonos-eclipse usr/local/bin/moonos-clima usr/local/bin/moonos-musica
   usr/share/applications/moonos-acerca.desktop usr/share/applications/moonos-tiempo.desktop usr/share/applications/moonos-eclipse.desktop etc/xdg/autostart/moonos-tiempo.desktop usr/share/applications/moonos-clima.desktop usr/share/applications/moonos-musica.desktop
-  usr/local/bin/moonos-mando etc/xdg/autostart/moonos-mando.desktop
-  usr/local/bin/cenit usr/share/applications/cenit.desktop usr/share/cenit usr/lib/firefox/cenit.cfg usr/lib/firefox/defaults/pref/cenit.js usr/share/icons/hicolor/scalable/apps/cenit.svg
+  usr/local/bin/moonos-vigia etc/xdg/autostart/moonos-mando.desktop
+  usr/local/bin/cenit usr/share/applications/cenit.desktop usr/share/cenit usr/lib/firefox/cenit.cfg usr/lib/firefox/defaults/pref/cenit.js usr/share/icons/hicolor
   usr/local/bin/moonos-turbo usr/local/bin/moonos-user-setup
   usr/local/bin/moonos-ia usr/local/bin/gravity usr/share/applications/gravity.desktop usr/share/applications/gravity-disco-c.desktop
   usr/share/applications/gravity-configurar.desktop usr/share/desktop-directories/gravity.directory etc/xdg/menus/applications-merged/gravity.menu
@@ -47,8 +47,9 @@ incluir=(
   usr/local/bin/moonos-reparar-actualizacion etc/systemd/system/moonos-reparar-temprano.service etc/systemd/system/moonos-reparar-actualizacion.service
   etc/systemd/system/moonos-drivers-revisar.service
   usr/share/kwin/effects/moonos-menu usr/share/kwin/effects/moonos-burbuja
-  usr/local/bin/moonos-estilo-fluido usr/local/bin/moonos-letra usr/local/bin/moonos-fondos usr/share/moonos/fondos usr/share/fonts/moonos
+  usr/local/bin/moonos-estilo-fluido usr/local/bin/moonos-letra usr/local/bin/moonos-microfono usr/share/applications/moonos-microfono.desktop etc/xdg/autostart/moonos-microfono.desktop etc/pipewire/pipewire-pulse.conf.d/50-moonos-microfono.conf usr/local/bin/moonos-fondos usr/share/moonos/fondos usr/share/fonts/moonos
   usr/share/applications/moonos-fondos.desktop usr/share/kglobalaccel/moonos-fondos.desktop
+  usr/local/bin/moonos-pantallas usr/share/moonos/pantallas usr/lib/systemd/user/plasma-kscreen-osd.service.d usr/local/bin/moonos-despierto
   usr/share/plasma/plasmoids/org.moonos.dia usr/share/plasma/wallpapers/org.moonos.bloqueo
   usr/share/wallpapers/MoonOS-Dunas usr/share/wallpapers/MoonOS-Cumbre usr/share/wallpapers/MoonOS-Panal usr/share/wallpapers/MoonOS-Bosque
   usr/share/wallpapers/MoonOS-Rojo usr/share/wallpapers/MoonOS-Aurora usr/share/wallpapers/MoonOS-Atardecer usr/share/wallpapers/MoonOS-Abismo
@@ -56,12 +57,12 @@ incluir=(
   etc/xdg/autostart/moonos-bienvenida.desktop etc/xdg/autostart/moonos-luna-presentacion.desktop etc/xdg/autostart/moonos-sonido-inicio.desktop
   etc/xdg/autostart/moonos-user-setup.desktop etc/xdg/autostart/moonos-novedades.desktop
   etc/xdg/fastfetch/config.jsonc etc/xdg/plasma-workspace/env/moonos-vm.sh etc/xdg/plasma-workspace/env/moonos-limpiar-plasmoides.sh
-  etc/pacman.d/hooks/90-moonos-branding.hook etc/pacman.d/hooks/91-moonos-steam-gamemode.hook
+  etc/pacman.d/hooks/90-moonos-branding.hook etc/pacman.d/hooks/91-moonos-steam-gamemode.hook etc/pacman.d/hooks/92-moonos-cenit.hook
   etc/sddm.conf.d/10-moonos.conf etc/xdg/ksplashrc etc/xdg/kwinrc etc/xdg/kdeglobals etc/xdg/klaunchrc etc/xdg/kscreenlockerrc etc/xdg/baloofilerc
   etc/systemd/zram-generator.conf etc/sysctl.d/99-moonos.conf
 )
 for r in "${incluir[@]}"; do
-    [[ -e "$SRC/$r" ]] || { echo "Paquete: falta $r" >&2; exit 1; }
+    [[ -e "$SRC/$r" ]] || { echo "Paquete: falta $r$([[ $r == */moonos-vigia ]] && echo " (se compila con moonos/vigia/construir.sh)")" >&2; exit 1; }
     mkdir -p "$RAIZ/$(dirname "$r")"
     cp -a "$SRC/$r" "$RAIZ/$r"
 done
@@ -91,7 +92,7 @@ pkgname=moonos-base
 pkgver=$VER
 pkgrel=1
 pkgdesc="Lo propio de MoonOS: Bienvenida, Luna, Tienda, Actualizaciones, diseño y temas"
-arch=(any)
+arch=(x86_64)
 url="https://moonoslinux.com/"
 license=(GPL-3.0-or-later)
 depends=(poppler unrar ffmpeg snapper snap-pac grub-btrfs inotify-tools python python-evdev python-dbus python-pyqt6 firefox firefox-i18n-es-mx firefox-ublock-origin qt6-multimedia qt6-multimedia-ffmpeg python-mutagen flatpak pacman-contrib fakeroot libnotify krename

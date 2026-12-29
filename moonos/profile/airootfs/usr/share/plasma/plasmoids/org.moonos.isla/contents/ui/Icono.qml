@@ -40,6 +40,26 @@ Canvas {
                 c.beginPath(); c.moveTo(cx + Math.cos(a) * w * 0.26, cy + Math.sin(a) * w * 0.26); c.lineTo(cx + Math.cos(a) * w * 0.38, cy + Math.sin(a) * w * 0.38); c.stroke() }
             c.beginPath(); c.arc(cx, cy, w * 0.25, 0, 2 * P); c.stroke()
             c.beginPath(); c.arc(cx, cy, w * 0.09, 0, 2 * P); c.stroke(); break
+        case "fondos":
+            c.beginPath(); c.roundedRect(w * 0.1, h * 0.2, w * 0.8, h * 0.6, w * 0.1, w * 0.1); c.stroke()
+            c.beginPath(); c.arc(w * 0.33, h * 0.4, w * 0.07, 0, 2 * P); c.fill()
+            c.beginPath(); c.moveTo(w * 0.14, h * 0.72); c.lineTo(w * 0.4, h * 0.54); c.lineTo(w * 0.52, h * 0.64); c.lineTo(w * 0.68, h * 0.46); c.lineTo(w * 0.87, h * 0.66); c.stroke(); break
+        case "eclipse":
+            c.beginPath(); c.arc(cx, cy, w * 0.36, 0, 2 * P); c.stroke()
+            c.beginPath(); c.arc(cx + w * 0.07, cy - h * 0.05, w * 0.25, 0, 2 * P); c.fill(); break
+        case "reloj":
+            c.beginPath(); c.arc(cx, cy, w * 0.36, 0, 2 * P); c.stroke()
+            c.beginPath(); c.moveTo(cx, h * 0.3); c.lineTo(cx, cy); c.lineTo(w * 0.64, h * 0.58); c.stroke(); break
+        case "copia":
+            c.beginPath(); c.moveTo(cx, h * 0.14); c.lineTo(cx, h * 0.6); c.moveTo(w * 0.32, h * 0.42); c.lineTo(cx, h * 0.6); c.lineTo(w * 0.68, h * 0.42)
+            c.moveTo(w * 0.18, h * 0.66); c.lineTo(w * 0.18, h * 0.84); c.lineTo(w * 0.82, h * 0.84); c.lineTo(w * 0.82, h * 0.66); c.stroke(); break
+        case "fijar": case "fijada":
+            c.translate(cx, cy); c.rotate(P / 5); c.translate(-cx, -cy)
+            c.beginPath(); c.moveTo(w * 0.34, h * 0.14); c.lineTo(w * 0.66, h * 0.14); c.moveTo(w * 0.4, h * 0.14); c.lineTo(w * 0.4, h * 0.42); c.lineTo(w * 0.26, h * 0.58)
+            c.lineTo(w * 0.74, h * 0.58); c.lineTo(w * 0.6, h * 0.42); c.lineTo(w * 0.6, h * 0.14); if (nombre === "fijada") c.fill(); c.stroke()
+            c.beginPath(); c.moveTo(cx, h * 0.58); c.lineTo(cx, h * 0.88); c.stroke(); break
+        case "cerrar":
+            c.beginPath(); c.moveTo(w * 0.24, h * 0.24); c.lineTo(w * 0.76, h * 0.76); c.moveTo(w * 0.76, h * 0.24); c.lineTo(w * 0.24, h * 0.76); c.stroke(); break
         case "bloquear":
             c.beginPath(); c.roundedRect(w * 0.2, h * 0.44, w * 0.6, h * 0.42, w * 0.08, w * 0.08); c.fill()
             c.beginPath(); c.arc(cx, h * 0.42, w * 0.19, P, 0); c.lineTo(w * 0.69, h * 0.46); c.moveTo(w * 0.31, h * 0.46); c.lineTo(w * 0.31, h * 0.42); c.stroke(); break

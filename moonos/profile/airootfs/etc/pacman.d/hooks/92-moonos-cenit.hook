@@ -1,0 +1,19 @@
+# Cenit usa el Firefox del sistema, pero con su propio nombre de programa: Plasma reconoce las ventanas por ese nombre, y con
+# «firefox» el dock mostraba a Cenit como si fuera Firefox y abría otra ventana en cada clic. No es una copia: es el mismo
+# archivo con dos nombres, y se vuelve a enlazar cada vez que Firefox se actualiza.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/lib/firefox/firefox
+
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = moonos-base
+
+[Action]
+Description = Preparando Cenit, el navegador de MoonOS...
+When = PostTransaction
+Exec = /usr/bin/sh -c 'test ! -e /usr/lib/firefox/firefox || ln -f /usr/lib/firefox/firefox /usr/lib/firefox/cenit'
