@@ -105,7 +105,7 @@ public final class Inicio extends Activity implements Casa {
     private static void ve(View v, boolean s) { int q = s ? View.VISIBLE : View.INVISIBLE; if (v.getVisibility() != q) v.setVisibility(q); }
     @Override public boolean capasOscuras() { return cerrojo.ap.x < .5f && (cajon.a() > .5f || fondos.a() > .5f || fiesta.a() > .4f || mesa.cubre() > .55f || mesa.abiertas() > .5f); }
     void repinta() { for (View v : new View[]{fondo, esc, dock, barra, cajon, cerrojo, linea}) v.invalidate(); }
-    @Override public void minuto() { esc.minuto(); cerrojo.minuto(); long[] f = Barra.falta(); if (f != null && f[4] < 75 && adelante && !fiesta.abierta && !cerrojo.abierta && U.si("cuenta", true)) fiesta.abre(); }
+    @Override public void minuto() { esc.minuto(); cerrojo.minuto(); if (Barra.falta()[4] < 75 && adelante && !fiesta.abierta && !cerrojo.abierta && U.si("cuenta", true)) fiesta.abre(); }
 
     // ---- volver
     /** Cierra lo que esté abierto encima de las ventanas. */
