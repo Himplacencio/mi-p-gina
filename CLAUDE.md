@@ -165,7 +165,7 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   la pantalla. `moonos-despierto [siempre|normal|estado]` cambia todo junto, lo aplica al momento y guarda lo que había para devolverlo. Casilla en Bienvenida → «Hazlo tuyo» → «Energía y bloqueo», y frase de Luna. Se probó con el bloqueo de verdad y un logind de
   mentira que anota quién pide suspender; **falta que el dueño lo confirme en su PC**.
 - **Logos (28 de diciembre, los eligió el dueño):** «Creciente» para MoonOS y «Cometa» para Cenit. Se dibujan con `moonos/iconos/hacer-logos.py` (los originales en `moonos/iconos/logos/`) y van en PNG por tamaño: el SVG de Qt no sabe recortar ni hacer
-  sombras, y a 32 px o menos usan una versión más simple. El botón del menú usa `moonos-barra-symbolic`, de una tinta, que toma el color de la barra. Las apps de Android todavía tienen la luna anterior: cambia con su próxima versión.
+  sombras, y a 32 px o menos usan una versión más simple. El botón del menú usa `moonos-barra-symbolic`, de una tinta, que toma el color de la barra. Las apps de Android lo llevan desde la 0.1.12 (`android/herramientas/logo.py`); la que está en la página todavía tiene la luna anterior.
 - **Sonido de encendido (28 de diciembre):** el dueño pidió quitar la animación del «hello» (`moonos-hola`, borrada) y el saludo de Luna, y dejar solo un sonido. `moonos-sonido-inicio` lo toca una vez por
   encendido; se dibuja desde cero con `moonos/sonidos/hacer-sonido.py` (el dueño eligió «eclipse»; el primero le sonó muy agudo) y se apaga en Bienvenida → «Hazlo tuyo». Quien ya tenía apagado el saludo de Luna sigue sin sonido.
 - **Micrófono de Luna y Eclipse (28 de diciembre):** `pw-record` de PipeWire 1.6, sin `--raw`, entrega un archivo AU con los bytes al revés y Vosk solo oye ruido. Falta probarlo con un micrófono de verdad.
@@ -335,6 +335,10 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     tenga la app debe desinstalarla para poner una versión nueva.
   - `probar.sh` compara la pantalla antes y después de cada toque: falla si algo no se abre o no se cierra, no solo si la app se cae.
   - Si se abre desde su ícono y después se pone de inicio, Android crea **dos** pantallas de MoonOS: `solaUna()` deja solo la de inicio.
+  - **Play Store (29 de diciembre de 2026):** el dueño pidió dejar lista la básica (0.1.12) para subirla más adelante. `EDICION=tienda` arma el `.aab`: es la básica sin «Buscar actualización» ni «estilo iPhone» (`Sistema.TIENDA`). Textos,
+    imágenes y guía en `android/tienda/`; la política de privacidad está en `privacidad/index.html`. La firma de la tienda la pone Google. Las capturas salen de `moonos-android-ficha.yml`, con el Android libre, para no mostrar íconos de otras marcas.
+  - Apunta a Android 16 (`targetSdkVersion` 36) con `enableOnBackInvokedCallback="false"`: sin eso, Android 16 deja de avisar cuando se vuelve atrás.
+  - La cuenta regresiva es al año que viene y la isla la muestra solo en diciembre; el resto del año, la fecha y la batería. Los tres primeros días de enero saluda.
 - **Eclipse para Android (26 de diciembre de 2026, en desarrollo):** lo pidió la gente y el dueño dijo que sí. App aparte en `android-eclipse/` (`com.moonoslinux.eclipse`), para que el launcher siga sin
   permiso de internet. Tres partes: órdenes con reglas fijas y sin IA (`Ordenes.java`), la IA del celular y «Mi API» (llave de cada persona).
   - La IA es Qwen3.5 2B comprimida (`UD-Q2_K_XL`, 1 GB, Apache 2.0), descarga opcional con su huella. En la prueba del 26 de diciembre fue la mejor de tres de 1 GB o menos, pero igual inventa datos (dijo

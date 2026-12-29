@@ -61,7 +61,7 @@ public final class Inicio extends Activity implements Casa {
     }
     @Override public boolean capasOscuras() { return cajon.a() > .5f || fondos.a() > .5f || fiesta.a() > .4f || ajustes.a() > .5f || ligero.a() > .5f || guia != null && guia.a() > .5f; }
     void repinta() { barra(); for (View v : new View[]{fondo, esc, dock, barra, cajon}) v.invalidate(); }
-    @Override public void minuto() { esc.minuto(); long[] f = Barra.falta(); if (f != null && f[4] < 75 && adelante && !fiesta.abierta && U.si("cuenta", true)) fiesta.abre(); }
+    @Override public void minuto() { esc.minuto(); if (Barra.falta()[4] < 75 && adelante && !fiesta.abierta && U.si("cuenta", true)) fiesta.abre(); }
     private void cambioApps() { if (cajon == null) return; cajon.filtra(); dock.invalidate(); esc.invalidate(); if (sube.meta == 0) sube.a(1); centro.invalidate(); ligero.lee(); }
 
     // ---- abrir y volver
@@ -86,7 +86,7 @@ public final class Inicio extends Activity implements Casa {
     @Override public void onTrimMemory(int n) { super.onTrimMemory(n); if (n >= TRIM_MEMORY_BACKGROUND && !adelante) fondo.suelta(); }
     @Override protected void onResume() {
         super.onResume(); adelante = true; if (manda != null) manda.olvida(); visible = this; toque = android.os.SystemClock.uptimeMillis(); Sistema.inicio(true); barra(); techo.tapa(2600); revisaInicio(); if (guia != null) guia.invalidate(); if (burbuja.abierta) { if (cajon.abierta) { cajon.abierta = false; cajon.ap.fija(0); } centro.cierra(); burbuja.cierra(); } if (!suya) raiz.postDelayed(regresa, Sistema.activo() ? 160 : 450);
-        java.util.Calendar h = java.util.Calendar.getInstance(); if (Barra.falta() == null && h.get(java.util.Calendar.YEAR) == 2027 && h.get(java.util.Calendar.DAY_OF_YEAR) <= 3 && !U.si("feliz2027", false)) { U.pon("feliz2027", true); fiesta.fuegos(30); }
+        String fe = "feliz" + (Barra.viene() - 1); if (Barra.feliz() && !U.si(fe, false)) { U.pon(fe, true); fiesta.fuegos(30); }
     }
     @Override protected void onPause() { adelante = sinFoco = false; if (visible == this) visible = null; techo.sigue(); Sistema.inicio(false); raiz.removeCallbacks(suelta); super.onPause(); }
     @Override protected void onDestroy() { techo.quita(); apps.cierra(); centro.termina(); fondo.cierra(); super.onDestroy(); }
@@ -157,7 +157,7 @@ public final class Inicio extends Activity implements Casa {
 
     // ---- menús
     void menuEscritorio(float x, float y) {
-        boolean g = U.si("gris", true); menu.muestra(x, y, null, new Menu.Cosa(R.drawable.ic_fondos, "Cambiar el fondo", -1, () -> fondos.abre()), new Menu.Cosa(R.drawable.ic_mando, "Centro de control", -1, () -> centro.abre()), new Menu.Cosa(R.drawable.ic_chispa, "Cuenta regresiva a 2027", -1, () -> fiesta.abre()), new Menu.Cosa(R.drawable.ic_gris, g ? "Dock a color" : "Dock en gris", -1, () -> { U.pon("gris", !g); ajustes.sincroniza(); repinta(); }), new Menu.Cosa(R.drawable.ic_ajustes, "Ajustes de MoonOS", -1, () -> ajustes.abre()));
+        boolean g = U.si("gris", true); menu.muestra(x, y, null, new Menu.Cosa(R.drawable.ic_fondos, "Cambiar el fondo", -1, () -> fondos.abre()), new Menu.Cosa(R.drawable.ic_mando, "Centro de control", -1, () -> centro.abre()), new Menu.Cosa(R.drawable.ic_chispa, Barra.feliz() ? "Feliz " + (Barra.viene() - 1) : "Cuenta regresiva a " + Barra.viene(), -1, () -> fiesta.abre()), new Menu.Cosa(R.drawable.ic_gris, g ? "Dock a color" : "Dock en gris", -1, () -> { U.pon("gris", !g); ajustes.sincroniza(); repinta(); }), new Menu.Cosa(R.drawable.ic_ajustes, "Ajustes de MoonOS", -1, () -> ajustes.abre()));
     }
     void menuApp(Apps.App a, float x, float y) {
         ArrayList<Menu.Cosa> l = new ArrayList<>(); int i = apps.dock.indexOf(a);
