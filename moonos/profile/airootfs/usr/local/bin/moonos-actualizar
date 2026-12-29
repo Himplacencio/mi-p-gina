@@ -31,6 +31,8 @@ CONF = Path.home() / ".config" / "moonos" / "actualizaciones.json"
 LOGO = "/usr/share/pixmaps/moonos.png"
 # paquetes que necesitan reiniciar para usarse
 REINICIO = re.compile(r"^(linux|nvidia|mesa|systemd|glibc|plasma-workspace|kwin|amd-ucode|intel-ucode|vulkan-)")
+# lo de MoonOS (barra, isla, dock, menús) ya está cargado en el escritorio: lo nuevo se ve recién al volver a entrar
+DE_MOONOS = re.compile(r"^moonos-")
 EN_VIVO = Path("/run/archiso").exists()
 
 
@@ -263,7 +265,7 @@ class Ventana(QMainWindow):
         if Path(LOGO).exists():
             self.setWindowIcon(QIcon(LOGO))
         self.resize(760, 600)
-        self.sistema, self.apps, self.reiniciar = [], [], False
+        self.sistema, self.apps, self.reiniciar, self.de_moonos = [], [], False, False
         root = QWidget(); root.setObjectName("root"); self.setCentralWidget(root)
         v = QVBoxLayout(root); v.setContentsMargins(32, 28, 32, 24); v.setSpacing(14)
 
@@ -390,7 +392,8 @@ class Ventana(QMainWindow):
             self.lista.hide(); self.relleno.show()
             self.poner("✓", "Estás al día", f"Última revisión: hoy a las {hora}. No hay nada nuevo por ahora.", boton=False)
             return
-        self.reiniciar = any(REINICIO.match(p[0]) for p in sistema)
+        self.de_moonos = any(DE_MOONOS.match(p[0]) for p in sistema)
+        self.reiniciar = self.de_moonos or any(REINICIO.match(p[0]) for p in sistema)
         partes = []
         if sistema:
             partes.append(f"{len(sistema)} del sistema")
@@ -472,6 +475,8 @@ class Ventana(QMainWindow):
         self.lista.clear(); self.lista.hide(); self.relleno.show(); self.titulo_lista.setText("")
         if self.reiniciar:
             self.poner("✓", "Listo: todo actualizado",
+                       "Reinicia para ver lo nuevo de MoonOS: la barra, el dock y los menús no cambian hasta entonces."
+                       if self.de_moonos else
                        "Reinicia cuando quieras para usar las versiones nuevas del sistema. No hay apuro.",
                        boton=True, texto_boton="Reiniciar ahora")
         else:
