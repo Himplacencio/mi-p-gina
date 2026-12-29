@@ -41,7 +41,7 @@ jobs:
           if [ "$EDICION" = tienda ]; then          # de la Play Store: se prueba lo que Google instalaría a partir del .aab
             export BUNDLETOOL="$(bash android/herramientas/bundletool.sh /tmp/bundletool)"; bash android/construir.sh /tmp/moonos.aab
             [ -f ~/.android/prueba-moonos.jks ] || keytool -genkeypair -keystore ~/.android/prueba-moonos.jks -storepass prueba -keypass prueba -alias p -keyalg RSA -validity 9999 -dname CN=prueba
-            java -cp "$BUNDLETOOL" com.android.tools.build.bundletool.BundleToolMain build-apks --bundle=/tmp/moonos.aab --output=/tmp/m.apks --mode=universal --ks="$HOME/.android/prueba-moonos.jks" --ks-pass=pass:prueba --ks-key-alias=p
+            java -cp "$BUNDLETOOL" com.android.tools.build.bundletool.BundleToolMain build-apks --aapt2="$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)" --bundle=/tmp/moonos.aab --output=/tmp/m.apks --mode=universal --ks="$HOME/.android/prueba-moonos.jks" --ks-pass=pass:prueba --ks-key-alias=p
             unzip -q -o /tmp/m.apks universal.apk -d /tmp && mv /tmp/universal.apk /tmp/moonos-android.apk
           else bash android/construir.sh /tmp/moonos-android.apk; fi
       - name: Encender el celular virtual
