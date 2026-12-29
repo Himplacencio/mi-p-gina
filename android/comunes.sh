@@ -8,8 +8,6 @@ base() { adb exec-out screencap > "$T/base"; for _ in $(seq 1 12); do sleep .8; 
 cambio() { adb exec-out screencap > "$T/ahora"; python3 "$AQUI/comparar.py" "$T/base" "$T/ahora"; }
 abre() { local c; for _ in $(seq 1 14); do c=$(cambio); [ "$c" -ge 6 ] && { sleep 1.2; foto "$1"; return; }; sleep .4; done; foto "$1"; MAL+=("no se abrió: $1 (cambió $c %)"); }
 vuelve() { local c; for _ in $(seq 1 14); do c=$(cambio); [ "$c" -le 3 ] && return; sleep .4; done; foto "sin-cerrar-$1"; MAL+=("no se cerró: $1 (queda $c %)"); }
-# el menú que sale al dejar el dedo quieto en el inicio (si justo se estaba cerrando otra cosa, se intenta de nuevo)
-menu() { for _ in 1 2 3; do t swipe 300 1000 300 1000 700; for _ in 1 2 3 4 5; do sleep .4; [ "$(cambio)" -ge 6 ] && { sleep .6; return; }; done; done; MAL+=("no se abre el menú del inicio"); }
 estado() { adb shell dumpsys activity $P/.Inicio | grep -oE "MoonOS barra=[0-9]+ android=[01] levantado=[01] centro=[01] techo=[01]" | head -1; }
 barra() { local e; for _ in $(seq 1 20); do e=$(estado); case "$e" in *"$1"*) return;; esac; sleep .4; done; MAL+=("barra de arriba, $2: «$e» en vez de «$1»"); }          # cuál de las dos barras se ve
 claro() { local a b c; adb exec-out screencap > "$T/p"; read -r a b c < <(python3 "$AQUI/comparar.py" --punto $1 $2 "$T/p"); [ "${a:-0}" -gt 215 ] && [ "${b:-0}" -gt 215 ] && [ "${c:-0}" -gt 215 ] && MAL+=("$3 está en blanco ($a $b $c)"); return 0; }
