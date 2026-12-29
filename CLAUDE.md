@@ -199,6 +199,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   Se eligen las apps (del menú, Flatpak, juegos de Steam por su AppId, AppImage o programas sueltos) y muestra horas de
   hoy, la semana y en total; cuenta en segundo plano (`--vigilar`, autostart) solo con la app abierta y sin pantalla
   bloqueada. Datos en `~/.local/share/moonos/tiempo`. Falta probarlo en el PC del dueño.
+  «Contar todas» (29 de diciembre, idea de Layla en el Discord): cuenta sola cada app del menú y cada juego de Steam. La lista la hace `moonos-tiempo --catalogo` y el contador la pide de nuevo
+  cuando cambian las carpetas de donde salió. De su proyecto (Desert Time) se tomó la idea y no el código, porque no tiene licencia. **Falta verlo en un PC real.**
 - **Fortnite / Secure Boot:** a la gente le encantó el video; piden **pruebas reales** cuando esté listo
   (grabación en un PC de verdad: arranque con Secure Boot y, si algún día funciona, el juego). No mostrar nada
   como logrado sin esa prueba. **Epic respondió (15 de diciembre de 2026):** por ahora EAC v2 solo acepta

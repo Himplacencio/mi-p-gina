@@ -1,7 +1,7 @@
-//! Tiempo de uso: cada 15 segundos mira qué apps elegidas están abiertas y suma el rato. La ventana y los datos son
-//! de moonos-tiempo (Python): las reglas para reconocer una app tienen que ser las mismas en los dos.
+//! Tiempo de uso: cada 15 segundos mira qué apps elegidas (o todas, con «Contar todas») están abiertas y suma el rato. La
+//! ventana y los datos son de moonos-tiempo (Python): las reglas para reconocer una app tienen que ser las mismas en los dos.
 use serde_json::{json, Map, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::io::Read;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::MetadataExt;
@@ -119,14 +119,11 @@ fn procesos() -> Vec<Proceso> {
     }).collect()
 }
 
-fn bloqueada() -> bool {
-    let Ok(sesion) = env::var("XDG_SESSION_ID") else { return false };
-    if sesion.is_empty() {
-        return false;
-    }
-    let Ok(mut h) = std::process::Command::new("loginctl").args(["show-session", &sesion, "-p", "LockedHint", "--value"])
-        .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn() else { return false };
-    let fin = Instant::now() + Duration::from_secs(3);
+/// Corre un programa corto y devuelve lo que escribió. Si se pasa del tiempo, lo cierra.
+fn corre(prog: &str, args: &[&str], segundos: u64) -> Option<String> {
+    let mut h = std::process::Command::new(prog).args(args)
+        .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn().ok()?;
+    let fin = Instant::now() + Duration::from_secs(segundos);
     loop {
         match h.try_wait() {
             Ok(Some(_)) => break,
@@ -134,12 +131,57 @@ fn bloqueada() -> bool {
             _ => {
                 let _ = h.kill();
                 let _ = h.wait();
-                return false;
+                return None;
             }
         }
     }
     let mut s = String::new();
-    h.stdout.take().is_some_and(|mut o| o.read_to_string(&mut s).is_ok()) && s.trim() == "yes"
+    h.stdout.take()?.read_to_string(&mut s).ok()?;
+    Some(s)
+}
+
+fn bloqueada() -> bool {
+    let Ok(sesion) = env::var("XDG_SESSION_ID") else { return false };
+    !sesion.is_empty() && corre("loginctl", &["show-session", &sesion, "-p", "LockedHint", "--value"], 3).is_some_and(|s| s.trim() == "yes")
+}
+
+/// Todas las apps instaladas, para «Contar todas». La lista la hace moonos-tiempo --catalogo; aquí solo se mira si las
+/// carpetas de donde salió cambiaron (se instaló o se quitó algo) y, si es así, se le pide de nuevo.
+struct Catalogo {
+    ruta: PathBuf,
+    leido: Option<(i64, i64)>,
+    datos: Value,
+    pedido: Option<Instant>,
+}
+
+impl Catalogo {
+    fn fecha(&self) -> Option<(i64, i64)> {
+        fs::metadata(&self.ruta).ok().map(|m| (m.mtime(), m.mtime_nsec()))
+    }
+
+    fn lee(&mut self) {
+        let f = self.fecha();
+        if f != self.leido {
+            self.datos = lee(&self.ruta);
+            self.leido = f;
+        }
+    }
+
+    fn viejo(&self) -> bool {
+        self.datos["carpetas"].as_object().map_or(true, |c| c.iter().any(|(d, t)| fs::metadata(d).map(|m| m.mtime()).ok() != t.as_i64()))
+    }
+
+    fn apps(&mut self) -> &[Value] {
+        self.lee();
+        // como mucho cada 5 minutos: mientras Steam descarga, su carpeta cambia a cada rato
+        if self.pedido.map_or(true, |p| p.elapsed().as_secs() >= 300) && self.viejo() {
+            let prog = env::var("MOONOS_TIEMPO_PROGRAMA").unwrap_or_else(|_| "/usr/local/bin/moonos-tiempo".into());
+            corre(&prog, &["--catalogo"], 30);
+            self.pedido = Some(Instant::now());
+            self.lee();
+        }
+        self.datos["apps"].as_array().map_or(&[], Vec::as_slice)
+    }
 }
 
 /// La fecha de hoy según el reloj del PC, como 2026-12-26.
@@ -205,6 +247,7 @@ pub fn vigila() {
     }
     let (apps, uso) = (dir.join("apps.json"), dir.join("uso.json"));
     let mut falta = BTreeMap::new();
+    let mut catalogo = Catalogo { ruta: dir.join("catalogo.json"), leido: None, datos: Value::Null, pedido: None };
     let (mut antes, mut guardado) = (Instant::now(), Instant::now());
     loop {
         let sal = crate::duerme(Duration::from_secs_f64(cada));
@@ -217,9 +260,23 @@ pub fn vigila() {
         antes = ahora;
         let c = lee(&apps);
         let vacia = Vec::new();
-        let lista = c["apps"].as_array().unwrap_or(&vacia);
-        if !lista.is_empty() && !c["pausado"].as_bool().unwrap_or(false) && !bloqueada() {
-            let (dia, p) = (hoy(), procesos());
+        let elegidas = c["apps"].as_array().unwrap_or(&vacia);
+        let todas = c["todas"].as_bool().unwrap_or(false);
+        if (todas || !elegidas.is_empty()) && !c["pausado"].as_bool().unwrap_or(false) && !bloqueada() {
+            let mut lista: Vec<&Value> = elegidas.iter().collect();
+            if todas {
+                let mut fuera: HashSet<&str> = elegidas.iter().map(|a| texto(a, "id")).collect();
+                fuera.extend(c["ocultas"].as_array().unwrap_or(&vacia).iter().filter_map(Value::as_str));
+                let juegos: HashSet<&str> = elegidas.iter().map(|a| texto(a, "steam")).filter(|s| !s.is_empty()).collect();
+                lista.extend(catalogo.apps().iter().filter(|a| !fuera.contains(texto(a, "id")) && !juegos.contains(texto(a, "steam"))));
+            }
+            let (dia, mut p) = (hoy(), procesos());
+            if todas {
+                // un navegador son decenas de procesos iguales: basta con mirar uno de cada clase
+                p.sort_unstable_by(|a, b| (&a.exe, &a.cgroup, &a.argv).cmp(&(&b.exe, &b.cgroup, &b.argv)));
+                p.dedup_by(|a, b| !a.exe.contains("/.mount_") && a.exe == b.exe && a.cgroup == b.cgroup && a.argv[0] == b.argv[0]
+                    && a.argv.get(1) == b.argv.get(1) && !a.argv.iter().any(|x| x.starts_with("AppId=")));
+            }
             let mut ids: Vec<&str> = lista.iter().filter(|a| p.iter().any(|x| coincide(a, x))).map(|a| texto(a, "id")).filter(|i| !i.is_empty()).collect();
             ids.sort_unstable();
             ids.dedup();
