@@ -100,10 +100,11 @@ Las fotos no van en el repositorio: `correo.jpg` (con el logo, los nombres y el 
 
     node montar-fortnite-respuesta.js <carpeta-fotos> salida.mp4 [--sonido archivo]
 
-## Video: ya puedes apoyar MoonOS (`donaciones/`, 9:16, unos 34 s)
+## Video: ya puedes apoyar MoonOS (`donaciones/`, 9:16, unos 35 s)
 
 Lo pidió el dueño el 28 de diciembre de 2026, al encender el botón de Ko-fi de la página. La luna va creciendo mientras se
-cuenta, y la página que sale en el celular es la de verdad (`index.html`). La música es propia (`sonido.py`).
+cuenta, y la página que sale en el celular es la de verdad (`index.html`). La música es propia (`sonido.py`), con el carácter del
+video de referencia que mandó el dueño: 136 golpes por minuto, grave y cálida. Las escenas caen en el compás.
 
     cd donaciones
     python3 sonido.py musica.wav [voz.wav]      # con voz, la música baja sola mientras se habla
