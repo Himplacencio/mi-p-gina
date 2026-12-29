@@ -136,7 +136,9 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   sin cargar (no sale en `LoadedPlugins`). `moonos-vigia mando` (autostart) pide que no se bloquee mientras se usa y lo retira al minuto de soltarlo. Prueba: `moonos-mando.yml`.
 - **Dock pegado (28 de diciembre, lo contaron dos personas en el Discord):** con una ventana maximizada la barra se escondía con el mouse encima y los íconos grandes quedaban flotando (al abrir una app
   con un atajo, o al subir desde el borde). La lupa vuelve a ser ventana hija de la barra (`transientParent`). Prueba: `moonos-dock.yml` (dock de la ISO, 23 de 34; con el arreglo, 34 de 34). Mira la papelera en
-  las capturas, porque Plasma dice que la barra se ve aunque esté escondida. **El dueño quiere probarlo en su PC antes de publicarlo.**
+  las capturas, porque Plasma dice que la barra se ve aunque esté escondida. El 29 de diciembre
+  el dueño dijo que le seguía pasando. En la copia de la ISO (dos monitores, animación encendida, mouse al azar) el dock anterior falla 8 veces y el nuevo ninguna: puede que su Plasma siguiera con el dock viejo en memoria,
+  porque Actualizaciones no pedía reiniciar (arreglado ese mismo día). **Falta que lo confirme.**
 - **El dock se iba de golpe (28 de diciembre, lo pidió el dueño):** el Estilo fluido apaga `slidingpopups` de KDE, y ese efecto también deslizaba las barras que se esconden. Ahora lo hace `barraMoonOS`, dentro de
   `moonos-menu`: escucha `windowHiddenChanged` y, si la barra cambia de idea a mitad de camino, vuelve desde donde está. Sin el Estilo fluido sigue la animación de KDE. **Falta verlo en un PC real.**
 - **Isla que se abre sola (28 de diciembre, la pidió el dueño «como en el launcher»):** al pasar el puntero crece desde la píldora; un clic (o el alfiler) la deja fija, y la rueda cambia el volumen. Trae hora, RAM y temperatura,
