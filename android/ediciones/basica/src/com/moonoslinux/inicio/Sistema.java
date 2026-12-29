@@ -3,6 +3,8 @@ package com.moonoslinux.inicio;
 /** La edición básica no toca el panel de Android: no pide ningún permiso especial. */
 final class Sistema {
     static boolean hay() { return false; }
+    /** La de la Play Store es esta misma; «construir.sh» cambia el valor. */
+    static final boolean TIENDA = false;
     static boolean activo() { return false; }
     static boolean abre() { return false; }
     static void inicio(boolean s) { }
