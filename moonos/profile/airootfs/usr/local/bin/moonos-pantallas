@@ -22,6 +22,8 @@ QML = "/usr/share/moonos/pantallas/Pantallas.qml"
 def leer():
     """Las pantallas conectadas, según KScreen."""
     r = subprocess.run(["kscreen-doctor", "-j"], capture_output=True, text=True, timeout=10)
+    if not r.stdout.strip():
+        raise RuntimeError("no pude leer las pantallas (hay que correrlo dentro del escritorio)")
     return [o for o in json.loads(r.stdout)["outputs"] if o.get("connected")]
 
 
@@ -307,4 +309,7 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except RuntimeError as e:
+        sys.exit(f"moonos-pantallas: {e}")

@@ -262,7 +262,7 @@ if mon_path:
     time.sleep(6)
     shot("5i-menu-de-pantallas")
     monitor("sendkey esc")
-    run("systemctl --user status plasma-kscreen-osd.service --no-pager | grep -E 'Active|moonos-pantallas|kscreen_osd'; moonos-pantallas estado; "
+    run("systemctl --user status plasma-kscreen-osd.service --no-pager | grep -E 'Active|moonos-pantallas|kscreen_osd'; WAYLAND_DISPLAY=wayland-0 moonos-pantallas estado; echo -n menu-de-KDE-en-la-bandeja:; "
         "grep -cE '^extraItems=.*org.kde.kscreen' ~/.config/plasma-org.kde.plasma.desktop-appletsrc", 5)
     # la casilla «Nunca suspender ni bloquear»
     run("moonos-despierto siempre; moonos-despierto; cat ~/.config/powerdevilrc; moonos-despierto normal; moonos-despierto", 5)

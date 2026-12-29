@@ -140,6 +140,17 @@ avisar_preparacion() {
 avisar_preparacion >/dev/null 2>&1 &
 disown
 
+# El menú de pantallas de KDE sale de la bandeja, una vez: el de MoonOS (Meta + P) lo reemplaza
+sin_pantallas_kde() {
+    local hecho="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-pantallas-hecho" js=/usr/share/moonos/estilos/sin-pantallas-kde.js
+    [[ ! -e "$hecho" && -f "$js" ]] || return 0
+    for _ in $(seq 1 30); do
+        busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$(cat "$js")" 2>/dev/null \
+            | grep -q 'bandeja lista' && { touch "$hecho"; return 0; }
+        sleep 2
+    done
+}
+
 if [[ -e "$flag" ]]; then
     # Ya configurado antes: solo cambiar el dock viejo por el nuevo (una vez), con las mismas apps.
     # (Encendido desde el 14 de diciembre de 2026, ya probado en un PC real; MOONOS_DOCK_NUEVO=0 lo apaga)
@@ -192,15 +203,8 @@ if [[ -e "$flag" ]]; then
         busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \
             "$(cat /usr/share/moonos/estilos/agregar-control.js)" >/dev/null 2>&1 && touch "$control"
     fi
-    # El menú de pantallas de KDE sale de la bandeja, una vez: el de MoonOS (Meta + P) lo reemplaza
-    pantallas="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-pantallas-hecho"
-    if [[ ! -e "$pantallas" && -f /usr/share/moonos/estilos/sin-pantallas-kde.js ]]; then
-        for _ in $(seq 1 30); do
-            busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \
-                "$(cat /usr/share/moonos/estilos/sin-pantallas-kde.js)" 2>/dev/null | grep -q 'bandeja lista' && { touch "$pantallas"; break; }
-            sleep 2
-        done
-    fi
+    sin_pantallas_kde &
+    disown
     # Logo nuevo (28 de diciembre de 2026): el botón del menú pasa a la luna de una tinta, una vez, solo si tenía el logo de MoonOS
     luna="${XDG_CONFIG_HOME:-$HOME/.config}/moonos-luna-barra-hecha"
     if [[ ! -e "$luna" && -f /usr/share/icons/hicolor/scalable/apps/moonos-barra-symbolic.svg ]]; then
@@ -337,6 +341,7 @@ touch "${XDG_CONFIG_HOME:-$HOME/.config}/moonos-estilo-mac-hecho"
 # y se revisa el dock otra vez: al cambiar los íconos, Plasma recarga las apps
 sleep 4
 reparar_dock
+sin_pantallas_kde
 
 # Estilo fluido (24 de diciembre de 2026): día gigante, ventanas como burbuja, menús que crecen, píldoras y bloqueo con
 # la música. En instalaciones nuevas viene puesto; a los PCs que ya tenían MoonOS no se les cambia: tienen la casilla
