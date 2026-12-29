@@ -7,7 +7,7 @@ el dock que crece bajo el dedo, el carrusel de fondos, el centro de control y la
 - **Sin permiso de internet, sin anuncios y sin cuenta:** nada de lo que haces en el celular sale de él.
 - No reemplaza a Android ni borra nada: es una app. Se quita como cualquier otra y vuelve la pantalla de antes.
 
-## Dos ediciones
+## Las ediciones
 
 - **Básica** (`ediciones/basica`): la de la página. No pide ningún permiso especial. Dentro de las demás apps siguen la barra y el
   panel de Android.
@@ -19,6 +19,8 @@ el dock que crece bajo el dedo, el carrusel de fondos, el centro de control y la
   - **Va aparte porque Google Play Protect no deja instalar desde el navegador las apps que piden esos permisos.** Si fuera la única,
     casi nadie podría instalarla. Es la misma app y la misma firma: una se instala encima de la otra.
 
+- **Tienda** (`EDICION=tienda`): la básica para la Play Store, sin «Buscar actualización». Cómo se sube está en `tienda/GUIA.md`.
+
 ## Lo que una app no puede cambiar
 
 Lo de adentro de cada app, la pantalla de apps recientes, la de bloqueo, el arranque y los ajustes son de Android. En algunas marcas,
@@ -29,7 +31,7 @@ el celular también impone su propia animación al abrir y cerrar apps.
 `ANDROID_HOME=… bash android/construir.sh salida.apk`. No usa Gradle ni librerías: solo el SDK de Android y Java 17.
 Con `EDICION=completa` arma la completa. Sin `LLAVE` y `CLAVE` se firma con una llave de prueba. La llave de verdad nunca va en el repositorio.
 
-`.github/workflows/moonos-android.yml` la compila y la prueba en Android 8, 11 y 14 (`probar.sh` y `probar-completa.sh`): toca
+`.github/workflows/moonos-android.yml` la compila y la prueba en Android 8, 11, 14 y 16 (`probar.sh` y `probar-completa.sh`): toca
 todo, graba un video y falla si la app se cae o si algo no se abre, no se cierra o no hace lo suyo.
 
 ## Partes

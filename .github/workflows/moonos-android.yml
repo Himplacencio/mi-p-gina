@@ -18,7 +18,7 @@ jobs:
       matrix:
         api: [26, 30, 34]
         edicion: [basica, completa]
-        include: [{api: 31, edicion: basica}, {api: 33, edicion: basica}]
+        include: [{api: 31, edicion: basica}, {api: 33, edicion: basica}, {api: 30, edicion: tienda}, {api: 36, edicion: tienda}]
     env:
       API: ${{ matrix.api }}
       EDICION: ${{ matrix.edicion }}
@@ -36,7 +36,14 @@ jobs:
           mkdir -p "$ANDROID_AVD_HOME"; echo no | "$S/avdmanager" create avd -n cel -k "$IMG" -d pixel_5 >/dev/null; ls "$ANDROID_AVD_HOME"; ls -la /dev/kvm
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
       - name: Compilar
-        run: mkdir -p ~/.android; bash android/construir.sh /tmp/moonos-android.apk
+        run: |
+          mkdir -p ~/.android
+          if [ "$EDICION" = tienda ]; then          # de la Play Store: se prueba lo que Google instalaría a partir del .aab
+            export BUNDLETOOL="$(bash android/herramientas/bundletool.sh /tmp/bundletool)"; bash android/construir.sh /tmp/moonos.aab
+            [ -f ~/.android/prueba-moonos.jks ] || keytool -genkeypair -keystore ~/.android/prueba-moonos.jks -storepass prueba -keypass prueba -alias p -keyalg RSA -validity 9999 -dname CN=prueba
+            java -cp "$BUNDLETOOL" com.android.tools.build.bundletool.BundleToolMain build-apks --bundle=/tmp/moonos.aab --output=/tmp/m.apks --mode=universal --ks="$HOME/.android/prueba-moonos.jks" --ks-pass=pass:prueba --ks-key-alias=p
+            unzip -q -o /tmp/m.apks universal.apk -d /tmp && mv /tmp/universal.apk /tmp/moonos-android.apk
+          else bash android/construir.sh /tmp/moonos-android.apk; fi
       - name: Encender el celular virtual
         run: |
           nohup emulator -avd cel -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 -cores 4 > /tmp/emu.log 2>&1 &

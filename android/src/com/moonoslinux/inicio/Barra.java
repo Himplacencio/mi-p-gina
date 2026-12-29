@@ -51,15 +51,19 @@ final class Barra extends View {
     void tinta() { r.set(0, 0, getWidth(), alto()); tinta = in.claro(r) > .47f ? 0xFF16141F : -1; invalidate(); }
 
     float alto() { return Math.max(in.arriba(), U.dp(32)); }
-    /** Días que faltan para 2027, o null si ya llegó. */
+    /** El año que viene, y cuánto falta para que llegue: días, horas, minutos, segundos y el total en segundos. */
+    static int viene() { return Calendar.getInstance().get(Calendar.YEAR) + 1; }
     static long[] falta() {
-        Calendar c = Calendar.getInstance(); c.set(2027, Calendar.JANUARY, 1, 0, 0, 0); c.set(Calendar.MILLISECOND, 0); long s = (c.getTimeInMillis() - System.currentTimeMillis() + 999) / 1000; return s <= 0 ? null : new long[]{s / 86400, s / 3600 % 24, s / 60 % 60, s % 60, s};
+        Calendar c = Calendar.getInstance(); c.set(viene(), Calendar.JANUARY, 1, 0, 0, 0); c.set(Calendar.MILLISECOND, 0); long s = Math.max(1, (c.getTimeInMillis() - System.currentTimeMillis() + 999) / 1000); return new long[]{s / 86400, s / 3600 % 24, s / 60 % 60, s % 60, s};
     }
+    /** La isla lleva la cuenta solo en diciembre; los primeros tres días de enero, saluda al año nuevo. */
+    static boolean cuenta() { return Calendar.getInstance().get(Calendar.MONTH) == Calendar.DECEMBER && U.si("cuenta", true); }
+    static boolean feliz() { return Calendar.getInstance().get(Calendar.DAY_OF_YEAR) <= 3; }
 
     @Override protected void onDraw(Canvas c) {
         U.CUENTA[in instanceof Inicio ? 1 : 0]++;
         int w = getWidth(); float h = alto(), cy = h / 2 + U.dp(1), m = U.dp(16); int col = in.capasOscuras() ? -1 : tinta; float libre = in.muesca() == null ? U.dp(14) : in.muesca().width() + U.dp(8), mcx = in.muesca() == null ? w / 2f : in.muesca().centerX();
-        long[] f = falta(); boolean cuenta = f != null && U.si("cuenta", true), ip = iphone(); float s = U.lim(suena.x, 0, 1.1f), lado = U.dp(cuenta || musica ? 40 : 14) + U.dp(4) * s, g = crece.x, wc = libre + 2 * lado + U.dp(14) * late.x;
+        boolean cuenta = cuenta(), ip = iphone(); float s = U.lim(suena.x, 0, 1.1f), lado = U.dp(cuenta || musica ? 40 : 14) + U.dp(4) * s, g = crece.x, wc = libre + 2 * lado + U.dp(14) * late.x;
         if (ip) comoIphone(c, w, cy, col, mcx - wc / 2, mcx + wc / 2); else {
         // izquierda: la luna y la RAM
         float l = U.dp(19); t.set(m, cy - l / 2, m + l, cy + l / 2); p.setColor(-1); c.drawBitmap(luna, null, t, p); chico.setColor(U.alfa(col, .92f)); float x = m + l + U.dp(8), a = chico.measureText(ram); pildora(c, x, cy, a + U.dp(16), col); texto(c, ram, x + U.dp(8), cy, chico); izq.set(0, 0, x + a + U.dp(20), h + U.dp(6));
@@ -77,17 +81,19 @@ final class Barra extends View {
         if (ce > .01f && lado > U.dp(20)) {
             float iz = mcx - libre / 2 - lado / 2 + U.dp(2), de = mcx + libre / 2 + lado / 2 - U.dp(2);
             if (s > .02f) { disco(c, iz, icy, U.dp(11.5f) * U.lim(s), ce * U.lim(s)); ondas(c, de, icy, ce * U.lim(s)); }
-            if (s < .98f && f != null) { float e = ce * (1 - U.lim(s)); U.icono(c, getContext(), R.drawable.ic_chispa, iz, icy, U.dp(17), U.alfa(0xFFFFCF7A, e)); chico.setColor(U.alfa(-1, e)); String q = f[0] > 0 ? f[0] + " d" : f[1] > 0 ? f[1] + " h" : f[2] > 0 ? f[2] + " m" : f[3] + ""; texto(c, q, de - chico.measureText(q) / 2, icy, chico); }
+            if (s < .98f && cuenta) { long[] f = falta(); float e = ce * (1 - U.lim(s)); U.icono(c, getContext(), R.drawable.ic_chispa, iz, icy, U.dp(17), U.alfa(0xFFFFCF7A, e)); chico.setColor(U.alfa(-1, e)); String q = f[0] > 0 ? f[0] + " d" : f[1] > 0 ? f[1] + " h" : f[2] > 0 ? f[2] + " m" : f[3] + ""; texto(c, q, de - chico.measureText(q) / 2, icy, chico); }
         }
         float ab = U.suave(.55f, 1, g);
         if (ab > .01f) { float y = h + U.dp(6), k = (1 - ab) * U.dp(10); c.translate(0, k);
             if (musica) {
                 disco(c, isla.left + U.dp(50), y + U.dp(40), U.dp(29), ab); titulo.setColor(U.alfa(-1, ab)); c.drawText("Sonando ahora", isla.left + U.dp(94), y + U.dp(24), titulo);
                 for (int i = 0; i < 3; i++) { float bx = isla.left + U.dp(114) + i * U.dp(60), by = y + U.dp(56); boolean ap = apretado == i; p.setColor(U.alfa(ap ? 0x40FFFFFF : i == 1 ? 0x26FFFFFF : 0x00FFFFFF, ab)); c.drawCircle(bx, by, U.dp(ap ? 24 : 22), p); U.icono(c, getContext(), i == 0 ? R.drawable.ic_atras : i == 1 ? R.drawable.ic_pausa : R.drawable.ic_sigue, bx, by, U.dp(24), U.alfa(-1, ab)); }
-            } else if (f != null) {
+            } else if (cuenta) { long[] f = falta();
                 String[] n = {"DÍAS", "HORAS", "MIN", "SEG"}; sub.setTextAlign(Paint.Align.CENTER); for (int i = 0; i < 4; i++) { float bx = isla.left + isla.width() * (i + .5f) / 4; num.setColor(U.alfa(i == 3 ? 0xFFFFCF7A : -1, ab)); c.drawText(String.format(Locale.ROOT, "%02d", f[i]), bx, y + U.dp(32), num); sub.setColor(U.alfa(0x99FFFFFF, ab)); sub.setTextSize(U.dp(10.5f)); c.drawText(n[i], bx, y + U.dp(50), sub); }
-                sub.setTextSize(U.dp(12.5f)); sub.setColor(U.alfa(0xCCFFFFFF, ab)); c.drawText("para 2027, el año de MoonOS completo", isla.centerX(), y + U.dp(74), sub); sub.setTextAlign(Paint.Align.LEFT); if (abierta) postInvalidateDelayed(1000 - System.currentTimeMillis() % 1000 + 8);
-            } else { titulo.setColor(U.alfa(-1, ab)); titulo.setTextAlign(Paint.Align.CENTER); c.drawText("Feliz 2027", isla.centerX(), y + U.dp(46), titulo); titulo.setTextAlign(Paint.Align.LEFT); }
+                sub.setTextSize(U.dp(12.5f)); sub.setColor(U.alfa(0xCCFFFFFF, ab)); c.drawText("para " + viene() + (viene() == 2027 ? ", el año de MoonOS completo" : ""), isla.centerX(), y + U.dp(74), sub); sub.setTextAlign(Paint.Align.LEFT); if (abierta) postInvalidateDelayed(1000 - System.currentTimeMillis() % 1000 + 8);
+            } else {
+                Locale es = new Locale("es"); String d = new java.text.SimpleDateFormat("EEEE d 'de' MMMM", es).format(new Date()); d = d.substring(0, 1).toUpperCase(es) + d.substring(1); titulo.setColor(U.alfa(-1, ab)); titulo.setTextAlign(Paint.Align.CENTER); c.drawText(feliz() ? "Feliz " + (viene() - 1) : d, isla.centerX(), y + U.dp(38), titulo); titulo.setTextAlign(Paint.Align.LEFT);
+                sub.setTextAlign(Paint.Align.CENTER); sub.setTextSize(U.dp(12.5f)); sub.setColor(U.alfa(0xB3FFFFFF, ab)); c.drawText("Batería " + bateria + " %" + (carga ? ", cargando" : "") + (grados > 0 ? " · " + Math.round(grados) + " °C" : ""), isla.centerX(), y + U.dp(60), sub); sub.setTextAlign(Paint.Align.LEFT); }
         }
         c.restore();
         if (musica && visible && !quieta()) { long n = SystemClock.uptimeMillis(); if (antes > 0) giro += Math.min(100, n - antes) * .11f; antes = n; removeCallbacks(gira); postDelayed(gira, U.mov() ? 33 : 1000); }          // uno solo a la vez: si no, cada redibujo de más dejaba otra vuelta andando para siempre
@@ -126,7 +132,7 @@ final class Barra extends View {
                 else if (dentro && Math.abs(y - y0) > U.dp(18) && y0 < 1e8f) { if (y < y0 && abierta) abre(false); late.a(0); apretado = -1; y0 = 1e9f; } return true;          // deslizar sobre la isla no es tocarla; hacia arriba la cierra
             case MotionEvent.ACTION_UP: late.a(0); if (y0 > 1e8f) return true;
                 if (apretado >= 0) { performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); tecla(apretado == 0 ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : apretado == 1 ? KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE : KeyEvent.KEYCODE_MEDIA_NEXT); apretado = -1; abre(true); }
-                else if (dentro) { performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); if (abierta && !musica) { abre(false); in.fiesta(); } else abre(!abierta); }
+                else if (dentro) { performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); if (abierta && !musica) { abre(false); if (cuenta() || feliz()) in.fiesta(); } else abre(!abierta); }
                 else in.centro(izq.contains(x, y) ? 1 : 0); invalidate(); return true;
             case MotionEvent.ACTION_CANCEL: late.a(0); apretado = -1; invalidate(); return true;
         }

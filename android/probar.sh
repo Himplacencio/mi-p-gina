@@ -3,7 +3,7 @@
 # Toca todo como lo haría una persona, guarda capturas y un video, y falla si la app se cae o si algo no se abre o no se cierra.
 APK=$1; S=$2; mkdir -p "$S"; P=com.moonoslinux.inicio; n=0; AQUI=$(cd "$(dirname "$0")" && pwd); T=$(mktemp -d); MAL=()
 . "$AQUI/comunes.sh"
-adb install -r "$APK" || exit 1
+adb install -r "$APK" || exit 1; [ "$EDICION" = tienda ] && TIENDA=1
 bash "$AQUI/prueba/construir.sh" "$T/prueba.apk" && adb install -r "$T/prueba.apk" || exit 1          # una app instalada por la persona, para «Aligerar el celular»
 adb shell wm size 1080x2404; adb shell wm density 440; adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall >/dev/null 2>&1; sleep 3; adb logcat -c; adb logcat -b crash -c
 # recién instalada: se abre desde su ícono, sale el aviso para ponerla de inicio y se pone
@@ -45,10 +45,10 @@ t swipe 300 1300 300 1300 700; abre menu; t keyevent BACK; vuelve menu
 t swipe 800 1300 300 1300 160; abre fondos; t swipe 760 1050 380 1050 140; sleep 1.5; foto fondos-2; t tap 540 1050; sleep 3.5; foto fondo-nuevo; base
 t tap 960 60; abre controles; t tap 540 210; sleep 1.2; foto monitor; t tap 860 210; sleep 1.2; foto juegos; t tap 540 1700; vuelve controles
 t tap $ISLA 75; abre isla; vuelve isla          # se cierra sola a los 7 segundos
-adb shell "input tap $ISLA 75; sleep 2; input tap $ISLA 240"; sleep 1; abre cuenta; t tap 540 1840; sleep 3.2; foto fuegos; t keyevent BACK; vuelve cuenta
+t swipe 300 1000 300 1000 700; sleep 1.2; t tap 420 1361; sleep 1; abre cuenta; t tap 540 1840; sleep 3.2; foto fuegos; t keyevent BACK; vuelve cuenta
 t swipe 300 1000 300 1000 700; sleep 1.2; t tap 420 1560; sleep .6; abre ajustes; t tap $(fila "Aligerar el celular"); sleep .6; abre aligerar; l=$(adb shell dumpsys activity $P/.Inicio | tr -d '\r' | grep -oE "ligero=1 cuantas=[0-9]+ quitar=[0-9]+,[0-9]+"); echo "Aligerar: $l"; [[ "$l" =~ cuantas=([0-9]+)\ quitar=([0-9]+),([0-9]+) ]] && [ "${BASH_REMATCH[1]}" -ge 5 ] && [ "${BASH_REMATCH[2]}" -gt 0 ] || MAL+=("«Aligerar» no muestra las apps ($l)")
 t tap ${BASH_REMATCH[2]} ${BASH_REMATCH[3]}; sleep 2.5; adb shell dumpsys window | grep mCurrentFocus | grep -qiE "packageinstaller|uninstall" || MAL+=("«Quitar» no abre la pregunta de Android"); foto quitar-app; t keyevent BACK; sleep 1; t swipe 540 1900 540 900 200; sleep 1.2; foto aligerar-abajo; t keyevent BACK; vuelve aligerar
-t swipe 300 1000 300 1000 700; sleep 1.2; t tap 420 1560; sleep 1.5; t tap $(fila "Buscar actualización"); sleep 4; adb logcat -d | grep -qE "VIEW dat=https://moonoslinux.com" || MAL+=("«Buscar actualización» no abre la página"); foto buscar-actualizacion; t keyevent HOME; vuelve ajustes; t swipe 300 900 300 1500 160; abre notificaciones; t keyevent BACK; sleep .8; barra "barra=100 android=0" "al cerrar las notificaciones"; sleep .5
+t swipe 300 1000 300 1000 700; sleep 1.2; t tap 420 1560; sleep 1.5; if [ -n "$TIENDA" ]; then [ -z "$(fila "Buscar actualización")" ] || MAL+=("la edición de la Play Store no puede ofrecer «Buscar actualización»"); [ -n "$(fila "Barra de MoonOS")" ] || MAL+=("no es la edición de la Play Store"); foto ajustes-de-la-tienda; else t tap $(fila "Buscar actualización"); sleep 4; adb logcat -d | grep -qE "VIEW dat=https://moonoslinux.com" || MAL+=("«Buscar actualización» no abre la página"); foto buscar-actualizacion; fi; t keyevent HOME; vuelve ajustes; t swipe 300 900 300 1500 160; abre notificaciones; t keyevent BACK; sleep .8; barra "barra=100 android=0" "al cerrar las notificaciones"; sleep .5
 # la isla se puede quitar: sin ella, tocar ahí no abre nada; y vuelve al encenderla
 interruptor() { t swipe 300 1000 300 1000 700; sleep 1.2; t tap 420 1560; sleep 1.5; t tap $(fila "$1"); sleep 1; foto "ajuste-$2"; t keyevent BACK; sleep 1.5; }
 negro() { local a b c; adb exec-out screencap > "$T/p"; read -r a b c < <(python3 "$AQUI/comparar.py" --punto $ISLA 40 "$T/p"); echo "Isla $1: $a $b $c"; [ $((a + b + c)) -lt 36 ]; }
@@ -63,6 +63,12 @@ if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then
     adb shell am force-stop com.moonoslinux.prueba; adb shell ime enable $K >/dev/null; adb shell ime set $K >/dev/null          # al detener la app, Android vuelve al otro teclado
     t keyevent HOME; sleep 2; t swipe 540 1500 540 700 180; sleep 1.5; adb shell "input tap 540 185; for i in 1 2 3 4; do screencap /sdcard/k\$i.raw; done"; for i in 1 2 3 4; do adb pull /sdcard/k$i.raw "$T/k$i" >/dev/null 2>&1; python3 "$AQUI/comparar.py" --png "$T/k$i" "$S/teclado-claro-subiendo-$i.png"; done; sleep .5; foto teclado-claro
     for x in 5 60 290 740 1060; do claro $x 12 "la franja del teclado (x=$x)"; claro $x 80 "la franja del teclado (x=$x, abajo)"; done; barra "techo=1" "la tira que tapa al teclado"; t text zz; sleep 1; foto teclado-claro-escribiendo; t keyevent BACK; sleep .8; t keyevent BACK; sleep .8; t keyevent BACK; sleep 1.5; barra "techo=0" "sin teclado, la tira se quita"; adb shell ime set "$I" >/dev/null
+fi
+# pasado el año nuevo, la isla no se queda contando: muestra la fecha (y los primeros días de enero, saluda)
+fecha() { adb shell settings put global auto_time 0; adb shell su 0 date "$1" >/dev/null 2>&1; adb shell su 0 am broadcast -a android.intent.action.TIME_SET >/dev/null 2>&1; t keyevent HOME; sleep 2; base; adb shell date; }
+if adb shell su 0 id 2>/dev/null | grep -q "uid=0"; then
+    x=540; [ $ISLA = 335 ] && x=380          # sin cuenta es más angosta
+    fecha 031012002027.00; t tap $x 75; abre isla-en-marzo; vuelve isla-en-marzo; fecha 010212002027.00; sleep 3; foto dos-de-enero; t keyevent BACK; sleep 1.5; base; t tap $x 75; abre isla-en-enero; vuelve isla-en-enero
 fi
 adb shell pkill -2 screenrecord; wait $V; sleep 1; adb pull /sdcard/v.mp4 "$S/recorrido.mp4" >/dev/null
 adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky|percentile" | head -8 | tee "$S/fluidez.txt"; adb shell dumpsys meminfo $P | grep -E "TOTAL PSS|TOTAL:" | tee -a "$S/fluidez.txt"
