@@ -14,25 +14,25 @@ Disklabel type: gpt
 /dev/nbd0p5  83452913 166338526 82885614 39.5G Linux filesystem
 ✅ partición EFI (FAT32)
 --- GRUB (/boot/grub/grub.cfg)
-menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-fd5e9ceb-4cbe-4872-a620-f767a51b1ca2' {
-	linux	/@/boot/vmlinuz-linux-zen root=UUID=fd5e9ceb-4cbe-4872-a620-f767a51b1ca2 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+menuentry 'MoonOS Linux' $menuentry_id_option 'gnulinux-simple-f30aa5db-2f29-4a1d-9b7c-ef550c0f6c26' {
+	linux	/@/boot/vmlinuz-linux-zen root=UUID=f30aa5db-2f29-4a1d-9b7c-ef550c0f6c26 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 	initrd	/@/boot/initramfs-linux-zen.img
-		linux	/@/boot/vmlinuz-linux-zen root=UUID=fd5e9ceb-4cbe-4872-a620-f767a51b1ca2 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+		linux	/@/boot/vmlinuz-linux-zen root=UUID=f30aa5db-2f29-4a1d-9b7c-ef550c0f6c26 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 		initrd	/@/boot/initramfs-linux-zen.img
-		linux	/@/boot/vmlinuz-linux-zen root=UUID=fd5e9ceb-4cbe-4872-a620-f767a51b1ca2 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
+		linux	/@/boot/vmlinuz-linux-zen root=UUID=f30aa5db-2f29-4a1d-9b7c-ef550c0f6c26 rw rootflags=subvol=@  quiet nowatchdog loglevel=3
 		initrd	/@/boot/initramfs-linux-zen-fallback.img
-menuentry 'Windows Boot Manager (on /dev/vda1)' $menuentry_id_option 'osprober-efi-4A70-4D54' {
+menuentry 'Windows Boot Manager (on /dev/vda1)' $menuentry_id_option 'osprober-efi-37F6-33D1' {
 ✅ GRUB carga /boot/vmlinuz-linux-zen con root=UUID
 ✅ GRUB carga initramfs-linux-zen.img
 --- /boot
-total 257748
-drwxr-xr-x 1 root root       158 Dec 28 23:56 .
-dr-xr-xr-x 1 root root       156 Dec 28 23:55 ..
-drwxr-xr-x 1 root root         0 Dec 28 23:49 efi
-drwxr-xr-x 1 root root        84 Dec 28 23:56 grub
--rw------- 1 root root 230032695 Dec 28 23:56 initramfs-linux-zen-fallback.img
--rw------- 1 root root  15102750 Dec 28 23:55 initramfs-linux-zen.img
--r--r--r-- 1 root root  18788864 Dec 28 23:10 vmlinuz-linux-zen
+total 258176
+drwxr-xr-x 1 root root       158 Dec 29 01:02 .
+dr-xr-xr-x 1 root root       156 Dec 29 01:01 ..
+drwxr-xr-x 1 root root         0 Dec 29 00:53 efi
+drwxr-xr-x 1 root root        84 Dec 29 01:02 grub
+-rw------- 1 root root 230032695 Dec 29 01:02 initramfs-linux-zen-fallback.img
+-rw------- 1 root root  15543070 Dec 29 01:01 initramfs-linux-zen.img
+-r--r--r-- 1 root root  18788864 Dec 29 00:18 vmlinuz-linux-zen
 ✅ el kernel de /boot es idéntico al del paquete (7.3.11-zen1-2-zen)
 ✅ initramfs-linux-zen.img existe (15M)
 ✅ initramfs-linux-zen-fallback.img existe (220M)
@@ -52,15 +52,15 @@ drwxr-xr-x 1 root root        84 Dec 28 23:56 grub
 (sin lsinitcpio aquí: no se revisa el initramfs)
 --- Registro del primer arranque
 IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
-  0 3148c048cc8047a19b7ee64b77ad49ef Mon 2026-12-28 23:57:30 UTC Tue 2026-12-29 00:01:12 UTC
+  0 aa100e22084b45b68d95207e4be4ca97 Tue 2026-12-29 01:03:11 UTC Tue 2026-12-29 01:06:53 UTC
 Linux version 7.3.11-zen1-2-zen (linux-zen@archlinux) (gcc (GCC) 16.2.1 20260810, GNU ld (GNU Binutils) 2.47) #1 ZEN SMP PREEMPT_DYNAMIC Thu, 24 Dec 2026 20:00:24 +0000
-Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=fd5e9ceb-4cbe-4872-a620-f767a51b1ca2 rw rootflags=subvol=@ quiet nowatchdog loglevel=3
+Command line: BOOT_IMAGE=/@/boot/vmlinuz-linux-zen root=UUID=f30aa5db-2f29-4a1d-9b7c-ef550c0f6c26 rw rootflags=subvol=@ quiet nowatchdog loglevel=3
 ✅ arrancó el kernel linux-zen
 ✅ llegó al modo gráfico (graphical.target)
 ✅ arrancó la pantalla de inicio (SDDM)
 --- Revisión del registro (por si le faltan líneas)
 --- Errores del primer arranque
-[    1.983171] moonos-x8664 kernel: virt/tdx: TDX not supported by the host platform
-[  224.113548] moonos-x8664 dbus-broker-launch[438]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
+[    2.022728] moonos-x8664 kernel: virt/tdx: TDX not supported by the host platform
+[  223.784882] moonos-x8664 dbus-broker-launch[439]: Activation request for 'org.freedesktop.nm_dispatcher' failed.
 
 REVISION-OK
