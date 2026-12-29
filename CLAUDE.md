@@ -157,7 +157,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   nombre, y el lanzador lo usa si está al día.
 - **Micrófono saturado (28 de diciembre, lo reportó el dueño en su PC):** PipeWire pone los micrófonos al 100 %, y en muchas placas eso incluye todo el refuerzo (hasta 60 dB). `moonos-microfono` lo baja una vez por micrófono al
   iniciar sesión (solo si sigue justo al 100 %) y tiene una ventana que mide la voz y lo ajusta. `50-moonos-microfono.conf` impide que Discord y los navegadores lo suban solos. Se probó con un micrófono virtual:
-  **falta que el dueño lo confirme en su PC**.
+  en el PC del dueño **seguía al 100 % (60 dB)** el 29. Dos fallas arregladas ese día: se anotaba como hecho sin mirar si el cambio quedó, y no distinguía las entradas de la placa (WirePlumber guarda un volumen por
+  cada una y empieza al 100 %). Falta que lo confirme. No cubre una entrada que se enchufa después de iniciar sesión: esa se revisa en el inicio siguiente.
 - **Pantallas al revés (28 de diciembre, lo reportó el dueño):** el menú de KDE (Meta + P, y el de la bandeja) toma como «principal» la primera pantalla de su lista cuando no hay una de notebook, no la que la persona eligió: por eso
   «izquierda» dejaba la otra a la derecha y «solo la externa» apagaba la que no era (`osdaction.cpp` de KScreen; se comprobó en 6.8.4 y sigue así en su versión de desarrollo). Lo reemplaza `moonos-pantallas` (`usr/share/moonos/pantallas/`), que ocupa el mismo
   lugar en D-Bus con `plasma-kscreen-osd.service.d/50-moonos.conf` y, si no puede abrirse, llama al de KDE. También elige la principal (la que lleva la barra y el dock) sin mover los monitores. El de la bandeja se quita con `sin-pantallas-kde.js`. Lo que se aprendió:

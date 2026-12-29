@@ -24,6 +24,7 @@ SEGUNDOS = 4
 VUELTAS = 5
 TOPE = 0.97             # desde aquí la muestra está recortada
 META_VOZ = -12.0        # dónde deben quedar los picos de la voz (0 = recortado)
+ESPERA = float(os.environ.get("MOONOS_MICROFONO_ESPERA", 5))
 PISO = -46.0            # por debajo de esto no hubo voz
 
 
@@ -55,7 +56,7 @@ def microfonos():
         maximo = max(0.0, -db((f.get("base_volume") or {}).get("db", "0"), 0.0))
         volumen = max(int(c.get("value", 65536)) for c in canales) / 65536
         salida.append({"id": f["name"], "nombre": f.get("description") or f["name"], "volumen": volumen, "maximo": maximo,
-                       "mudo": bool(f.get("mute"))})
+                       "mudo": bool(f.get("mute")), "entrada": f.get("active_port") or ""})
     return salida
 
 
@@ -159,10 +160,15 @@ def leidos():
         return set()
 
 
+def marca(m):
+    """La placa guarda un volumen por cada entrada (el micrófono interno, el de adelante, el de atrás), y cada una empieza al 100 %."""
+    return f"{m['id']}|{m['entrada']}"
+
+
 def anotar(m):
     try:
         HECHOS.parent.mkdir(parents=True, exist_ok=True)
-        HECHOS.write_text(json.dumps(sorted(leidos() | {m["id"]})))
+        HECHOS.write_text(json.dumps(sorted(leidos() | {marca(m)})))
     except OSError:
         pass
 
@@ -173,15 +179,30 @@ def revisar():
         if (lista := microfonos()):
             break
         time.sleep(3)
-    vistos = leidos()
+    vistos, bajados = leidos(), {}
     for m in lista:
-        if m["id"] in vistos:
+        if marca(m) in vistos:
             continue
         if m["volumen"] >= 0.995 and refuerzo(m) > REFUERZO_SANO + 1:
-            antes = refuerzo(m)
+            bajados[marca(m)] = refuerzo(m)
             poner(m, 10 ** ((REFUERZO_SANO - m["maximo"]) / 60))
-            print(f"{m['nombre']}: refuerzo de {antes:.0f} a {refuerzo(m):.0f} dB (volumen {round(m['volumen'] * 100)} %)")
-        anotar(m)
+        else:
+            anotar(m)
+    # recién encendido, el sistema puede volver a poner el volumen que tenía guardado: solo se da por hecho si se mantuvo
+    for _ in range(4):
+        if not bajados:
+            return
+        time.sleep(ESPERA)
+        for m in microfonos():
+            if marca(m) not in bajados:
+                continue
+            if m["volumen"] >= 0.995:
+                poner(m, 10 ** ((REFUERZO_SANO - m["maximo"]) / 60))
+            else:
+                anotar(m)
+                print(f"{m['nombre']}: refuerzo de {bajados.pop(marca(m)):.0f} a {refuerzo(m):.0f} dB (volumen {round(m['volumen'] * 100)} %)")
+    if bajados:
+        print("El volumen vuelve a subir solo. Se intenta de nuevo en el próximo inicio.")
 
 
 def estado():
