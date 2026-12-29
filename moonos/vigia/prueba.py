@@ -40,15 +40,15 @@ with tempfile.TemporaryDirectory() as t:
 def desktop(d, i, nombre, orden, mas=""): os.makedirs(d, exist_ok=True); open(f"{d}/{i}.desktop", "w").write(f"[Desktop Entry]\nType=Application\nName={nombre}\nExec={orden}\nIcon={i}\n{mas}")
 with tempfile.TemporaryDirectory() as t:
     casa, d = t + "/casa", t + "/datos"; menu, st = casa + "/.local/share/applications", casa + "/.local/share/Steam/steamapps"; os.makedirs(st); os.makedirs(d)
-    for n in ("dormilona", "elegida", "quitada", "tardia"): shutil.copy("/usr/bin/sleep", f"{t}/{n}")
+    for n in ("dormilona", "elegida", "quitada", "tardia"): shutil.copy("/bin/bash", f"{t}/{n}")          # sleep no: el de Ubuntu mira con qué nombre lo abren y se cierra
     desktop(menu, "dormilona", "Dormilona", t + "/dormilona 9 %U"); desktop(menu, "otra-dormilona", "Otra que abre lo mismo", t + "/dormilona --otra"); desktop(menu, "quitada", "Quitada", t + "/quitada")
     desktop(menu, "oculta", "Oculta", t + "/dormilona", "NoDisplay=true\n"); desktop(menu, "con-sh", "Con sh", "sh -c 'algo'"); desktop(menu, "moonos-luna", "Luna", "/usr/local/bin/moonos-luna"); desktop(menu, "Juego viejo", "Juego viejo", "steam steam://rungameid/570")
     for n, q in (("570", "Dota 2"), ("730", "Counter-Strike 2"), ("1493710", "Proton Experimental"), ("1628350", "Steam Linux Runtime 3.0 (sniper)")): open(f"{st}/appmanifest_{n}.acf", "w").write(f'"AppState"\n{{\n\t"appid"\t\t"{n}"\n\t"name"\t\t"{q}"\n}}\n')
     e = dict(os.environ, HOME=casa, XDG_DATA_DIRS=t + "/nada", XDG_DATA_HOME=casa + "/.local/share", MOONOS_TIEMPO_DIR=d, MOONOS_TIEMPO_CADA="2", MOONOS_TIEMPO_PROGRAMA=t + "/tiempo"); open(t + "/tiempo", "w").write(f'#!/bin/sh\necho x >> {t}/veces\nexec {sys.executable} -B {TIEMPO} "$@"\n'); os.chmod(t + "/tiempo", 0o755)
     json.dump({"apps": [{"id": "archivo:elegida", "nombre": "Elegida", "exes": [t + "/elegida"], "steam": ""}], "pausado": False, "todas": True, "ocultas": ["desktop:quitada"]}, open(d + "/apps.json", "w"))
-    h = [subprocess.Popen([f"{t}/{n}", "60"]) for n in ("dormilona", "elegida", "quitada", "tardia")] + [subprocess.Popen(["bash", "-c", "read -t 60 x < <(sleep 60)", "reaper", "AppId=" + n]) for n in ("570", "730", "1493710")]
+    h = [subprocess.Popen([f"{t}/{n}", "-c", "read x; :"], stdin=subprocess.PIPE) for n in ("dormilona", "elegida", "quitada", "tardia")] + [subprocess.Popen(["bash", "-c", "read -t 60 x < <(sleep 60)", "reaper", "AppId=" + n]) for n in ("570", "730", "1493710")]
     try:
-        a = subprocess.Popen([VIGIA, "tiempo"], env=e); time.sleep(7); cat = {x["id"]: x for x in json.load(open(d + "/catalogo.json"))["apps"]}; u = json.load(open(d + "/uso.json")); a.send_signal(signal.SIGTERM); a.wait(3)
+        a = subprocess.Popen([VIGIA, "tiempo"], env=e); time.sleep(7); assert all(x.poll() is None for x in h), "una app de la prueba se cerró sola"; cat = {x["id"]: x for x in json.load(open(d + "/catalogo.json"))["apps"]}; u = json.load(open(d + "/uso.json")); a.send_signal(signal.SIGTERM); a.wait(3)
         assert open(t + "/veces").read().count("x") == 1, "pidió el catálogo de más"
         assert set(cat) == {"desktop:dormilona", "desktop:otra-dormilona", "desktop:quitada", "desktop:con-sh", "desktop:Juego viejo", "steam:730"}, set(cat)
         assert set(u) == {"_alguna", "archivo:elegida", "desktop:dormilona", "desktop:Juego viejo", "steam:730"}, u
