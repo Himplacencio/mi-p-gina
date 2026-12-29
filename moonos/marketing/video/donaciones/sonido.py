@@ -1,10 +1,11 @@
 """Música propia para el video de donaciones: bajo profundo, acordes cálidos y aire que sube antes de cada cambio.
 El carácter (136 golpes por minuto, grave y oscura, un acorde cada 4 golpes) lo pidió el dueño con un video de referencia; los
 acordes, la melodía y los sonidos son nuestros. El compás se cuenta desde E["c1"], cuando la luna llena la pantalla.
-python3 sonido.py salida.wav [voz.wav]      Con voz, la música baja mientras se habla."""
+python3 sonido.py salida.wav [voz.wav]      Con voz, la música baja mientras se habla.
+TIEMPOS=corto.json python3 sonido.py …      la misma música para el video corto (corto.js)."""
 import json, os, subprocess, sys
 import numpy as np
-E = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tiempos.json"))); SR = 48000; N = int(E["fin"] * SR); M = N + SR * 6; az = np.random.default_rng(11)
+E = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), os.environ.get("TIEMPOS", "tiempos.json")))); SR = 48000; N = int(E["fin"] * SR); M = N + SR * 6; az = np.random.default_rng(11)
 G = 60 / 136; C = 4 * G; T = np.arange(M) / SR; hz = lambda n: 440 * 2 ** ((n - 69) / 12); lim = lambda x: np.clip(x, 0, 1); sua = lambda x: lim(x) ** 2 * (3 - 2 * lim(x))
 seco, sala = np.zeros((M, 2)), np.zeros((M, 2))          # lo directo y lo que va al eco
 def pon(x, t, pan=0.0, v=1.0, eco=.3):
@@ -32,12 +33,12 @@ AC = [(34, (58, 65, 69, 72, 74)), (33, (57, 60, 65, 69, 72)), (31, (58, 62, 65, 
 ME = {0: [(0, 81), (1.5, 77), (3, 74)], 1: [(0, 76), (2, 72)], 2: [(.5, 77), (2, 74), (3, 72)], 3: [(0, 79), (1.5, 76), (2.5, 72)]}
 c1, f1, g1 = E["c1"], E["f1"], E["g1"]; k0 = -int(np.ceil(c1 / C)); golpes = []
 for k in range(k0, int((E["fin"] - c1) / C) + 1):
-    t = c1 + k * C; b, ns = AC[k % 4]; lleno = k >= 0; quieto = f1 - .3 <= t < g1 - .3; final = t >= g1 - .3
+    t = c1 + k * C; j = (k + E.get("giro", 0)) % 4; b, ns = AC[j]; lleno = k >= 0; quieto = f1 - .3 <= t < g1 - .3; final = t >= g1 - .3
     corte = 1500 if lleno and not quieto else 620 + 45 * (k - k0)
     if quieto: corte = 780
     for n in ns: pon(cuerda(n, C + .55, corte), t - .12, 0, (.040 if lleno and not quieto else .031) * (1.0 if n < 70 else .7), .35)
     if lleno or t > E["b1"] - .3: pon(bajo(b, C - .02), t, 0, .235 if lleno and not quieto else .13, .02)
-    for i, (q, n) in enumerate(ME[k % 4]):          # la melodía: suelta al principio, completa después del cambio
+    for i, (q, n) in enumerate(ME[j]):          # la melodía: suelta al principio, completa después del cambio
         if (not lleno or quieto) and i == 1: continue
         for r, (dt, v) in enumerate(((0, 1), (.75 * G, .36), (1.5 * G, .16))): pon(gota(n, 1.6, .35 if lleno else .15), t + q * G + dt, (-.35, .55, -.6)[r] if i % 2 else (.35, -.55, .6)[r], v * (.075 if lleno and not final else .06), .7)
     if lleno and not quieto and not final:
@@ -48,11 +49,11 @@ for k in range(k0, int((E["fin"] - c1) / C) + 1):
 resp = np.ones(M)
 for t in golpes: i = int(t * SR); u = np.arange(min(int(.4 * SR), M - i)) / SR; resp[i:i + len(u)] = np.minimum(resp[i:i + len(u)], 1 - .30 * np.exp(-u * 11))
 seco *= resp[:, None]; sala *= resp[:, None]
-for q, v in (("b1", .55), ("c1", 1.25), ("d1", .7), ("e1", .8), ("f1", .6), ("g1", 1.0)): aire(E[q], v)
+for t, v in E.get("aire") or [(E[q], v) for q, v in (("b1", .55), ("c1", 1.25), ("d1", .7), ("e1", .8), ("f1", .6), ("g1", 1.0))]: aire(t, v)
 u = np.arange(int(2.2 * SR)) / SR; pon(np.sin(2 * np.pi * (43.6 * u + 34 * (1 - np.exp(-u * 10)) / 10)) * np.exp(-u * 2.2) * np.minimum(1, u / .004), c1, 0, .42, .1)
 for n in (77, 81, 84): pon(campana(n), c1 + (n - 77) * .012, (n - 80) / 8, .05, .9)
 for i, q in enumerate(("l1", "l2", "l3")): pon(campana((72, 77, 81)[i], 3), E[q], (-.3, 0, .3)[i], .085, .8)
-for i in range(4): pon(gota(84 + (0, 2, 5, 9)[i], .7, .1), E["b1"] + .95 + i * .22, -.3 + i * .2, .04, .6)          # las cuatro pruebas que se marcan
+for i in range(4): pon(gota(84 + (0, 2, 5, 9)[i], .7, .1), E.get("pruebas", E["b1"] + .95) + i * E.get("cada", .22), -.3 + i * .2, .04, .6)          # las cuatro pruebas que se marcan
 pon(gota(89, .5, .5), E["toca"], .1, .11, .4); pon(gota(96, .7, .3), E["toca"] + .075, .1, .08, .6)
 for n in (65, 72, 77, 81, 88): pon(campana(n, 5), g1 + (n - 65) * .010, (n - 77) / 14, .062, .9)
 # sala

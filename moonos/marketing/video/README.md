@@ -119,3 +119,15 @@ Texto para la voz:
 > cuéntanos qué falla, y compártelo. Gracias.
 
 No prometer montos, fechas ni premios a cambio: donar es voluntario y la descarga es la misma para todos.
+
+### La versión corta (`corto.js`, 16 s)
+
+La pidió el dueño el 29 de diciembre de 2026, con el estilo de un anuncio de referencia: fondo de colores que fluye, letras que entran una
+por una desenfocadas, tarjetas inclinadas, un muro que gira y acercamientos rápidos. Todo lo que se ve es de MoonOS (pruebas del instalador,
+fondos, capturas y la tarjeta de «Apoya el proyecto»). No lleva voz.
+
+    cd donaciones
+    TIEMPOS=corto.json python3 sonido.py musica.wav
+    FPS=60 node corto.js video musica.wav salida.mp4      # PARTE=0/4, 1/4… reparte el trabajo (sale sin audio y se une después)
+
+El audio del video de referencia es de otra persona: **no va en el repositorio**, y TikTok puede silenciarlo.
