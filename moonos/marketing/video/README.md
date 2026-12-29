@@ -123,8 +123,9 @@ No prometer montos, fechas ni premios a cambio: donar es voluntario y la descarg
 ### La versión corta (`corto.js`, 16 s)
 
 La pidió el dueño el 29 de diciembre de 2026, con el estilo de un anuncio de referencia: fondo de colores que fluye, letras que entran una
-por una desenfocadas, tarjetas inclinadas, un muro que gira y acercamientos rápidos. Todo lo que se ve es de MoonOS (pruebas del instalador,
-fondos, capturas y la tarjeta de «Apoya el proyecto»). No lleva voz.
+por una desenfocadas, tarjetas inclinadas, un muro que gira y acercamientos rápidos. Todo lo que se ve es de MoonOS (ideas dibujadas
+aquí, fondos, capturas y la tarjeta de «Apoya el proyecto»). No lleva voz. Las cuatro ideas (`IDEAS`: servidor para Eclipse, MoonOS Lite,
+widgets en la isla y tablets) van como pregunta, «¿Qué más funciones podemos agregar?»: ninguna está prometida ni tiene fecha.
 
     cd donaciones
     TIEMPOS=corto.json python3 sonido.py musica.wav
