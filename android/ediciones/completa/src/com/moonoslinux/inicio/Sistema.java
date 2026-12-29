@@ -23,7 +23,6 @@ public final class Sistema extends AccessibilityService implements Casa {
 
     // ---- lo que usa el resto de la app
     static boolean hay() { return true; }
-    static final boolean TIENDA = false;
     static boolean activo() { return yo != null; }
     /** Abre el panel; falso si todavía no le dieron el permiso. */
     static boolean abre() { if (yo == null || yo.bloqueado()) return false; yo.panel.abre(); return true; }
