@@ -100,10 +100,11 @@ Las fotos no van en el repositorio: `correo.jpg` (con el logo, los nombres y el 
 
     node montar-fortnite-respuesta.js <carpeta-fotos> salida.mp4 [--sonido archivo]
 
-## Video: ya puedes apoyar MoonOS (`donaciones/`, 9:16, unos 34 s)
+## Video: ya puedes apoyar MoonOS (`donaciones/`, 9:16, unos 35 s)
 
 Lo pidió el dueño el 28 de diciembre de 2026, al encender el botón de Ko-fi de la página. La luna va creciendo mientras se
-cuenta, y la página que sale en el celular es la de verdad (`index.html`). La música es propia (`sonido.py`).
+cuenta, y la página que sale en el celular es la de verdad (`index.html`). La música es propia (`sonido.py`), con el carácter del
+video de referencia que mandó el dueño: 136 golpes por minuto, grave y cálida. Las escenas caen en el compás.
 
     cd donaciones
     python3 sonido.py musica.wav [voz.wav]      # con voz, la música baja sola mientras se habla
@@ -118,3 +119,16 @@ Texto para la voz:
 > cuéntanos qué falla, y compártelo. Gracias.
 
 No prometer montos, fechas ni premios a cambio: donar es voluntario y la descarga es la misma para todos.
+
+### La versión corta (`corto.js`, 16 s)
+
+La pidió el dueño el 29 de diciembre de 2026, con el estilo de un anuncio de referencia: fondo de colores que fluye, letras que entran una
+por una desenfocadas, tarjetas inclinadas, un muro que gira y acercamientos rápidos. Todo lo que se ve es de MoonOS (ideas dibujadas
+aquí, fondos, capturas y la tarjeta de «Apoya el proyecto»). No lleva voz. Las cuatro ideas (`IDEAS`: servidor para Eclipse, MoonOS Lite,
+widgets en la isla y tablets) van como pregunta, «¿Qué más funciones podemos agregar?»: ninguna está prometida ni tiene fecha.
+
+    cd donaciones
+    TIEMPOS=corto.json python3 sonido.py musica.wav
+    FPS=60 node corto.js video musica.wav salida.mp4      # PARTE=0/4, 1/4… reparte el trabajo (sale sin audio y se une después)
+
+El audio del video de referencia es de otra persona: **no va en el repositorio**, y TikTok puede silenciarlo.
