@@ -385,6 +385,9 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - «Centro de PlanckOS» (`planck-centro`): tienda, actualizaciones, fondos y ajustes en una ventana que al cerrarse termina. De MoonOS solo se traen cosas que no quedan encendidas.
   - Lo que se aprendió: con «páginas enormes» apagadas (`planck-memoria.service`, equipos de menos de 6 GB) se ahorran unos 150 MB. uBlock de fábrica gasta hasta 1,3 GB al abrir Firefox y dejaba pegado un PC de 1 GB: por eso no viene.
     Con Secure Boot, GRUB solo acepta la letra que trae adentro (`(memdisk)/unicode.pf2`). El instalador no achica las láminas: las corta.
+  - **Estado (30 de diciembre de 2026):** la ISO de la corrida 52707490731 pasó todo en máquinas virtuales (USB, instalador, clave, actualizar e instalar una app). Memoria recién encendido: 305, 329 y 374 MB con 1, 2 y 4 GB. **Falta** probarla en un PC
+    real (Wi-Fi, sonido, tarjeta de video), instalar junto a Windows, un repositorio para que lleguen las mejoras propias de PlanckOS (hoy «Actualizar» trae solo lo de Debian y las apps), dos opciones del menú de arranque que siguen en inglés y revisar el nombre. No está publicada.
+  - `lxpolkit` trae `NotShowIn=XFCE`: lo enciende `planck-permisos.desktop`. Sin él no se abre la ventana de la contraseña.
   - Nada de órbitas ni átomos en el logo ni en el fondo: tres órbitas cruzadas es el de React, y el dueño avisó que las órbitas se parecen al de Quantum. Parecido a Windows, pero sin su logo, sus íconos ni sus fondos.
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
