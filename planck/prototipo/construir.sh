@@ -9,9 +9,9 @@ apt-get update -qq; apt-get install -y -qq --no-install-recommends mmdebstrap e2
 paquetes=(linux-image-amd64 initramfs-tools systemd-sysv systemd-zram-generator dbus-user-session libpam-systemd polkitd udisks2 network-manager
           sudo locales procps python3-minimal xserver-xorg-core xserver-xorg-input-libinput x11-xserver-utils lightdm lightdm-gtk-greeter
           pipewire pipewire-pulse wireplumber xdg-user-dirs xdg-utils fonts-inter fonts-noto-color-emoji papirus-icon-theme breeze-cursor-theme
-          firefox-esr firefox-esr-l10n-es-cl)
+          firefox-esr firefox-esr-l10n-es-cl librsvg2-common)
 case "$cual" in
-    lxqt) sesion=lxqt; paquetes+=(lxqt-core lxqt-themes openbox qterminal nm-tray pavucontrol-qt featherpad lximage-qt gvfs) ;;
+    lxqt) sesion=lxqt; paquetes+=(lxqt-core lxqt-themes openbox qterminal nm-tray pavucontrol-qt featherpad lximage-qt gvfs qt6-svg-plugins) ;;
     xfce) sesion=xfce; paquetes+=(xfce4-session xfce4-panel xfwm4 xfce4-settings xfdesktop4 thunar xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin
           xfce4-power-manager xfce4-notifyd network-manager-gnome lxpolkit pavucontrol xfce4-terminal mousepad ristretto arc-theme gvfs) ;;
     *) echo "Falta decir lxqt o xfce"; exit 1 ;;
