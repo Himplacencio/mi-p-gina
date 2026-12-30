@@ -15,7 +15,7 @@ paquetes=(linux-image-amd64 initramfs-tools systemd-sysv systemd-zram-generator 
           firmware-linux-free firmware-misc-nonfree firmware-iwlwifi firmware-realtek firmware-atheros firmware-mediatek firmware-brcm80211 firmware-libertas
           firmware-amd-graphics firmware-intel-graphics firmware-nvidia-graphics firmware-intel-sound firmware-sof-signed intel-microcode amd64-microcode
           bluez blueman cups cups-filters system-config-printer ipp-usb avahi-daemon libnss-mdns
-          fonts-liberation fonts-dejavu-core firefox-esr-l10n-es-mx firefox-esr-l10n-es-ar firefox-esr-l10n-es-es ucf e2fsprogs qt6-translations-l10n gtk-update-icon-cache)
+          fonts-liberation fonts-dejavu-core firefox-esr-l10n-es-mx firefox-esr-l10n-es-ar firefox-esr-l10n-es-es pkexec ucf e2fsprogs qt6-translations-l10n gtk-update-icon-cache)
 # lo que solo sirve para el USB y el instalador: planck-terminar lo saca al instalar
 vivo=(live-boot live-boot-initramfs-tools squashfs-tools rsync calamares)
 paquetes+=(xfce4-session xfce4-panel xfwm4 xfce4-settings xfdesktop4 thunar xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin
