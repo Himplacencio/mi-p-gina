@@ -87,9 +87,9 @@ revisa("escritorio del USB", v.hasta("pgrep -u planck -x xfce4-panel && pgrep -f
 print(v.hace("free -m; df -h / /run/live/medium; systemctl --failed --no-legend; cat /proc/cmdline")[1])
 if modo == "uefi": revisa("Secure Boot encendido", v.hace("od -An -tu1 /sys/firmware/efi/efivars/SecureBoot-*")[1].split()[-1:] == ["1"])
 x = "runuser -u planck -- env DISPLAY=:0 XAUTHORITY=/home/planck/.Xauthority XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus LANG=es_CL.UTF-8 "
-v.clic(1203, 192); revisa("se abre con el botón de la bienvenida", v.hasta("pgrep -x calamares", 60)); time.sleep(12); v.foto("04-instalador"); print(v.hace("tail -5 /tmp/planck-instalar.log")[1])
-v.hace("sed -i 's/^initialPartitioningChoice:.*/initialPartitioningChoice: erase/' /etc/calamares/modules/partition.conf; sed -i '/^geoip/,$d' /etc/calamares/modules/locale.conf; pkill -x calamares; sleep 2"); time.sleep(3); v.clic(62, 235, 2); revisa("se abre con el ícono del escritorio", v.hasta("pgrep -x calamares", 60)) or (v.foto("mal-icono"), v.hace(f"({x} setsid planck-instalar >/dev/null 2>&1 &)"), v.hasta("pgrep -x calamares", 60)); time.sleep(12)
-for n in ("05-ubicacion", "06-teclado", "07-disco", "08-persona"): v.tecla("alt", "s", pausa=6); v.foto(n)
+v.clic(1203, 222); revisa("se abre con el botón de la bienvenida", v.hasta("pgrep -x calamares", 60)); time.sleep(12); v.foto("04-instalador"); print(v.hace("tail -5 /tmp/planck-instalar.log")[1])
+v.hace("sed -i '/^geoip/,$d' /etc/calamares/modules/locale.conf; pkill -x calamares; sleep 2"); time.sleep(3); v.clic(62, 235, 2); revisa("se abre con el ícono del escritorio", v.hasta("pgrep -x calamares", 60)) or (v.foto("mal-icono"), v.hace(f"({x} setsid planck-instalar >/dev/null 2>&1 &)"), v.hasta("pgrep -x calamares", 60)); time.sleep(12)
+for n in ("05-ubicacion", "06-teclado", "07-disco", "08-persona"): v.tecla("alt", "s", pausa=6); n[:2] == "07" and (v.clic(474, 222), time.sleep(4)); v.foto(n)      # en el disco se elige «Borrar» con el mouse
 v.escribe(NOMBRE); [v.tecla("tab", pausa=.4) for _ in range(3)]; v.escribe(CLAVE); v.tecla("tab", pausa=.4); v.escribe(CLAVE); time.sleep(2); v.foto("09-persona-lista")
 v.tecla("alt", "s", pausa=6); v.foto("10-resumen"); v.tecla("alt", "i", pausa=4); v.foto("11-confirmar"); v.tecla("alt", "i", pausa=3)
 t0 = time.time()
@@ -97,7 +97,7 @@ if not revisa("empieza a instalar", v.hasta("findmnt -rn -o TARGET | grep -q cal
 time.sleep(40); v.foto("12-instalando")
 fin = v.hasta("! findmnt -rn -o TARGET | grep -q calamares-root", 1200, 5); time.sleep(6); v.foto("13-final"); registro = v.hace("cat /root/.cache/calamares/session.log /tmp/planck-instalar.log")[1]; open(f"{d}/calamares.txt", "w").write(registro)
 revisa("termina de instalar", fin and "Installation failed" not in registro and "MAL:" not in registro, f"{time.time() - t0:.0f} s"); print(v.hace("lsblk -f; grep -aE 'ERROR|MAL' /tmp/planck-instalar.log | tail -20")[1]); v.apaga()
-if mal: salir()
+if "termina de instalar" in mal: salir()
 # ---- 2. el sistema instalado
 v = VM(False); t0 = time.time(); time.sleep(4 if modo == "bios" else 3); v.foto("20-menu-disco"); time.sleep(7); v.foto("21-encendiendo")
 if not revisa("el disco arranca", v.espera(rb"OJO-LISTO", 200)): v.foto("mal-disco"); v.p.terminate(); salir()
