@@ -376,6 +376,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   repositorio** que MoonOS («ninguno va a estar aparte»), en `planck/`. `planck/prototipo/` arma Debian 13 con LXQt y con XFCE y mide la memoria (`planck-prototipo.yml`). Lo que se sabe del nombre:
   - AtomOS (su primera idea) es el sistema de los monitores Atomos. PlanckOS también lo usan otros: planck-os.org es un Linux técnico, planckos.com tiene dueño y «PLANCK» es marca registrada en computación en Estados Unidos.
     **Revisarlo antes de anunciarlo**; la alternativa propuesta es «MoonOS Planck».
+  - Memoria recién encendido en la VM (30 de diciembre, sin tienda ni actualizaciones): LXQt 360, 386 y 483 MB con 1, 2 y 4 GB; XFCE 446, 461 y 579. Con Firefox y 2 GB, unos 800 a 950 MB los dos (varía entre corridas). **Falta medirlo
+    en un PC real** y que el dueño elija escritorio y logo. QEMU guarda torcidas las fotos con 1366 de ancho: usar 1600×900.
   - Nada de órbitas ni átomos en el logo ni en el fondo: tres órbitas cruzadas es el de React, y el dueño avisó que las órbitas se parecen al de Quantum. Parecido a Windows, pero sin su logo, sus íconos ni sus fondos.
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
