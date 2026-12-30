@@ -71,7 +71,7 @@ def apoyos():
     from PIL import ImageFont; L = "/usr/share/fonts/opentype/inter/Inter"
     for n, (t, d) in enumerate((("Un sistema simple", "Un botón de inicio, una barra y tus programas donde esperas encontrarlos."), ("Liviano de verdad", "Cuando cierras algo, se cierra: no queda nada encendido por detrás."),
                                 ("Tus apps, con un clic", "La Tienda trae navegadores, música, oficina y juegos.")), 1):
-        i = Image.blend(f.resize((1420, 800), Image.LANCZOS).crop((70, 0, 1350, 800)), Image.new("RGB", (1280, 800), (9, 11, 24)), .28); i.paste(logo.resize((150, 150), Image.LANCZOS), (90, 90), logo.resize((150, 150), Image.LANCZOS))
+        i = Image.blend(f.resize((1420, 800), Image.LANCZOS).crop((70, 0, 1350, 800)).filter(ImageFilter.GaussianBlur(22)), Image.new("RGB", (1280, 800), (9, 11, 24)), .45); i.paste(logo.resize((150, 150), Image.LANCZOS), (90, 90), logo.resize((150, 150), Image.LANCZOS))
         g = ImageDraw.Draw(i); g.text((90, 285), t, font=ImageFont.truetype(L + "-Bold.otf", 64), fill=(255, 255, 255)); g.text((92, 375), d, font=ImageFont.truetype(L + "-Regular.otf", 29), fill=(214, 220, 236))
         i.save(P + f"xfce/etc/calamares/branding/planck/{n}.png", optimize=True)
 
