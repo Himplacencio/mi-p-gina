@@ -8,5 +8,5 @@ s=$(cat "$f"); a=$(timeout 60 flatpak remote-ls --user --updates --columns=appli
 [ "$n" -gt 0 ] || exit 0
 mkdir -p "$conf"; touch "$marca"
 [ "$n" = 1 ] && t="Hay 1 actualización" || t="Hay $n actualizaciones"
-r=$(timeout 90 notify-send -a "PlanckOS" -i system-software-update -t 25000 -A default=Ver -A ver="Ver" "$t" "Ponlas cuando quieras, con un botón.")
+r=$(timeout 90 notify-send -a "PlanckOS" -i system-software-update -t 25000 -A default=Ver "$t" "Ponlas cuando quieras, con un botón.")
 [ -z "$r" ] || setsid -f planck-centro actualizar >/dev/null 2>&1
