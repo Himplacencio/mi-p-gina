@@ -28,6 +28,8 @@ for n, m in procesos(16): di(f"PROCESO {n} {m:.0f}")
 di("SESION", subprocess.run(["loginctl", "--no-legend"], capture_output=True, text=True).stdout.strip().replace("\n", " | "))
 fallas = subprocess.run(["systemctl", "--failed", "--no-legend", "--plain"], capture_output=True, text=True).stdout.strip()
 di("FALLAS", fallas.replace("\n", " | ") or "ninguna")
+picom = lambda: any(n == "picom" for n, _ in procesos(999))
+di("PRUEBA esquinas redondeadas", "bien" if picom() else "MAL: picom no está encendido")
 foto("1-escritorio"); di("LISTO reposo"); time.sleep(32)        # acá se sacan las fotos del escritorio y del menú
 uid = subprocess.run(["id", "-u", "prueba"], capture_output=True, text=True).stdout.strip()
 def navegador(como, espera):
@@ -47,6 +49,7 @@ if os.path.exists("/usr/local/bin/planck-centro"):
     di("CENTRO", next((f"{m:.0f} MB" for n, m in procesos(99) if n.startswith("planck-centro")), "MAL: no está abierto")); mide("centro-abierto")
     for a in ("oscuro", "despierto", "sonido", "efectos"):
         for v in ("no", "si"): hace(f"{a} {v}", *como, "planck-centro", "--poner", a, v)
+    di("PRUEBA esquinas después de cambiar el ajuste", "bien" if picom() else "MAL: picom no volvió")
     foto("9-oscuro"); subprocess.run(["pkill", "-f", "planck-centro"]); time.sleep(4)
     di("CERRADO", "MAL: sigue encendido" if any(n.startswith("planck-") and n != "planck-medir" for n, _ in procesos(999)) else "bien: no quedó nada encendido")
     hace("fondo", *como, "planck-centro", "--fondo", "/usr/share/planck/fondos/Aurora.jpg"); time.sleep(6); foto("a-fondo-aurora"); mide("despues-de-todo")
@@ -57,7 +60,7 @@ if os.path.exists("/usr/local/bin/planck-centro"):
         di("PRUEBA catalogo", f"MAL faltan: {' '.join(faltan)}" if faltan else f"bien: las {len(ids)} existen")
         hace("actualizar", "/usr/local/bin/planck-actualizar", tope=400)
         # instalar una app con el botón de la Tienda, como una persona (los clics los hace medir.py)
-        subprocess.Popen(como + ["planck-centro", "tienda"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd="/"); time.sleep(8); di("CLIC 890 175"); time.sleep(2); di("ESCRIBE vlc"); time.sleep(3); foto("b-tienda-busca"); di("CLIC 1203 264"); time.sleep(12); foto("c-tienda-instalando")
+        subprocess.Popen(como + ["planck-centro", "tienda"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd="/"); time.sleep(8); di("CLIC 890 260"); time.sleep(2); di("ESCRIBE vlc"); time.sleep(3); foto("b-tienda-busca"); di("CLIC 1203 349"); time.sleep(12); foto("c-tienda-instalando")
         lista = lambda: "org.videolan.VLC" in subprocess.run(como + ["flatpak", "list", "--user", "--app", "--columns=application"], capture_output=True, text=True, cwd="/").stdout; t = time.monotonic()
         while not lista() and time.monotonic() - t < 500: time.sleep(5)
         di("PRUEBA instalar una app", "bien" if lista() else "MAL", f"({time.monotonic() - t:.0f} s)"); time.sleep(12); foto("d-tienda-lista"); subprocess.run(["pkill", "-f", "planck-centro"]); time.sleep(3)

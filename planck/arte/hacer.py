@@ -21,13 +21,14 @@ def fondo(W=1920, H=1080):
 
 def marco(nombre, bg, borde, tinta, encima, apretado, letras):
     """botones grandes y a la derecha, como los que espera quien viene de Windows; cada color va como (activa, inactiva)"""
-    D = f"{P}xfce/usr/share/themes/{nombre}/xfwm4/"; os.makedirs(D, exist_ok=True); A, S, R = 32, 8, 10; EST = ("active", "inactive")
+    D = f"{P}xfce/usr/share/themes/{nombre}/xfwm4/"; os.makedirs(D, exist_ok=True); A, S, R = 32, 8, 12; EST = ("active", "inactive")
     guarda = lambda n, i: i.save(D + n + ".png", optimize=True); voltea = lambda i: i.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     def liso(w, h, k): i = Image.new("RGBA", (w, h), bg[k] + (255,)); ImageDraw.Draw(i).line([0, 0, w, 0], fill=borde[k] + (255,)); return i
     for k, e in enumerate(EST):
         for n in range(1, 6): guarda(f"title-{n}-{e}", liso(8, A, k))
         def curva(m): g = Image.new("L", (R * S, A * S), 0); ImageDraw.Draw(g).rounded_rectangle([m * S, m * S, R * 2 * S, A * 2 * S], (R - m) * S, fill=255); return g.resize((R, A), Image.LANCZOS)
-        i = Image.composite(Image.new("RGBA", (R, A), bg[k] + (255,)), Image.new("RGBA", (R, A), borde[k] + (255,)), curva(1)); i.putalpha(curva(0))
+        # la esquina va llena: quien la recorta (redonda y suave, también abajo) es picom, con este mismo radio
+        i = Image.composite(Image.new("RGBA", (R, A), bg[k] + (255,)), Image.new("RGBA", (R, A), borde[k] + (255,)), curva(1))
         l = Image.new("RGBA", (2, 8), bg[k] + (255,)); ImageDraw.Draw(l).line([0, 0, 0, 8], fill=borde[k] + (255,))
         c = Image.new("RGBA", (10, 2), bg[k] + (255,)); d = ImageDraw.Draw(c); d.line([0, 1, 10, 1], fill=borde[k] + (255,)); d.point((0, 0), fill=borde[k] + (255,))
         for n, im in ((f"top-%s-{e}", i), (f"%s-{e}", l), (f"bottom-%s-{e}", c)): guarda(n % "left", im); guarda(n % "right", voltea(im))

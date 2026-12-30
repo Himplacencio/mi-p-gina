@@ -15,10 +15,10 @@ paquetes=(linux-image-amd64 initramfs-tools systemd-sysv systemd-zram-generator 
           firmware-linux-free firmware-misc-nonfree firmware-iwlwifi firmware-realtek firmware-atheros firmware-mediatek firmware-brcm80211 firmware-libertas
           firmware-amd-graphics firmware-intel-graphics firmware-nvidia-graphics firmware-intel-sound firmware-sof-signed intel-microcode amd64-microcode
           bluez blueman cups cups-filters system-config-printer ipp-usb avahi-daemon libnss-mdns
-          fonts-liberation fonts-dejavu-core firefox-esr-l10n-es-mx firefox-esr-l10n-es-ar firefox-esr-l10n-es-es pkexec gettext-base ucf e2fsprogs qt6-translations-l10n gtk-update-icon-cache)
+          fonts-liberation fonts-dejavu-core firefox-esr-l10n-es-mx firefox-esr-l10n-es-ar firefox-esr-l10n-es-es pkexec gettext-base dconf-cli ucf e2fsprogs qt6-translations-l10n gtk-update-icon-cache)
 # lo que solo sirve para el USB y el instalador: planck-terminar lo saca al instalar
 vivo=(live-boot live-boot-initramfs-tools squashfs-tools rsync calamares)
-paquetes+=(xfce4-session xfce4-panel xfwm4 xfce4-settings xfdesktop4 thunar xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin
+paquetes+=(xfce4-session xfce4-panel xfwm4 picom xfce4-settings xfdesktop4 thunar xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin
     xfce4-power-manager xfce4-notifyd network-manager-gnome lxpolkit pavucontrol xfce4-terminal mousepad ristretto arc-theme gvfs gvfs-backends
     thunar-volman thunar-archive-plugin engrampa galculator celluloid gnome-disk-utility xfce4-taskmanager xfce4-screenshooter tumbler "${vivo[@]}")
 for s in "" -updates; do echo "deb http://deb.debian.org/debian trixie$s main contrib non-free-firmware"; done > /tmp/fuentes.list
@@ -26,6 +26,7 @@ echo "deb http://security.debian.org/debian-security trixie-security main contri
 mmdebstrap --quiet --variant=minbase --aptopt='Apt::Install-Recommends "false"' --include="$(IFS=,; echo "${paquetes[*]}")" trixie "$raiz" /tmp/fuentes.list
 
 cp -r "$aqui/comun/." "$raiz/"; cp -r "$aqui/xfce/." "$raiz/"
+rm "$raiz/etc/xdg/autostart/picom.desktop"      # lo enciende planck-ventanas.desktop, que respeta el ajuste del Centro
 # lo que viene de MoonOS: nada de esto queda encendido
 d="$raiz/usr/share/planck"; mkdir -p "$d/fondos" "$d/sonidos"
 for f in "$luna"/share/wallpapers/MoonOS-*/contents/images/*.jpg; do n="${f%/contents/*}"; cp "$f" "$d/fondos/${n##*/MoonOS-}.jpg"; done
@@ -42,6 +43,8 @@ assert sum(map(len, r.values())) > 20 and "MoonOS" not in json.dumps(r), r
 json.dump(r, open(sys.argv[2], "w"), ensure_ascii=False)
 PY
 mkdir -p "$raiz/usr/share/icons/hicolor/256x256/apps"; cp "$d/planck.png" "$raiz/usr/share/icons/hicolor/256x256/apps/planck.png"; chroot "$raiz" gtk-update-icon-cache -qf /usr/share/icons/hicolor
+# «Abrir un archivo» sale de fábrica más alta que la pantalla de un notebook, con los botones tapados. GTK solo mira el valor de cada persona, no el del sistema
+mkdir -p "$raiz/tmp/dc" "$raiz/etc/skel/.config/dconf"; printf '[org/gtk/settings/file-chooser]\nwindow-size=(900, 540)\nwindow-position=(230, 90)\n' > "$raiz/tmp/dc/1"; chroot "$raiz" dconf compile /etc/skel/.config/dconf/user /tmp/dc; rm -r "$raiz/tmp/dc"
 # nombres simples en el menú, sin tocar los archivos de cada programa
 mkdir -p "$raiz/usr/local/share/applications"
 nombre() {

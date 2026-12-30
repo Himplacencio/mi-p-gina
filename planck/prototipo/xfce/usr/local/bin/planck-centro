@@ -6,7 +6,7 @@ Se abre cuando la persona la usa y al cerrarla termina: no deja nada encendido.
   planck-centro --primera                                     solo la primera vez que se inicia sesión
   planck-centro --poner <ajuste> si|no                        cambia un ajuste sin abrir la ventana
   planck-centro --fondo <archivo>                             pone ese fondo"""
-import glob, json, os, subprocess, sys
+import glob, json, os, subprocess, sys, time
 
 CONF = (os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")) + "/planck"
 DATOS = "/usr/share/planck"
@@ -21,20 +21,24 @@ def pone(canal, prop, tipo, valor): return corre("xfconf-query", "-c", canal, "-
 # ---- ajustes: cada uno sabe decir cómo está y cambiarse
 def oscuro(v=None):
     if v is None: return lee("xsettings", "/Net/ThemeName") == "Arc-Dark"
-    return pone("xsettings", "/Net/ThemeName", "string", "Arc-Dark" if v else "Arc-Lighter") and pone("xfwm4", "/general/theme", "string", "Planck-Oscuro" if v else "Planck")
+    return pone("xsettings", "/Net/ThemeName", "string", "Arc-Dark" if v else "Arc-Lighter") and pone("xsettings", "/Net/IconThemeName", "string", "Papirus-Dark" if v else "Papirus") and pone("xfwm4", "/general/theme", "string", "Planck-Oscuro" if v else "Planck")
 def despierto(v=None):
     p = ("xfce4-power-manager", "/xfce4-power-manager/presentation-mode")
     return lee(*p) == "true" if v is None else pone(*p, "bool", "true" if v else "false")
 def sonido(v=None):
     if v is None: return corre("planck-sonido-inicio", "estado").stdout.strip() == "si"
     return corre("planck-sonido-inicio", "si" if v else "no").returncode == 0
-def efectos(v=None):
-    p = ("xfwm4", "/general/use_compositing")
-    return lee(*p) != "false" if v is None else pone(*p, "bool", "true" if v else "false")
+def efectos(v=None):      # picom hace las sombras y las esquinas; planck-ventanas.desktop lo enciende al entrar si no está esta marca
+    m = CONF + "/sin-efectos"
+    if v is None: return not os.path.exists(m)
+    os.makedirs(CONF, exist_ok=True); corre("pkill", "-x", "-u", str(os.getuid()), "picom")
+    if not v: open(m, "w").close(); return True
+    if os.path.exists(m): os.remove(m)
+    time.sleep(.3); subprocess.Popen(["picom"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); return True
 AJUSTES = [("oscuro", oscuro, "Modo oscuro", "Ventanas oscuras, más descansadas de noche."),
            ("despierto", despierto, "Que el PC no se duerma", "No apaga la pantalla ni suspende por inactividad."),
            ("sonido", sonido, "Sonido al encender", "Suena una vez al iniciar el PC."),
-           ("efectos", efectos, "Sombras y transparencias", "Apágalo solo si el PC es muy antiguo y va lento.")]
+           ("efectos", efectos, "Sombras y bordes redondeados", "Apágalo solo si el PC es muy antiguo y va lento.")]
 
 def fondo_actual():
     for p in corre("xfconf-query", "-c", "xfce4-desktop", "-l").stdout.split():
@@ -116,7 +120,8 @@ class Centro(Gtk.Application):
         v.set_default_size(min(960, z.width - 40), min(620, z.height - 60)); v.set_position(Gtk.WindowPosition.CENTER)
         self.hojas = Gtk.Stack(transition_type=Gtk.StackTransitionType.NONE, hexpand=True); self.hechas = set(); self.menu = {}; lado = caja(True, 5, clase="lado"); grupo = None
         for k, n, i in self.PAGINAS:
-            b = Gtk.RadioButton.new_from_widget(grupo); grupo = grupo or b; b.set_mode(False); b.add(caja(False, 10, imagen([i], 22), texto(n))); b.connect("toggled", lambda b, k: b.get_active() and self.ir(k), k)
+            b = Gtk.RadioButton.new_from_widget(grupo); grupo = grupo or b; b.set_mode(False); l = texto(n); l.set_line_wrap(False)      # si puede partirse, GTK cree que la ventana necesita 790 de alto
+            b.add(caja(False, 10, imagen([i], 22), l)); b.connect("toggled", lambda b, k: b.get_active() and self.ir(k), k)
             self.menu[k] = b; lado.pack_start(b, False, False, 0)
         r = Gtk.Box(); r.pack_start(lado, False, False, 0); r.pack_start(self.hojas, True, True, 0); v.add(r); v.show_all()
         v.connect("delete-event", self.cerrar)

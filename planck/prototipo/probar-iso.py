@@ -87,7 +87,7 @@ revisa("escritorio del USB", v.hasta("pgrep -u planck -x xfce4-panel && pgrep -f
 print(v.hace("free -m; df -h / /run/live/medium; systemctl --failed --no-legend; cat /proc/cmdline")[1])
 if modo == "uefi": revisa("Secure Boot encendido", v.hace("od -An -tu1 /sys/firmware/efi/efivars/SecureBoot-*")[1].split()[-1:] == ["1"])
 x = "runuser -u planck -- env DISPLAY=:0 XAUTHORITY=/home/planck/.Xauthority XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus LANG=es_CL.UTF-8 "
-v.clic(1203, 222); revisa("se abre con el botón de la bienvenida", v.hasta("pgrep -x calamares", 60)); time.sleep(12); v.foto("04-instalador"); print(v.hace("tail -5 /tmp/planck-instalar.log")[1])
+v.clic(1203, 307); revisa("se abre con el botón de la bienvenida", v.hasta("pgrep -x calamares", 60)); time.sleep(12); v.foto("04-instalador"); print(v.hace("tail -5 /tmp/planck-instalar.log")[1])
 v.hace("sed -i '/^geoip/,$d' /etc/calamares/modules/locale.conf; pkill -x calamares; sleep 2"); time.sleep(3); v.clic(62, 235, 2); revisa("se abre con el ícono del escritorio", v.hasta("pgrep -x calamares", 60)) or (v.foto("mal-icono"), v.hace(f"({x} setsid planck-instalar >/dev/null 2>&1 &)"), v.hasta("pgrep -x calamares", 60)); time.sleep(12)
 for n in ("05-ubicacion", "06-teclado", "07-disco", "08-persona"): v.tecla("alt", "s", pausa=6); n[:2] == "07" and (v.clic(474, 222), time.sleep(4)); v.foto(n)      # en el disco se elige «Borrar» con el mouse
 v.escribe(NOMBRE); [v.tecla("tab", pausa=.4) for _ in range(3)]; v.escribe(CLAVE); v.tecla("tab", pausa=.4); v.escribe(CLAVE); time.sleep(2); v.foto("09-persona-lista")
@@ -104,7 +104,7 @@ if not revisa("el disco arranca", v.espera(rb"OJO-LISTO", 200)): v.foto("mal-dis
 v.hasta("pgrep -f lightdm-gtk-greeter", 60); time.sleep(6); v.foto("22-entrada"); v.escribe(CLAVE); v.tecla("ret")
 revisa("entra con su clave", v.hasta(f"pgrep -u {NOMBRE} -x xfce4-panel", 60), f"{time.time() - t0:.0f} s"); time.sleep(14); v.foto("23-primer-inicio")
 revisa("la bienvenida se abre sola", v.hace("pgrep -f planck-centro")[0] == 0); 
-v.clic(427, 192); time.sleep(3); v.clic(593, 214); time.sleep(6); v.foto("23b-pide-la-clave"); v.escribe(CLAVE); v.tecla("ret")      # el botón «Actualizar ahora», como una persona
+v.clic(427, 277); time.sleep(3); v.clic(593, 299); time.sleep(6); v.foto("23b-pide-la-clave"); v.escribe(CLAVE); v.tecla("ret")      # el botón «Actualizar ahora», como una persona
 revisa("el botón de actualizar trabaja", v.hasta("pgrep -u 0 -f /usr/local/bin/planck-actualizar", 15, 1)); v.hasta("! pgrep -f /usr/local/bin/planck-actualizar", 300); time.sleep(8); v.foto("23c-actualizado")
 v.hace("pkill -f planck-centro"); time.sleep(75); v.foto("24-escritorio")
 u = re.search(r"Mem:\s+(\d+)\s+(\d+)", v.hace("LC_ALL=C free -m")[1]); revisa("memoria en reposo (2 GB)", u and int(u[2]) < 500, u and u[2] + " MB")

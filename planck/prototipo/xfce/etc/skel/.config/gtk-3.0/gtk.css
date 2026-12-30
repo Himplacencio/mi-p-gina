@@ -22,3 +22,17 @@
 #whiskermenu-window button { background: transparent; border: none; border-radius: 9px; box-shadow: none; color: #f4f6fb; text-shadow: none; }
 #whiskermenu-window button:hover { background: rgba(255,255,255,.14); }
 #whiskermenu-window button:checked { background: rgba(255,255,255,.22); box-shadow: inset 0 1px rgba(255,255,255,.25); }
+
+/* esquinas redondeadas también adentro: menús, botones y cuadros de texto (las de las ventanas las hace picom) */
+.csd.popup { background-color: transparent; background-image: none; }
+.csd.popup decoration { border-radius: 11px; }
+menu, .menu, .context-menu { border-radius: 10px; padding: 5px; }
+menu menuitem, .menu menuitem { border-radius: 7px; }
+tooltip, tooltip.background, tooltip decoration { border-radius: 8px; }
+popover.background { border-radius: 12px; }
+button, entry { border-radius: 8px; }
+.linked:not(.vertical) > button, .linked:not(.vertical) > entry, .linked:not(.vertical) > combobox > box > button { border-radius: 0; }
+.linked:not(.vertical) > button:first-child, .linked:not(.vertical) > entry:first-child, .linked:not(.vertical) > combobox:first-child > box > button { border-radius: 8px 0 0 8px; }
+.linked:not(.vertical) > button:last-child, .linked:not(.vertical) > entry:last-child, .linked:not(.vertical) > combobox:last-child > box > button { border-radius: 0 8px 8px 0; }
+.linked:not(.vertical) > button:only-child, .linked:not(.vertical) > entry:only-child, .linked:not(.vertical) > combobox:only-child > box > button { border-radius: 8px; }
+.linked.vertical > button, .linked.vertical > entry, spinbutton button, scrollbar button, .titlebutton, .path-bar button { border-radius: 4px; }
