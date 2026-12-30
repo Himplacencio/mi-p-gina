@@ -1,4 +1,5 @@
 #!/bin/bash
 # Abre el instalador (solo en la sesión de prueba)
 grep -q boot=live /proc/cmdline || { notify-send "PlanckOS ya está instalado en este PC" 2>/dev/null; exit 1; }
+pkill -f planck-centro
 exec sudo -H env DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}" LANG="$LANG" QT_STYLE_OVERRIDE=Fusion calamares -D 6 >/tmp/planck-instalar.log 2>&1

@@ -23,11 +23,14 @@ def clic(x, y):
     e({"type": "abs", "data": {"axis": "x", "value": x * 32767 // 1600}}, {"type": "abs", "data": {"axis": "y", "value": y * 32767 // 900}}); time.sleep(.4)
     for a in (True, False): e({"type": "btn", "data": {"button": "left", "down": a}}); time.sleep(.1)
 def tecla(*k): orden("send-key", keys=[{"type": "qcode", "data": x} for x in k])
-hechas = set(); menu = False; fin = time.time() + 1300; leido = lambda: open(f"{d}/serie.txt", errors="replace").read()
+hechas = set(); ordenes = 0; menu = False; fin = time.time() + 1900; leido = lambda: open(f"{d}/serie.txt", errors="replace").read()
 while time.time() < fin and vm.poll() is None:
     t = leido()
     for n in re.findall(r"PLANCK FOTO (\S+)\r?\n", t):
         if n not in hechas: hechas.add(n); time.sleep(.5); foto(n)
+    pide = re.findall(r"PLANCK (CLIC|ESCRIBE) ([^\r\n]+)\r?\n", t)
+    for que, dato in pide[ordenes:]:
+        ordenes += 1; clic(*map(int, dato.split())) if que == "CLIC" else [tecla(l) for l in dato]
     if "PLANCK LISTO reposo" in t and not menu:
         menu = True; clic(20, 880); time.sleep(4); foto("2-menu"); tecla("esc"); time.sleep(1); clic(62, 880); time.sleep(8); foto("2b-archivos"); clic(20, 880); time.sleep(3); foto("2c-menu-encima"); tecla("esc"); time.sleep(1); tecla("alt", "f4")
     if re.search(r"PLANCK FIN\r?\n", t): break

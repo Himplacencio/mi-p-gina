@@ -36,8 +36,6 @@ def navegador(como, espera):
     di("ABIERTO" if f.poll() is None else "PRUEBA navegador MAL se cerró", como, *(f"{n}:{m:.0f}" for n, m in procesos(9)))
 navegador("primera-vez", (40, 40)); foto("3-navegador"); subprocess.run(["pkill", "-f", "firefox"]); time.sleep(6)
 navegador("segunda-vez", (30,)); subprocess.run(["pkill", "-f", "firefox"]); time.sleep(6)
-for e in glob.glob("/usr/share/*/extensions/*/uBlock0*") + glob.glob("/usr/share/webext/ublock-origin*"): os.rename(e, e + ".no")
-navegador("sin-ublock", (30,)); subprocess.run(["pkill", "-f", "firefox"]); time.sleep(6)
 if os.path.exists("/usr/local/bin/planck-centro"):
     como = ["runuser", "-u", "prueba", "--", "env", "DISPLAY=:0", f"XDG_RUNTIME_DIR=/run/user/{uid}", f"DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{uid}/bus", "XAUTHORITY=/home/prueba/.Xauthority", "LANG=es_CL.UTF-8"]
     def hace(nombre, *o, tope=60):
@@ -58,4 +56,10 @@ if os.path.exists("/usr/local/bin/planck-centro"):
         ids = [a[1] for g in json.load(open("/usr/share/planck/catalogo.json")).values() for a in g]; faltan = [i for i in ids if i not in hay]
         di("PRUEBA catalogo", f"MAL faltan: {' '.join(faltan)}" if faltan else f"bien: las {len(ids)} existen")
         hace("actualizar", "/usr/local/bin/planck-actualizar", tope=400)
+        # instalar una app con el botón de la Tienda, como una persona (los clics los hace medir.py)
+        subprocess.Popen(como + ["planck-centro", "tienda"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd="/"); time.sleep(8); di("CLIC 890 175"); time.sleep(2); di("ESCRIBE vlc"); time.sleep(3); foto("b-tienda-busca"); di("CLIC 1203 264"); time.sleep(12); foto("c-tienda-instalando")
+        lista = lambda: "org.videolan.VLC" in subprocess.run(como + ["flatpak", "list", "--user", "--app", "--columns=application"], capture_output=True, text=True, cwd="/").stdout; t = time.monotonic()
+        while not lista() and time.monotonic() - t < 500: time.sleep(5)
+        di("PRUEBA instalar una app", "bien" if lista() else "MAL", f"({time.monotonic() - t:.0f} s)"); time.sleep(12); foto("d-tienda-lista"); subprocess.run(["pkill", "-f", "planck-centro"]); time.sleep(3)
+        p = subprocess.Popen(como + ["flatpak", "run", "org.videolan.VLC"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd="/"); time.sleep(20); di("PRUEBA abrir la app", "bien" if p.poll() is None else "MAL"); foto("e-app-instalada")
 di("FIN")

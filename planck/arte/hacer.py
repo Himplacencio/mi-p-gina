@@ -72,10 +72,11 @@ def apoyos():
     g = Image.new("RGBA", (128, 128), (0, 0, 0, 0)); ImageDraw.Draw(g).ellipse([2, 2, 126, 126], fill=(238, 241, 248, 255)); g.resize((10, 10), Image.LANCZOS).save(Y + "punto.png")
     logo.resize((128, 128), Image.LANCZOS).save(P + "xfce/etc/calamares/branding/planck/logo.png"); logo.save(P + "xfce/etc/calamares/branding/planck/hola.png")
     from PIL import ImageFont; L = "/usr/share/fonts/opentype/inter/Inter"
-    for n, (t, d) in enumerate((("Un sistema simple", "Un botón de inicio, una barra y tus programas donde esperas encontrarlos."), ("Liviano de verdad", "Cuando cierras algo, se cierra: no queda nada encendido por detrás."),
+    for n, (t, d) in enumerate((("Un sistema simple", "Un botón de inicio, una barra y tus programas donde esperas encontrarlos."), ("Liviano de verdad", "Usa muy poca memoria, también en computadores antiguos."),
                                 ("Tus apps, con un clic", "La Tienda trae navegadores, música, oficina y juegos.")), 1):
-        i = Image.blend(f.resize((1420, 800), Image.LANCZOS).crop((70, 0, 1350, 800)).filter(ImageFilter.GaussianBlur(22)), Image.new("RGB", (1280, 800), (9, 11, 24)), .45); i.paste(logo.resize((150, 150), Image.LANCZOS), (90, 90), logo.resize((150, 150), Image.LANCZOS))
+        i = Image.blend(f.resize((1494, 840), Image.LANCZOS).crop((40, 0, 1454, 840)).filter(ImageFilter.GaussianBlur(22)), Image.new("RGB", (1414, 840), (9, 11, 24)), .45); i.paste(logo.resize((150, 150), Image.LANCZOS), (90, 90), logo.resize((150, 150), Image.LANCZOS))
         g = ImageDraw.Draw(i); g.text((90, 285), t, font=ImageFont.truetype(L + "-Bold.otf", 64), fill=(255, 255, 255)); g.text((92, 375), d, font=ImageFont.truetype(L + "-Regular.otf", 29), fill=(214, 220, 236))
+        i = i.resize((808, 480), Image.LANCZOS)      # el instalador no achica las láminas: las corta
         i.save(P + f"xfce/etc/calamares/branding/planck/{n}.png", optimize=True)
 
 fondo()
