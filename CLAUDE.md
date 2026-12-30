@@ -395,6 +395,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     son unos 20 MB más recién encendido (a 1600×900 y sin tarjeta de video). Se apaga en el Centro. Las «ventanas de gelatina» necesitan Compiz: unos 70 MB más, y se pierden estas esquinas y las barras de título. No se pusieron.
   - GTK: una etiqueta que puede partirse en la barra del costado hacía que el Centro pidiera 790 de alto; «Abrir un archivo» solo respeta el tamaño si la persona ya tiene guardados tamaño **y** lugar (por eso va un dconf en `/etc/skel`).
   - Nada de órbitas ni átomos en el logo ni en el fondo: tres órbitas cruzadas es el de React, y el dueño avisó que las órbitas se parecen al de Quantum. Parecido a Windows, pero sin su logo, sus íconos ni sus fondos.
+- **Video de anuncio de PlanckOS (30 de diciembre de 2026):** `moonos/marketing/video/planck/`, vertical y sin voz, con el estilo y el audio de un video que mandó el dueño (el audio es de otra persona: no va en el repositorio). Dice que ya estamos en
+  eso, sin fecha. El dueño sabía que otros usan el nombre y que «PLANCK» es marca registrada en Estados Unidos, y eligió mostrar «PlanckOS» igual. La memoria va como «Menos de 500 MB» con «medido en una máquina virtual» debajo: no quitar esa aclaración.
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
   prometer un día exacto.
