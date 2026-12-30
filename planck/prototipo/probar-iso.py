@@ -114,6 +114,7 @@ revisa("puede administrar", v.hace(f"id -nG {NOMBRE} | grep -qw sudo")[0] == 0 a
 r = v.hace("cat /etc/hostname; cat /etc/fstab; ls /etc/kernel/postinst.d; grep -m3 ^menuentry /boot/grub/grub.cfg; df -h /; systemd-analyze"); print(r[1])
 if modo == "uefi": revisa("arranque firmado", v.hace("od -An -tu1 /sys/firmware/efi/efivars/SecureBoot-*")[1].split()[-1:] == ["1"] and v.hace("ls /boot/efi/EFI/debian/shimx64.efi /boot/efi/EFI/BOOT/BOOTX64.EFI && dpkg -s grub-efi-amd64")[0] == 0, v.hace("efibootmgr; find /boot/efi -type f")[1])
 r = v.hace("/usr/local/bin/planck-actualizar", 500); revisa("actualizar", r[0] == 0, r[1][-300:]); v.hace("apt-get check && update-grub", 120)
+r = v.hace("grep -hoE \"^[[:space:]]*(menuentry|submenu) '[^']*'\" /boot/grub/grub.cfg"); revisa("menú de arranque en español", "Más opciones de PlanckOS" in r[1] and ", con Linux" in r[1] and "Advanced" not in r[1] and "with Linux" not in r[1] and "Settings" not in r[1], r[1])
 # el aviso de actualizaciones: revisar de verdad, y después ver el aviso con un número inventado
 suya = f"runuser -u {NOMBRE} -- env XDG_RUNTIME_DIR=/run/user/$(id -u {NOMBRE}) systemctl --user "
 r = v.hace(f"systemctl is-active planck-revisar.timer; {suya} is-active planck-avisar.timer; {suya} show -P Result planck-avisar.service"); revisa("relojes del aviso", r[1].split() == ["active", "active", "success"], r[1])

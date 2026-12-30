@@ -65,6 +65,17 @@ printf 'XKBMODEL="pc105"\nXKBLAYOUT="latam"\nXKBVARIANT=""\nXKBOPTIONS=""\nBACKS
 chroot "$raiz" dpkg-divert --quiet --local --rename --divert /etc/os-release.debian --add /etc/os-release
 sed -E 's/^PRETTY_NAME=.*/PRETTY_NAME="PlanckOS (prueba)"/; s/^NAME=.*/NAME="PlanckOS"/; s/^ID=.*/ID=planckos\nID_LIKE=debian/; s#^HOME_URL=.*#HOME_URL="https://moonoslinux.com/"#; /^(SUPPORT|BUG_REPORT)_URL=/d' "$raiz/usr/lib/os-release" > "$raiz/etc/os-release"
 chmod 755 "$raiz"/usr/local/bin/*; [ ! -d "$raiz/usr/lib/planck" ] || chmod 755 "$raiz"/usr/lib/planck/*
+# el menú de arranque: al español de GRUB le faltan estas líneas, así que van en un catálogo aparte (planck.cfg lo pone primero)
+python3 - "$raiz/usr/share/locale/es@planck/LC_MESSAGES" <<'PY'
+import os, struct, sys
+t = sorted({"": "Content-Type: text/plain; charset=UTF-8\n", "Advanced options for %s": "Más opciones de %s", "%s, with Linux %s": "%s, con Linux %s", "%s, with Linux %s (%s)": "%s, con Linux %s (%s)", "recovery mode": "modo de reparación",
+            "Loading Linux %s ...": "Abriendo PlanckOS (Linux %s)...", "Loading initial ramdisk ...": "Un momento..."}.items())
+o = [[x.encode() for x in p] for p in t]; n = len(o); lugar = 28 + 16 * n; tablas = [b"", b""]; datos = b""
+for k in (0, 1):
+    for p in o: tablas[k] += struct.pack("<II", len(p[k]), lugar + len(datos)); datos += p[k] + b"\0"
+os.makedirs(sys.argv[1]); open(sys.argv[1] + "/grub.mo", "wb").write(struct.pack("<7I", 0x950412de, 0, n, 28, 28 + 8 * n, 0, 0) + tablas[0] + tablas[1] + datos)
+PY
+sed -i 's/^LABEL="UEFI Firmware Settings"$/LABEL="Ajustes de la placa (BIOS)"/' "$raiz/etc/grub.d/30_uefi-firmware"; grep -q 'LABEL="Ajustes' "$raiz/etc/grub.d/30_uefi-firmware" || { echo "MAL: cambió 30_uefi-firmware"; exit 1; }
 # lo que se enciende solo cuando hace falta: impresoras y búsqueda en la red
 chroot "$raiz" systemctl disable cups.service cups.path avahi-daemon.service apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 || true
 chroot "$raiz" systemctl enable cups.socket avahi-daemon.socket planck-memoria.service planck-vivo.service planck-revisar.timer NetworkManager.service systemd-timesyncd.service >/dev/null 2>&1
