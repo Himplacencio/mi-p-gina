@@ -245,7 +245,7 @@ class Centro(Gtk.Application):
             for x in c.get_children(): x.destroy()
             e = corre("planck-nvidia", "estado").stdout.strip()
             if e not in self.NVIDIA: return
-            d, b, orden = self.NVIDIA[e]; barra = Gtk.ProgressBar(no_show_all=True); t = texto(dice or d, "suave"); bo = boton(b, lambda: va(orden, t, barra, bo), *(["si"] if orden != "quitar" else [])); bo.set_sensitive(not self.trabajando)
+            d, b, orden = self.NVIDIA[e]; barra = Gtk.ProgressBar(no_show_all=True, margin_top=8); t = texto(dice or d, "suave"); bo = boton(b, lambda: va(orden, t, barra, bo), *(["si"] if orden != "quitar" else [])); bo.set_sensitive(not self.trabajando)
             f = caja(False, 14); f.pack_start(caja(True, 2, texto("Driver oficial de NVIDIA", "fuerte"), t, barra), True, True, 0); f.pack_end(bo, False, False, 0)
             c.pack_start(caja(True, 10, f, clase="carta"), False, False, 0)
             if numero: c.get_children()[0].pack_start(texto(f"Tu PC tiene arranque seguro. Al reiniciar sale una pantalla azul en inglés, una sola vez:\n1. Elige «Enroll MOK», luego «Continue» y «Yes».\n2. Escribe este número: {numero[-1]}  (anótalo o sácale una foto)\n3. Elige «Reboot».\nSi no alcanzas, el PC enciende igual: vuelve aquí y toca «Ver cómo»."), False, False, 0)
