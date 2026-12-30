@@ -18,13 +18,16 @@ def procesos(n):
 def mide(momento):
     u, t, s = memoria(); di(f"MEMORIA {momento} usada={u} total={t} intercambio={s}")
 hasta = lambda s: time.sleep(max(0, s - time.monotonic()))
-hasta(100); mide("reposo-100s")
-hasta(170); mide("reposo-170s")
+def cpu(): v = [int(x) for x in open("/proc/stat").readline().split()[1:9]]; return sum(v), v[3] + v[4]
+hasta(100); mide("reposo-100s"); a = cpu()
+hasta(170); mide("reposo-170s"); b = cpu()
+di(f"PROCESADOR en reposo {100 * (1 - (b[1] - a[1]) / (b[0] - a[0])):.1f} %")
+di("ARRANQUE", subprocess.run(["systemd-analyze", "time"], capture_output=True, text=True).stdout.split("\n")[0])
 for n, m in procesos(16): di(f"PROCESO {n} {m:.0f}")
 di("SESION", subprocess.run(["loginctl", "--no-legend"], capture_output=True, text=True).stdout.strip().replace("\n", " | "))
 fallas = subprocess.run(["systemctl", "--failed", "--no-legend", "--plain"], capture_output=True, text=True).stdout.strip()
 di("FALLAS", fallas.replace("\n", " | ") or "ninguna")
-di("LISTO reposo"); time.sleep(20)        # acá se sacan las fotos del escritorio y del menú
+di("LISTO reposo"); time.sleep(32)        # acá se sacan las fotos del escritorio y del menú
 uid = subprocess.run(["id", "-u", "prueba"], capture_output=True, text=True).stdout.strip()
 subprocess.Popen(["runuser", "-u", "prueba", "--", "env", "DISPLAY=:0", f"XDG_RUNTIME_DIR=/run/user/{uid}", "XAUTHORITY=/home/prueba/.Xauthority",
                   "LANG=es_CL.UTF-8", "firefox-esr", "about:support"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd="/home/prueba")

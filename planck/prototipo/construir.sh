@@ -9,7 +9,7 @@ apt-get update -qq; apt-get install -y -qq --no-install-recommends mmdebstrap e2
 paquetes=(linux-image-amd64 initramfs-tools systemd-sysv systemd-zram-generator dbus-user-session libpam-systemd polkitd udisks2 network-manager
           sudo locales procps python3-minimal xserver-xorg-core xserver-xorg-input-libinput x11-xserver-utils lightdm lightdm-gtk-greeter
           pipewire pipewire-pulse wireplumber xdg-user-dirs xdg-utils fonts-inter fonts-noto-color-emoji papirus-icon-theme breeze-cursor-theme
-          firefox-esr firefox-esr-l10n-es-cl librsvg2-common)
+          firefox-esr firefox-esr-l10n-es-cl librsvg2-common python3-gi gir1.2-gdkpixbuf-2.0)
 case "$cual" in
     lxqt) sesion=lxqt; paquetes+=(lxqt-core lxqt-themes openbox qterminal nm-tray pavucontrol-qt featherpad lximage-qt gvfs qt6-svg-plugins) ;;
     xfce) sesion=xfce; paquetes+=(xfce4-session xfce4-panel xfwm4 xfce4-settings xfdesktop4 thunar xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin
@@ -26,7 +26,7 @@ chroot "$raiz" locale-gen >/dev/null
 chroot "$raiz" useradd -m -s /bin/bash -G audio,video,netdev,plugdev prueba      # sin contraseña: solo entra sola
 mkdir -p "$raiz/etc/lightdm/lightdm.conf.d"
 printf '[Seat:*]\nautologin-user=prueba\nautologin-user-timeout=0\nuser-session=%s\nautologin-session=%s\n' "$sesion" "$sesion" > "$raiz/etc/lightdm/lightdm.conf.d/50-planck.conf"
-chmod 755 "$raiz/usr/local/bin/planck-medir"; chroot "$raiz" systemctl enable planck-medir.service >/dev/null 2>&1
+chmod 755 "$raiz"/usr/local/bin/*; chroot "$raiz" systemctl enable planck-medir.service >/dev/null 2>&1
 
 mkdir -p "$salida"; cp "$raiz"/boot/vmlinuz-* "$salida/vmlinuz"; cp "$raiz"/boot/initrd.img-* "$salida/initrd.img"
 { echo "paquetes: $(chroot "$raiz" dpkg-query -f '.\n' -W | wc -l)"

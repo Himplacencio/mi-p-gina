@@ -1,0 +1,27 @@
+#!/usr/bin/python3
+"""El vidrio de la barra y del menú: desenfoca el fondo una sola vez, al iniciar sesión, y termina. No queda nada encendido ni se dibuja en vivo.
+Achicar la foto a unos pocos puntos y volver a agrandarla es el desenfoque más barato que hay."""
+import os, re, subprocess
+import gi
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf
+BARRA, MENU = 42, (500, 560)
+conf = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"); d = f"{conf}/gtk-3.0"
+fondo = "/usr/share/planck/fondo.jpg"
+try:
+    m = re.search(r'name="last-image" type="string" value="([^"]+)"', open(f"{conf}/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml").read())
+    if m and os.path.isfile(m[1]): fondo = m[1]
+except OSError: pass
+s = subprocess.run(["xrandr", "--current"], capture_output=True, text=True, timeout=5).stdout
+m = re.search(r" connected primary (\d+)x(\d+)\+", s) or re.search(r" connected (\d+)x(\d+)\+", s)
+W, H = (int(m[1]), int(m[2])) if m else (1366, 768)
+marca = f"{fondo} {os.path.getmtime(fondo)} {W}x{H} 1"; anotada = f"{d}/vidrio.txt"
+if not (os.path.exists(anotada) and open(anotada).read() == marca):
+    os.makedirs(d, exist_ok=True); B = GdkPixbuf.InterpType.BILINEAR; o = GdkPixbuf.Pixbuf.new_from_file(fondo)
+    k = max(W / o.get_width(), H / o.get_height()); an, al = round(W / k), round(H / k)      # igual que «Ampliado» en el escritorio
+    o = o.new_subpixbuf((o.get_width() - an) // 2, (o.get_height() - al) // 2, an, al)
+    chico = o.scale_simple(max(8, W // 48), max(8, H // 48), GdkPixbuf.InterpType.HYPER); medio = chico.scale_simple(W // 4, H // 4, B)
+    def corte(nombre, x, y, w, h):
+        medio.new_subpixbuf(x // 4, min(y // 4, H // 4 - h // 4), w // 4, h // 4).savev(f"{d}/{nombre}", "png", [], [])
+    corte("vidrio-barra.png", 0, H - BARRA, W, BARRA); corte("vidrio-menu.png", 0, max(0, H - BARRA - MENU[1]), min(W, MENU[0]), min(H - BARRA, MENU[1]))
+    open(anotada, "w").write(marca)
