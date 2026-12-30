@@ -385,7 +385,7 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - «Centro de PlanckOS» (`planck-centro`): tienda, actualizaciones, fondos y ajustes en una ventana que al cerrarse termina. De MoonOS solo se traen cosas que no quedan encendidas.
   - Lo que se aprendió: con «páginas enormes» apagadas (`planck-memoria.service`, equipos de menos de 6 GB) se ahorran unos 150 MB. uBlock de fábrica gasta hasta 1,3 GB al abrir Firefox y dejaba pegado un PC de 1 GB: por eso no viene.
     Con Secure Boot, GRUB solo acepta la letra que trae adentro (`(memdisk)/unicode.pf2`). El instalador no achica las láminas: las corta.
-  - **Estado (30 de diciembre de 2026):** la ISO de la corrida 52773878589 pasó todo en máquinas virtuales (USB, instalador, clave, actualizar e instalar una app). Memoria recién encendido: 330, 341 y 387 MB con 1, 2 y 4 GB. **Falta** probarla en un PC
+  - **Estado (30 de diciembre de 2026):** la ISO de la corrida 52793817955 pasó todo en máquinas virtuales (USB, instalador, clave, actualizar, aviso, driver de NVIDIA e instalar una app). Memoria recién encendido: unos 330 a 400 MB según el PC tenga 1, 2 o 4 GB. **Falta** probarla en un PC
     real (Wi-Fi, sonido, tarjeta de video), instalar junto a Windows, un repositorio para que lleguen las mejoras propias de PlanckOS (hoy «Actualizar» trae solo lo de Debian y las apps) y revisar el nombre. No está publicada.
   - **Aviso y driver de NVIDIA (30 de diciembre):** los dos relojes de systemd (`planck-revisar`, `planck-avisar`) no dejan nada encendido y avisan una vez al día; actualizar sigue siendo a mano. `planck-nvidia` pone el driver de Debian (550: de la
     GTX 900 a la RTX 40; **las RTX 50 no**), y el botón del Centro sale solo si la tarjeta está en `nvidia.ids`. Con Secure Boot hay que aceptar una llave en la pantalla azul de MOK, con un número que muestra el Centro. En la máquina virtual se probó con una tarjeta de
@@ -409,3 +409,6 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     sonido del logo de TikTok (segundo 31,5) y sigue con la misma canción hasta el final. Ese audio es de otra persona: **no va en el repositorio**, y TikTok puede silenciarlo. La versión
     con música propia es la que arma GitHub.
   - Si un objeto gira con cuaterniones, `q` y `-q` son el mismo giro: si cambia el signo entre dos cuadros, la estela de movimiento da una vuelta entera.
+- **La casa de Eclipse (30 de diciembre de 2026, primera versión):** idea del dueño: un juego donde la IA tiene su casa y su vida, y uno la visita para conversar. Está en `casa-eclipse/` (Godot 4.8, todo dibujado con código; ver su `README.md`).
+  La rutina son reglas fijas con la hora del PC y no gasta IA: la IA (`moonos-ia`, la del PC o «Mi API») se usa solo al hablarle. Recuerda una frase por visita en el PC, y se ve y se borra en su cuaderno.
+  - Prueba: `casa-eclipse/prueba.sh` (fotos, vida, charla y camina). No va en MoonOS todavía ni en PlanckOS. **Falta que el dueño la pruebe en su PC** (rendimiento con su tarjeta de video y la charla con una IA de verdad). El mundo abierto queda para después.
