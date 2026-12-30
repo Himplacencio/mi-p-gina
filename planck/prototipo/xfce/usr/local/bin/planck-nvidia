@@ -21,7 +21,11 @@ quitar() {
     local q; mapfile -t q < <(dpkg-query -W -f '${db:Status-Status} ${source:Package} ${Package}\n' | awk '$1 != "not-installed" && $2 ~ /^(nvidia-|glx-alternatives|update-glx)/ {print $3}')
     [ ${#q[@]} = 0 ] || apt-get -y purge "${q[@]}" || return 1
     if [ -s "$lista" ]; then      # lo que vino con el driver (compilador, etc.) se va, salvo que otra cosa lo use
-        mapfile -t q < <(comm -12 "$lista" <(nombres) | grep -v '^linux-image'); [ ${#q[@]} = 0 ] || apt-mark auto "${q[@]}" >/dev/null; apt-get -y --purge autoremove; fi
+        mapfile -t q < <(comm -12 "$lista" <(nombres) | grep -v '^linux-image'); [ ${#q[@]} = 0 ] || apt-mark auto "${q[@]}" >/dev/null; apt-get -y --purge autoremove
+        # apt no suelta solo las cabeceras del sistema en uso, ni lo que alguien «sugiere»: se quitan aparte, si con eso no se va nada más
+        mapfile -t q < <( { comm -12 "$lista" <(nombres) | grep -v '^linux-image'; grep -qx linux-headers-amd64 "$lista" && nombres | grep '^linux-\(headers\|kbuild\)-'; } | sort -u)
+        if [ ${#q[@]} != 0 ] && [ -z "$(apt-get -s purge "${q[@]}" | awk '$1 == "Purg" || $1 == "Remv" {sub(/:.*/, "", $2); print $2}' | sort -u | comm -23 - <(printf '%s\n' "${q[@]}"))" ]; then apt-get -y purge "${q[@]}"; fi
+    fi
     rm -f "$fuente" "$lista" /etc/modprobe.d/planck-nvidia.conf /run/planck-nvidia; update-initramfs -u; }
 
 case "${1:-}" in
