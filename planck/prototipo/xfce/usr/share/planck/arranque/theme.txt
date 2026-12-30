@@ -1,0 +1,16 @@
+# Menú de arranque de PlanckOS (el del USB y el del PC instalado). La letra es la de GRUB: con Secure Boot no deja cargar otra.
+title-text: ""
+desktop-image: "fondo.png"
+desktop-color: "#090b18"
+terminal-box: "terminal_*.png"
++ image { left = 50%-60 top = 14% file = "logo.png" }
++ label { left = 0 top = 14%+140 width = 100% align = "center" color = "#eef1f8" text = "PlanckOS" }
++ boot_menu {
+    left = 50%-290 top = 45% width = 580 height = 40%
+    item_color = "#c3cadb" selected_item_color = "#ffffff"
+    item_height = 24 item_spacing = 6 item_padding = 6
+    selected_item_pixmap_style = "elegido_*.png"
+    item_pixmap_style = "otro_*.png"
+    scrollbar = false
+}
++ label { id = "__timeout__" left = 0 top = 88% width = 100% align = "center" color = "#a9b1c6" text = "Empieza solo en %d segundos. Con las flechas eliges otra opción." }

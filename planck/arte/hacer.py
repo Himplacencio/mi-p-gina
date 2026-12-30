@@ -64,7 +64,10 @@ def apoyos():
     from PIL import ImageFilter
     C = P + "comun/usr/share/planck/"; f = Image.open(C + "fondo.jpg"); logo = Image.open(C + "planck.png").convert("RGBA")
     f.filter(ImageFilter.GaussianBlur(26)).save(C + "entrada.jpg", quality=88)
-    o = Image.blend(f.resize((1280, 720), Image.LANCZOS).filter(ImageFilter.GaussianBlur(10)), Image.new("RGB", (1280, 720), (9, 11, 24)), .55); o.convert("RGB").save(C + "arranque.png", optimize=True)
+    T = P + "xfce/usr/share/planck/arranque/"; os.makedirs(T, exist_ok=True)
+    Image.blend(f.resize((1280, 720), Image.LANCZOS).filter(ImageFilter.GaussianBlur(14)), Image.new("RGB", (1280, 720), (9, 11, 24)), .5).save(T + "fondo.png", optimize=True); logo.resize((120, 120), Image.LANCZOS).save(T + "logo.png")
+    g = Image.new("RGBA", (96, 96), (0, 0, 0, 0)); ImageDraw.Draw(g).rounded_rectangle([0, 0, 95, 95], 36, fill=(255, 255, 255, 46), outline=(255, 255, 255, 90), width=4); g = g.resize((24, 24), Image.LANCZOS)      # en nueve partes: así crece sin deformarse
+    for n, z in dict(nw=(0, 0, 10, 10), n=(10, 0, 14, 10), ne=(14, 0, 24, 10), w=(0, 10, 10, 14), c=(10, 10, 14, 14), e=(14, 10, 24, 14), sw=(0, 14, 10, 24), s=(10, 14, 14, 24), se=(14, 14, 24, 24)).items(): g.crop(z).save(T + f"elegido_{n}.png"); Image.new("RGBA", (z[2] - z[0], z[3] - z[1]), (0, 0, 0, 0)).save(T + f"otro_{n}.png")
     Y = P + "xfce/usr/share/plymouth/themes/planck/"; os.makedirs(Y, exist_ok=True); logo.resize((168, 168), Image.LANCZOS).save(Y + "logo.png")
     g = Image.new("RGBA", (128, 128), (0, 0, 0, 0)); ImageDraw.Draw(g).ellipse([2, 2, 126, 126], fill=(238, 241, 248, 255)); g.resize((10, 10), Image.LANCZOS).save(Y + "punto.png")
     logo.resize((128, 128), Image.LANCZOS).save(P + "xfce/etc/calamares/branding/planck/logo.png"); logo.save(P + "xfce/etc/calamares/branding/planck/hola.png")

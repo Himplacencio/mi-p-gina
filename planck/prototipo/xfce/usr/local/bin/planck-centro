@@ -76,7 +76,8 @@ CSS = """
 #centro .carta { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.09); border-radius: 13px; padding: 13px; }
 #centro button.foto { padding: 4px; border-radius: 13px; } #centro button.puesto { border: 2px solid #ffb35c; }
 #centro entry { background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.15); border-radius: 10px; color: #fff; box-shadow: none; }
-#centro switch { background: rgba(255,255,255,.16); border: none; } #centro switch:checked { background: #3f7bff; }
+#centro switch { background: rgba(255,255,255,.18); border: none; border-radius: 14px; padding: 3px; min-width: 46px; min-height: 22px; font-size: 1px; color: transparent; }
+#centro switch:checked { background: #3f7bff; } #centro switch slider { background: #fff; border: none; border-radius: 11px; min-width: 20px; min-height: 20px; margin: 0; box-shadow: none; }
 """
 def texto(t, *clases, ancho=0):
     l = Gtk.Label(label=t, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR)
@@ -100,7 +101,7 @@ def imagen(nombres, tam):
     return Gtk.Image.new_from_icon_name("application-x-executable", Gtk.IconSize.DIALOG)
 
 class Centro(Gtk.Application):
-    PAGINAS = [("inicio", "Inicio", "go-home"), ("tienda", "Tienda", "system-software-install"), ("actualizar", "Actualizaciones", "system-software-update"),
+    PAGINAS = [("inicio", "Inicio", "user-home"), ("tienda", "Tienda", "system-software-install"), ("actualizar", "Actualizaciones", "system-software-update"),
                ("fondos", "Fondos", "preferences-desktop-wallpaper"), ("ajustes", "Ajustes", "preferences-system")]
     def __init__(self):
         super().__init__(application_id="com.moonoslinux.planck", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE); self.v = None; self.fila = []; self.trabajando = False

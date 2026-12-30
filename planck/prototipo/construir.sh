@@ -15,7 +15,7 @@ paquetes=(linux-image-amd64 initramfs-tools systemd-sysv systemd-zram-generator 
           firmware-linux-free firmware-misc-nonfree firmware-iwlwifi firmware-realtek firmware-atheros firmware-mediatek firmware-brcm80211 firmware-libertas
           firmware-amd-graphics firmware-intel-graphics firmware-nvidia-graphics firmware-intel-sound firmware-sof-signed intel-microcode amd64-microcode
           bluez blueman cups cups-filters system-config-printer ipp-usb avahi-daemon libnss-mdns
-          fonts-liberation fonts-dejavu-core firefox-esr-l10n-es-mx firefox-esr-l10n-es-ar firefox-esr-l10n-es-es webext-ublock-origin-firefox)
+          fonts-liberation fonts-dejavu-core firefox-esr-l10n-es-mx firefox-esr-l10n-es-ar firefox-esr-l10n-es-es webext-ublock-origin-firefox e2fsprogs qt6-translations-l10n gtk-update-icon-cache)
 # lo que solo sirve para el USB y el instalador: planck-terminar lo saca al instalar
 vivo=(live-boot live-boot-initramfs-tools squashfs-tools rsync calamares)
 paquetes+=(xfce4-session xfce4-panel xfwm4 xfce4-settings xfdesktop4 thunar xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin
@@ -35,13 +35,13 @@ python3 - "$luna/local/bin/moonos-tienda" "$d/catalogo.json" <<'PY'
 # el mismo catálogo de la Tienda de MoonOS, sin emojis y sin lo que ya viene puesto
 import ast, json, re, sys
 c = next(ast.literal_eval(n.value) for n in ast.parse(open(sys.argv[1]).read()).body if isinstance(n, ast.Assign) and n.targets[0].id == "CATALOGO")
-fuera = {"org.mozilla.firefox"}
+fuera = {"org.mozilla.firefox", "com.gitlab.davem.ClamTk"}      # ClamTk ya no está en Flathub
 limpia = lambda t: re.sub(r" (Ya viene|Se ve en la barra) .*$", "", t)
 r = {re.sub(r"^\W+", "", g): [(n, i, limpia(d)) for n, i, _, _, _, d in a if i not in fuera] for g, a in c.items()}
 assert sum(map(len, r.values())) > 20 and "MoonOS" not in json.dumps(r), r
 json.dump(r, open(sys.argv[2], "w"), ensure_ascii=False)
 PY
-mkdir -p "$raiz/usr/share/icons/hicolor/256x256/apps"; cp "$d/planck.png" "$raiz/usr/share/icons/hicolor/256x256/apps/planck.png"
+mkdir -p "$raiz/usr/share/icons/hicolor/256x256/apps"; cp "$d/planck.png" "$raiz/usr/share/icons/hicolor/256x256/apps/planck.png"; chroot "$raiz" gtk-update-icon-cache -qf /usr/share/icons/hicolor
 # nombres simples en el menú, sin tocar los archivos de cada programa
 mkdir -p "$raiz/usr/local/share/applications"
 nombre() {

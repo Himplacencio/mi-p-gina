@@ -88,7 +88,7 @@ print(v.hace("free -m; df -h / /run/live/medium; systemctl --failed --no-legend;
 if modo == "uefi": revisa("Secure Boot encendido", v.hace("od -An -tu1 /sys/firmware/efi/efivars/SecureBoot-*")[1].split()[-1:] == ["1"])
 x = "runuser -u planck -- env DISPLAY=:0 XAUTHORITY=/home/planck/.Xauthority XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus LANG=es_CL.UTF-8 "
 v.hace(f"({x} setsid planck-instalar >/dev/null 2>&1 &)"); revisa("se abre el instalador", v.hasta("pgrep -x calamares", 60)); time.sleep(12); v.foto("04-instalador"); print(v.hace("tail -5 /tmp/planck-instalar.log")[1])
-v.hace("sed -i 's/^initialPartitioningChoice:.*/initialPartitioningChoice: erase/' /etc/calamares/modules/partition.conf; pkill -x calamares; sleep 2"); v.hace(f"({x} setsid planck-instalar >/dev/null 2>&1 &)"); v.hasta("pgrep -x calamares", 60); time.sleep(12)
+v.hace("sed -i 's/^initialPartitioningChoice:.*/initialPartitioningChoice: erase/' /etc/calamares/modules/partition.conf; sed -i '/^geoip/,$d' /etc/calamares/modules/locale.conf; pkill -x calamares; sleep 2"); v.hace(f"({x} setsid planck-instalar >/dev/null 2>&1 &)"); v.hasta("pgrep -x calamares", 60); time.sleep(12)
 for n in ("05-ubicacion", "06-teclado", "07-disco", "08-persona"): v.tecla("alt", "s", pausa=6); v.foto(n)
 v.escribe(NOMBRE); [v.tecla("tab", pausa=.4) for _ in range(3)]; v.escribe(CLAVE); v.tecla("tab", pausa=.4); v.escribe(CLAVE); time.sleep(2); v.foto("09-persona-lista")
 v.tecla("alt", "s", pausa=6); v.foto("10-resumen"); v.tecla("alt", "i", pausa=4); v.foto("11-confirmar"); v.tecla("alt", "i", pausa=3)
