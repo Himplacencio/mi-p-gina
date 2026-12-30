@@ -380,6 +380,9 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     en un PC real** y que el dueño elija escritorio y logo. QEMU guarda torcidas las fotos con 1366 de ancho: usar 1600×900.
   - Elegido el 30 de diciembre: logo **«Espectro»** (`planck/logo/`, la curva de Planck) y aspecto de vidrio («que sea liviano pero que no pierda su belleza de liquid glass»). El vidrio no se desenfoca en vivo: `planck-vidrio` desenfoca el
     fondo una vez al iniciar sesión y la barra y el menú usan ese pedazo como imagen (`gtk.css`). El escritorio que se está armando es XFCE, el recomendado.
+  - `planck-prototipo.yml` arma la ISO (`construir.sh`, `iso/hacer-iso.sh`), mide la memoria (`medir.py`) y la instala con Calamares en UEFI con Secure Boot y en BIOS (`probar-iso.py`). La ISO queda como archivo de la corrida: no se publica.
+    La prueba mira adentro de la ISO sin cambiarla: le pasa a systemd una consola de más por SMBIOS. El arranque es el firmado de Debian: su carpeta en EFI tiene que llamarse `debian`.
+  - «Centro de PlanckOS» (`planck-centro`): tienda, actualizaciones, fondos y ajustes en una ventana que al cerrarse termina. De MoonOS solo se traen cosas que no quedan encendidas.
   - Nada de órbitas ni átomos en el logo ni en el fondo: tres órbitas cruzadas es el de React, y el dueño avisó que las órbitas se parecen al de Quantum. Parecido a Windows, pero sin su logo, sus íconos ni sus fondos.
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no

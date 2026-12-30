@@ -1,35 +1,77 @@
 #!/bin/bash
-# Arma un disco de prueba de PlanckOS (nombre interno) con Debian 13 y uno de los dos escritorios candidatos.
-# Corre dentro de un contenedor debian:trixie con permisos.   bash construir.sh lxqt|xfce <carpeta de salida>
+# Arma la ISO de PlanckOS (nombre interno) con Debian 13. El escritorio es XFCE.
+# Corre dentro de un contenedor debian:trixie con permisos.   bash construir.sh <carpeta de salida>
 set -euo pipefail
-cual="$1"; salida="$2"; aqui="$(cd "$(dirname "$0")" && pwd)"; raiz=/raiz
-apt-get update -qq; apt-get install -y -qq --no-install-recommends mmdebstrap e2fsprogs ca-certificates >/dev/null
+salida="$1"; aqui="$(cd "$(dirname "$0")" && pwd)"; raiz=/raiz; luna="$aqui/../../moonos/profile/airootfs/usr"      # de acá salen las cosas de MoonOS
+apt-get update -qq; apt-get install -y -qq --no-install-recommends mmdebstrap e2fsprogs ca-certificates python3 >/dev/null
 
-# lo mismo en los dos: así la diferencia de memoria es solo del escritorio
 paquetes=(linux-image-amd64 initramfs-tools systemd-sysv systemd-zram-generator dbus-user-session libpam-systemd polkitd udisks2 network-manager
           sudo locales procps python3-minimal xserver-xorg-core xserver-xorg-input-libinput x11-xserver-utils lightdm lightdm-gtk-greeter
-          pipewire pipewire-pulse wireplumber xdg-user-dirs xdg-utils fonts-inter fonts-noto-color-emoji papirus-icon-theme breeze-cursor-theme
-          firefox-esr firefox-esr-l10n-es-cl librsvg2-common python3-gi gir1.2-gdkpixbuf-2.0)
-case "$cual" in
-    lxqt) sesion=lxqt; paquetes+=(lxqt-core lxqt-themes openbox qterminal nm-tray pavucontrol-qt featherpad lximage-qt gvfs qt6-svg-plugins) ;;
-    xfce) sesion=xfce; paquetes+=(xfce4-session xfce4-panel xfwm4 xfce4-settings xfdesktop4 thunar xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin
-          xfce4-power-manager xfce4-notifyd network-manager-gnome lxpolkit pavucontrol xfce4-terminal mousepad ristretto arc-theme gvfs) ;;
-    *) echo "Falta decir lxqt o xfce"; exit 1 ;;
-esac
-mmdebstrap --quiet --variant=minbase --aptopt='Apt::Install-Recommends "false"' --include="$(IFS=,; echo "${paquetes[*]}")" trixie "$raiz" http://deb.debian.org/debian
+          pipewire pipewire-pulse wireplumber libspa-0.2-bluetooth xdg-user-dirs xdg-utils fonts-inter fonts-noto-color-emoji papirus-icon-theme breeze-cursor-theme
+          firefox-esr firefox-esr-l10n-es-cl librsvg2-common python3-gi gir1.2-gdkpixbuf-2.0 gir1.2-gtk-3.0 flatpak xfconf xdg-desktop-portal-gtk libglib2.0-bin libnotify-bin
+          grub2-common grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed efibootmgr os-prober plymouth
+          systemd-timesyncd keyboard-configuration console-setup dosfstools ntfs-3g exfatprogs ca-certificates curl apt-utils wpasupplicant wireless-regdb
+          libgl1-mesa-dri mesa-vulkan-drivers mesa-va-drivers intel-media-va-driver i965-va-driver gstreamer1.0-libav gstreamer1.0-plugins-good
+          firmware-linux-free firmware-misc-nonfree firmware-iwlwifi firmware-realtek firmware-atheros firmware-mediatek firmware-brcm80211 firmware-libertas
+          firmware-amd-graphics firmware-intel-graphics firmware-nvidia-graphics firmware-intel-sound firmware-sof-signed intel-microcode amd64-microcode
+          bluez blueman cups cups-filters system-config-printer ipp-usb avahi-daemon libnss-mdns
+          fonts-liberation fonts-dejavu-core firefox-esr-l10n-es-mx firefox-esr-l10n-es-ar firefox-esr-l10n-es-es webext-ublock-origin-firefox)
+# lo que solo sirve para el USB y el instalador: planck-terminar lo saca al instalar
+vivo=(live-boot live-boot-initramfs-tools squashfs-tools rsync calamares)
+paquetes+=(xfce4-session xfce4-panel xfwm4 xfce4-settings xfdesktop4 thunar xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin
+    xfce4-power-manager xfce4-notifyd network-manager-gnome lxpolkit pavucontrol xfce4-terminal mousepad ristretto arc-theme gvfs gvfs-backends
+    thunar-volman thunar-archive-plugin engrampa galculator celluloid gnome-disk-utility xfce4-taskmanager xfce4-screenshooter tumbler "${vivo[@]}")
+for s in "" -updates; do echo "deb http://deb.debian.org/debian trixie$s main contrib non-free-firmware"; done > /tmp/fuentes.list
+echo "deb http://security.debian.org/debian-security trixie-security main contrib non-free-firmware" >> /tmp/fuentes.list
+mmdebstrap --quiet --variant=minbase --aptopt='Apt::Install-Recommends "false"' --include="$(IFS=,; echo "${paquetes[*]}")" trixie "$raiz" /tmp/fuentes.list
 
-cp -r "$aqui/comun/." "$raiz/"; cp -r "$aqui/$cual/." "$raiz/"
-echo planck > "$raiz/etc/hostname"; printf '127.0.0.1 localhost planck\n' > "$raiz/etc/hosts"
-echo '/dev/vda / ext4 defaults,noatime 0 1' > "$raiz/etc/fstab"
-sed -i 's/^# *\(es_CL.UTF-8\)/\1/' "$raiz/etc/locale.gen"; echo 'LANG=es_CL.UTF-8' > "$raiz/etc/default/locale"
-chroot "$raiz" locale-gen >/dev/null
-chroot "$raiz" useradd -m -s /bin/bash -G audio,video,netdev,plugdev prueba      # sin contraseña: solo entra sola
-mkdir -p "$raiz/etc/lightdm/lightdm.conf.d"
-printf '[Seat:*]\nautologin-user=prueba\nautologin-user-timeout=0\nuser-session=%s\nautologin-session=%s\n' "$sesion" "$sesion" > "$raiz/etc/lightdm/lightdm.conf.d/50-planck.conf"
-chmod 755 "$raiz"/usr/local/bin/*; chroot "$raiz" systemctl enable planck-medir.service >/dev/null 2>&1
+cp -r "$aqui/comun/." "$raiz/"; cp -r "$aqui/xfce/." "$raiz/"
+# lo que viene de MoonOS: nada de esto queda encendido
+d="$raiz/usr/share/planck"; mkdir -p "$d/fondos" "$d/sonidos"
+for f in "$luna"/share/wallpapers/MoonOS-*/contents/images/*.jpg; do n="${f%/contents/*}"; cp "$f" "$d/fondos/${n##*/MoonOS-}.jpg"; done
+cp "$luna/share/moonos/sonidos/encendido.ogg" "$d/sonidos/"
+sed 's/MOONOS/PLANCK/g; s/MoonOS/PlanckOS/g; s/moonos/planck/g' "$luna/local/bin/moonos-sonido-inicio" > "$raiz/usr/local/bin/planck-sonido-inicio"
+python3 - "$luna/local/bin/moonos-tienda" "$d/catalogo.json" <<'PY'
+# el mismo catálogo de la Tienda de MoonOS, sin emojis y sin lo que ya viene puesto
+import ast, json, re, sys
+c = next(ast.literal_eval(n.value) for n in ast.parse(open(sys.argv[1]).read()).body if isinstance(n, ast.Assign) and n.targets[0].id == "CATALOGO")
+fuera = {"org.mozilla.firefox"}
+limpia = lambda t: re.sub(r" (Ya viene|Se ve en la barra) .*$", "", t)
+r = {re.sub(r"^\W+", "", g): [(n, i, limpia(d)) for n, i, _, _, _, d in a if i not in fuera] for g, a in c.items()}
+assert sum(map(len, r.values())) > 20 and "MoonOS" not in json.dumps(r), r
+json.dump(r, open(sys.argv[2], "w"), ensure_ascii=False)
+PY
+mkdir -p "$raiz/usr/share/icons/hicolor/256x256/apps"; cp "$d/planck.png" "$raiz/usr/share/icons/hicolor/256x256/apps/planck.png"
+# nombres simples en el menú, sin tocar los archivos de cada programa
+mkdir -p "$raiz/usr/local/share/applications"
+nombre() {
+    local o="$raiz/usr/share/applications/$1.desktop"; [ -f "$o" ] || { echo "MAL: no existe $1.desktop"; exit 1; }
+    sed -E "/^(Name|GenericName|Comment)(\\[[^]]*\\])?=/d; 0,/^\\[Desktop Entry\\]/s//[Desktop Entry]\nName=$2\nComment=$3/" "$o" > "$raiz/usr/local/share/applications/$1.desktop"; }
+nombre firefox-esr "Firefox" "Navega por internet"; nombre thunar "Archivos" "Tus carpetas y documentos"; nombre org.xfce.mousepad "Bloc de notas" "Escribe textos simples"
+nombre org.xfce.ristretto "Fotos" "Mira tus imágenes"; nombre xfce-settings-manager "Configuración" "Todos los ajustes del sistema"; nombre xfce4-terminal "Terminal" "Escribe órdenes"
+nombre galculator "Calculadora" "Haz cuentas"; nombre io.github.celluloid_player.Celluloid "Videos y música" "Reproduce tus archivos"; nombre xfce4-taskmanager "Administrador de tareas" "Mira qué programas están abiertos"
+# la bandeja y el volumen van dentro de la barra: aparte gastan unos 30 MB y no toman bien el vidrio
+for p in systray pulseaudio; do
+        f=/usr/share/xfce4/panel/plugins/$p.desktop; [ -f "$raiz$f" ] || { echo "MAL: falta $f"; exit 1; }
+        chroot "$raiz" dpkg-divert --quiet --local --rename --divert "$f.original" --add "$f"
+        sed '/^X-XFCE-Internal/d' "$raiz$f.original" > "$raiz$f"; echo 'X-XFCE-Internal=TRUE' >> "$raiz$f"
+done
+echo planck > "$raiz/etc/hostname"; printf '127.0.0.1 localhost\n127.0.1.1 planck\n' > "$raiz/etc/hosts"; rm -f "$raiz"/etc/resolv.conf "$raiz"/etc/apt/apt.conf.d/99mmdebstrap
+sed -i -E 's/^# *(es_(CL|MX|AR|ES)\.UTF-8)/\1/' "$raiz/etc/locale.gen"; echo 'LANG=es_CL.UTF-8' > "$raiz/etc/default/locale"; chroot "$raiz" locale-gen >/dev/null
+printf 'XKBMODEL="pc105"\nXKBLAYOUT="latam"\nXKBVARIANT=""\nXKBOPTIONS=""\nBACKSPACE="guess"\n' > "$raiz/etc/default/keyboard"
+chroot "$raiz" dpkg-divert --quiet --local --rename --divert /etc/os-release.debian --add /etc/os-release
+sed -E 's/^PRETTY_NAME=.*/PRETTY_NAME="PlanckOS (prueba)"/; s/^NAME=.*/NAME="PlanckOS"/; s/^ID=.*/ID=planckos\nID_LIKE=debian/; s#^HOME_URL=.*#HOME_URL="https://moonoslinux.com/"#; /^(SUPPORT|BUG_REPORT)_URL=/d' "$raiz/usr/lib/os-release" > "$raiz/etc/os-release"
+chmod 755 "$raiz"/usr/local/bin/*; [ ! -d "$raiz/usr/lib/planck" ] || chmod 755 "$raiz"/usr/lib/planck/*
+# lo que se enciende solo cuando hace falta: impresoras y búsqueda en la red
+chroot "$raiz" systemctl disable cups.service cups.path avahi-daemon.service apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 || true
+chroot "$raiz" systemctl enable cups.socket avahi-daemon.socket planck-memoria.service planck-vivo.service NetworkManager.service systemd-timesyncd.service >/dev/null 2>&1
+# el paquete que mantiene al día el arranque UEFI: se pone al instalar, solo en equipos UEFI
+cp /etc/resolv.conf "$raiz/etc/resolv.conf"; chroot "$raiz" bash -c 'cd /usr/lib/planck && apt-get update -qq && apt-get download -qq grub-efi-amd64'; rm -f "$raiz/etc/resolv.conf"; ls "$raiz"/usr/lib/planck/grub-efi-amd64_*.deb
+sed -i 's/^Exec=.*/&\nNoDisplay=true/' "$raiz/usr/share/applications/calamares.desktop"; chroot "$raiz" update-initramfs -u -k all >/dev/null
+rm -rf "$raiz"/etc/machine-id "$raiz"/var/lib/dbus/machine-id "$raiz"/etc/ssh/ssh_host_* "$raiz"/var/log/*.log "$raiz"/var/log/apt/* ; : > "$raiz/etc/machine-id"
+grep -q '^prueba:' "$raiz/etc/passwd" && { echo "MAL: quedó algo de las pruebas"; exit 1; }
 
-mkdir -p "$salida"; cp "$raiz"/boot/vmlinuz-* "$salida/vmlinuz"; cp "$raiz"/boot/initrd.img-* "$salida/initrd.img"
+mkdir -p "$salida"
 { echo "paquetes: $(chroot "$raiz" dpkg-query -f '.\n' -W | wc -l)"
   echo "disco: $(du -sxm --exclude="$raiz/var/cache/apt" --exclude="$raiz/var/lib/apt/lists" "$raiz" | cut -f1) MB"; } | tee "$salida/tamano.txt"
-rm -rf "$raiz"/var/cache/apt/*.bin "$raiz"/var/lib/apt/lists/*
-truncate -s 8G "$salida/disco.img"; mke2fs -q -t ext4 -d "$raiz" "$salida/disco.img"; chmod a+r "$salida"/*
+bash "$aqui/iso/hacer-iso.sh" "$raiz" "$salida/PlanckOS-prueba-$(date -u +%Y.%m.%d).iso"; chmod a+r "$salida"/*

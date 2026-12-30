@@ -1,0 +1,12 @@
+#!/bin/bash
+# Lo llama el instalador al final, dentro del sistema nuevo: saca lo que solo servía para el USB
+set -uo pipefail
+export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 PATH=/usr/sbin:/usr/bin:/sbin:/bin
+systemctl disable planck-vivo.service; rm -f /etc/systemd/system/planck-vivo.service /etc/lightdm/lightdm.conf.d/90-vivo.conf /etc/sudoers.d/planck-vivo
+apt-get -y --purge autoremove calamares live-boot live-boot-initramfs-tools live-tools squashfs-tools || echo "MAL: no se pudo quitar lo del USB"
+rm -rf /etc/calamares /usr/share/applications/planck-instalar.desktop /usr/local/bin/planck-instalar /usr/local/bin/planck-confiar /etc/xdg/autostart/planck-confiar.desktop
+# en UEFI queda el paquete que mantiene el arranque al día
+if [ -d /sys/firmware/efi ]; then echo 'grub-efi-amd64 grub2/force_efi_extra_removable boolean true' | debconf-set-selections; dpkg -i /usr/lib/planck/grub-efi-amd64_*.deb || echo "MAL: grub-efi-amd64"; fi
+rm -f /usr/lib/planck/*.deb /usr/lib/planck/vivo
+update-initramfs -u -k all
+systemd-machine-id-setup >/dev/null 2>&1; rm -f /usr/lib/planck/terminar; exit 0

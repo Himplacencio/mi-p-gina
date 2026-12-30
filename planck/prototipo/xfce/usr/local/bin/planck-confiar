@@ -1,0 +1,5 @@
+#!/bin/bash
+# El escritorio pregunta antes de abrir un ícono que no conoce: se le dice que el del instalador es nuestro
+grep -q boot=live /proc/cmdline || exit 0
+f="$HOME/Escritorio/planck-instalar.desktop"; [ -f "$f" ] || exit 0
+for _ in 1 2 3 4 5; do gio set -t string "$f" metadata::xfce-exe-checksum "$(sha256sum "$f" | cut -d' ' -f1)" 2>/dev/null && break; sleep 1; done
