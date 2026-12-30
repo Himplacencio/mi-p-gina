@@ -388,6 +388,9 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - **Estado (30 de diciembre de 2026):** la ISO de la corrida 52707490731 pasó todo en máquinas virtuales (USB, instalador, clave, actualizar e instalar una app). Memoria recién encendido: 305, 329 y 374 MB con 1, 2 y 4 GB. **Falta** probarla en un PC
     real (Wi-Fi, sonido, tarjeta de video), instalar junto a Windows, un repositorio para que lleguen las mejoras propias de PlanckOS (hoy «Actualizar» trae solo lo de Debian y las apps), dos opciones del menú de arranque que siguen en inglés y revisar el nombre. No está publicada.
   - `lxpolkit` trae `NotShowIn=XFCE`: lo enciende `planck-permisos.desktop`. Sin él no se abre la ventana de la contraseña.
+  - **Bordes redondeados (30 de diciembre, los pidió el dueño):** los hace picom (`etc/xdg/picom.conf`, lo enciende `planck-ventanas.desktop`), porque xfwm4 solo redondea arriba. picom gasta 3 MB, pero guarda copias de la pantalla en Xorg: en total
+    son unos 20 MB más recién encendido (a 1600×900 y sin tarjeta de video). Se apaga en el Centro. Las «ventanas de gelatina» necesitan Compiz: unos 70 MB más, y se pierden estas esquinas y las barras de título. No se pusieron.
+  - GTK: una etiqueta que puede partirse en la barra del costado hacía que el Centro pidiera 790 de alto; «Abrir un archivo» solo respeta el tamaño si la persona ya tiene guardados tamaño **y** lugar (por eso va un dconf en `/etc/skel`).
   - Nada de órbitas ni átomos en el logo ni en el fondo: tres órbitas cruzadas es el de React, y el dueño avisó que las órbitas se parecen al de Quantum. Parecido a Windows, pero sin su logo, sus íconos ni sus fondos.
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
