@@ -372,6 +372,11 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - Reddit y Mapas (openstreetmap) no están en la Tienda: el primero no se pudo comprobar y el segundo apagaba el celular virtual. Con miles de toques al azar sobre la demo de la página, una vez Android avisó que MoonOS no
     respondía; no se repitió. Si vuelve a pasar, la prueba guarda en qué estaba (`pegada.txt`) o por qué lo cerró Android.
   - La 0.1.0 y la 0.1.1 se le mandaron al dueño el 26 de diciembre. **Falta que la pruebe en su celular**; no anunciarla antes.
+- **PlanckOS (30 de diciembre de 2026, prototipo):** el dueño quiere un segundo sistema, tipo Mint: lo más parecido a Windows, muy fácil y con 500 MB de memoria o menos recién encendido. Va en **la misma página y el mismo
+  repositorio** que MoonOS («ninguno va a estar aparte»), en `planck/`. `planck/prototipo/` arma Debian 13 con LXQt y con XFCE y mide la memoria (`planck-prototipo.yml`). Lo que se sabe del nombre:
+  - AtomOS (su primera idea) es el sistema de los monitores Atomos. PlanckOS también lo usan otros: planck-os.org es un Linux técnico, planckos.com tiene dueño y «PLANCK» es marca registrada en computación en Estados Unidos.
+    **Revisarlo antes de anunciarlo**; la alternativa propuesta es «MoonOS Planck».
+  - No usar tres órbitas cruzadas en el logo: es el de React. Parecido a Windows, pero sin su logo, sus íconos ni sus fondos.
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
   prometer un día exacto.

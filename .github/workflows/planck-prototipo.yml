@@ -1,0 +1,44 @@
+name: Prototipo de PlanckOS
+# Arma Debian 13 con LXQt y con XFCE, los enciende con 1, 2 y 4 GB y mide la memoria. No publica nada.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['planck/prototipo/**', '.github/workflows/planck-prototipo.yml']
+permissions:
+  contents: read
+concurrency:
+  group: planck-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        escritorio: [lxqt, xfce]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: planck
+      - name: Construir
+        run: |
+          mkdir -p /tmp/vm
+          docker run --rm --privileged -v "$PWD/planck/prototipo:/p:ro" -v /tmp/vm:/vm debian:trixie bash /p/construir.sh ${{ matrix.escritorio }} /vm
+      - name: Encender y medir
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 python3-pil >/dev/null
+          sudo chown -R "$USER" /tmp/vm; sudo chmod 666 /dev/kvm
+          for m in 1024 2048 4096; do /usr/bin/python3 planck/prototipo/medir.py /tmp/vm $m ${{ matrix.escritorio }} > /tmp/vm/r-$m.txt 2>&1 & pids+=($!); done
+          mal=0; for p in "${pids[@]}"; do wait $p || mal=1; done
+          { cat /tmp/vm/tamano.txt /tmp/vm/r-*.txt; } | tee /tmp/vm/resultado.txt
+          { echo '```'; cat /tmp/vm/resultado.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; exit $mal
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planck-${{ matrix.escritorio }}
+          retention-days: 7
+          path: |
+            /tmp/vm/resultado.txt
+            /tmp/vm/*/*.png
+            /tmp/vm/*/serie.txt
