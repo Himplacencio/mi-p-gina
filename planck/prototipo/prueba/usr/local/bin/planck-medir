@@ -47,7 +47,7 @@ if os.path.exists("/usr/local/bin/planck-centro"):
     for n, p in enumerate(("inicio", "tienda", "actualizar", "fondos", "ajustes")):
         subprocess.Popen(como + ["planck-centro", p], stdout=subprocess.DEVNULL, stderr=open("/dev/ttyS0", "w"), cwd="/"); time.sleep(7); foto(f"{4 + n}-centro-{p}")
     di("CENTRO", next((f"{m:.0f} MB" for n, m in procesos(99) if n.startswith("planck-centro")), "MAL: no está abierto")); mide("centro-abierto")
-    for a in ("oscuro", "despierto", "sonido", "efectos"):
+    for a in ("oscuro", "despierto", "avisos", "sonido", "efectos"):
         for v in ("no", "si"): hace(f"{a} {v}", *como, "planck-centro", "--poner", a, v)
     di("PRUEBA esquinas después de cambiar el ajuste", "bien" if picom() else "MAL: picom no volvió")
     foto("9-oscuro"); subprocess.run(["pkill", "-f", "planck-centro"]); time.sleep(4)

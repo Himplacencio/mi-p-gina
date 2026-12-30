@@ -1,0 +1,8 @@
+[Unit]
+Description=Avisar que hay actualizaciones
+ConditionUser=!@system
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/planck-avisar
+KillMode=process
+Nice=10

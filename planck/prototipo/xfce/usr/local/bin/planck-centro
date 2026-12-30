@@ -28,6 +28,13 @@ def despierto(v=None):
 def sonido(v=None):
     if v is None: return corre("planck-sonido-inicio", "estado").stdout.strip() == "si"
     return corre("planck-sonido-inicio", "si" if v else "no").returncode == 0
+def avisos(v=None):       # el reloj planck-avisar.timer mira esta marca
+    m = CONF + "/sin-avisos"
+    if v is None: return not os.path.exists(m)
+    os.makedirs(CONF, exist_ok=True)
+    if not v: open(m, "w").close()
+    elif os.path.exists(m): os.remove(m)
+    return True
 def efectos(v=None):      # picom hace las sombras y las esquinas; planck-ventanas.desktop lo enciende al entrar si no está esta marca
     m = CONF + "/sin-efectos"
     if v is None: return not os.path.exists(m)
@@ -37,6 +44,7 @@ def efectos(v=None):      # picom hace las sombras y las esquinas; planck-ventan
     time.sleep(.3); subprocess.Popen(["picom"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); return True
 AJUSTES = [("oscuro", oscuro, "Modo oscuro", "Ventanas oscuras, más descansadas de noche."),
            ("despierto", despierto, "Que el PC no se duerma", "No apaga la pantalla ni suspende por inactividad."),
+           ("avisos", avisos, "Avisar si hay actualizaciones", "Mira una vez al día y te avisa. No instala nada solo."),
            ("sonido", sonido, "Sonido al encender", "Suena una vez al iniciar el PC."),
            ("efectos", efectos, "Sombras y bordes redondeados", "Apágalo solo si el PC es muy antiguo y va lento.")]
 
@@ -225,8 +233,36 @@ class Centro(Gtk.Application):
             d.destroy()
         m = boton("Usar una foto mía", elegir); m.set_halign(Gtk.Align.START); return caja(True, 14, texto("Fondos", "grande"), texto("La barra y el menú toman los colores del fondo.", "suave"), fb, m)
 
+    NVIDIA = {"se-puede": ("Tu tarjeta funciona con el driver libre. El oficial rinde más en juegos; ocupa cerca de 1 GB.", "Instalar", "poner"),
+              "reiniciar": ("Listo. Reinicia el PC para empezar a usarlo.", "Quitar", "quitar"),
+              "llave": ("Falta un paso: darle permiso al reiniciar.", "Ver cómo", "llave"),
+              "andando": ("Está funcionando. Para que también lo usen las apps de la Tienda, toca «Actualizar ahora» una vez.", "Quitar", "quitar"),
+              "falla": ("Está instalado, pero no encendió. Quítalo para volver al driver libre.", "Quitar", "quitar")}
+    def nvidia(self):
+        """solo aparece si el PC tiene una tarjeta NVIDIA que el driver de Debian conozca"""
+        c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); numero = []
+        def pinta(dice=None):
+            for x in c.get_children(): x.destroy()
+            e = corre("planck-nvidia", "estado").stdout.strip()
+            if e not in self.NVIDIA: return
+            d, b, orden = self.NVIDIA[e]; barra = Gtk.ProgressBar(no_show_all=True); t = texto(dice or d, "suave"); bo = boton(b, lambda: va(orden, t, barra, bo), *(["si"] if orden != "quitar" else [])); bo.set_sensitive(not self.trabajando)
+            f = caja(False, 14); f.pack_start(caja(True, 2, texto("Driver oficial de NVIDIA", "fuerte"), t, barra), True, True, 0); f.pack_end(bo, False, False, 0)
+            c.pack_start(caja(True, 10, f, clase="carta"), False, False, 0)
+            if numero: c.get_children()[0].pack_start(texto(f"Tu PC tiene arranque seguro. Al reiniciar sale una pantalla azul en inglés, una sola vez:\n1. Elige «Enroll MOK», luego «Continue» y «Yes».\n2. Escribe este número: {numero[-1]}  (anótalo o sácale una foto)\n3. Elige «Reboot».\nSi no alcanzas, el PC enciende igual: vuelve aquí y toca «Ver cómo»."), False, False, 0)
+            c.show_all()
+        def va(orden, t, barra, bo):
+            if self.trabajando: return
+            bo.set_sensitive(False); barra.show()
+            def linea(l):
+                if l.startswith("LLAVE "): numero.append(l[6:])
+                elif l.startswith("PASO "): t.set_text(l[5:])
+            def fin(bien, ultimo): pinta(("Listo. Reinicia el PC para terminar." if orden != "quitar" else "Listo. Reinicia el PC para volver al driver libre.") if bien else f"No se pudo: {ultimo[:160]}")
+            if orden == "quitar": numero.clear()
+            self.haz([["pkexec", "/usr/local/bin/planck-nvidia", orden]], fin, barra, linea)
+        pinta(); return c
+
     def p_ajustes(self):
-        b = caja(True, 12, texto("Ajustes", "grande"))
+        b = caja(True, 12, texto("Ajustes", "grande"), self.nvidia())
         for _, f, t, d in AJUSTES:
             s = Gtk.Switch(active=f(), valign=Gtk.Align.CENTER); s.connect("state-set", lambda s, v, f=f: (f(v), False)[1]); c = caja(False, 14, caja(True, 2, texto(t, "fuerte"), texto(d, "suave")), clase="carta"); c.pack_end(s, False, False, 0); b.pack_start(c, False, False, 0)
         t = boton("Todos los ajustes del sistema", lambda: subprocess.Popen(["xfce4-settings-manager"], start_new_session=True)); t.set_halign(Gtk.Align.START); b.pack_start(t, False, False, 0); return b

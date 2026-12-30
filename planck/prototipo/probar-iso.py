@@ -114,4 +114,29 @@ revisa("puede administrar", v.hace(f"id -nG {NOMBRE} | grep -qw sudo")[0] == 0 a
 r = v.hace("cat /etc/hostname; cat /etc/fstab; ls /etc/kernel/postinst.d; grep -m3 ^menuentry /boot/grub/grub.cfg; df -h /; systemd-analyze"); print(r[1])
 if modo == "uefi": revisa("arranque firmado", v.hace("od -An -tu1 /sys/firmware/efi/efivars/SecureBoot-*")[1].split()[-1:] == ["1"] and v.hace("ls /boot/efi/EFI/debian/shimx64.efi /boot/efi/EFI/BOOT/BOOTX64.EFI && dpkg -s grub-efi-amd64")[0] == 0, v.hace("efibootmgr; find /boot/efi -type f")[1])
 r = v.hace("/usr/local/bin/planck-actualizar", 500); revisa("actualizar", r[0] == 0, r[1][-300:]); v.hace("apt-get check && update-grub", 120)
+# el aviso de actualizaciones: revisar de verdad, y después ver el aviso con un número inventado
+suya = f"runuser -u {NOMBRE} -- env XDG_RUNTIME_DIR=/run/user/$(id -u {NOMBRE}) systemctl --user "
+r = v.hace(f"systemctl is-active planck-revisar.timer; {suya} is-active planck-avisar.timer; {suya} show -P Result planck-avisar.service"); revisa("relojes del aviso", r[1].split() == ["active", "active", "success"], r[1])
+r = v.hace("rm -f /var/lib/planck/novedades; systemctl start planck-revisar.service; cat /var/lib/planck/novedades", 120); revisa("revisa si hay actualizaciones", r[1].isdigit(), r[1])
+v.hace(f"echo 3 > /var/lib/planck/novedades; rm -f /home/{NOMBRE}/.config/planck/avisado; {suya} start --no-block planck-avisar.service"); time.sleep(12); v.foto("24b-aviso")
+revisa("avisa", v.hace("pgrep -x notify-send")[0] == 0); revisa("el aviso se va solo", v.hasta("! pgrep -x notify-send && ! pgrep -f planck-avisar", 60)); v.hace(f"{suya} start planck-avisar.service", 30); revisa("no avisa dos veces el mismo día", v.hace("pgrep -x notify-send")[0] != 0)
+if modo == "uefi":       # el driver de NVIDIA con una tarjeta de mentira: se arma, se firma y se le da permiso en la pantalla azul. Sin la tarjeta no se puede ver andando
+    v.hace("mkdir -p /tmp/pci/a; echo 0x10de > /tmp/pci/a/vendor; echo 0x030000 > /tmp/pci/a/class; echo 0x1f08 > /tmp/pci/a/device"); n = "PLANCK_PCI=/tmp/pci planck-nvidia "
+    revisa("NVIDIA: sin tarjeta no se ofrece", v.hace("planck-nvidia estado")[1] == "nada"); revisa("NVIDIA: con tarjeta se ofrece", v.hace(n + "estado")[1] == "se-puede")
+    sobra = v.hace("LC_ALL=C apt-get -s autoremove | grep ^Remv")[1]; antes = v.hace("dpkg-query -W -f '${Package}\\n' | sort > /root/antes; df -m --output=used / | tail -1")[1]; t0 = time.time(); r = v.hace(n + "poner", 1500); open(f"{d}/nvidia.txt", "w").write(r[1])
+    revisa("NVIDIA: se instala", r[0] == 0, f"{time.time() - t0:.0f} s, {int(v.hace('df -m --output=used / | tail -1')[1]) - int(antes)} MB " + r[1][-400:]); llave = re.search(r"LLAVE (\d{8})", r[1]); revisa("NVIDIA: pide el permiso", llave and v.hace(n + "estado")[1] == "llave", v.hace(n + "estado; mokutil --list-new | grep -E 'Subject|Issuer'")[1])
+    print(v.hace("dkms status; modinfo nvidia-current | grep -E '^(filename|version|signer)'")[1])
+    if llave:
+        v.s.sendall(b"systemctl reboot\n"); time.sleep(5)
+        def azul(): v.foto("26-azul"); r, g, b = Image.open(f"{d}/26-azul.png").convert("RGB").getpixel((8, 8)); return b > 90 and r < 60 and g < 60
+        tope = time.time() + 90
+        while not azul() and time.time() < tope: time.sleep(.5)
+        revisa("NVIDIA: sale la pantalla azul", time.time() < tope); v.tecla("down", pausa=2); v.foto("27-azul-menu")      # hay 10 segundos para tocar una tecla
+        for i, k in enumerate(("down", "ret", "down", "ret", "down", "ret")): v.tecla(k, pausa=1.5); v.foto(f"27-azul-{i}-{k}")
+        v.escribe(llave[1]); v.foto("28-azul-numero"); v.tecla("ret", pausa=2); v.foto("29-azul-reinicia"); v.tecla("ret")
+        revisa("NVIDIA: enciende después del permiso", v.espera(rb"OJO-LISTO", 200)); r = v.hace("mokutil --test-key /var/lib/dkms/mok.pub; modprobe nvidia-current; dmesg | grep -iE 'nvidia|NVRM' | tail -5")
+        revisa("NVIDIA: el arranque seguro acepta el driver", "already enrolled" in r[1] and "No such device" in r[1] and "rejected" not in r[1], r[1])
+        v.hasta("pgrep -f lightdm-gtk-greeter", 60); time.sleep(4); v.foto("30-entrada-con-nvidia")
+    r = v.hace("planck-nvidia quitar", 400); resto = v.hace("dpkg-query -W -f '${db:Status-Status} ${Package}\\n' | sed -n 's/^installed //p' | sort | diff /root/antes - ")[1]
+    revisa("NVIDIA: se quita y todo queda como antes", r[0] == 0 and not [l for l in resto.split("\n") if l[:1] == ">" and "linux-image" not in l] and not [l for l in resto.split("\n") if l[:1] == "<" and l[2:] not in sobra], resto or "igual"); print("ya sobraba:", sobra)
 v.s.sendall(b"systemctl reboot\n"); revisa("arranca después de actualizar", v.espera(rb"OJO-LISTO", 200)); v.hasta("pgrep -f lightdm-gtk-greeter", 60); time.sleep(4); v.foto("25-despues-de-actualizar"); v.apaga(); salir()

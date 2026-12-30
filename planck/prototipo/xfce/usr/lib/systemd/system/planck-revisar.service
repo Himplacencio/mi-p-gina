@@ -1,0 +1,8 @@
+[Unit]
+Description=Mirar si hay actualizaciones
+ConditionKernelCommandLine=!boot=live
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/planck-revisar
+Nice=19
+IOSchedulingClass=idle

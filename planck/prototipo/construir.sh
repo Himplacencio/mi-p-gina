@@ -15,7 +15,7 @@ paquetes=(linux-image-amd64 initramfs-tools systemd-sysv systemd-zram-generator 
           firmware-linux-free firmware-misc-nonfree firmware-iwlwifi firmware-realtek firmware-atheros firmware-mediatek firmware-brcm80211 firmware-libertas
           firmware-amd-graphics firmware-intel-graphics firmware-nvidia-graphics firmware-intel-sound firmware-sof-signed intel-microcode amd64-microcode
           bluez blueman cups cups-filters system-config-printer ipp-usb avahi-daemon libnss-mdns
-          fonts-liberation fonts-dejavu-core firefox-esr-l10n-es-mx firefox-esr-l10n-es-ar firefox-esr-l10n-es-es pkexec gettext-base dconf-cli ucf e2fsprogs qt6-translations-l10n gtk-update-icon-cache)
+          fonts-liberation fonts-dejavu-core firefox-esr-l10n-es-mx firefox-esr-l10n-es-ar firefox-esr-l10n-es-es pkexec libnotify-bin gettext-base dconf-cli ucf e2fsprogs qt6-translations-l10n gtk-update-icon-cache)
 # lo que solo sirve para el USB y el instalador: planck-terminar lo saca al instalar
 vivo=(live-boot live-boot-initramfs-tools squashfs-tools rsync calamares)
 paquetes+=(xfce4-session xfce4-panel xfwm4 picom xfce4-settings xfdesktop4 thunar xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin
@@ -67,7 +67,8 @@ sed -E 's/^PRETTY_NAME=.*/PRETTY_NAME="PlanckOS (prueba)"/; s/^NAME=.*/NAME="Pla
 chmod 755 "$raiz"/usr/local/bin/*; [ ! -d "$raiz/usr/lib/planck" ] || chmod 755 "$raiz"/usr/lib/planck/*
 # lo que se enciende solo cuando hace falta: impresoras y búsqueda en la red
 chroot "$raiz" systemctl disable cups.service cups.path avahi-daemon.service apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 || true
-chroot "$raiz" systemctl enable cups.socket avahi-daemon.socket planck-memoria.service planck-vivo.service NetworkManager.service systemd-timesyncd.service >/dev/null 2>&1
+chroot "$raiz" systemctl enable cups.socket avahi-daemon.socket planck-memoria.service planck-vivo.service planck-revisar.timer NetworkManager.service systemd-timesyncd.service >/dev/null 2>&1
+chroot "$raiz" systemctl --global enable planck-avisar.timer >/dev/null 2>&1      # el aviso de actualizaciones: un reloj, sin programa encendido
 # el paquete que mantiene al día el arranque UEFI: se pone al instalar, solo en equipos UEFI
 cp /etc/resolv.conf "$raiz/etc/resolv.conf"; chroot "$raiz" bash -c 'cd /usr/lib/planck && apt-get update -qq && apt-get download -qq grub-efi-amd64'; rm -f "$raiz/etc/resolv.conf"; ls "$raiz"/usr/lib/planck/grub-efi-amd64_*.deb
 sed -i 's/^Exec=.*/&\nNoDisplay=true/' "$raiz/usr/share/applications/calamares.desktop"; chroot "$raiz" update-initramfs -u -k all >/dev/null
