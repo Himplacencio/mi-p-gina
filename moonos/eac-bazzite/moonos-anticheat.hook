@@ -1,0 +1,13 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = moonos-anticheat
+Target = nvidia-utils
+Target = mkinitcpio
+Target = linux-firmware*
+
+[Action]
+Description = Preparando el arranque para Easy Anti-Cheat...
+When = PostTransaction
+Exec = /usr/bin/moonos-anticheat refrescar

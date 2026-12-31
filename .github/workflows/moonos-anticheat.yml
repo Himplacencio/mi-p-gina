@@ -1,0 +1,126 @@
+name: Easy Anti-Cheat con el kernel de Bazzite (en pruebas)
+
+# Arma el paquete «moonos-anticheat» (no lo publica) y prueba el camino completo de una persona en una máquina
+# virtual con Secure Boot (solo las llaves de Microsoft, como un PC normal), TPM 2.0 e IOMMU:
+#   instalar MoonOS → poner la opción → confirmar la llave en la pantalla azul → arrancar el kernel de Bazzite y revisar
+#   los requisitos de Epic → apagar Secure Boot y ver que el MoonOS de siempre sigue igual → quitarla sin dejar restos.
+# El juego no se prueba aquí: necesita un PC de verdad.
+on:
+  workflow_dispatch:
+    inputs:
+      iso_de_ejecucion:
+        description: 'Número de la ejecución de «Construir ISO de MoonOS» con la ISO que se quiere usar'
+        required: false
+  push:
+    branches: ['claude/**']
+    paths:
+      - '.github/workflows/moonos-anticheat.yml'
+      - '.github/scripts/moonos-anticheat-*'
+      - '.github/scripts/moonos-mokmanager.py'
+      - 'moonos/eac-bazzite/**'
+      - '!moonos/eac-bazzite/*.md'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: moonos-anticheat-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  paquete:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: moonos/eac-bazzite}
+      - run: python3 -I moonos/eac-bazzite/bajar.py /tmp/rpm
+      - name: Comprobar las firmas y armar el paquete
+        run: |
+          docker run --rm -v "$PWD/moonos/eac-bazzite:/m:ro" -v /tmp/rpm:/rpm:ro -v /tmp/salida:/salida archlinux:base-devel \
+            bash -c 'pacman -Syu --noconfirm --needed sbsigntools libarchive openssl kmod xz >/dev/null 2>&1; /m/hacer-paquete.sh /rpm /salida'
+      - uses: actions/upload-artifact@v4
+        with: {name: moonos-anticheat, path: /tmp/salida/, retention-days: 14, compression-level: 0}
+  instalado:
+    needs: paquete
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: .github}
+      - uses: actions/download-artifact@v4
+        with: {name: moonos-anticheat, path: /tmp/paquete}
+      - uses: actions/download-artifact@v4
+        with:
+          name: moonos-iso
+          path: /tmp/iso
+          run-id: ${{ inputs.iso_de_ejecucion || '52558556988' }}
+          github-token: ${{ github.token }}
+      - name: Instalar, poner, arrancar, volver y quitar
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm || true
+          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf swtpm python3-pil python3-pip socat btrfs-progs >/dev/null
+          sudo pip install -q --break-system-packages virt-firmware >/dev/null 2>&1
+          mkdir -p /tmp/vm/capturas /tmp/vm/tpm && cd /tmp/vm; G="$GITHUB_WORKSPACE/.github/scripts"
+          ISO="$(ls /tmp/iso/*.iso | head -1)"; echo "ISO: $(basename "$ISO")"; qemu-img create -q -f qcow2 disco.qcow2 40G; cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+          COMUN=(-enable-kvm -cpu host -smp 4 -m 6144 -device virtio-vga,xres=1920,yres=1080 -display none -netdev user,id=red -device virtio-net-pci,netdev=red,romfile=
+                 -drive file=disco.qcow2,if=none,id=disco,format=qcow2,cache=unsafe -device virtio-blk-pci,drive=disco,bootindex=1
+                 -monitor unix:/tmp/vm/monitor.sock,server,nowait -qmp unix:/tmp/vm/qmp.sock,server,nowait -device qemu-xhci -device usb-tablet)
+          vive() { sudo kill -0 "$(sudo cat qemu.pid)" 2>/dev/null; }
+          foto() { echo "screendump /tmp/vm/capturas/$1.ppm" | sudo socat - UNIX-CONNECT:/tmp/vm/monitor.sock >/dev/null 2>&1 || true; }
+          prender() {   # prender <paso> <variables>: Secure Boot según las variables, TPM 2.0 e IOMMU
+            sudo rm -f ./*.sock; sudo swtpm socket --tpm2 --tpmstate dir=/tmp/vm/tpm --ctrl type=unixio,path=/tmp/vm/tpm/s --daemon
+            sudo qemu-system-x86_64 -machine q35,smm=on,kernel-irqchip=split -global driver=cfi.pflash01,property=secure,value=on -device intel-iommu,intremap=on \
+              -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.secboot.fd -drive "if=pflash,format=raw,file=$2" \
+              -chardev socket,id=t,path=/tmp/vm/tpm/s -tpmdev emulator,id=tpm0,chardev=t -device tpm-crb,tpmdev=tpm0 \
+              -chardev "socket,id=s,path=/tmp/vm/serie.sock,server=on,wait=off,logfile=/tmp/vm/serie-$1.log" -serial chardev:s "${COMUN[@]}" -daemonize -pidfile qemu.pid
+            sudo chmod 666 ./*.sock; }
+          esperar() {   # esperar <paso> <segundos>: saca fotos y espera a que se apague sola
+            local t=0; while vive && [ $t -lt "$2" ]; do sleep 5; t=$((t+5)); case $t in 5|10|15|20|30|45|60|90|120|200|400) foto "$1-$(printf %03d $t)s";; esac; done
+            if vive; then echo "❌ paso $1: no se apagó"; foto "$1-final"; sleep 2; sudo kill "$(sudo cat qemu.pid)"; sleep 3; fi; echo "paso $1: $t s"; }
+
+          echo "### Instalar MoonOS"
+          sudo qemu-system-x86_64 -machine q35 -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd \
+            -serial unix:/tmp/vm/serie.sock,server,nowait "${COMUN[@]}" -drive "file=$ISO,if=none,id=cd,media=cdrom,readonly=on" -device ide-cd,drive=cd,bootindex=0 -daemonize -pidfile qemu.pid
+          sudo chmod 666 ./*.sock; sudo QMP_SOCK=/tmp/vm/qmp.sock python3 $G/moonos-calamares-test.py uefi serie.sock monitor.sock instalar instalacion.log | tee prueba.txt | tail -5 || true
+          for i in $(seq 60); do vive || break; sleep 2; done; sudo kill "$(sudo cat qemu.pid)" 2>/dev/null || true; sleep 2
+          grep -q INSTALACION-OK prueba.txt; sudo bash $G/moonos-anticheat-disco.sh preparar disco.qcow2 /tmp/paquete/*.pkg.tar.zst
+
+          echo "### 1) Secure Boot apagado: poner la opción"
+          sudo virt-fw-vars --input /usr/share/OVMF/OVMF_VARS_4M.ms.fd --output v1.fd --set-false SecureBootEnable >/dev/null 2>&1; prender 1 v1.fd; esperar 1 1500
+          echo "### 2) Secure Boot encendido: pantalla azul y kernel de Bazzite"
+          sudo virt-fw-vars --input v1.fd --output v2.fd --secure-boot >/dev/null 2>&1; prender 2 v2.fd
+          sudo python3 $G/moonos-mokmanager.py serie.sock monitor.sock capturas moonos12 | tee mok.txt || true; esperar 2 400
+          echo "### 3) Secure Boot apagado: el MoonOS de siempre, y quitar"
+          sudo virt-fw-vars --input v2.fd --output v3.fd --set-false SecureBootEnable >/dev/null 2>&1; prender 3 v3.fd; esperar 3 400
+          echo "### 4) Después de quitar"
+          prender 4 v3.fd; esperar 4 300
+          sudo bash $G/moonos-anticheat-disco.sh sacar disco.qcow2 anotado
+      - name: Resultado
+        if: always()
+        run: |
+          cd /tmp/vm; sudo chown -R "$(id -u)" . ; for f in capturas/*.ppm; do [ -e "$f" ] && python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[1][:-4]+'.png')" "$f" && rm "$f"; done
+          tail -n +1 anotado/*.txt | cut -c1-400; F=0; a=anotado
+          ve() { if grep -qE "$2" "$a/$1.txt" 2>/dev/null; then echo "✅ $3"; else echo "❌ $3"; F=1; fi; }
+          h() { grep "^$2: " "$a/$1.txt" | sed 's/^[^:]*: //'; }
+          { ve 1 '^poner: 0' 'la opción se puso sin errores'; ve 1 '^pedidas: 1$' 'se pide una sola llave: la de Universal Blue'
+            ve 2 '^kernel: .*ogc' 'con Secure Boot arrancó el kernel de Bazzite, sin tocar el menú'; ve 2 '^sddm: active' 'llegó a la pantalla de inicio de MoonOS'
+            ve 2 '^estado: 0' 'cumple todos los requisitos que publicó Epic'; ve 2 'nvidia-modulo: .*ublue kernel · .*No such device' 'el driver de NVIDIA firmado se acepta (la máquina virtual no tiene tarjeta)'
+            ve 2 '^sin-firma: .*rejected' 'un módulo sin firma se rechaza'; ve 2 '^red: si' 'hay internet'
+            ve 3 '^kernel: .*zen' 'con Secure Boot apagado arranca el MoonOS de siempre'; ve 3 '^sddm: active' 'y llega a la pantalla de inicio'; ve 3 '^quitar: 0' 'la opción se quita sin errores'
+            ve 4 '^kernel: .*zen' 'después de quitarla arranca igual'; ve 4 '^restos: $' 'sin restos'
+            if [ -n "$(h 1 antes)" ] && [ "$(h 1 antes)" = "$(h 1 despues)" ] && [ "$(h 1 antes)" = "$(h 3 quitado)" ]; then echo '✅ el kernel y el arranque de siempre no cambiaron ni un byte'; else echo '❌ cambió algo del arranque de siempre'; F=1; fi
+          } | tee resumen.txt; { echo '### Easy Anti-Cheat con el kernel de Bazzite (máquina virtual, sin el juego)'; sed 's/$/  /' resumen.txt; } >> "$GITHUB_STEP_SUMMARY"
+          ! grep -q ❌ resumen.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anticheat-resultados
+          path: |
+            /tmp/vm/*.txt
+            /tmp/vm/*.log
+            /tmp/vm/anotado/
+            /tmp/vm/capturas/
+          retention-days: 14

@@ -1,0 +1,44 @@
+#! /bin/sh
+# MoonOS: opción «Easy Anti-Cheat» del menú de GRUB, con el kernel firmado de Bazzite (paquete moonos-anticheat).
+# Va aparte de la entrada de siempre, que no cambia. Con Secure Boot encendido queda elegida sola, porque es la única
+# firmada; con Secure Boot apagado sigue elegida la de siempre.
+set -e
+prefix="/usr"; exec_prefix="/usr"; datarootdir="/usr/share"
+. "${pkgdatadir:-/usr/share/grub}/grub-mkconfig_lib"
+
+D=/boot/moonos-anticheat
+[ -f "$D/vmlinuz" ] && [ -f "$D/initramfs.img" ] || exit 0
+
+# Lo que pide Easy Anti-Cheat para Linux: bloqueo del kernel, BPF, IOMMU y sin kexec.
+EAC="lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 intel_iommu=on sysctl.kernel.kexec_load_disabled=1"
+
+limpiar() {   # lo de siempre del PC, sin nada que afloje lo de arriba
+    for a in $1; do
+        case "$a" in
+            lockdown=*|lsm=*|security=*|iommu=*|iommu.*|intel_iommu=*|amd_iommu=*|module.sig_enforce=*|efi=*|mitigations=off|nokaslr|init=*|resume=*) ;;
+            rootflags=subvol=*) [ -n "$SUB" ] || printf '%s ' "$a" ;;
+            *) printf '%s ' "$a" ;;
+        esac
+    done
+}
+GRUB_DEVICE="${GRUB_DEVICE:-$(${grub_probe} --target=device /)}"
+UUID="${GRUB_DEVICE_UUID:-$(${grub_probe} --device ${GRUB_DEVICE} --target=fs_uuid 2>/dev/null || true)}"
+RAIZ="${GRUB_DEVICE}"; [ -z "$UUID" ] || RAIZ="UUID=$UUID"
+SUB=""
+if [ "$(${grub_probe} --device ${GRUB_DEVICE} --target=fs 2>/dev/null)" = btrfs ]; then
+    s="$(make_system_path_relative_to_its_root /)"; s="${s#/}"; [ -z "$s" ] || SUB="rootflags=subvol=$s"
+fi
+ARGS="root=$RAIZ rw $SUB $(limpiar "${GRUB_CMDLINE_LINUX} ${GRUB_CMDLINE_LINUX_DEFAULT}")$EAC"
+INI=""
+for u in /boot/intel-ucode.img /boot/amd-ucode.img "$D/initramfs.img"; do
+    [ ! -f "$u" ] || INI="$INI $(make_system_path_relative_to_its_root "$u")"
+done
+echo "menuentry 'MoonOS para juegos con Easy Anti-Cheat (Secure Boot)' --class moonos --class gnu-linux --class os \$menuentry_id_option 'moonos-anticheat' {"
+echo "	set gfxpayload=keep"
+prepare_grub_to_access_device "$(${grub_probe} --target=device /boot)" | sed 's/^/	/'
+echo "	linux	$(make_system_path_relative_to_its_root "$D/vmlinuz") $ARGS"
+echo "	initrd	${INI# }"
+echo "}"
+echo 'if [ "$lockdown" = "y" ]; then'
+echo '	set default="moonos-anticheat"'
+echo 'fi'
