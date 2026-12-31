@@ -3,14 +3,14 @@
 Para YouTube (31 de diciembre de 2026), con la voz del dueño, unos 6 minutos. Los números son para repetir un trozo si se equivoca: no se leen.
 
 **1.**
-Hice un sistema operativo. Lo han descargado cientos de veces.
+Hola. Yo hice un sistema operativo. Se llama MoonOS, es un Linux gratis para jugar, y lo han descargado cientos de veces.
 Y un día me empiezan a llegar mensajes: «Oye… no prende».
 Hoy te cuento las cinco peores fallas que ha tenido, de la más tonta a la más grave. La número uno era un fantasma: a veces estaba… y a veces no.
 
 **2.**
-Hola. Yo hago MoonOS, un Linux gratis para jugar. Lo hago con ayuda de inteligencia artificial, no lo voy a esconder. Y aun así, se rompe.
-Lo hemos armado más de doscientas veces. En 46, algo falló.
+Lo hago con ayuda de inteligencia artificial, no lo voy a esconder. Y aun así, se rompe. Lo hemos armado más de doscientas veces. En 46, algo falló.
 Ah, y un juego: en este video hay una luna escondida. Aparece una sola vez. Si la ves, escribe el minuto en los comentarios.
+¿Listo? Vamos.
 
 **3.**
 Número cinco: las pantallas al revés.
