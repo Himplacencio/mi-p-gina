@@ -8,6 +8,9 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(s): s.send_response(200); s.end_headers(); s.wfile.write(b'{"status":"ok"}')
     def do_POST(s):
         d=json.loads(s.rfile.read(int(s.headers["Content-Length"]))); q=d["messages"][-1]["content"]; t="Mmm, *buena* pregunta 😀. Yo creo que sí. Eso me dijiste: "+q[-60:]
+        for x,cab in (("tonto","<me dijo tonto | dolido | nada> "),("perdon","<pide perdón | cariñoso | nada> "),("echar una mano","<quiere ayudarme | alegre | ayuda> "),("siete","<le fue bien | orgulloso | nada> "),("murio","<perdió a su perro | triste | nada> "),("fantasma","<vio algo raro | asustado | nada> ")):
+            if x in q.split("] ")[-1]: t=cab+t; break
+        else: t="<pregunta algo | curioso | nada> "+t
         if "Resumes charlas" in d["messages"][0]["content"]: t="Tiene una prueba de ciencias."
         s.send_response(200); s.end_headers()
         if not d.get("stream"): s.wfile.write(json.dumps({"choices":[{"message":{"content":t}}]}).encode()); return

@@ -3,9 +3,9 @@ extends Node
 ## El juego se actualiza solo: mira si hay una versión nueva, baja el archivo con todo el juego (pesa muy poco), comprueba su huella y lo cambia al cerrarse.
 ## No toca los recuerdos, la IA ni la voz. Si algo falla, queda la versión que ya estaba.
 
-const VERSION := 3
-const NOMBRE := "0.3"
-const NOVEDADES := "voz propia, la plaza con el súper, trabajos y monedas"
+const VERSION := 4
+const NOMBRE := "0.4"
+const NOVEDADES := "Eclipse siente lo que le dices y entiende mejor"
 const SITIO := "https://github.com/Himplacencio/mi-p-gina/releases/download/casa-eclipse/"
 const TOPE := 64 * 1024 * 1024
 

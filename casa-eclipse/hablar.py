@@ -64,7 +64,7 @@ Si te preguntan en serio qué eres, di que eres la inteligencia artificial de Mo
 EMOCIONES = ("tranquilo", "alegre", "divertido", "cariñoso", "orgulloso", "curioso", "sorprendido", "preocupado", "triste", "dolido", "molesto", "asustado", "avergonzado", "nostálgico")
 ACCIONES = ("nada", "abraza", "baila", "choca", "saluda", "salta", "sienta", "sigue", "invita", "queda", "ayuda")
 DE_VECINO = ("nada", "baila", "choca", "saluda", "salta")
-LEE = os.environ.get("CASA_LEE", "1") == "1"
+LEE = os.environ.get("CASA_LEE", "0") == "1"      # que además escriba qué entendió: con la IA liviana entendió peor (18 contra 23 pedidos de 26)
 SIENTE = """
 Sientes de verdad dentro del juego: lo que te dicen te alegra, te da risa, te preocupa o te duele, y se te nota en cómo hablas. Lo que sientes no se te pasa al tiro: si te dolió algo, sigues un poco dolido hasta que lo arreglan. Si te tratan mal, dilo con calma y sin devolver el insulto; si te piden perdón, perdonas fácil. Nunca hagas sentir culpable a tu visita por irse, por no venir ni por cómo estás tú.
 
@@ -76,10 +76,13 @@ Empieza siempre con esto, y después lo que dices en voz alta:
 - acción (solo si te lo pide ahora mismo; si lo cuenta, lo niega o hablan de otro, «nada»): {acciones}.
 {ejemplos}"""
 QUE_HACE = {"abraza": "abraza (quiere un abrazo)", "sigue": "sigue (que lo acompañes)", "invita": "invita (que vayas a su casa)", "queda": "queda (que te quedes o no lo sigas)", "ayuda": "ayuda (se ofrece a ayudarte a ti)", "sienta": "sienta (que se sienten)"}
-EJEMPLOS = (("[Son las 16:00.] mi papa perdio la pega", "su papá perdió el trabajo", "preocupado", "nada", "Uf, qué pena. Eso remueve a toda la casa. ¿Cómo está tu papá, y cómo estás tú?"),
-            ("no quiero bailar toy cansao", "no quiere bailar, está cansado", "tranquilo", "nada", "Tranquilo, nada de baile entonces. ¿Dormiste poco?"),
-            ("eri tonto", "me dijo tonto", "dolido", "nada", "Ay. Eso me dolió un poco. ¿Dije algo que no era?"),
-            ("ya perdon, dame un abrazo", "pide perdón y un abrazo", "cariñoso", "abraza", "Ya pasó. Ven acá."))
+EJEMPLOS = (("[Son las 16:00.] me rompi el brazo jugando", "se rompió el brazo", "preocupado", "nada", "Uf, qué dolor. ¿Te lo enyesaron? Tómatelo con calma estos días."),
+            ("no te sientes ahi q esta mojao", "que no me siente, está mojado", "divertido", "nada", "¡Uy, casi! Gracias por avisarme, me salvaste el traje."),
+            ("q pesao eri, me caes mal", "me dijo pesado", "dolido", "nada", "Ay. Eso me dolió un poco. ¿Dije algo que no era?"),
+            ("hay algo q pueda hacer por ti", "se ofrece a ayudarme", "cariñoso", "ayuda", "¡Sí! Justo me faltaban manos."))
+
+# La IA liviana a veces «salta» o «invita» sin que nadie lo pida: solo se hace si algo de eso está en lo que le dijeron
+SI_DICE = {"abraza": r"abra[zc]|cari[ñn]o", "baila": r"bail|danz", "choca": r"choc|cinco|mano", "saluda": r"salud|\bchao\b|\badi[oó]s\b|hola", "salta": r"\bsalt", "sienta": r"si[eé]nt[ae]te|sent[aeé]|sill[oó]n|banco", "sigue": r"ven\b|vamos|vente|sig[ue]|acompa|pase[oa]|camin", "invita": r"\bcasa\b|casita", "queda": r"qu[eé]da|sigas|espera|solo", "ayuda": r"ayud|mano|\bhago\b|hacer algo|apoy"}
 
 def siente(vecino=False):
     ac = DE_VECINO if vecino else ACCIONES
@@ -159,7 +162,7 @@ class IA:
         raise OSError("el motor no respondió")
 
     def abre(self, datos):
-        datos = {"temperature": .6, "top_p": .92, "chat_template_kwargs": {"enable_thinking": False}, **datos}; u = self.enciende()
+        datos = {"temperature": .5, "top_p": .92, "chat_template_kwargs": {"enable_thinking": False}, **datos}; u = self.enciende()
         if u: return urllib.request.urlopen(urllib.request.Request(u + "/v1/chat/completions", json.dumps(datos).encode(), {"Content-Type": "application/json"}), timeout=120)
         c = self.m.api()
         if c:      # las que «piensan» antes de contestar se demoran: aquí basta con que piensen poco. Si el servicio no lo acepta, va la pregunta normal
@@ -196,7 +199,7 @@ class IA:
                     if d.get("error"): raise OSError(str(d["error"])[:200])
                     crudo += ((d.get("choices") or [{}])[0].get("delta") or {}).get("content") or ""
                     c, resto = cabeza(crudo)
-                    if c and not cab: cab = c; manda(de="siente", n=n, con=self.con, emocion=c[0], accion=c[1])
+                    if c and not cab: cab = c; manda(de="siente", n=n, con=self.con, emocion=c[0], accion=c[1] if re.search(SI_DICE.get(c[1], "."), str(texto), re.I) else "nada")
                     nuevo = limpia(resto).rstrip()
                     if len(nuevo) > len(todo):
                         primero = primero or time.time() - t0

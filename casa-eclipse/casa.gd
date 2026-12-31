@@ -76,6 +76,11 @@ var conocidos := {}
 var canasta: Array = []
 var naranja := 0.0
 var actualiza: Actualiza
+var dicho := ""                      ## lo último que le escribieron
+var hecho := ""                      ## lo que ya se hizo por lo que pidió, para no repetirlo
+var agrega := ""                     ## lo que falta decir cuando la IA termine
+var sintio := false
+var lo_de_antes := ""                ## lo último que se le contó a la IA de la casa
 
 func _ready() -> void:
 	randomize()
@@ -904,6 +909,9 @@ func _animo_de_hoy() -> void:
 	az.seed = hash(Time.get_date_string_from_system())
 	eclipse.base = az.randf_range(-0.15, 0.45)
 	var dias := (Time.get_unix_time_from_system() - float(recuerdos.get("antes", 0))) / 86400.0
+	var s: Dictionary = recuerdos.get("siente", {})
+	if s.get("que", "") in ["dolido", "triste", "molesto"] and Time.get_unix_time_from_system() - float(s.get("cuando", 0)) < 86400.0:
+		eclipse.base -= 0.15      # del día anterior le queda un resto, pero no la pena entera
 	eclipse.animo = clampf(eclipse.base + (0.25 if recuerdos.visitas > 1 and dias < 3.0 else 0.0), -1.0, 1.0)
 
 func amistad() -> String:
@@ -977,6 +985,8 @@ func _acompaña(d: float) -> void:
 		dice_eclipse("Se me cierran los ojos… en un rato me voy a dormir, ¿ya?")
 
 func _comentario() -> String:
+	if eclipse.emocion in Frases.AUN and randf() < 0.55:
+		return Frases.de(Frases.AUN[eclipse.emocion])
 	if mia.adentro(eclipse.position):
 		for k in MiCasa.PUESTOS:
 			var n := mia.nombre(k)
@@ -1014,7 +1024,9 @@ func _ahora(extra := "") -> String:
 		s += "Vas acompañando a tu visita. " + ("Están en la plaza, cerca del supermercado. " if eclipse.position.x < -18.0 else "") + ("Están en la casa de tu visita, que tiene %s. " % _mi_casa() if mia.adentro(visita.position) else "")
 	else:
 		s += "Ahora %s. " % eclipse.haciendo
-	s += "Te sientes %s. " % eclipse.como_esta()
+	s += "Te sientes %s%s. " % [eclipse.como_esta(), " porque te dijo «%s»" % eclipse.emocion_por if eclipse.emocion != "" and eclipse.emocion_por != "" else ""]
+	if hora >= 23.4 or hora < 6.8:
+		s += "Es muy tarde y tienes sueño: si te pide salir, bailar o ayudar, dile que mejor mañana. "
 	if tareas.actual != "":
 		s += "Están en esto juntos: %s. " % str(Tareas.TEXTO[tareas.actual][0]).to_lower()
 	if recuerdos.has("ultimo_trabajo") and trabajos.actual == "" and not recuerdos.trabajos.is_empty():
@@ -1035,6 +1047,7 @@ func _empieza(quien: Node3D = eclipse) -> void:
 	cierra_en = -1.0
 	comenta = 20.0
 	escribi = 0
+	lo_de_antes = ""
 	var dormia := con == eclipse and eclipse.postura == "dormir"
 	if dormia:
 		eclipse.despertar()
@@ -1079,6 +1092,10 @@ func _empieza(quien: Node3D = eclipse) -> void:
 	elif recuerdos.visitas > 1 and dias > 6.0:
 		eclipse.pone_cara("sorpresa", 2.0)
 		_habla("¡%s! Pasaron %d días. Ya te echaba de menos. ¿Cómo has estado?" % [n, roundi(dias)])
+	elif recuerdos.get("siente", {}).get("que", "") in Frases.VUELVE:      # se acuerda de cómo quedó la última vez, y de eso se habla una sola vez
+		var que: String = recuerdos.siente.que
+		recuerdos.erase("siente")
+		_habla(Frases.VUELVE[que] % n)
 	elif not notas.is_empty() and randf() < 0.7:
 		_habla("¡Volviste, %s! Anoté algo de la otra vez: «%s». ¿Cómo va eso?" % [n, notas[-1]])
 	else:
@@ -1234,7 +1251,7 @@ func _accion_vecino(q: String) -> Array:
 			return [Frases.de(Frases.CONTESTA[q]), {"baila": "Están bailando juntos.", "choca": "Chocaron las manos."}.get(q, "")]
 	return ["", ""]
 
-func _manda(texto: String) -> void:
+func _manda(texto: String, oido := false) -> void:
 	texto = texto.strip_edges()
 	if texto == "":
 		return
@@ -1253,6 +1270,10 @@ func _manda(texto: String) -> void:
 		_habla("Mucho gusto, %s. Siéntete en tu casa. Hablando de eso: la cúpula del otro lado del túnel está vacía, y me gustaría que fuera tuya. ¿Qué te trae por la Luna?" % recuerdos.nombre)
 		return
 	escribi += 1
+	dicho = texto.replace("[", " ").replace("]", " ").replace("«", " ").replace("»", " ").left(80).strip_edges()
+	hecho = ""
+	agrega = ""
+	sintio = false
 	var q := Frases.pedido(texto)
 	var r := _accion(q) if q != "" else ["", ""]
 	if r[0] == "":      # a los vecinos no todo se les puede pedir: eso lo contestan conversando
@@ -1261,11 +1282,11 @@ func _manda(texto: String) -> void:
 		return
 	if q != "":
 		_botones()
-	else:
-		var c := Frases.cara_de(texto)
-		if c == "triste":
-			eclipse.pone_cara("triste", 6.0)
+	hecho = q
 	if not hay_ia():
+		var e := Frases.siente(texto)
+		if e != "" and con == eclipse:
+			eclipse.siente(e, dicho)
 		_habla(r[0] if q != "" else _sin_ia(texto))
 		return
 	turno += 1
@@ -1277,7 +1298,30 @@ func _manda(texto: String) -> void:
 	voz3d.stop()
 	p.dice.text = ""
 	letras = 0.0
-	puente.di({"que": "habla", "n": turno, "texto": texto, "ahora": _ahora(r[1])})
+	# lo que pasa en la casa se le cuenta cuando cambia: repetido en cada frase, la distraía de lo que le decían
+	var a := _ahora()
+	var igual := a.substr(a.find(". ") + 2) == lo_de_antes
+	lo_de_antes = a.substr(a.find(". ") + 2)
+	puente.di({"que": "habla", "n": turno, "texto": texto, "oido": oido, "ahora": r[1] if igual and r[1] != "" else ("" if igual else a + r[1])})
+
+## Lo que la IA entendió que le dijeron: se le nota en la cara, en la voz y en el cuerpo, y si le pidieron algo, lo hace
+func _siente(e: String, a: String) -> void:
+	sintio = true
+	if con != eclipse:
+		con.pone_cara("cariño" if e in ["cariñoso", "orgulloso"] else ("feliz" if e in ["alegre", "divertido"] else "tranquilo"))
+		if hecho == "" and a in ["baila", "choca", "saluda", "salta"]:
+			_accion(a)
+		return
+	eclipse.siente(e, dicho)
+	if hecho != "" or a == "nada" or (a in ["sigue", "invita"] and eclipse.sigue) or (a == "queda" and not eclipse.sigue):
+		return
+	if (hora >= 23.4 or hora < 6.8) and a in ["invita", "sigue", "baila", "ayuda"]:
+		return
+	hecho = a
+	var r := _accion(a)
+	if a == "ayuda":      # qué hay que hacer lo saben las reglas, no la IA
+		agrega = r[0]
+	_botones()
 
 func _corta_ia() -> void:
 	puente.di({"que": "corta"})
@@ -1298,10 +1342,12 @@ static func _saca_nombre(t: String) -> String:
 func _sin_ia(t: String) -> String:
 	if con != eclipse:
 		return Frases.de(con.datos.dice)
-	var q := t.to_lower()
+	var e := {"dolido": "Ay. Eso me dolió un poco. ¿Dije algo que no era?", "preocupado": "Pucha, lo siento. Siéntate un rato conmigo, sin apuro. ¿Quieres contarme?", "orgulloso": "¡Bien ahí! Estoy orgulloso de ti. Cuéntame todo.", "asustado": "Uy, no me asustes. ¿Me quedo contigo?", "divertido": "Jaja, me hiciste reír."}
+	if Frases.siente(t) in e:
+		return e[Frases.siente(t)]
 	for k in Frases.SIN_IA:
 		for x in k.split("|"):
-			if x in q:
+			if Frases.dice(t, Frases.simple(x) + "s?"):
 				return Frases.SIN_IA[k].format({"haciendo": Frases.yo(eclipse.haciendo), "hoy": Frases.hoy_yo(Frases.hoy()[0]), "animo": {"muy feliz": "¡Muy bien! Hoy ando contento.", "contento": "Bien, contento.", "tranquilo": "Tranquilo, como todo en la Luna.", "con sueño": "Con un poco de sueño."}.get(eclipse.como_esta(), "Más o menos hoy, pero mejor ahora que viniste.")})
 	return "Me encantaría contestarte bien, pero todavía no tengo la IA encendida. Se pone en el menú (Esc), en «La IA y la voz»." if not recuerdos.has("sin_ia") else Frases.de(["Mmm, eso no lo sé.", "Cuéntame más.", "Eso me lo tendría que pensar con la IA encendida."])
 
@@ -1312,6 +1358,9 @@ func _llega(d: Dictionary) -> void:
 			estado = d
 			if p.ajustes.visible:
 				_ajustes()
+		"siente":
+			if int(d.get("n", 0)) == turno and hablando:
+				_siente(str(d.get("emocion", "")), str(d.get("accion", "nada")))
 		"habla":
 			if int(d.get("n", 0)) != turno or not hablando:
 				return
@@ -1330,7 +1379,13 @@ func _llega(d: Dictionary) -> void:
 					print("la IA no contestó: ", e)
 					_habla("Uf, hoy la IA ya no me da más respuestas. Prueba más rato, o cámbiala en el menú." if "429" in e else "Perdón, se me fue la idea. ¿Me lo dices de nuevo?")
 				else:
-					var c := Frases.cara_de(str(d.texto))
+					if agrega != "":
+						llego = str(d.texto) + " " + agrega
+						p.dice.text = llego
+						if con_voz():
+							puente.di({"que": "di", "n": turno, "texto": agrega, "quien": "eclipse"})
+						agrega = ""
+					var c := "" if sintio else Frases.cara_de(str(d.texto))
 					if c != "":
 						con.pone_cara(c)
 						if c == "feliz" and con == eclipse and "jaja" in str(d.texto).to_lower():
@@ -1425,6 +1480,10 @@ func _termina(despide := true) -> void:
 		return
 	if hay_ia() and escribi >= 2:
 		puente.di({"que": "recuerda"})
+	if eclipse.emocion in Frases.VUELVE:      # queda solo qué sintió, no lo que se dijo
+		recuerdos["siente"] = {"que": eclipse.emocion, "cuando": Time.get_unix_time_from_system()}
+	elif eclipse.emocion != "":
+		recuerdos.erase("siente")
 	if despide and recuerdos.nombre != "" and not eclipse.sigue and tareas.actual == "" and charlas % 2 == 1:
 		eclipse.hace("saluda", 1.8)
 		dice_eclipse(Frases.de(DESPIDE).format({"n": recuerdos.nombre}))
@@ -1448,7 +1507,7 @@ func _otra_voz() -> void:
 				m = maxi(m, absi(s.data.decode_s16(i + j)))
 			sobre.append(m / 32768.0)
 	voz3d.stream = s
-	voz3d.pitch_scale = 0.87 if d.get("aguda", false) else 1.0
+	voz3d.pitch_scale = (0.87 if d.get("aguda", false) else 1.0) * (eclipse.tono() if habla_quien == eclipse else 1.0)
 	if habla_quien != eclipse and not d.get("cada", false):      # con la voz del juego cada uno ya tiene la suya
 		voz3d.pitch_scale = float(habla_quien.datos.tono)
 	voz3d.play()
@@ -1479,7 +1538,7 @@ func _oye(d: Dictionary) -> void:
 		if d.has("error"):
 			p.escribe.placeholder_text = str(d.error)
 		elif hablando and str(d.get("texto", "")) != "":
-			_manda(str(d.texto))
+			_manda(str(d.texto), true)
 		elif hablando:
 			p.escribe.placeholder_text = "No te escuché. Prueba de nuevo o escríbelo"
 
@@ -1509,6 +1568,8 @@ func _borra_recuerdos() -> void:
 	nota_mia = -1
 	mia.letrero.text = "Tu casa"
 	puente.di({"que": "empieza"})
+	eclipse.emocion = ""
+	eclipse.emocion_por = ""
 	guarda()
 	_abre_cuaderno()
 
@@ -1516,6 +1577,8 @@ func _abre_cuaderno() -> void:
 	var s := "Visitas: %d\nMi visita se llama: %s\n" % [recuerdos.visitas, recuerdos.nombre if recuerdos.nombre != "" else "todavía no sé"]
 	if recuerdos.nombre != "":
 		s += "Nosotros: %s\n" % _en_yo(amistad())
+	if eclipse.emocion != "":
+		s += "\nAhora me siento %s.\n" % eclipse.emocion
 	s += "\nHoy %s.\n" % " y ".join(Frases.hoy().map(Frases.hoy_yo))
 	if not recuerdos.juntos.is_empty():
 		s += "\nLo que hemos hecho juntos:\n– " + "\n– ".join(recuerdos.juntos.map(_en_yo)) + "\n"

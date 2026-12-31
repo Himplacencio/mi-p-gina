@@ -52,7 +52,29 @@ const CARAS := {
 	"sorpresa": [0.0, 0.0, 0.0, 0.0, 1.28, 0.0],
 	"sueño": [0.52, 0.0, 0.0, 0.1, 1.0, 0.0],
 	"pensando": [0.20, 0.10, -0.12, 0.0, 1.0, 0.0],
+	"orgulloso": [0.08, 0.42, 0.0, 0.95, 1.0, 0.5],
+	"curioso": [0.0, 0.0, -0.05, 0.4, 1.14, 0.0],
+	"preocupado": [0.12, 0.0, 0.42, -0.3, 1.05, 0.0],
+	"dolido": [0.26, 0.06, 0.48, -0.55, 0.94, 0.0],
+	"molesto": [0.26, 0.05, -0.50, -0.5, 0.96, 0.0],
+	"asustado": [0.0, 0.0, 0.38, -0.4, 1.24, 0.0],
+	"avergonzado": [0.30, 0.18, 0.22, 0.15, 0.9, 1.0],
+	"nostálgico": [0.32, 0.08, 0.26, 0.2, 1.0, 0.1],
 }
+## Lo que siente: [cara, cuánto le cambia el ánimo, cuántos segundos le dura, color de su corona, cuánto cambia su voz, gesto, cuánto baja la cabeza]
+const EMOCIONES := {
+	"alegre": ["feliz", 0.12, 90.0, Color(1.0, 0.82, 0.42), 1.035, "", -0.04], "divertido": ["feliz", 0.10, 60.0, Color(1.0, 0.86, 0.40), 1.045, "ríe", -0.04],
+	"cariñoso": ["cariño", 0.18, 120.0, Color(1.0, 0.62, 0.62), 0.99, "", 0.0], "orgulloso": ["orgulloso", 0.16, 150.0, Color(1.0, 0.88, 0.55), 1.02, "asiente", -0.08],
+	"curioso": ["curioso", 0.03, 30.0, Color(0.78, 0.95, 0.72), 1.015, "", 0.0], "sorprendido": ["sorpresa", 0.04, 12.0, Color(1.0, 0.95, 0.78), 1.05, "", -0.06],
+	"preocupado": ["preocupado", -0.08, 150.0, Color(0.80, 0.78, 0.98), 0.975, "", 0.06], "triste": ["triste", -0.18, 150.0, Color(0.52, 0.66, 1.0), 0.95, "", 0.18],
+	"dolido": ["dolido", -0.22, 240.0, Color(0.58, 0.62, 0.98), 0.955, "", 0.20], "molesto": ["molesto", -0.16, 120.0, Color(1.0, 0.45, 0.30), 0.985, "niega", 0.03],
+	"asustado": ["asustado", -0.06, 40.0, Color(0.74, 0.60, 1.0), 1.05, "", 0.05], "avergonzado": ["avergonzado", -0.02, 45.0, Color(1.0, 0.66, 0.58), 1.0, "", 0.16],
+	"nostálgico": ["nostálgico", -0.03, 120.0, Color(0.92, 0.74, 0.86), 0.97, "", 0.05],
+}
+var emocion := ""                   ## lo que siente ahora («» si está tranquilo)
+var emocion_t := 0.0                ## cuánto le queda
+var emocion_por := ""               ## lo que se lo causó
+var tinte := Color(1.0, 0.78, 0.45)
 var lugares := LUGARES.duplicate(true)
 var hora := 12.0
 var haciendo := "descansas"
@@ -260,7 +282,30 @@ func alegra(cuanto: float) -> void:
 	animo = clampf(animo + cuanto, -1.0, 1.0)
 
 ## el ánimo en palabras, para contárselo a la IA
+func siente(e: String, por := "") -> void:
+	if e not in EMOCIONES:      # tranquilo: lo que le dolía se le va pasando, no se borra de golpe
+		if emocion in ["dolido", "triste", "molesto", "preocupado"]:
+			emocion_t -= 60.0
+		if emocion_t <= 0.0 or emocion not in ["dolido", "triste", "molesto", "preocupado"]:
+			emocion = ""
+		cara_dura = 0.0
+		return
+	var x: Array = EMOCIONES[e]
+	if e != emocion:
+		hace(x[5], 1.6) if x[5] != "" and gesto in ["", "piensa"] else null
+	emocion = e
+	emocion_t = x[2]
+	emocion_por = por
+	alegra(x[1])
+	pone_cara(x[0], minf(x[2], 14.0))
+
+## La voz también cambia un poco: más rápida y aguda si está contento, más lenta si está triste
+func tono() -> float:
+	return EMOCIONES[emocion][4] if emocion != "" else 1.0
+
 func como_esta() -> String:
+	if emocion != "" and postura != "dormir":
+		return emocion
 	if postura == "dormir" or hora < 6.5 or hora > 23.4:
 		return "con sueño"
 	return "muy feliz" if animo > 0.65 else ("contento" if animo > 0.3 else ("tranquilo" if animo > -0.1 else ("un poco bajoneado" if animo > -0.5 else "triste")))
@@ -336,6 +381,10 @@ func _acompaña(d: float) -> void:
 func _process(d: float) -> void:
 	t += d
 	animo = move_toward(animo, base, d * 0.0008)
+	if emocion != "" and not hablando:      # conversando no se le va pasando solo
+		emocion_t -= d
+		if emocion_t <= 0.0:
+			emocion = ""
 	paso = 1.25
 	var a := toca(hora)
 	if hablando:
@@ -479,6 +528,9 @@ func _animar(d: float) -> void:
 			b0 = b0.lerp(Vector3(sin(c) * 0.9, 0, -1.3 - cos(c) * 0.8), g)
 			b1 = b1.lerp(Vector3(-sin(c) * 0.9, 0, 1.3 - cos(c) * 0.8), g)
 			mira = Vector3(0, 0, -sin(c) * 0.22 * g)
+	if emocion != "" and p != "dormir":      # se le nota también en la cabeza y en los hombros
+		mira.x += EMOCIONES[emocion][6]
+		inclina += maxf(0.0, EMOCIONES[emocion][6]) * 0.3
 	var k := minf(1.0, d * 9.0)
 	cuerpo.position.y = lerpf(cuerpo.position.y, alto, minf(1.0, d * 14.0))
 	cuerpo.rotation.x = lerpf(cuerpo.rotation.x, inclina + acostado, 1.0 if acostado != 0.0 else k)
@@ -492,7 +544,9 @@ func _animar(d: float) -> void:
 func _gesticula(d: float, p: String) -> void:
 	cara_dura -= d
 	var c := cara
-	if cara_dura <= 0.0:
+	if cara_dura <= 0.0 and emocion != "" and p != "dormir":
+		c = EMOCIONES[emocion][0] if EMOCIONES[emocion][0] != "sorpresa" else "curioso"
+	elif cara_dura <= 0.0:
 		c = "sueño" if como_esta() == "con sueño" else ("feliz" if animo > 0.75 else ("triste" if animo < -0.45 else "tranquilo"))
 	if gesto in ["ríe", "salta", "baila", "saluda", "choca"]:
 		c = "feliz"
@@ -526,4 +580,5 @@ func _gesticula(d: float, p: String) -> void:
 		labios[i].position = Vector3(x, y, sqrt(0.0961 - x * x - y * y) + 0.002)
 		labios[i].visible = not boca.visible and p != "dormir"
 	halo.set_shader_parameter("fuerza", (0.45 if p == "dormir" else 0.92 + animo * 0.16) + sin(t * 1.4) * 0.06 + voz * 0.35 + rasgos[5] * 0.2)
-	halo.set_shader_parameter("dentro", Color(1.0, 0.78, 0.45).lerp(Color(0.62, 0.74, 1.0), clampf(-animo, 0.0, 1.0) * 0.7))
+	tinte = tinte.lerp(EMOCIONES[emocion][3] if emocion != "" and p != "dormir" else Color(1.0, 0.78, 0.45).lerp(Color(0.62, 0.74, 1.0), clampf(-animo, 0.0, 1.0) * 0.7), minf(1.0, d * 1.6))
+	halo.set_shader_parameter("dentro", tinte)

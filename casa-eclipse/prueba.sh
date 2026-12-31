@@ -1,6 +1,6 @@
 #!/bin/bash
 # prueba.sh <godot> <carpeta> <modo> [hora]: corre la casa sin pantalla y saca fotos (necesita Xvfb).
-# Modos: fotos, vida, charla, voz (con CASA_VOZ=<carpeta de la voz>), ayuda, micasa, plaza, trabajos, camina, camina2 y camina3
+# Modos: fotos, vida, charla, voz (con CASA_VOZ=<carpeta de la voz>), siente, ayuda, micasa, plaza, trabajos, camina, camina2 y camina3
 set -euo pipefail
 g="$1"; d="$(realpath -m "$2")"; m="$3"; h="${4:-15}"; aqui="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$d"
 # cada corrida con su propia carpeta de datos, para no tocar los recuerdos de la persona, y con un motor de mentira

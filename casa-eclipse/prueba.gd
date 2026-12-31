@@ -306,6 +306,44 @@ func _corre() -> void:
 		casa._physics_process(0.0)
 		pasa(1.0)
 		await foto("t4-regalo", 3)
+	elif modo == "siente":      # lo que siente, y que las reglas no se adelanten a lo que le quisieron decir
+		var mal := []
+		for x in [["mi papá perdió el trabajo", ""], ["no tengo plata", ""], ["no quiero bailar", ""], ["ayer fui a bailar", ""], ["ayudé a mi hermana", ""], ["me da miedo saltar", ""], ["un abrazo grande le di a mi mamá", ""], ["quédate callado", ""], ["mi profe me dijo siéntate", ""], ["espera un poco", ""],
+				["¡Abrázame, porfa!", "abraza"], ["oye eclipse, ¿te ayudo en algo?", "ayuda"], ["¿Quieres venir a mi casa?", "invita"], ["ya, no me sigas más", "queda"], ["¡Bailemos!", "baila"], ["¿tienes trabajo para mí?", "trabajo"], ["Chócala", "choca"], ["acompáñame un rato", "sigue"], ["dame un abrazo po", "abraza"], ["ya ahora si, bailemos", "baila"], ["no me sigas, quédate acá", "queda"], ["te ayudo en algo a ti?", "ayuda"], ["hola, me siento mal", ""]]:
+			if Frases.pedido(x[0]) != x[1]:
+				mal.append([x[0], Frases.pedido(x[0])])
+		revisa("entiende qué es un pedido y qué no", mal.is_empty(), mal)
+		mal = []
+		for x in [["eres tonto", "dolido"], ["no eres tonto", ""], ["perdón, era broma", "cariñoso"], ["se murió mi perrito", "preocupado"], ["no estoy triste", ""], ["me saqué un 7 en mate", "orgulloso"], ["te quiero mucho", "cariñoso"], ["qué hora es", ""]]:
+			if Frases.siente(x[0]) != x[1]:
+				mal.append([x[0], Frases.siente(x[0])])
+		revisa("sin IA también reconoce lo que le dicen", mal.is_empty(), mal)
+		casa.recuerdos.merge({"nombre": "Cami", "visitas": 2, "antes": Time.get_unix_time_from_system() - 9000.0, "siente": {"que": "preocupado", "cuando": Time.get_unix_time_from_system() - 9000.0}}, true)
+		await hasta(func() -> bool: return casa.estado.has("ia"), 12.0)
+		casa.visita.position = e.global_position + Vector3(0.9, 0, 0.9)
+		mira(e.global_position * Vector3(1, 0, 1) + Vector3(-0.9, 1.45, -0.9), e.global_position + Vector3(0, 1.1, 0))
+		casa._empieza()
+		revisa("se acuerda de cómo quedó", "pensando en lo que me contaste" in casa.llego and not casa.recuerdos.has("siente"), casa.llego)
+		var ve := {}
+		for x in [["eres tonto", "dolido"], ["ya perdon, no quise", "cariñoso"], ["me saque un siete", "orgulloso"], ["se murio mi gato", "triste"], ["vi un fantasma", "asustado"]]:
+			casa._manda(x[0])
+			await hasta(func() -> bool: return casa.completo and not casa.esperando, 10.0)
+			await create_timer(1.6).timeout
+			ve[x[1]] = e.emocion
+			revisa("siente " + x[1], e.emocion == x[1] and x[1] in p.quien.text and "<" not in casa.llego and "|" not in casa.llego, [p.quien.text, casa.llego.left(40)])
+			await foto("s-" + x[1])
+		casa._manda("te puedo echar una mano con lo que sea")
+		await hasta(func() -> bool: return casa.completo and not casa.esperando, 10.0)
+		revisa("lo que la IA entendió también se hace", casa.tareas.actual != "" and Tareas.TEXTO[casa.tareas.actual][1] in casa.llego, [casa.tareas.actual, casa.llego])
+		casa._termina(false)
+		casa.tareas.limpia()
+		e.siente("dolido", "algo")
+		casa._empieza()
+		casa._termina(false)
+		revisa("para la otra visita guarda qué sintió y no lo que le dijeron", casa.recuerdos.siente.que == "dolido" and "algo" not in str(casa.recuerdos.siente), casa.recuerdos.siente)
+		e.emocion_t = 0.5
+		await create_timer(1.2).timeout
+		revisa("se le va pasando", e.emocion == "")
 	elif modo == "voz":      # con la voz de verdad: hace falta CASA_VOZ
 		casa.recuerdos.merge({"nombre": "Cami", "visitas": 2}, true)
 		await hasta(func() -> bool: return casa.estado.has("ia"), 12.0)
