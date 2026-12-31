@@ -214,7 +214,7 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     Canonical ([lista y requisitos](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)). Epic acepta una entrada de arranque aparte solo para jugar. Condiciones: el kernel y sus módulos sin tocar ni recompilar; el gestor de arranque firmado
     por una llave de la lista (nuestro GRUB no sirve); ninguna llave propia puesta como MOK; el driver de NVIDIA firmado por ellos y con la misma versión en el sistema (un DKMS no pasa); TPM 2.0, IOMMU, `lockdown=integrity`, kexec apagado y BPF. CachyOS lo hace así con su propia llave
     (`wiki.cachyos.org/configuration/easy_anti_cheat`). **Sin probar.** Antes de publicarlo, preguntarle a Epic y a Universal Blue, y verlo en un PC de verdad.
-    Ya está armado como opción «Easy Anti-Cheat» del menú de encendido (`moonos/eac-bazzite/LEEME.md`, prueba `moonos-anticheat.yml`), sin publicar.
+    Ya está armado como opción «Easy Anti-Cheat» del menú de encendido (`moonos/eac-bazzite/LEEME.md`, prueba `moonos-anticheat.yml`). Pasa las 14 revisiones en la máquina virtual; se le mandó al dueño el 31 de diciembre y **falta verlo en su PC**. Sin publicar.
   - **Sin puntero y sin poder cerrarlo:** así le fue al dueño con Fortnite en CachyOS, con el lanzador de Epic para Linux (después del 4 de diciembre). La gente lo resuelve con `PROTON_ENABLE_WAYLAND=0` y «Ventana a pantalla completa»; **sin comprobar en MoonOS**.
     Para lo segundo está `moonos-cerrar-juego` (Super + Alt + Q): cierra a la fuerza el juego abierto sin usar el puntero. Probado con programas de mentira; falta verlo con un juego.
 - **«Volver atrás» (10 de diciembre):** copias del sistema antes de cada actualización (snapper + snap-pac +

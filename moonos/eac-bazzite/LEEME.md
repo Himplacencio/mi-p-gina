@@ -2,6 +2,9 @@
 
 **En pruebas: no está publicado.** La idea es del dueño del proyecto (31 de diciembre de 2026).
 
+Estado (31 de diciembre de 2026): pasa las 14 revisiones en la máquina virtual (corrida 53009597896): arranca con Secure Boot, cumple los requisitos
+que publicó Epic, y al quitarla no deja restos. El paquete se le mandó al dueño. **Falta** verlo en su PC, con el driver de NVIDIA andando y el juego abierto.
+
 Easy Anti-Cheat para Linux solo confía en kernels firmados con una llave de su lista. La de MoonOS no está; la de
 Universal Blue (Bazzite) sí, y Epic escribe que la usan también sus derivadas. Por eso esta opción arranca el kernel que
 ellos publican, **sin cambiarle ni un byte**. No se imita a Bazzite ni se engaña al antitrampas: el sistema sigue diciendo
