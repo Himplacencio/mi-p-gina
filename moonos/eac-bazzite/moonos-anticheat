@@ -109,7 +109,8 @@ estado() {
     [[ ",$(cat $s/lsm 2>/dev/null)," == *,bpf,* ]] && si "BPF LSM activo" || no "Falta BPF LSM"
     [[ "$(cat /proc/sys/kernel/kexec_load_disabled 2>/dev/null)" == 1 ]] && si "Sin kexec" || no "kexec sigue permitido"
     if [[ $EUID -eq 0 ]]; then
-        [[ -s $s/tpm0/binary_bios_measurements ]] && si "Arranque medido por el TPM" || no "El TPM no guardó el registro del arranque"
+        v="$(cat $s/tpm0/binary_bios_measurements 2>/dev/null | wc -c)"   # ahí el tamaño siempre dice 0: hay que leerlo
+        (( v > 0 )) && si "Arranque medido por el TPM ($v bytes)" || no "El TPM no guardó el registro del arranque"
         v="$(ajenas | sed 's/^[^|]*|//')"; [[ -z $v ]] && si "Solo llaves conocidas" || no "Hay llaves propias que Epic no conoce: $v"
         v="$(dmesg | grep -ciE 'Key was rejected|module verification failed|Loading of unsigned' || true)"; [[ $v == 0 ]] && si "Todos los módulos firmados" || no "Módulos sin firma: $v"
     else decir "(con sudo se revisan además el registro del TPM, las llaves y los módulos)"; fi

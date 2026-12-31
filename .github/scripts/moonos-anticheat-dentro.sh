@@ -6,11 +6,12 @@
 #   4: tiene que quedar todo como al principio
 R=/var/lib/prueba-ac; mkdir -p $R; P=$(( $(ls $R/*.txt 2>/dev/null | wc -l) + 1 ))
 exec > $R/$P.txt 2>&1
+# La red se mira con una página: en las máquinas de GitHub, «ping» no sale nunca.
 comun() {
     echo "kernel: $(uname -r)"; echo "cmdline: $(cat /proc/cmdline)"; echo "secureboot: $(mokutil --sb-state 2>&1 | head -1)"
     for i in $(seq 40); do systemctl is-active -q sddm && break; sleep 2; done
     echo "sddm: $(systemctl is-active sddm)"; echo "fallidos: $(systemctl list-units --failed --plain --no-legend | awk '{print $1}' | tr '\n' ' ')"
-    echo "modulos: $(lsmod | tail -n +2 | wc -l)"; echo "red: $(ping -c1 -W5 archlinux.org >/dev/null 2>&1 && echo si || echo no)"; echo "raiz: $(findmnt -no FSTYPE,OPTIONS / | cut -c1-90)"
+    echo "modulos: $(lsmod | tail -n +2 | wc -l)"; echo "red: $(curl -sS -m 20 -o /dev/null https://archlinux.org 2>&1 && echo si || echo no)"; echo "raiz: $(findmnt -no FSTYPE,OPTIONS / | cut -c1-90)"
 }
 huellas() { (cd /boot && sha256sum vmlinuz-linux-zen efi/EFI/MoonOS/grubx64.efi efi/EFI/BOOT/BOOTX64.EFI) | sed "s/^/$1: /"; }
 comun
