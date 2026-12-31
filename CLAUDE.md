@@ -210,6 +210,10 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   distribuciones grandes en su lista; más adelante buscarán una forma segura para las pequeñas. Hoy MoonOS no está aceptada.
   Video que lo cuenta: `montar-fortnite-respuesta.js` (20 de diciembre).
   Fortnite **ya salió en Linux** el 2 de diciembre de 2026, en beta y con Proton. Pide Secure Boot con una llave que Epic reconozca, TPM 2.0 e IOMMU; lo probaron en Ubuntu, Fedora, Bazzite, CachyOS y Omarchy (prensa, 27 de diciembre).
+  - **Idea del dueño (31 de diciembre): usar el kernel de Bazzite.** Podría servir, sin trucos: Epic pide que el kernel esté firmado con una llave de su lista, y ahí está la de Universal Blue («Bazzite, Bluefin, Aurora y derivadas»), también Fedora, Debian y
+    Canonical ([lista y requisitos](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)). Epic acepta una entrada de arranque aparte solo para jugar. Condiciones: el kernel y sus módulos sin tocar ni recompilar; el gestor de arranque firmado
+    por una llave de la lista (nuestro GRUB no sirve); ninguna llave propia puesta como MOK; el driver de NVIDIA firmado por ellos y con la misma versión en el sistema (un DKMS no pasa); TPM 2.0, IOMMU, `lockdown=integrity`, kexec apagado y BPF. CachyOS lo hace así con su propia llave
+    (`wiki.cachyos.org/configuration/easy_anti_cheat`). **Sin probar.** Antes de publicarlo, preguntarle a Epic y a Universal Blue, y verlo en un PC de verdad.
 - **«Volver atrás» (10 de diciembre):** copias del sistema antes de cada actualización (snapper + snap-pac +
   grub-btrfs, `moonos-copias` y la app `moonos-volver`), arrancables desde GRUB. Prueba: `moonos-volver-prueba.yml`.
   Falta probar en un PC real arrancar una copia desde el menú de GRUB.
