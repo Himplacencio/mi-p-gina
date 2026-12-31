@@ -2,15 +2,15 @@
 """Graba escenas sueltas de MoonOS o PlanckOS en una máquina virtual, a 30 cuadros por segundo.   grabar.py <moonos|planck> <iso> <carpeta> [k/n: solo una parte de las escenas]
 La ventana de QEMU se abre en una pantalla virtual y ffmpeg la graba. Cada escena queda en <nombre>.mp4 y <nombre>.json (por dónde pasó el mouse, que se dibuja al montar).
 «vel»: la escena se graba más lenta (animaciones y mouse) y se acelera al montar, porque la máquina virtual no tiene tarjeta de video. Las órdenes van por una consola de más, sin tocar la ISO."""
-import base64, json, os, re, signal, socket, subprocess, sys, time, traceback
+import base64, json, os, re, shlex, signal, socket, subprocess, sys, time, traceback
 que, iso, d = sys.argv[1], os.path.abspath(sys.argv[2]), os.path.abspath(sys.argv[3]); os.makedirs(d, exist_ok=True)
 PK, PN = map(int, (sys.argv[4] if len(sys.argv) > 4 else "0/1").split("/")); W, H = 1920, 1080; D = os.environ["DISPLAY"]; MOON = que == "moonos"; U = "liveuser" if MOON else "planck"
 OJO = "[Unit]\nDescription=Consola\n[Service]\nEnvironment=SYSTEMD_PAGER=cat PAGER=cat LANG=C.UTF-8 TERM=dumb\nExecStart=/bin/bash -c 'stty -echo; echo OJO-LISTO; cat | bash'\nStandardInput=tty-force\nStandardOutput=tty\nStandardError=tty\nTTYPath=/dev/ttyS0\nRestart=always\n"
 cred = lambda n, t: f"value=io.systemd.credential.binary:{n}={base64.b64encode(t.encode()).decode()}"
 SM = "type=11," + cred("systemd.extra-unit.ojo.service", OJO) + "," + cred("systemd.unit-dropin.multi-user.target", "[Unit]\nWants=ojo.service\n") + "," + cred("systemd.unit-dropin.graphical.target", "[Unit]\nWants=ojo.service\n")
-o = ["qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-smp", "4", "-m", "6144" if MOON else "2048", "-machine", "q35", "-smbios", SM, "-device", f"virtio-vga,xres={W},yres={H}", "-display", "gtk,full-screen=on,zoom-to-fit=off,show-menubar=off,show-tabs=off",
+o = ["qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-smp", "4", "-m", "5120" if MOON else "2048", "-machine", "q35", "-smbios", SM, "-device", f"virtio-vga,xres={W},yres={H}", "-display", "gtk,full-screen=on,zoom-to-fit=off,show-menubar=off,show-tabs=off",
      "-nic", "user,model=virtio-net-pci", "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd", "-device", "intel-hda", "-audiodev", "none,id=a", "-device", "hda-duplex,audiodev=a",
-     "-chardev", f"socket,id=s,path={d}/s,server=on,wait=off,logfile={d}/serie.txt", "-serial", "chardev:s", "-qmp", f"unix:{d}/q,server,nowait", "-drive", f"file={iso},format=raw,if=none,id=u,readonly=on", "-device", "usb-storage,drive=u,removable=on,bootindex=1"]
+     "-chardev", f"socket,id=s,path={d}/s,server=on,wait=off,logfile={d}/serie.txt", "-serial", "chardev:s", "-qmp", f"unix:{d}/q,server,nowait", *(["-cdrom", iso] if MOON else ["-drive", f"file={iso},format=raw,if=none,id=u,readonly=on", "-device", "usb-storage,drive=u,removable=on,bootindex=1"])]   # como disco: desde un USB, MoonOS se copia entero a la memoria y la barra mostraría de más
 if MOON: o += ["-drive", "file=fat:/tmp/demo,format=raw,if=virtio,readonly=on"]
 vm = subprocess.Popen(o)
 for _ in range(120):      # la primera vez la ventana tarda en abrirse
@@ -59,10 +59,10 @@ def hace(x, tope=40):
     N += 1; buf = b""; ser.sendall(f"{{ {x} ; }} 2>&1 </dev/null; echo FIN{N}=$?=\n".encode()); espera(rb"FIN%d=\d+=" % N, tope); m = re.search(rb"FIN%d=(\d+)=" % N, buf)
     r = buf[:m.start()].decode(errors="replace").replace("\r", "").strip() if m else "SIN RESPUESTA " + buf[-300:].decode(errors="replace"); return (int(m[1]) if m else None), r
 def app(x, tope=20):      # como la persona, dentro de su sesión
-    if MOON: return hace(f"runuser -u {U} -- env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus systemd-run --user --collect -q bash -c {json.dumps(x)}", tope)
-    return hace(f"(runuser -u {U} -- env DISPLAY=:0 XAUTHORITY=/home/{U}/.Xauthority XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus LANG=es_CL.UTF-8 XDG_CURRENT_DESKTOP=XFCE setsid bash -c {json.dumps(x)} >/dev/null 2>&1 &)", tope)
+    if MOON: return hace(f"runuser -u {U} -- env HOME=/home/{U} XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus systemd-run --user --collect -q bash -c {shlex.quote(x)}", tope)
+    return hace(f"(runuser -u {U} -- env HOME=/home/{U} DISPLAY=:0 XAUTHORITY=/home/{U}/.Xauthority XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus LANG=es_CL.UTF-8 XDG_CURRENT_DESKTOP=XFCE setsid bash -c {shlex.quote(x)} >/dev/null 2>&1 &)", tope)
 def sesion(x, tope=30):   # igual, pero espera la respuesta
-    return hace(f"runuser -u {U} -- env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus WAYLAND_DISPLAY=wayland-0 DISPLAY=:0 bash -c {json.dumps(x)}", tope)
+    return hace(f"runuser -u {U} -- env HOME=/home/{U} XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus WAYLAND_DISPLAY=wayland-0 DISPLAY=:0 bash -c {shlex.quote(x)}", tope)
 def graba(n, v=1):
     global rec, t0, log, vel
     vel = v; log = []; animaciones(v)
@@ -90,7 +90,7 @@ def escena(fn):
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-sseof", "-1", "-i", f"{d}/{fn.__name__}.mp4", "-frames:v", "1", f"{d}/{fn.__name__}-fin.jpg"])
 
 if MOON:
-    def cierra(): sesion("pkill -f moonos-bienvenida; pkill -f moonos-tienda; pkill -f moonos-volver; pkill -f moonos-actualizar; pkill dolphin; pkill -f moonos-acerca; pkill konsole; true"); time.sleep(1.5); pon(1900, 560)
+    def cierra(): sesion("pkill -f [m]oonos-bienvenida; pkill -f [m]oonos-tienda; pkill -f [m]oonos-volver; pkill -f [m]oonos-actualizar; pkill dolphin; pkill -f [m]oonos-acerca; pkill -9 konsole; pkill -f [m]oonos-musica; true"); time.sleep(1.5); pon(1900, 560)
     def arranque():
         graba("arranque"); fin = time.time() + 150
         while time.time() < fin and not espera(rb"OJO-LISTO", 2): pass
@@ -109,13 +109,13 @@ if MOON:
         for _ in range(2): tecla("left"); esp(.55)
         tecla("ret"); esp(2.5)
     def hazlotuyo():
-        sesion("moonos-fondos --poner /usr/share/wallpapers/MoonOS-Dunas/"); app("moonos-bienvenida --siempre --pagina 1"); time.sleep(7); graba("hazlotuyo"); esp(1); mueve(960, 560, .8)
+        sesion("moonos-fondos --poner /usr/share/wallpapers/MoonOS-Dunas"); app("moonos-bienvenida --siempre --pagina 1"); time.sleep(7); graba("hazlotuyo"); esp(1); mueve(960, 560, .8)
         for _ in range(4): rueda(3); esp(.7)
         esp(1); corta(); cierra()
     def noche():
         graba("noche"); esp(1); sesion("moonos-estilo-noche quitar"); esp(4); sesion("moonos-estilo-noche"); esp(4)
     def eclipse():
-        graba("eclipse"); esp(.6); tecla("meta_l", "j"); esp(2.6); escribe("abre steam", .13); esp(.5); tecla("ret"); esp(9)
+        graba("eclipse"); esp(.6); tecla("meta_l", "j"); esp(2.2); clic(1560, 118, .5); esp(.5); escribe("abre steam", .13); esp(.5); tecla("ret"); esp(9)
     def steam(): time.sleep(75); graba("steam"); esp(6); corta(); sesion("pkill -9 steam; pkill -9 steamwebhelper; true"); cierra()
     def barra(): graba("barra"); esp(.6); tecla("meta_l", "g"); esp(3); mueve(600, 700, .9); mueve(900, 760, 1); esp(2); tecla("esc"); esp(1.2)
     def control():
@@ -126,7 +126,7 @@ if MOON:
     def ventanas():
         app("dolphin"); time.sleep(4); app("moonos-acerca"); time.sleep(4); graba("ventanas", 2.5); esp(.6); tecla("meta_l", "w"); esp(2.2); tecla("esc"); esp(1); tecla("meta_l", "pgdn"); esp(1.6); corta(); cierra()
     def launchpad(): graba("launchpad", 2.5); esp(.4); tecla("meta_l", "a"); esp(1.6); mueve(500, 420, .5); mueve(1300, 420, 1.4); esp(.5); tecla("esc"); esp(1)
-    def musica(): sesion("pkill -f moonos-musica; true"); app("MOONOS_MUSICA_INICIO=1 moonos-musica"); time.sleep(6); tecla("spc"); time.sleep(1.5); tecla("meta_l", "pgup"); time.sleep(2); graba("musica"); esp(2.5); tecla("l"); esp(7); corta(); sesion("pkill -f moonos-musica; true")
+    def musica(): sesion("pkill -f [m]oonos-musica; true"); app("MOONOS_MUSICA_INICIO=1 moonos-musica"); time.sleep(6); tecla("spc"); time.sleep(1.5); tecla("meta_l", "pgup"); time.sleep(2); graba("musica"); esp(2.5); tecla("l"); esp(7); corta(); sesion("pkill -f [m]oonos-musica; true")
     def terminal():
         app("konsole"); time.sleep(4); tecla("meta_l", "pgup"); time.sleep(1); [(tecla("ctrl", "kp_add"), time.sleep(.3)) for _ in range(3)]; graba("terminal"); esp(.8); escribe("fastfetch\n", .1); esp(4); corta(); cierra()
     def pagina():
@@ -134,7 +134,7 @@ if MOON:
     def bloqueo(): graba("bloqueo"); esp(.5); tecla("meta_l", "l"); esp(6)
     for x in (escritorio, dock, isla, fondos, hazlotuyo, noche, launchpad, barra, control, volver, actualizar, tienda, ventanas, musica, terminal, pagina, eclipse, steam, bloqueo)[PK::PN]: escena(x)
 else:
-    def cierra(): hace("pkill -f planck-centro; pkill thunar; pkill Thunar; pkill firefox; pkill mousepad; pkill -f xfce4-terminal; true"); time.sleep(1.5); pon(1900, 560)
+    def cierra(): hace("pkill -f [p]lanck-centro; pkill thunar; pkill Thunar; pkill firefox; pkill mousepad; pkill -f xfce4-terminal; true"); time.sleep(1.5); pon(1900, 560)
     def p_arranque():
         graba("p_arranque"); fin = time.time() + 150
         while time.time() < fin and not espera(rb"OJO-LISTO", 2): pass
