@@ -6,6 +6,10 @@ var sol: DirectionalLight3D
 var entorno: Environment
 var de_noche: Array = []       ## lo que se prende al oscurecer
 var velador: OmniLight3D
+var lampara: OmniLight3D
+var lampara_pie: OmniLight3D
+var lampara_taller: OmniLight3D
+var guirnaldas := true         ## la persona puede apagar las luces del jardín
 var arcos := Node3D.new()
 var bulto: MeshInstance3D      ## la cobija cuando hay alguien debajo
 var puerta: Node3D
@@ -59,11 +63,12 @@ func _altura(x: float, z: float, r: FastNoiseLite, crateres: Array) -> float:
 			h += c.z * (0.16 * exp(-pow((q - 1.0) * 4.5, 2.0)) - 0.24 * (1.0 - smoothstep(0.0, 1.0, q)))
 	return h * plano(x, z)
 
-## 0 donde va el suelo parejo (las dos cúpulas y el túnel) y 1 en la Luna libre
+## 0 donde va el suelo parejo (las cúpulas y los túneles) y 1 en la Luna libre
 static func plano(x: float, z: float) -> float:
-	var c := MiCasa.CENTRO
-	var tunel := smoothstep(2.4, 8.0, Vector2(x - clampf(x, 0.0, c.x), z).length())
-	return minf(tunel, minf(smoothstep(15.5, 24.0, Vector2(x, z).length()), smoothstep(MiCasa.RADIO + 0.6, MiCasa.RADIO + 8.0, Vector2(x - c.x, z - c.z).length())))
+	var a := smoothstep(2.4, 8.0, Vector2(x - clampf(x, Plaza.CENTRO.x, MiCasa.CENTRO.x), z).length())
+	for c in [[Vector3.ZERO, 15.5, 24.0], [MiCasa.CENTRO, MiCasa.RADIO + 0.6, MiCasa.RADIO + 8.0], [Plaza.CENTRO, Plaza.RADIO + 0.6, Plaza.RADIO + 8.0]]:
+		a = minf(a, smoothstep(c[1], c[2], Vector2(x - c[0].x, z - c[0].z).length()))
+	return a
 
 func _suelo() -> void:
 	var r := FastNoiseLite.new()
@@ -113,13 +118,13 @@ func _suelo() -> void:
 			continue
 		Piezas.bola(self, g, roca, Vector3(x, _altura(x, z, r, crateres) + g * 0.15, z), Vector3(1, az.randf_range(0.5, 0.8), az.randf_range(0.7, 1.2)), 8)
 	add_child(arcos)
-	Piezas.cupula(self, Vector3.ZERO, 15.0, 90.0, arcos)
-	Piezas.cupula(self, MiCasa.CENTRO, MiCasa.RADIO, -90.0, arcos)
-	_tunel()
+	Piezas.cupula(self, Vector3.ZERO, 15.0, [-90.0, 90.0], arcos)
+	Piezas.cupula(self, MiCasa.CENTRO, MiCasa.RADIO, [-90.0], arcos)
+	Piezas.cupula(self, Plaza.CENTRO, Plaza.RADIO, [90.0], arcos)
+	_tunel(14.55, MiCasa.CENTRO.x - MiCasa.RADIO + 0.35)
+	_tunel(Plaza.CENTRO.x + Plaza.RADIO - 0.35, -14.55)
 
-func _tunel() -> void:
-	var a := 14.55
-	var b := MiCasa.CENTRO.x - MiCasa.RADIO + 0.35
+func _tunel(a: float, b: float) -> void:
 	var largo := b - a
 	var medio := (a + b) / 2.0
 	var metal := Piezas.mat(Color("c9d2e4"), 0.0, 0.4, 0.5)
@@ -196,7 +201,7 @@ func _adentro() -> void:
 	Piezas.caja(c, Vector3(0.24, 0.032, 0.32), crema, Vector3(-0.315, 0.837, -3.05), Vector3(0, 18, 0))
 	Piezas.tubo(c, 0.02, 0.07, 0.34, oscura, Vector3(0.72, 0.99, -3.36))
 	Piezas.tubo(c, 0.05, 0.13, 0.13, Piezas.mat(Color("4fb3a5")), Vector3(0.70, 1.19, -3.32), Vector3(14, 0, 0))
-	Piezas.luz(c, Color("ffdca8"), 0.8, 2.6, Vector3(0.62, 1.35, -2.9))
+	lampara_taller = Piezas.luz(c, Color("ffdca8"), 0.8, 2.6, Vector3(0.62, 1.35, -2.9))
 	# estante con libros
 	var e := Node3D.new()
 	e.position = Vector3(3.02, 0, -1.75)
@@ -236,7 +241,7 @@ func _adentro() -> void:
 	Piezas.bola(s, 0.20, Piezas.mat(Color("f3c987")), Vector3(-0.22, 0.56, -0.16), Vector3(1, 1, 0.45))
 	Piezas.tubo(c, 0.02, 0.02, 1.5, oscura, Vector3(2.75, 0.75, 1.75))
 	Piezas.tubo(c, 0.14, 0.26, 0.28, Piezas.mat(Color("ffe2b0"), 1.5), Vector3(2.75, 1.58, 1.75))
-	Piezas.luz(c, Color("ffc98a"), 1.0, 4.2, Vector3(2.5, 1.6, 1.5))
+	lampara_pie = Piezas.luz(c, Color("ffc98a"), 1.0, 4.2, Vector3(2.5, 1.6, 1.5))
 	# cocina
 	var k := Node3D.new()
 	k.position = Vector3(-3.15, 0, 1.1)
@@ -267,7 +272,7 @@ func _adentro() -> void:
 			var p1 := Vector3(0, 2.58 + sin(a1) * 1.42, cos(a1) * 4.08)
 			var q := Piezas.caja(v, Vector3(0.10, 0.09, p0.distance_to(p1) + 0.03), madera, (p0 + p1) / 2.0)
 			q.rotation.x = atan2(p1.y - p0.y, p0.z - p1.z)
-	var lampara := Piezas.luz(c, Color("ffd6a0"), 1.7, 7.5, Vector3(0, 2.35, 0.1))
+	lampara = Piezas.luz(c, Color("ffd6a0"), 1.7, 7.5, Vector3(0, 2.35, 0.1))
 	lampara.shadow_enabled = false
 	for p in [Vector3(-1.35, 0, -2.95), Vector3(1.75, 0, -2.75)]:
 		Piezas.maceta(c, p, 0.8)
@@ -283,10 +288,22 @@ func _jardin() -> void:
 		var z := 1.9 + i * 1.05
 		Piezas.tubo(self, 0.42, 0.45, 0.07, piedra, Vector3(sin(i * 1.9) * 0.22, 0.03, z), Vector3(0, i * 37, 0), false, 9)
 	var ruta := [Vector3(1.0, 0.03, 2.6), Vector3(4.6, 0.03, 1.3), Vector3(9.0, 0.03, 0.4), Vector3(14.2, 0.03, 0.0)]
-	for tramo in 3:
-		var cuantas := int(ruta[tramo].distance_to(ruta[tramo + 1]) / 1.02)
+	for tramo in 6:      # a la derecha va hacia tu casa y a la izquierda, a la plaza
+		var lado := Vector3(1, 1, 1) if tramo < 3 else Vector3(-1, 1, 1)
+		var cuantas := int(ruta[tramo % 3].distance_to(ruta[tramo % 3 + 1]) / 1.02)
 		for i in cuantas:
-			Piezas.tubo(self, 0.40, 0.43, 0.07, piedra, ruta[tramo].lerp(ruta[tramo + 1], (i + 0.5) / cuantas) + Vector3(0, 0, sin(i * 2.3 + tramo) * 0.10), Vector3(0, i * 41, 0), false, 9)
+			Piezas.tubo(self, 0.40, 0.43, 0.07, piedra, lado * ruta[tramo % 3].lerp(ruta[tramo % 3 + 1], (i + 0.5) / cuantas) + Vector3(0, 0, sin(i * 2.3 + tramo) * 0.10), Vector3(0, i * 41, 0), false, 9)
+	for l in [[Vector3(2.4, 0, 3.0), "Tu casa", 1.0], [Vector3(-2.4, 0, 3.0), "Plaza y súper", -1.0]]:
+		Piezas.tubo(self, 0.035, 0.045, 1.2, Piezas.mat(Color("80573a")), l[0] + Vector3(0, 0.6, 0))
+		Piezas.caja(self, Vector3(0.86, 0.26, 0.05), Piezas.mat(Color("b07a45")), l[0] + Vector3(0.12 * l[2], 1.14, 0.03))
+		var q := Label3D.new()
+		q.text = l[1] + " →" if l[2] > 0 else "← " + l[1]
+		q.font_size = 60
+		q.pixel_size = 0.0017
+		q.outline_size = 0
+		q.modulate = Color("fff3dc")
+		q.position = l[0] + Vector3(0.12 * l[2], 1.14, 0.06)
+		add_child(q)
 	# cajones con plantas
 	for lado in [-1.0, 1.0]:
 		for f in 2:
@@ -424,4 +441,4 @@ func luz_del_dia(hora: float) -> void:
 	entorno.ambient_light_energy = lerpf(0.40, 0.46, dia)
 	for n in de_noche:      # de día se apagan las luces; los focos se quedan a la vista
 		if n is Light3D:
-			n.visible = dia < 0.45
+			n.visible = dia < 0.45 and guirnaldas

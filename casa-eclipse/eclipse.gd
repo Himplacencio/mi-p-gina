@@ -12,6 +12,7 @@ const DIA := [
 	[12.0, "regar", "macetas_b", "revisas los tomates del jardín"],
 	[13.0, "comer", "cocina", "preparas el almuerzo"],
 	[14.5, "leer", "sillon", "lees un libro en tu sillón"],
+	[16.0, "comprar", "super", "haces las compras en el Súper Cráter"],
 	[17.0, "pasear", "sendero", "paseas por el jardín"],
 	[18.5, "arreglar", "taller", "terminas un invento en tu taller"],
 	[20.0, "comer", "cocina", "cocinas algo rico para la cena"],
@@ -27,10 +28,16 @@ const LUGARES := {
 	"centro": [Vector3(0, ALTO_PISO, -4.0), 0.0, ["puerta"]],
 	"puerta": [Vector3(0, ALTO_PISO, 0.2), 0.0, ["entrada"]],
 	"entrada": [Vector3(0, 0, 2.2), 0.0, ["sendero"]],
-	"sendero": [Vector3(0, 0, 5.5), 0.0, ["macetas_a", "macetas_b", "banca", "telescopio", "cruce"]],
+	"sendero": [Vector3(0, 0, 5.5), 0.0, ["macetas_a", "macetas_b", "banca", "telescopio", "cruce", "cruce_b"]],
 	"cruce": [Vector3(4.6, 0, 1.3), 90.0, ["entrada"]],
 	"tunel_a": [Vector3(13.4, 0, 0), 90.0, ["cruce"]],
 	"tunel_b": [Vector3(21.2, 0, 0), 90.0, ["tunel_a"]],
+	"cruce_b": [Vector3(-4.6, 0, 1.3), -90.0, ["entrada"]],
+	"tunel_c": [Vector3(-13.4, 0, 0), -90.0, ["cruce_b"]],
+	"tunel_d": [Vector3(-18.2, 0, 0.1), -90.0, ["tunel_c"]],
+	"plaza": [Vector3(-25.2, 0, 0.2), -90.0, ["tunel_d"]],
+	"super_puerta": [Vector3(-31, 0, -1.2), 180.0, ["plaza"]],
+	"super": [Vector3(-31.2, 0.04, -4.3), 180.0, ["super_puerta"]],
 	"macetas_a": [Vector3(-3.7, 0, 5.4), -90.0, []],
 	"macetas_b": [Vector3(3.7, 0, 5.4), 90.0, []],
 	"banca": [Vector3(-3.6, 0, 9.4), 30.0, []],
@@ -353,7 +360,7 @@ func _process(d: float) -> void:
 			paseo -= d
 			if paseo <= 0.0 and camino.is_empty():
 				paseo = randf_range(9.0, 18.0)
-				ir(["macetas_a", "banca", "telescopio", "macetas_b", "sendero", "entrada"].pick_random())
+				ir(["macetas_a", "banca", "telescopio", "macetas_b", "sendero", "entrada", "plaza"].pick_random())
 		elif enseguida != a[1]:
 			despertar()
 			ir(a[1])

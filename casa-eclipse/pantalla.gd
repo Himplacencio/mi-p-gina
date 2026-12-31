@@ -7,6 +7,7 @@ signal sale
 const NARANJO := Color("ffb86b")
 var aviso: Label
 var tarea: Label
+var bolsillo: Label
 var titulo: Control
 var panel: PanelContainer
 var dice: RichTextLabel
@@ -81,6 +82,11 @@ func _init() -> void:
 	raiz.add_child(tarea)
 	tarea.position = Vector2(26, 26)
 	tarea.visible = false
+	bolsillo = Label.new()
+	bolsillo.add_theme_stylebox_override("normal", vidrio(14))
+	raiz.add_child(bolsillo)
+	bolsillo.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 26)
+	bolsillo.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	subtitulo = Label.new()
 	subtitulo.add_theme_font_size_override("font_size", 25)
 	subtitulo.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
@@ -244,9 +250,14 @@ func pone_elige(nombre: String, filas: Array, abajo: Array) -> void:
 		c.add_child(h)
 		var l := Label.new()
 		l.text = fila[0]
-		l.custom_minimum_size.x = 92
+		l.custom_minimum_size.x = 118
 		l.add_theme_font_size_override("font_size", 18)
 		h.add_child(l)
+		var f2 := HFlowContainer.new()
+		f2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		f2.add_theme_constant_override("h_separation", 8)
+		f2.add_theme_constant_override("v_separation", 8)
+		h.add_child(f2)
 		for x in fila[1]:
 			var b := boton(x[0] if x[0] is String else "", x[2], true)
 			var normal: StyleBoxFlat = b.get_theme_stylebox("normal").duplicate()
@@ -260,7 +271,7 @@ func pone_elige(nombre: String, filas: Array, abajo: Array) -> void:
 				normal.border_color = Color.WHITE
 			b.add_theme_stylebox_override("normal", normal)
 			b.disabled = x.size() > 3
-			h.add_child(b)
+			f2.add_child(b)
 	var f := HBoxContainer.new()
 	f.add_theme_constant_override("separation", 10)
 	c.add_child(f)

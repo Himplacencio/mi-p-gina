@@ -262,8 +262,8 @@ static func casita(casa: Node3D, r: float, pared: Material, marco: Material, tec
 		tubo(casa, 1.3 - i * 0.25, 1.3 - i * 0.25, 0.06, mat(Color("8f96a8")), Vector3(0, 0.03, r + 0.9 - i * 0.1))
 	return puerta
 
-## La cúpula de vidrio, con su aro en el suelo (dejando el paso del túnel hacia `paso`, en grados) y sus arcos
-static func cupula(padre: Node3D, centro: Vector3, r: float, paso: float, arcos: Node3D) -> void:
+## La cúpula de vidrio, con su aro en el suelo (dejando el paso de los túneles hacia `pasos`, en grados) y sus arcos
+static func cupula(padre: Node3D, centro: Vector3, r: float, pasos: Array, arcos: Node3D) -> void:
 	var c := ShaderMaterial.new()
 	c.shader = load("res://cupula.gdshader")
 	bola(padre, r, c, centro, Vector3(1, 0.72, 1), 64)
@@ -271,7 +271,9 @@ static func cupula(padre: Node3D, centro: Vector3, r: float, paso: float, arcos:
 	borde.position = centro
 	padre.add_child(borde)
 	var g := rad_to_deg(asin(1.35 / r))
-	muro(borde, r - 0.22, 0.42, paso + g, paso + 360.0 - g, 0.0, 0.30, mat(Color("c9d2e4"), 0.0, 0.4, 0.5), false)
+	for i in pasos.size():      # de un túnel al siguiente
+		var hasta: float = pasos[i + 1] if i + 1 < pasos.size() else pasos[0] + 360.0
+		muro(borde, r - 0.22, 0.42, pasos[i] + g, hasta - g, 0.0, 0.30, mat(Color("c9d2e4"), 0.0, 0.4, 0.5), false)
 	var mm: StandardMaterial3D = mat(Color("aab6cf"), 0.0, 0.4, 0.4).duplicate()
 	mm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for i in 8:

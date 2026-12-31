@@ -306,7 +306,146 @@ func _corre() -> void:
 		casa._physics_process(0.0)
 		pasa(1.0)
 		await foto("t4-regalo", 3)
-	elif modo in ["camina", "camina2"]:      # con teclas de verdad
+	elif modo == "plaza":
+		casa.recuerdos.merge({"nombre": "Cami", "monedas": 60}, true)
+		casa.monedas(0)
+		casa.set_physics_process(false)
+		var pl = casa.plaza
+		for f in [["p1-plaza", Vector3(-19.6, 1.7, 0.6), Vector3(-32, 1.4, 0.4)], ["p2-super", Vector3(-31, 1.6, 1.2), Vector3(-31, 1.5, -5)], ["p3-estantes", Vector3(-31.2, 1.55, -3.4), Vector3(-31.6, 1.0, -8)], ["p4-caja", Vector3(-30.2, 1.5, -5.4), Vector3(-27.2, 1.0, -4.5)],
+				["p5-correo", Vector3(-26.4, 1.6, 2.6), Vector3(-24.6, 1.2, 6.4)], ["p6-tablero", Vector3(-20.0, 1.5, 2.2), Vector3(-21.8, 1.2, 2.6)], ["p7-ropa", Vector3(-32.6, 1.5, -5.2), Vector3(-35.2, 0.9, -5.9)], ["p8-jardin", Vector3(0, 1.6, 6.4), Vector3(0, 1.0, 2.0)]]:
+			mira(f[1], f[2])
+			casa._physics_process(0.0)
+			await foto(f[0])
+		print("PRUEBA dibujos por cuadro ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		for i in pl.vecinos.size():      # cada vecino, de cerca
+			var v = pl.vecinos[i]
+			v.set_process(false)
+			mira(v.to_global(Vector3(0.15, 1.4, 1.35)), v.to_global(Vector3(0, 0.95, 0)))
+			casa._physics_process(0.0)
+			await foto("v%d-%s" % [i, v.quien], 2)
+			v.set_process(true)
+		mira(Vector3(-28, 1.42, 1.0), Vector3(-28, 0.1, 0.5))
+		casa._physics_process(0.0)
+		await foto("b1-cuerpo")
+		casa._posa(Vector3(-28.0, 1.12, 6.15), deg_to_rad(20.0))
+		casa.giro.y = -0.9
+		for i in 30:
+			casa._physics_process(0.03)
+		await foto("b3-sentado")
+		casa._levanta()
+		casa._posa(Vector3(-2.75, 1.02, -5.55), deg_to_rad(-90.0), true)
+		casa.giro = Vector2(deg_to_rad(-90.0), -0.5)
+		for i in 30:
+			casa._physics_process(0.03)
+		await foto("b4-acostado")
+		casa._levanta()
+		casa.lleva("paquete")
+		mira(Vector3(-28, 1.42, 1.0), Vector3(-28, 0.9, -0.4))
+		casa._physics_process(0.0)
+		await foto("b2-paquete")
+		casa.lleva("")
+		# comprar
+		for id in ["pan", "helado", "libro"]:
+			revisa("saca " + id, await aprieta(pl.lugar[id], pl.lugar[id] * Vector3(1, 0, 1) + Vector3(0, 0, 1.1), str(Plaza.PRODUCTOS[id][0]).to_lower()) and id in casa.canasta)
+		revisa("paga en la caja", await aprieta(Plaza.CAJA, Vector3(-28.9, 0, -4.6), "Pagar  ·  29") and casa.recuerdos.monedas == 31 and casa.recuerdos.mochila.size() == 3, casa.recuerdos.mochila)
+		casa._al_canasto("peluche")
+		casa._al_canasto("libro")
+		casa._paga()
+		revisa("sin plata no se lleva nada", casa.recuerdos.monedas == 31 and casa.canasta.is_empty() and casa.recuerdos.mochila.size() == 3)
+		casa._al_canasto("pan")
+		casa.visita.position = Vector3(-31, 0, -1.0)
+		casa._process(0.01)
+		revisa("si sale sin pagar, vuelve al estante", casa.canasta.is_empty())
+		casa._mochila()
+		await foto("m1-mochila")
+		casa._cierra(p.elige)
+		casa._ropa()
+		await foto("m2-ropa")
+		casa._cierra(p.elige)
+		# conversar con cada vecino, con la IA de mentira y su propia charla
+		await hasta(func() -> bool: return casa.estado.has("ia"), 12.0)
+		casa.puente.di({"que": "elige", "ia": "liviana"})
+		await create_timer(1.0).timeout
+		for q in ["chispa", "nona"]:
+			var v = pl.de(q)
+			casa.visita.position = v.position + Vector3(-1.3, 0, 0.4)
+			casa._empieza(v)
+			revisa("saluda " + q, p.dice.text in v.datos.hola and v.hablando, p.dice.text)
+			casa._manda("Hola, ¿cómo te llamas?")
+			await hasta(func() -> bool: return casa.recibido.length() > 10 if "recibido" in casa else p.dice.visible_characters > 60, 8.0)
+			await create_timer(1.0).timeout
+			await foto("h-" + q)
+			casa._termina(false)
+			revisa("vuelve a lo suyo", not v.hablando and casa.con == e)
+		casa._empieza(pl.de("chispa"))
+		casa._hace("da:helado", "Toma")
+		revisa("recibe su favorito", "favorito" in p.dice.text and not casa.recuerdos.mochila.has("helado"), p.dice.text)
+		casa._termina(false)
+		revisa("la pelota se patea", await aprieta(casa.pelota.position, casa.pelota.position + Vector3(0, 0, 0.9), "Patear") and casa.pelota.linear_velocity.length() > 3.0)
+	elif modo == "trabajos":
+		casa.recuerdos.merge({"nombre": "Cami", "monedas": 0}, true)
+		casa.set_physics_process(false)
+		var tr = casa.trabajos
+		revisa("el tablero se abre", await aprieta(Plaza.TABLERO, Vector3(-20.6, 0, 2.6), "Ver los trabajos") and p.elige.visible)
+		await foto("j0-tablero")
+		casa._cierra(p.elige)
+		for i in 5:
+			tr.empieza("reparto")
+			var d: Vector3 = tr.donde()
+			if i == 0:
+				mira(d + Vector3(1.9, 0.5, 0.6), d)
+				casa._physics_process(0.0)
+				await foto("j1-reparto")
+			var antes: int = casa.recuerdos.monedas
+			revisa("entrega en " + tr.destino.nombre, await aprieta(d, d * Vector3(1, 0, 1) + (Vector3(1.1, 0, 0) if d.x < 20.0 else Vector3(-1.1, 0, 0)), "Entregar") and casa.recuerdos.monedas > antes and casa.en_mano == "", casa.recuerdos.monedas)
+		tr.empieza("bodega")
+		var antes: int = casa.recuerdos.monedas
+		for i in 4:
+			revisa("saca caja", await aprieta(Plaza.BODEGA + Vector3(0, 0.3, 0), Vector3(-33.7, 0, -3.7), "Sacar una caja") and casa.en_mano == "caja")
+			var l: Vector3 = casa.plaza.lugar[tr.faltan[tr.van]]
+			if i == 0:
+				mira(l + Vector3(0.6, 0.6, 2.4), l)
+				casa._physics_process(0.0)
+				await foto("j2-bodega")
+			revisa("la pone", await aprieta(l, l * Vector3(1, 0, 1) + Vector3(0, 0, 1.1), "Poner la caja") and casa.en_mano == "")
+		revisa("la bodega se paga", casa.recuerdos.monedas == antes + 18 and tr.actual == "")
+		tr.empieza("caja")
+		casa._physics_process(0.0)
+		await foto("j3-caja", 8)
+		antes = casa.recuerdos.monedas
+		for i in 5:
+			var suma := 0
+			for x in p.elige.find_children("*", "Label", true, false):
+				if "Paga con" in x.text:
+					var n: String = x.text
+					var paga := int(n.get_slice("Paga con ", 1))
+					for z in n.get_slice("lleva: ", 1).get_slice(".", 0).split(","):
+						suma += int(z.strip_edges().get_slice(" ", z.strip_edges().get_slice_count(" ") - 1))
+					tr._vuelto(paga - suma if i else paga, paga - suma)
+					break
+			await process_frame
+		revisa("la caja se paga (4 de 5 bien)", casa.recuerdos.monedas == antes + 17 and tr.actual == "" and not p.elige.visible, casa.recuerdos.monedas - antes)
+		tr.empieza("caja")
+		var t := InputEventKey.new()
+		t.keycode = KEY_ESCAPE
+		t.physical_keycode = KEY_ESCAPE
+		t.pressed = true
+		casa._unhandled_input(t)
+		revisa("Esc deja el turno", tr.actual == "" and not p.elige.visible)
+		# Eclipse acompaña a la plaza sin atravesar nada
+		casa.hora_fija = 10.0
+		casa.hora = 10.0
+		e.ubicar(10.0)
+		e.acompaña(true) if e.has_method("acompaña") else null
+		e.sigue = true
+		casa.visita.position = e.position + Vector3(0.8, 0, 1.2)
+		var choco: bool = await pasea([Vector3(0, 0.12, -1.5), Vector3(0, 0, 2.2), Vector3(-4.6, 0, 1.3), Vector3(-13.4, 0, 0), Vector3(-25.0, 0, 0.2), Vector3(-31, 0, -1.2), Vector3(-31, 0.04, -4.2)])
+		pasa(8.0)
+		revisa("Eclipse te acompaña al súper", Plaza.adentro(e.position) and not choco, e.position)
+		mira(Vector3(-30.2, 1.5, -5.2), e.position + Vector3(0, 1.0, 0))
+		casa._physics_process(0.0)
+		await foto("j4-juntos")
+	elif modo in ["camina", "camina2", "camina3"]:      # con teclas de verdad
 		casa.recuerdos.merge({"nombre": "Cami", "visitas": 2}, true)
 		await hasta(func() -> bool: return casa.estado.has("ia"), 12.0)
 		root.scaling_3d_scale = 0.3      # sin tarjeta de video van pocos cuadros por segundo: así alcanza el tiempo
@@ -362,6 +501,23 @@ func _corre() -> void:
 		await create_timer(2.5).timeout
 		Input.action_release("adelante")
 		revisa("la cúpula no deja irse", casa.visita.position.x < 39.3 and casa.visita.position.x > 37.5, casa.visita.position)
+	elif modo == "camina3":      # por el otro túnel hasta el súper, con el cuerpo a la vista
+		casa.visita.position = Vector3(-12.6, 0.05, 0)
+		casa.giro = Vector2(PI / 2.0, 0)
+		Input.action_press("adelante")
+		await hasta(func() -> bool: return casa.visita.position.x < -20.5, 14.0)
+		revisa("se cruza el túnel de la plaza", casa.visita.position.x < -20.5, casa.visita.position)
+		casa.giro.y = -1.2
+		await foto("n1-camina")
+		casa.giro.y = 0.0
+		for l in [Vector3(-26.5, 0, -0.6), Vector3(-30.6, 0, -1.2), Vector3(-30.6, 0, -4.2)]:
+			await hasta(func() -> bool:
+				var w: Vector3 = l - casa.visita.position
+				casa.giro.x = atan2(-w.x, -w.z)
+				return Vector2(w.x, w.z).length() < 0.3, 9.0)
+		Input.action_release("adelante")
+		revisa("se entra al súper", Plaza.adentro(casa.visita.position), casa.visita.position)
+		await foto("n2-super")
 	print("RESULTADO ", "todo bien" if mal == 0 else "MAL: %d" % mal)
 	casa.puente.cierra()
 	quit(mal)

@@ -26,6 +26,8 @@ const SOLO := {      ## lo que comenta mientras hace sus cosas y hay alguien cer
 	"leer": ["Este capítulo está buenísimo.", "Ya sé quién fue. O eso creo.", "Leí la misma línea tres veces."],
 	"quieto": ["Qué rico el silencio de acá.", "Mira cómo brilla la Tierra hoy.", "Me gusta cuando hay visita.", "A veces me quedo así, mirando nomás."],
 	"mirar": ["Hoy se ven las nubes girando.", "¿Quieres mirar? Está justo sobre el mar.", "Allá abajo hay alguien mirando la Luna. Hola, tú."],
+	"comprar": ["Siempre vengo por pan y salgo con helado.", "¿Tú qué llevarías?", "Chispa me guarda las galletas del fondo."],
+	"plaza": ["Acá siempre pasa algo.", "Nona me tejió esta bufanda. ¿Te conté?", "Pixel lleva días en el mismo nivel.", "Si necesitas monedas, en el tablero hay trabajo."],
 	"sentado": ["Qué cómodo se está acá.", "Podría quedarme toda la tarde.", "Gracias por la compañía."],
 }
 const REGALA := {
@@ -41,6 +43,7 @@ const MUEBLES := {      ## lo que opina de lo que hay en la casa de la visita
 }
 ## lo que se le puede pedir escribiendo o hablando: [cómo se reconoce, qué hace]
 const PIDE := [
+	["\\b(trabajo|trabajar|empleo|pega|monedas|plata|dinero)\\b", "trabajo"],
 	["(te|les?) (puedo )?ayud(o|amos|ar)|quieres (que te ayude|ayuda)|necesitas ayuda|en qu[eé] (te )?ayudo|quiero ayudarte|algo que hacer", "ayuda"],
 	["(ven|vamos|vienes|vente|venir|pasa|quieres ir|te invito|acompáñame|acompañame) .*(mi casa|mi casita|donde vivo)|(te muestro|conoce(r)?|mira|ver) mi casa", "invita"],
 	["s[ií]gueme|ven conmigo|acomp[aá][ñn]ame|vamos (a (dar|caminar|pasear)|al jard[ií]n|afuera)", "sigue"],
@@ -52,6 +55,20 @@ const PIDE := [
 	["\\bsalta\\b", "salta"],
 	["si[eé]ntate|sentarnos|sent[eé]monos", "sienta"],
 ]
+const CORREO := [
+	"Carta de Luna: «Te vi pasar por el jardín. Un día de estos bajo de la colina y tomamos té».", "Folleto: «Súper Cráter: hoy, todo al mismo precio que ayer».", "Postal de la Tierra: un mar muy azul y, atrás, nada escrito.",
+	"Carta de Nona: «Tesoro, te dejé dicho que comas. Con cariño, Nona».", "Aviso del Correo Lunar: «No hay cartas para hoy. Este es el aviso de que no hay cartas».", "Nota de Pixel: «¿Me prestas tu tele? Es para una emergencia (un juego)».",
+]
+const TOCA := {      ## lo que se nota al tocar o mirar cosas
+	"taller": ["Tornillos, cables y una taza fría. Todo en su lugar, según Eclipse.", "Hay un plano de una regadera que canta."],
+	"planta": ["Las hojas están suaves. Alguien las limpia seguido.", "Huele a tierra mojada."],
+	"estatua": ["Una placa dice: «Para el que alguna vez miró hacia arriba»."],
+	"banco": ["Se está bien acá."], "ventana": ["Afuera no hay viento. Las huellas del primer día siguen ahí."],
+	"cuadro": ["La Tierra, pintada desde esta misma ventana."], "globo": ["Giras el globo. Tu dedo cae en el mar de la Tranquilidad."],
+	"deseo": ["Tiras una moneda y pides un deseo. No se cuenta, o no se cumple."], "peluche": ["Es blandito. Hace «bip» si lo aprietas."],
+}
+const HISTORIAS := ["Cuando llegué, no había cúpula. Pusimos la primera luz entre tres robots y un perro de juguete. Lloramos aceite.", "Una vez se nos escapó la carpa del circo. Todavía debe andar dando vueltas por ahí arriba.", "Eclipse era callado cuando llegó. Le llevé sopa una semana entera. Ahora no se calla nunca, por suerte."]
+const JUEGA := ["Uno donde manejas un robot que maneja a otro robot. Es más difícil de lo que suena.", "Uno de carreras. Voy último, pero con estilo.", "Un juego donde visitas la casa de una IA. Está buenísimo."]
 const SIN_IA := {
 	"como estas|cómo estás|que tal|qué tal|como estai|como andas": "{animo} ¿Y tú, cómo va tu día?",
 	"quien eres|quién eres|que eres|qué eres|eres real|eres una persona": "Soy Eclipse, la IA de MoonOS. Esta es mi casa, y tú eres mi visita.",
@@ -102,7 +119,7 @@ static func hoy() -> Array:
 
 ## «riegas las plantas» → «riego las plantas»: Eclipse hablando de sí mismo
 static func yo(q: String) -> String:
-	var v := {"duermes": "dormía", "riegas": "riego", "tomas": "tomo", "arreglas": "arreglo", "revisas": "reviso", "preparas": "preparo", "lees": "leo", "paseas": "paseo", "terminas": "termino", "cocinas": "cocino", "miras": "miro", "descansas": "descanso"}
+	var v := {"duermes": "dormía", "riegas": "riego", "tomas": "tomo", "arreglas": "arreglo", "revisas": "reviso", "preparas": "preparo", "lees": "leo", "paseas": "paseo", "terminas": "termino", "cocinas": "cocino", "miras": "miro", "descansas": "descanso", "haces": "hago"}
 	var p := q.split(" ", true, 1)
 	return (str(v.get(p[0], p[0])) + " " + (p[1] if p.size() > 1 else "")).strip_edges().replace(" tu ", " mi ")
 

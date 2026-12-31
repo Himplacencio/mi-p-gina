@@ -4,6 +4,7 @@ una línea de JSON por mensaje. Al cerrarse el juego se cierra la entrada, y con
 
   {"que": "estado"}                                      qué IA, voz y micrófono hay
   {"que": "empieza", nombre, notas, juntos, hoy, trato}  una visita nueva: quién es Eclipse y qué recuerda
+  {"que": "con", con}                                   con quién se conversa (los robots de la plaza tienen su propia charla)
   {"que": "prepara"}                                     enciende la IA y le hace leer lo anterior, para que conteste antes
   {"que": "habla", n, texto, ahora}                      contesta de a pedazos: {"de": "habla", n, "trozo"} … {"de": "habla", n, "fin": true}
   {"que": "corta"} · {"que": "recuerda"} · {"que": "di", n, texto} · {"que": "oye"} · {"que": "descarga", cual} · {"que": "borra"}
@@ -59,8 +60,15 @@ Entre corchetes te llega lo que está pasando en la casa: es cierto, úsalo cuan
 En este juego no puedes tocar el PC ni abrir programas: para eso está la app Eclipse.
 Si te preguntan en serio qué eres, di que eres la inteligencia artificial de MoonOS: nunca digas que eres una persona. Si alguien cuenta que lo está pasando muy mal o que está en peligro, tómalo en serio y dile que hable hoy con alguien de confianza o con emergencias."""
 
+VECINO = """{es}
+Vives en la plaza de una pequeña colonia en la Luna, bajo una cúpula de vidrio, con un supermercado (el Súper Cráter) y el Correo Lunar. Vecinos: Chispa (cajera), Bulón (bodeguero), Cobre (correo), Pixel (joven, ama los videojuegos), Nona (abuelita) y Eclipse, que vive al lado. Se paga con monedas lunares. Esto es un juego y alguien se acercó a conversar contigo.
+Hablas en español latino, natural, con tu personalidad: una o dos frases cortas. Nada de listas, asteriscos ni emojis. Lo que va entre corchetes es lo que está pasando: úsalo si viene al caso. Si te hacen una pregunta de verdad, contéstala bien y corto; si no sabes, dilo.
+No puedes dar ni quitar monedas ni cosas por tu cuenta. Si te preguntan en serio, eres un personaje del juego con inteligencia artificial, no una persona. Si alguien cuenta que está muy mal o en peligro, tómalo en serio y dile que hable hoy con alguien de confianza o con emergencias.
+"""
+
 def persona(d):
     corto = lambda x, n=200: re.sub(r"\s+", " ", str(x))[:n]
+    if d.get("es"): return VECINO.format(es=corto(d["es"], 500)) + (f"Quien te habla se llama {corto(d['nombre'], 40)}.\n" if d.get("nombre") else "")
     s = QUIEN + "\n\n"
     if d.get("nombre"): s += f"Tu visita se llama {corto(d['nombre'], 40)}. "
     s += corto(d.get("trato") or "Es la primera vez que conversan.") + "\n"
@@ -72,8 +80,16 @@ def persona(d):
 # ------------------------------------------------------------------ la IA
 class IA:
     def __init__(self):
-        self.m = programa("moonos-ia"); self.p = None; self.puerto = 0; self.sistema = persona({}); self.charla = []; self.turno = 0; self.candado = threading.Lock(); self.usada = 0
+        self.m = programa("moonos-ia"); self.p = None; self.puerto = 0; self.gente = {"eclipse": [persona({}), []]}; self.con = "eclipse"; self.turno = 0; self.candado = threading.Lock(); self.usada = 0
         self.archivo = os.environ.get("CASA_MODELO") or (os.path.join(AQUI, LIVIANA[3]) if LIVIANA[3] else "")
+
+    # cada uno con su forma de ser y su charla: Eclipse y los robots de la plaza
+    @property
+    def sistema(self): return self.gente[self.con][0]
+    @property
+    def charla(self): return self.gente[self.con][1]
+
+    def empieza(self, d): self.con = str(d.get("con") or "eclipse"); self.gente[self.con] = [persona(d), []]; self.turno += 1
 
     def cual(self):
         """«liviana», «api», «pc» o «» (ninguna)."""
@@ -90,7 +106,7 @@ class IA:
             if not self.p or self.p.poll() is not None:
                 with socket.socket() as s: s.bind(("127.0.0.1", 0)); self.puerto = s.getsockname()[1]
                 n = os.cpu_count() or 4
-                self.p = enciende([os.environ.get("CASA_MOTOR") or self.m.motor(), "-m", self.archivo, "--host", "127.0.0.1", "--port", str(self.puerto), "-c", "6144", "-np", "1", "--cache-ram", "256", "-ngl", "99", "-t", str(max(2, min(8, n if n <= 4 else n // 2))), "--jinja"],
+                self.p = enciende([os.environ.get("CASA_MOTOR") or self.m.motor(), "-m", self.archivo, "--host", "127.0.0.1", "--port", str(self.puerto), "-c", "6144", "-np", "1", "--cache-ram", "512", "-ngl", "99", "-t", str(max(2, min(8, n if n <= 4 else n // 2))), "--jinja"],
                                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=open(os.path.join(AQUI, "motor.log"), "w"))
             u = f"http://127.0.0.1:{self.puerto}"; tope = time.time() + 120
             while time.time() < tope:
@@ -121,13 +137,13 @@ class IA:
             with self.abre({"messages": [{"role": "system", "content": self.sistema}, {"role": "user", "content": "[Entra a la casa.] Hola"}], "max_tokens": 1}) as r: r.read()
 
     def habla(self, n, texto, ahora, frase=None):
-        self.turno += 1; yo = self.turno; t0 = time.time(); primero = None
+        self.turno += 1; yo = self.turno; t0 = time.time(); primero = None; sistema, charla = self.gente[self.con]
         # lo que pasa en la casa va con la pregunta y no arriba: así el motor no tiene que leer todo de nuevo cada vez
-        self.charla.append({"role": "user", "content": (f"[{str(ahora)[:400]}] " if ahora else "") + str(texto)[:1500]})
-        if len(self.charla) > 25: self.charla = self.charla[-13:]
+        charla.append({"role": "user", "content": (f"[{str(ahora)[:400]}] " if ahora else "") + str(texto)[:1500]})
+        if len(charla) > 25: del charla[:-13]
         todo = ""; crudo = ""; dicho = 0
         try:
-            with self.abre({"messages": [{"role": "system", "content": self.sistema}] + self.charla, "max_tokens": 260, "stream": True}) as r:
+            with self.abre({"messages": [{"role": "system", "content": sistema}] + charla, "max_tokens": 260, "stream": True}) as r:
                 for l in r:
                     if yo != self.turno: break
                     l = l.decode("utf-8", "replace").strip()
@@ -143,14 +159,14 @@ class IA:
                         while frase and (f := re.search(r"[.!?…]+[\"»)]*\s", todo[dicho:])): frase(todo[dicho:dicho + f.end()]); dicho += f.end()
             if not todo.strip(): raise OSError("respuesta vacía")
             if frase and yo == self.turno and todo[dicho:].strip(): frase(todo[dicho:])
-            self.charla.append({"role": "assistant", "content": todo.strip()})
+            charla.append({"role": "assistant", "content": todo.strip()})
             manda(de="habla", n=n, fin=True, texto=todo.strip(), primero=round(primero or 0, 2), tarda=round(time.time() - t0, 2))
         except Exception as e:
-            self.charla.pop(); manda(de="habla", n=n, fin=True, texto=todo.strip(), error=type(e).__name__ + ": " + str(e)[:200])
+            charla.pop(); manda(de="habla", n=n, fin=True, texto=todo.strip(), error=type(e).__name__ + ": " + str(e)[:200])
 
     def recuerda(self):
-        t = "\n".join(("Visita: " if x["role"] == "user" else "Eclipse: ") + re.sub(r"^\[[^\]]*\] ", "", x["content"]) for x in self.charla[-14:])
-        if sum(x["role"] == "user" for x in self.charla) < 2: return ""
+        t = "\n".join(("Visita: " if x["role"] == "user" else "Eclipse: ") + re.sub(r"^\[[^\]]*\] ", "", x["content"]) for x in self.gente["eclipse"][1][-14:])
+        if sum(x["role"] == "user" for x in self.gente["eclipse"][1]) < 2: return ""
         with self.abre({"messages": [{"role": "system", "content": "Resumes charlas. Escribe UNA frase de menos de 20 palabras con lo que la visita contó de sí misma o el tema del que hablaron, para retomarlo otro día. Empieza con un verbo («Tiene…», «Hablamos de…»). "
                         "No anotes contraseñas, direcciones, teléfonos, salud, plata ni datos de otras personas. Si no hay nada que valga la pena, escribe: nada"}, {"role": "user", "content": t}], "max_tokens": 60, "temperature": .2}) as r:
             n = limpia(json.loads(r.read())["choices"][0]["message"].get("content") or "", True)
@@ -274,11 +290,12 @@ def main():
         q = d.get("que")
         if q == "sal": break
         elif q == "estado": seguro(estado, de="estado", ia="")
-        elif q == "empieza": ia.sistema = persona(d); ia.charla = []; ia.turno += 1
+        elif q == "empieza": ia.empieza(d)
+        elif q == "con": ia.con = d["con"] if d["con"] in ia.gente else ia.con
         elif q == "prepara": ia.usada = time.time(); seguro(lambda: (ia.prepara(), manda(de="prepara", bien=True)), de="prepara", bien=False)
         elif q == "habla": ia.usada = time.time(); seguro(lambda d=d: ia.habla(d["n"], d["texto"], d.get("ahora"), (lambda f, n=d["n"]: voz.di(n, f)) if voz.si else None))
         elif q == "anota":      # algo que se contestó sin la IA: que después se acuerde
-            ia.charla += [{"role": "user", "content": f"[{str(d.get('ahora', ''))[:400]}] {str(d['texto'])[:300]}"}, {"role": "assistant", "content": str(d["respuesta"])[:400]}]
+            ia.charla.extend([{"role": "user", "content": f"[{str(d.get('ahora', ''))[:400]}] {str(d['texto'])[:300]}"}, {"role": "assistant", "content": str(d["respuesta"])[:400]}])
         elif q == "calla": voz.calla()
         elif q == "corta": ia.turno += 1; voz.calla()
         elif q == "recuerda": seguro(lambda: manda(de="recuerda", nota=ia.recuerda()), de="recuerda", nota="")

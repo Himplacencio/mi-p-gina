@@ -6,11 +6,14 @@ const USO := {      ## lo que se hace con cada mueble de la casa propia: [texto,
 	"Cama": ["Acostarte", "acostado"], "Colchón en el piso": ["Acostarte", "acostado"], "Hamaca": ["Acostarte", "acostado"],
 	"Sillón": ["Sentarte", "sentado"], "Puf": ["Sentarte", "sentado"], "Mecedora": ["Sentarte", "sentado"], "Escritorio con PC": ["Sentarte al PC", "sentado"], "Mesa con sillas": ["Sentarte", "sentado"], "Mesa de picnic": ["Sentarte", "sentado"],
 	"Batería": ["Tocar la batería", "tambor"], "Televisor": ["Ver qué dan", "tele"], "Acuario": ["Darles comida a los peces", "peces"], "Repisa": ["Sacar un libro", "libro"], "Cama elástica": ["Saltar", "resorte"],
+	"Planta": ["Regarla", "planta"], "Lámpara de pie": ["Encender o apagar", "luz"], "Globo lunar": ["Girarlo", "globo"], "Reloj": ["Ver la hora", "hora"], "Cuadro de la Tierra": ["Mirarlo", "cuadro"], "Guirnalda de luces": ["Encender o apagar", "luz"], "Fuente": ["Tirar una moneda", "deseo"],
+	"Alfombra redonda": ["Sentarte en el piso", "sentado"], "Alfombra estrella": ["Sentarte en el piso", "sentado"], "Alfombra eclipse": ["Sentarte en el piso", "sentado"],
 }
 ## dónde quedan los ojos y hacia dónde se mira al usar cada uno: [posición en el mueble, giro]
 const PONTE := {
 	"Cama": [Vector3(0, 0.88, -0.62), 180.0], "Colchón en el piso": [Vector3(-0.1, 0.55, -0.62), 180.0], "Hamaca": [Vector3(0, 0.95, -0.55), 180.0],
 	"Sillón": [Vector3(0, 1.08, 0.10), 180.0], "Puf": [Vector3(0, 0.98, 0.05), 180.0], "Mecedora": [Vector3(0, 1.12, 0.0), 180.0], "Escritorio con PC": [Vector3(-0.1, 1.15, 0.66), 0.0], "Mesa con sillas": [Vector3(0.82, 1.12, 0.1), 90.0], "Mesa de picnic": [Vector3(0, 1.1, 0.62), 0.0],
+	"Alfombra redonda": [Vector3(0, 0.72, 0), 180.0], "Alfombra estrella": [Vector3(0, 0.72, 0), 180.0], "Alfombra eclipse": [Vector3(0, 0.72, 0), 180.0],
 }
 const DESPIDE := ["¡Vuelve cuando quieras!", "Nos vemos. Cuídate, {n}.", "Chao, {n}. Gracias por pasar.", "Acá voy a estar."]
 const PIENSA := ["Mmm…", "A ver…", "Déjame pensar…"]
@@ -62,6 +65,16 @@ var visito := false            ## ya vino a la casa de la persona en esta partid
 var toco := 0.0
 var viene := ""
 var nota_mia := -1
+var plaza: Plaza
+var trabajos: Trabajos
+var cuerpo: Cuerpo
+var pelota: RigidBody3D
+var con: Node3D                ## con quién se conversa: Eclipse o un robot de la plaza
+var con_cerca: Node3D
+var habla_quien: Node3D        ## de quién es la voz que suena
+var conocidos := {}
+var canasta: Array = []
+var naranja := 0.0
 
 func _ready() -> void:
 	randomize()
@@ -87,6 +100,15 @@ func _ready() -> void:
 		for c in h.find_children("*", "StaticBody3D", true, false):
 			eclipse.puertas.append(c.get_rid())
 	add_child(eclipse)
+	con = eclipse
+	habla_quien = eclipse
+	plaza = Plaza.new()
+	add_child(plaza)
+	plaza.set_process(false)
+	plaza.armar()
+	trabajos = Trabajos.new()
+	trabajos.c = self
+	add_child(trabajos)
 	tuerca = Tuerca.new()
 	add_child(tuerca)
 	sonidos = Sonidos.new()
@@ -98,7 +120,11 @@ func _ready() -> void:
 	add_child(p)
 	add_child(tareas)
 	_visita()
+	for v in plaza.vecinos:
+		v.visita = visita
+	plaza.set_process(true)
 	_cosas()
+	monedas(0)
 	_hojas()
 	hora = _hora()
 	eclipse.ubicar(hora)
@@ -129,8 +155,8 @@ func _hora() -> float:
 	return h.hour + h.minute / 60.0
 
 func _teclas() -> void:
-	var t := {"adelante": [KEY_W, KEY_UP], "atras": [KEY_S, KEY_DOWN], "izquierda": [KEY_A, KEY_LEFT], "derecha": [KEY_D, KEY_RIGHT], "saltar": [KEY_SPACE], "usar": [KEY_E], "cambiar": [KEY_C]}
-	var m := {"saltar": JOY_BUTTON_A, "usar": JOY_BUTTON_X, "cambiar": JOY_BUTTON_Y}
+	var t := {"adelante": [KEY_W, KEY_UP], "atras": [KEY_S, KEY_DOWN], "izquierda": [KEY_A, KEY_LEFT], "derecha": [KEY_D, KEY_RIGHT], "saltar": [KEY_SPACE], "usar": [KEY_E], "cambiar": [KEY_C], "mochila": [KEY_Q, KEY_I]}
+	var m := {"saltar": JOY_BUTTON_A, "usar": JOY_BUTTON_X, "cambiar": JOY_BUTTON_Y, "mochila": JOY_BUTTON_BACK}
 	for k in t:
 		InputMap.add_action(k, 0.2)
 		for c in t[k]:
@@ -160,7 +186,32 @@ func _cosas() -> void:
 		[Vector3(4.42, 0.8, 5.0), 1.3, "Sacar un tomate", func() -> void: _corta("tomate")],
 		[Vector3(-4.42, 0.8, 5.0), 1.3, "Cortar una flor", func() -> void: _corta("flor")],
 		[Vector3(22.6, 1.1, 1.5), 1.7, "Pintar tu casa", _pinta],
+		[Vector3(-2.25, 0.7, -5.55), 1.7, "Acostarte en su cama", func() -> void:
+			if eclipse.postura == "dormir":
+				p.suelta("Eclipse está durmiendo ahí. Mejor no.")
+			else:
+				_posa(Vector3(-2.75, 1.02, -5.55), deg_to_rad(-90.0), true)],
+		[Vector3(-2.45, 0.75, -6.45), 1.7, "Encender o apagar el velador", _luz.bind(mundo.velador)],
+		[Vector3(2.75, 1.6, -2.25), 1.6, "Encender o apagar la lámpara", _luz.bind(mundo.lampara_pie)],
+		[Vector3(0.70, 1.25, -7.3), 1.6, "Encender o apagar la lámpara del taller", _luz.bind(mundo.lampara_taller)],
+		[Vector3(0, 2.7, -3.9), 2.6, "Encender o apagar la luz de la casa", _luz.bind(mundo.lampara)],
+		[Vector3(1.05, 1.0, -7.15), 1.5, "Mirar sus herramientas", _toca.bind("taller")],
+		[Vector3(-1.35, 0.5, -6.95), 1.4, "Tocar las hojas", _toca.bind("planta")],
+		[Vector3(1.75, 0.5, -6.75), 1.4, "Tocar las hojas", _toca.bind("planta")],
+		[Vector3(-7.6, 1.9, 9.0), 2.4, "Sacar una naranja lunar", _naranja],
+		[Vector3(1.55, 1.1, 2.6), 1.6, "Ver el correo de Eclipse", _correo],
+		[Vector3(-1.4, 0.4, 7.6), 1.9, "Encender o apagar las luces del jardín", func() -> void:
+			mundo.guirnaldas = not mundo.guirnaldas
+			mundo.luz_del_dia(hora)
+			suena("toma")],
+		[Vector3(-30, 1.2, 2.4), 2.0, "Mirar la estatua", _toca.bind("estatua")],
+		[Vector3(-33.9, 0.6, 3.6), 1.7, "Sentarte en la banca", func() -> void: _posa(Vector3(-33.85, 1.12, 3.6), deg_to_rad(-90.0))],
+		[Vector3(-28.0, 0.6, 6.2), 1.7, "Sentarte en la banca", func() -> void: _posa(Vector3(-28.0, 1.12, 6.15), deg_to_rad(20.0))],
+		[Plaza.TABLERO, 1.9, "Ver los trabajos", _tablero],
+		[Vector3(-35.0, 1.1, -5.9), 1.8, "Cambiarte de ropa", _ropa],
 	]
+	for id in plaza.lugar:
+		cosas.append([plaza.lugar[id], 1.7, "Llevar %s  ·  %d" % [str(Plaza.PRODUCTOS[id][0]).to_lower(), Plaza.PRODUCTOS[id][1]], _al_canasto.bind(id)])
 	for k in MiCasa.PUESTOS:
 		var n: Node3D = mia.nodos[k]
 		var alto := {"muro": 0.0, "piso": 0.05, "patio": 0.5}.get(k, 0.6) as float
@@ -186,7 +237,12 @@ func _que_hay_cerca() -> void:
 	var ojo := camara.global_position
 	var frente := -camara.global_basis.z
 	var mejor := 0.55
-	ahora_hay = cosas + tareas.cosas
+	ahora_hay = cosas + tareas.cosas + trabajos.cosas
+	if not canasta.is_empty():
+		ahora_hay.append([Plaza.CAJA, 2.0, "Pagar  ·  %d" % _cuenta(), _paga])
+	if tuerca.vivo and not tuerca.perdido:
+		ahora_hay.append([tuerca.position + Vector3(0, 0.3, 0), 1.5, "Hacerle cariño a Tuerca", _tuerca])
+	ahora_hay.append([pelota.position, 1.5, "Patear la pelota", _patea])
 	for i in ahora_hay.size():
 		var v: Vector3 = ahora_hay[i][0] - ojo
 		if Vector2(v.x, v.z).length() < ahora_hay[i][1] and absf(v.y) < 2.4:
@@ -194,12 +250,16 @@ func _que_hay_cerca() -> void:
 			if gana > mejor and not (i == 0 and (quiere_abierta or visita.position.z < 0.0)):
 				mejor = gana
 				cerca = i
-	var c := eclipse.cabeza.global_position - ojo
-	if c.length() < 2.6 and frente.dot(c.normalized()) > 0.80 and (cerca < cosas.size() or mejor < 0.97):
-		cerca = -2
+	var cara := 0.80
+	for x in [eclipse] + plaza.vecinos:
+		var c: Vector3 = x.cabeza.global_position - ojo
+		if c.length() < 2.6 and frente.dot(c.normalized()) > cara and (cerca < cosas.size() or mejor < 0.97):
+			cara = frente.dot(c.normalized())
+			cerca = -2
+			con_cerca = x
 	p.aviso.visible = cerca != -1
 	if cerca == -2:
-		p.aviso.text = "E   Despertar a Eclipse" if eclipse.postura == "dormir" else "E   Hablar con Eclipse"
+		p.aviso.text = "E   Despertar a Eclipse" if con_cerca == eclipse and eclipse.postura == "dormir" else "E   Hablar con " + nombre_de(con_cerca)
 	elif cerca >= 0:
 		p.aviso.text = _que_dice(ahora_hay[cerca])
 
@@ -257,7 +317,19 @@ func lleva(q: String) -> void:
 			for i in 5:
 				Piezas.bola(mano, 0.034, Piezas.mat(Color("ff9ecb")), Vector3(cos(i * TAU / 5.0) * 0.042, 0.08, sin(i * TAU / 5.0) * 0.042), Vector3(1, 0.5, 1), 10)
 			Piezas.bola(mano, 0.025, Piezas.mat(Color("fff0b8"), 0.8), Vector3(0, 0.09, 0), Vector3.ONE, 8)
-	for h in mano.get_children():
+		"paquete", "caja":
+			mano.position = Vector3(0, -0.42, -0.60)
+			if q == "paquete":
+				Plaza.paquete(mano, Vector3(0, -0.06, 0)).scale = Vector3.ONE * 1.2
+			else:
+				Piezas.caja(mano, Vector3(0.44, 0.30, 0.34), Piezas.mat(Color("c29a63")), Vector3(0, 0.02, 0))
+				Piezas.caja(mano, Vector3(0.445, 0.05, 0.345), Piezas.mat(Color("e9d9c0")), Vector3(0, 0.05, 0))
+	var guante := Piezas.mat(Color("e9ecf5"), 0.0, 0.6)
+	for x in ([-0.24, 0.24] if q in ["paquete", "caja"] else [0.0]):      # la mano y la manga
+		var baja := Vector3(x, -0.02, 0.05) if x != 0.0 else Vector3(0, -0.11, 0.05)
+		Piezas.bola(mano, 0.058, guante, baja, Vector3(1, 0.9, 1.15), 14)
+		Piezas.capsula(mano, 0.052, 0.42, cuerpo.traje, baja + Vector3(x * 0.25, -0.10, 0.20), Vector3(62, 0, 0))
+	for h in mano.find_children("*", "GeometryInstance3D", true, false):
 		h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func riega() -> bool:
@@ -273,7 +345,7 @@ func riega() -> bool:
 	return true
 
 func _posa(ojos: Vector3, hacia: float, acostado := false) -> void:
-	posado = {"ojos": ojos, "antes": visita.position, "recien": 1.6, "acostado": acostado}
+	posado = {"ojos": ojos, "hacia": hacia, "antes": visita.position, "recien": 1.6, "acostado": acostado}
 	giro = Vector2(hacia, 0.5 if acostado else 0.0)
 	visita.get_child(0).disabled = true
 	if eclipse.sigue and eclipse.position.distance_to(visita.position) < 4.0:
@@ -311,6 +383,195 @@ func _usa(k: String) -> void:
 			visita.position = mia.nodos[k].global_position + Vector3(0, 0.55, 0)
 			visita.velocity = Vector3(0, 4.4, 0)
 			suena("resorte")
+		"planta":
+			suena("agua")
+			_toca("planta")
+		"luz":
+			for l in mia.nodos[k].find_children("*", "OmniLight3D", true, false):
+				l.visible = not l.visible
+			suena("toma")
+		"globo":
+			for g in mia.girando:
+				if mia.nodos[k].is_ancestor_of(g):
+					create_tween().tween_property(g, "rotation:y", g.rotation.y + 14.0, 3.0).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+			_toca("globo")
+		"cuadro":
+			_toca("cuadro")
+		"hora":
+			p.suelta("Son las %d:%02d." % [int(hora), int((hora - int(hora)) * 60.0)])
+		"deseo":
+			if monedas(-1):
+				suena("bip", 0.8)
+				_toca("deseo")
+
+# ---------------------------------------------------------------- monedas, compras y cosas
+func monedas(cuanto: int) -> bool:
+	if int(recuerdos.monedas) + cuanto < 0:
+		p.suelta("Te faltan %d monedas. En el tablero de la plaza hay trabajo." % -(int(recuerdos.monedas) + cuanto))
+		return false
+	recuerdos.monedas = int(recuerdos.monedas) + cuanto
+	p.bolsillo.text = "Monedas  %d" % recuerdos.monedas + ("" if canasta.is_empty() else "      Canasta  %d  ·  %d" % [canasta.size(), _cuenta()])
+	return true
+
+func _cuenta() -> int:
+	return canasta.reduce(func(a: int, id: String) -> int: return a + int(Plaza.PRODUCTOS[id][1]), 0)
+
+func _al_canasto(id: String) -> void:
+	canasta.append(id)
+	suena("toma")
+	monedas(0)
+
+func _paga() -> void:
+	var ch := plaza.de("chispa")
+	var son := _cuenta()
+	if int(recuerdos.monedas) < son:
+		dice(ch, "Son %d y tienes %d. Si quieres, deja algo… o cúbreme un turno en la caja." % [son, recuerdos.monedas])
+		canasta.clear()
+		monedas(0)
+		return
+	for id in canasta:
+		recuerdos.mochila[id] = int(recuerdos.mochila.get(id, 0)) + 1
+	canasta.clear()
+	monedas(-son)
+	suena("listo")
+	guarda()
+	dice(ch, Frases.de(["Serían %d. ¡Gracias, vuelve pronto!", "%d justos. Que lo disfrutes.", "%d monedas. Está todo en tu mochila."]) % son)
+	aviso_suelto("Está en tu mochila: ábrela con Q")
+
+func _gasta(id: String) -> void:
+	recuerdos.mochila[id] = int(recuerdos.mochila.get(id, 0)) - 1
+	if recuerdos.mochila[id] <= 0:
+		recuerdos.mochila.erase(id)
+	guarda()
+
+func _mochila() -> void:
+	var filas := []
+	for id in recuerdos.mochila:
+		var q: Array = Plaza.PRODUCTOS.get(id, ["Naranja lunar", 0, "Dulce, con un poco de polvo de estrellas. O de Luna."])
+		filas.append(["%s ×%d" % [q[0], recuerdos.mochila[id]], [["Comer" if q[2] != "" else ("Leer" if id == "libro" else "Apretarlo"), false, func() -> void:
+			if q[2] != "":
+				_gasta(id)
+				suena("toma", 0.7)
+				p.suelta(q[2])
+				if eclipse.position.distance_to(visita.position) < 3.0 and randf() < 0.6:
+					comenta = 4.0
+			elif id == "libro":
+				p.suelta("El libro dice: " + Frases.de(Frases.DATOS))
+			else:
+				suena("bip")
+				_toca("peluche")
+			_mochila()]]])
+	p.pone_elige("Tu mochila" if not filas.is_empty() else "Tu mochila está vacía. En el súper de la plaza hay de todo.", filas, [["Cerrar", func() -> void: _cierra(p.elige)]])
+	_abre(p.elige)
+
+func _ropa() -> void:
+	var l := []
+	for q in ["f0ece4"] + MiCasa.COLORES.filter(func(x: String) -> bool: return x != "f0ece4"):
+		var mio: bool = q in recuerdos.ropas
+		l.append([Color(q), q == recuerdos.ropa, func() -> void:
+			if not mio:
+				if not monedas(-15):
+					return
+				recuerdos.ropas.append(q)
+			recuerdos.ropa = q
+			cuerpo.traje.albedo_color = Color(q)
+			suena("toma")
+			guarda()
+			_ropa()])
+	p.pone_elige("Tu traje. Uno nuevo cuesta 15 monedas; los que ya tienes se cambian gratis", [["Color", l]], [["Listo", func() -> void: _cierra(p.elige)]])
+	_abre(p.elige)
+
+func _tablero() -> void:
+	var filas := []
+	for q in [["reparto", "8 a 25 monedas", "Lleva un paquete a su destino. Rápido hay propina."], ["bodega", "18 monedas", "Lleva cuatro cajas de la bodega a su estante."], ["caja", "hasta 20 monedas", "Atiende a cinco clientes y da bien el vuelto."]]:
+		filas.append([q[1], [["%s: %s" % [Trabajos.NOMBRES[q[0]], q[2]], false, func() -> void:
+			_cierra(p.elige)
+			tareas.limpia()
+			eclipse.libre()
+			trabajos.empieza(q[0])]]])
+	p.pone_elige("Trabajos en la plaza", filas, [["Ahora no", func() -> void: _cierra(p.elige)]])
+	_abre(p.elige)
+
+func _toca(q: String) -> void:
+	p.suelta(Frases.de(Frases.TOCA[q]))
+
+func _luz(l: OmniLight3D) -> void:
+	l.visible = not l.visible
+	suena("toma")
+
+func _naranja() -> void:
+	if naranja > 0.0:
+		p.suelta("Las otras todavía están verdes. Prueba en un rato.")
+		return
+	naranja = 60.0
+	recuerdos.mochila["naranja"] = int(recuerdos.mochila.get("naranja", 0)) + 1
+	suena("toma")
+	guarda()
+	aviso_suelto("Una naranja lunar a la mochila (Q)")
+
+func _correo() -> void:
+	var dia := int(Time.get_unix_time_from_system() / 86400.0)
+	p.suelta(Frases.CORREO[dia % Frases.CORREO.size()])
+
+func _tuerca() -> void:
+	suena("bip", randf_range(1.0, 1.25))
+	create_tween().tween_property(tuerca, "rotation:y", tuerca.rotation.y + TAU, 0.7)
+	p.suelta(Frases.de(["Tuerca da una vuelta de contento.", "Tuerca hace «bip bip» y te sigue con la mirada.", "Tuerca apoya la cabeza en tu bota."]))
+
+func _pelota() -> void:
+	pelota = RigidBody3D.new()
+	pelota.mass = 0.4
+	pelota.gravity_scale = 0.33
+	pelota.linear_damp = 0.25
+	pelota.angular_damp = 0.6
+	pelota.continuous_cd = true
+	var m := PhysicsMaterial.new()
+	m.bounce = 0.72
+	pelota.physics_material_override = m
+	var f := CollisionShape3D.new()
+	var s := SphereShape3D.new()
+	s.radius = 0.17
+	f.shape = s
+	pelota.add_child(f)
+	Piezas.bola(pelota, 0.17, Piezas.mat(Color("f3f5fa"), 0.0, 0.5))
+	for v in [Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(1, 0.4, 0), Vector3(-1, 0.4, 0.2), Vector3(0.2, -0.3, 1), Vector3(-0.1, 0.3, -1)]:
+		Piezas.bola(pelota, 0.075, Piezas.mat(Color("f08a3c")), v.normalized() * 0.115, Vector3.ONE, 12)
+	pelota.position = Vector3(2.5, 0.2, 9.6)
+	add_child(pelota)
+	pelota.add_collision_exception_with(visita)
+
+func _patea() -> void:
+	pelota.sleeping = false
+	pelota.linear_velocity = -camara.global_basis.z * Vector3(1, 0, 1) * 5.2 + Vector3(0, 2.4 + maxf(0.0, giro.y) * 3.0, 0)
+	pelota.angular_velocity = Vector3(randf_range(-6, 6), 0, randf_range(-6, 6))
+	suena("resorte", 1.5)
+
+func nombre_de(x: Node3D) -> String:
+	return "Eclipse" if x == eclipse else str(x.datos.nombre)
+
+## Un vecino que dice algo sin estar conversando
+func dice(x: Node3D, t: String) -> void:
+	if x == eclipse:
+		dice_eclipse(t)
+	elif hablando and con == x:
+		_habla(t)
+	else:
+		p.suelta(nombre_de(x) + ": " + t)
+		_dice_en_voz(x, t)
+
+func _dice_en_voz(x: Node3D, t: String) -> void:
+	x.voz = 1.0
+	if con_voz():
+		voces.clear()
+		voz3d.stop()
+		_voz_de(x)
+		puente.di({"que": "calla"})
+		puente.di({"que": "di", "n": -1, "texto": t})
+
+func _voz_de(x: Node3D) -> void:
+	habla_quien = x
+	if voz3d.get_parent() != x:
+		voz3d.reparent(x, false)
 
 # ---------------------------------------------------------------- la casa propia
 func _elige(k: String) -> void:
@@ -320,8 +581,12 @@ func _elige(k: String) -> void:
 		var n: String = MiCasa.PUESTOS[k][3][i]
 		if mia.puede(k, i):
 			filas[0][1].append([n, not d.is_empty() and int(d[0]) == i, _pone.bind(k, i, -1)])
-		else:
-			filas[0][1].append([n + " (regalo de Eclipse)", false, func() -> void: pass, true])
+		else:      # se compra, o Eclipse lo regala un día
+			filas[0][1].append([n + "  ·  60 monedas", false, func() -> void:
+				if monedas(-60):
+					mia.datos.regalos.append(k)
+					suena("listo")
+					_pone(k, i, -1)])
 	filas[0][1].append(["Nada", d.is_empty(), _pone.bind(k, -1, -1)])
 	for i in MiCasa.COLORES.size():
 		filas[1][1].append([Color(MiCasa.COLORES[i]), not d.is_empty() and int(d[1]) == i, _pone.bind(k, -2, i)])
@@ -382,9 +647,17 @@ func suena(n: String, tono := 1.0) -> void:
 func aviso_suelto(t: String) -> void:
 	p.tarea.text = t
 	p.tarea.visible = true
-	get_tree().create_timer(5.0).timeout.connect(func() -> void: muestra_tarea())
+	p.tarea.set_meta("suelto", true)
+	get_tree().create_timer(5.0).timeout.connect(func() -> void:
+		if p.tarea.has_meta("suelto"):
+			muestra_tarea())
 
 func muestra_tarea(t := "") -> void:
+	p.tarea.remove_meta("suelto") if p.tarea.has_meta("suelto") else null
+	if trabajos.actual != "":
+		p.tarea.text = trabajos.queda()
+		p.tarea.visible = true
+		return
 	if t != "":
 		tareas.set_meta("texto", t)
 	elif tareas.total > 0 or tareas.actual == "":
@@ -406,12 +679,7 @@ func dice_eclipse(t: String) -> void:
 		_habla(t)
 		return
 	p.suelta("Eclipse: " + t)
-	if con_voz():
-		voces.clear()
-		voz3d.stop()
-		puente.di({"que": "di", "n": -1, "texto": t})
-	else:
-		eclipse.voz = 1.0
+	_dice_en_voz(eclipse, t)
 	comenta = maxf(comenta, 16.0)
 
 # ---------------------------------------------------------------- la visita
@@ -433,6 +701,9 @@ func _visita() -> void:
 	camara.far = 400
 	visita.add_child(camara)
 	eclipse.visita = visita
+	cuerpo = Cuerpo.new(Color(str(recuerdos.ropa)))
+	visita.add_child(cuerpo)
+	_pelota()
 	voz3d = AudioStreamPlayer3D.new()
 	voz3d.unit_size = 6.0
 	voz3d.max_distance = 40.0
@@ -452,6 +723,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif hablando:
 			_termina()
 		else:
+			if trabajos.actual == "caja" and p.elige.visible:
+				trabajos.deja()
+				muestra_tarea()
+				return
 			for q in [p.elige, p.ajustes, p.cuaderno, p.menu]:
 				if q.visible:
 					_cierra(q)
@@ -463,9 +738,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif not posado.is_empty():
 			_levanta()
 		elif cerca == -2:
-			_empieza()
+			_empieza(con_cerca)
 		elif cerca >= 0:
 			ahora_hay[cerca][3].call()
+	elif e.is_action_pressed("mochila") and not ocupado() and not telescopio:
+		_mochila()
+	elif e.is_action_pressed("mochila") and p.elige.visible and trabajos.actual != "caja":
+		_cierra(p.elige)
 	elif e.is_action_pressed("cambiar") and not ocupado() and cerca >= 0 and posado.is_empty() and ahora_hay[cerca].size() == 5:
 		ahora_hay[cerca][4].call()
 
@@ -486,15 +765,16 @@ func _sale() -> void:
 func ocupado() -> bool:
 	return hablando or p.cuaderno.visible or p.menu.visible or p.ajustes.visible or p.elige.visible
 
-## Los bordes por donde se puede caminar: las dos cúpulas y el túnel
+## Los bordes por donde se puede caminar: las tres cúpulas y sus túneles
 static func adentro(q: Vector2) -> Vector2:
-	var c := Vector2(MiCasa.CENTRO.x, MiCasa.CENTRO.z)
-	var r := MiCasa.RADIO - 0.9
-	var a := q.limit_length(14.1)
-	var b := c + (q - c).limit_length(r)
-	var t := Vector2(clampf(q.x, 13.4, c.x - r + 0.8), clampf(q.y, -0.86, 0.86))
-	var mejor := a
-	for x in [b, t]:
+	var mejor := q.limit_length(14.1)
+	var otros := []
+	for z in [[MiCasa.CENTRO.x, MiCasa.RADIO - 0.9], [Plaza.CENTRO.x, Plaza.RADIO - 0.9]]:
+		var c := Vector2(z[0], 0)
+		otros.append(c + (q - c).limit_length(z[1]))
+		var borde: float = absf(z[0]) - z[1] + 0.8
+		otros.append(Vector2(clampf(q.x, minf(13.4, borde) if z[0] > 0.0 else -borde, borde if z[0] > 0.0 else -13.4), clampf(q.y, -0.86, 0.86)))
+	for x in otros:
 		if x.distance_squared_to(q) < mejor.distance_squared_to(q):
 			mejor = x
 	return mejor
@@ -506,7 +786,7 @@ func _physics_process(d: float) -> void:
 			giro -= j * d * (0.5 if telescopio else 2.4)
 			giro.y = clampf(giro.y, -1.35, 1.35)
 	if hablando:      # se mira a Eclipse mientras hablan
-		var v := eclipse.cabeza.global_position - camara.global_position
+		var v: Vector3 = con.cabeza.global_position - camara.global_position
 		giro.x = lerp_angle(giro.x, atan2(-v.x, -v.z), minf(1.0, d * 5.0))
 		giro.y = lerpf(giro.y, atan2(v.y - 0.2 * minf(1.5, v.length()), Vector2(v.x, v.z).length()), minf(1.0, d * 5.0))
 	visita.rotation.y = giro.x
@@ -517,16 +797,17 @@ func _physics_process(d: float) -> void:
 		posado.recien -= d
 		visita.position = visita.position.lerp(posado.ojos - Vector3(0, 1.42, 0), minf(1.0, d * 5.0))
 		camara.position.y = 1.42
+		_mueve_cuerpo(d)
 		if m.length() > 0.4 and posado.recien < 0.9:
 			_levanta()
 		return
 	var v3 := visita.transform.basis * Vector3(m.x, 0, m.y) * 3.1
 	if hablando:      # ni encima ni al otro lado de la casa; para un abrazo, más cerca
-		var c := (visita.global_position - eclipse.global_position) * Vector3(1, 0, 1)
-		var justo := 0.85 if eclipse.gesto == "abraza" else 1.4
+		var c: Vector3 = (visita.global_position - con.global_position) * Vector3(1, 0, 1)
+		var justo := 0.85 if con.gesto == "abraza" else 1.4
 		if c.length() < justo - 0.05:
 			v3 = c.normalized() * 1.1
-		elif eclipse.gesto == "abraza" and c.length() > justo + 0.05:
+		elif con.gesto == "abraza" and c.length() > justo + 0.05:
 			v3 = -c.normalized() * 1.3
 	visita.velocity.x = lerpf(visita.velocity.x, v3.x, minf(1.0, d * 9.0))
 	visita.velocity.z = lerpf(visita.velocity.z, v3.z, minf(1.0, d * 9.0))
@@ -543,13 +824,39 @@ func _physics_process(d: float) -> void:
 	var q := adentro(Vector2(visita.position.x, visita.position.z))
 	visita.position.x = q.x
 	visita.position.z = q.y
+	_mueve_cuerpo(d)
+	var b := adentro(Vector2(pelota.position.x, pelota.position.z))
+	if b.distance_to(Vector2(pelota.position.x, pelota.position.z)) > 0.02:      # rebota en el vidrio
+		var n := Vector3(b.x - pelota.position.x, 0, b.y - pelota.position.z).normalized()
+		pelota.position += Vector3(b.x - pelota.position.x, 0, b.y - pelota.position.z)
+		if pelota.linear_velocity.dot(n) < 0.0:
+			pelota.linear_velocity = pelota.linear_velocity.bounce(n) * 0.7
+	var choca := (pelota.position - visita.position) * Vector3(1, 0, 1)
+	if choca.length() < 0.45 and pelota.position.y < 0.6 and visita.velocity.length() > 1.0:
+		pelota.linear_velocity = choca.normalized() * 2.6 + Vector3(0, 0.7, 0)
 	if telescopio:      # se mira desde arriba de la cúpula: abajo tapan los tomates
 		camara.position.y = 12.5
 	else:
 		camara.position.y = 1.42 + (sin(Time.get_ticks_msec() * 0.0075) * 0.018 if m.length() > 0.2 and visita.is_on_floor() else 0.0)
 
+func _mueve_cuerpo(d: float) -> void:
+	var posa := not posado.is_empty()
+	cuerpo.visible = not telescopio
+	cuerpo.anima(d, 0.0 if posa else Vector2(visita.velocity.x, visita.velocity.z).length(), not posa and not visita.is_on_floor(), posa, posa and posado.acostado, mano != null)
+	if posa and posado.acostado:
+		cuerpo.transform = Transform3D(Basis(Vector3.UP, posado.hacia - giro.x) * Basis(Vector3.RIGHT, PI / 2.0), Vector3(0, 1.34, 0) + Basis(Vector3.UP, posado.hacia - giro.x) * Vector3(0, 0, -1.25))
+	else:      # de pie gira con la mirada; sentado, el cuerpo se queda y gira la cabeza
+		cuerpo.transform = Transform3D(Basis(Vector3.UP, posado.hacia - giro.x if posa else 0.0), Vector3(0, 0.16 if posa else 0.0, 0.0))
+
 func _process(d: float) -> void:
 	hora = _hora()
+	p.subtitulo.anchor_top = 0.62 if p.elige.visible else 0.74
+	p.subtitulo.anchor_bottom = p.subtitulo.anchor_top + 0.06
+	naranja -= d
+	if not canasta.is_empty() and not Plaza.adentro(visita.position) and visita.position.z > -2.2:
+		canasta.clear()
+		monedas(0)
+		dice(plaza.de("chispa"), "¡Ey! Eso se paga primero. Tranquilo, ya lo devolví al estante.")
 	eclipse.hora = hora
 	mundo.bulto.visible = eclipse.postura == "dormir"
 	if Engine.get_process_frames() % 120 == 0:
@@ -636,6 +943,10 @@ func _acompaña(d: float) -> void:
 		eclipse.pone_cara("sorpresa", 2.5)
 		dice_eclipse(Frases.de(["¡Qué linda tu casa! Permiso.", "Así que aquí vives. Me gusta mucho.", "Se nota que la arreglaste tú. Tiene onda."]))
 		comenta = 9.0
+	elif eclipse.sigue and eclipse.position.x < -20.0 and suma("plaza"):
+		recorda("pasearon por la plaza")
+		dice_eclipse(Frases.de(["¡La plaza! Ven, te presento a todos. Esa es Nona.", "Acá siempre hay movimiento. ¿Vamos al súper?"]))
+		comenta = 12.0
 	# si la persona está en su casa y ya son amigos, un día cualquiera llega con un regalo
 	elif not visito and not eclipse.sigue and not duerme and tareas.actual == "" and int(recuerdos.amistad) >= 4 and visita.position.x > 24.0 and "sorpresa" not in tareas.dia().hechas:
 		toco += d
@@ -660,6 +971,8 @@ func _comentario() -> String:
 			if n in Frases.MUEBLES and n not in comentados and eclipse.position.distance_to(mia.nodos[k].global_position) < 3.2:
 				comentados[n] = true
 				return Frases.MUEBLES[n]
+	if eclipse.position.x < -18.0 and randf() < 0.7:
+		return Frases.de(Frases.SOLO["comprar" if Plaza.adentro(eclipse.position) else "plaza"])
 	if posado.size() and randf() < 0.6:
 		return Frases.de(Frases.SOLO["sentado"])
 	return Frases.de(Frases.SOLO.get(eclipse.postura, Frases.SOLO["quieto"]))
@@ -683,13 +996,17 @@ func _empieza_ia() -> void:
 func _ahora(extra := "") -> String:
 	var h := int(hora)
 	var s := "Son las %d:%02d. " % [h, int((hora - h) * 60.0)]
+	if con != eclipse:
+		return s + "Eres %s. Quien te habla tiene %d monedas%s. %s" % [con.datos.oficio, recuerdos.monedas, " y está %s" % Trabajos.NOMBRES[trabajos.actual].to_lower().replace("repartir", "repartiendo").replace("reponer", "reponiendo").replace("atender", "atendiendo") if trabajos.actual != "" else "", extra]
 	if eclipse.sigue:
-		s += "Vas acompañando a tu visita. " + ("Están en la casa de tu visita, que tiene %s. " % _mi_casa() if mia.adentro(visita.position) else "")
+		s += "Vas acompañando a tu visita. " + ("Están en la plaza, cerca del supermercado. " if eclipse.position.x < -18.0 else "") + ("Están en la casa de tu visita, que tiene %s. " % _mi_casa() if mia.adentro(visita.position) else "")
 	else:
 		s += "Ahora %s. " % eclipse.haciendo
 	s += "Te sientes %s. " % eclipse.como_esta()
 	if tareas.actual != "":
 		s += "Están en esto juntos: %s. " % str(Tareas.TEXTO[tareas.actual][0]).to_lower()
+	if recuerdos.has("ultimo_trabajo") and trabajos.actual == "" and not recuerdos.trabajos.is_empty():
+		s += "Tu visita %s. " % recuerdos.ultimo_trabajo
 	return s + extra
 
 func _mi_casa() -> String:
@@ -698,13 +1015,15 @@ func _mi_casa() -> String:
 		l.append(mia.nombre(k).to_lower())
 	return ", ".join(l.slice(0, 5)) if not l.is_empty() else "todavía nada adentro"
 
-func _empieza() -> void:
+func _empieza(quien: Node3D = eclipse) -> void:
 	hablando = true
-	eclipse.hablando = true
+	con = quien
+	con.hablando = true
+	_voz_de(con)
 	cierra_en = -1.0
 	comenta = 20.0
 	escribi = 0
-	var dormia := eclipse.postura == "dormir"
+	var dormia := con == eclipse and eclipse.postura == "dormir"
 	if dormia:
 		eclipse.despertar()
 		eclipse.pone_cara("sueño", 25.0)
@@ -714,8 +1033,21 @@ func _empieza() -> void:
 	p.escribe.text = ""
 	p.escribe.grab_focus()
 	p.micro.visible = estado.get("oye", false)
-	charlas += 1
 	var n: String = recuerdos.nombre
+	p.escribe.placeholder_text = "Escríbele algo a " + nombre_de(con)
+	if con != eclipse:
+		if hay_ia():
+			if not conocidos.has(con.quien):
+				puente.di({"que": "empieza", "con": con.quien, "es": con.datos.es, "nombre": n})
+			else:
+				puente.di({"que": "con", "con": con.quien})
+		_botones()
+		con.hace("saluda", 1.6)
+		_habla(Frases.de(con.datos.hola) if not conocidos.has(con.quien) else Frases.de(["¿Sí?", "Dime.", "¿Qué necesitas?"] + con.datos.hola))
+		conocidos[con.quien] = true
+		return
+	puente.di({"que": "con", "con": "eclipse"})
+	charlas += 1
 	if n == "":
 		p.escribe.placeholder_text = "Escribe tu nombre o un apodo"
 		p.pone_botones([])
@@ -742,6 +1074,20 @@ func _empieza() -> void:
 
 func _botones() -> void:
 	var l := []
+	for id in recuerdos.mochila.keys().slice(0, 4):
+		l.append(["Darle " + str(Plaza.PRODUCTOS.get(id, ["Naranja lunar"])[0]).to_lower(), _hace.bind("da:" + id, "")])
+	if con != eclipse:
+		match con.quien:
+			"cobre", "bulon", "chispa":
+				l.push_front(["¿Tienes trabajo?", _hace.bind("trabajo", "¿Tienes trabajo para mí?")])
+			"pixel":
+				l.push_front(["¿A qué juegas?", _hace.bind("juega", "¿A qué estás jugando?")])
+			"nona":
+				l.push_front(["Cuéntame una historia", _hace.bind("historia", "Cuéntame una historia")])
+		l.append(["Chócala", _hace.bind("choca", "¡Chócala!")])
+		l.append(["Bailar", _hace.bind("baila", "¡Bailemos!")])
+		p.pone_botones(l)
+		return
 	if en_mano in ["tomate", "flor"] and tareas.actual == "":
 		l.append(["Darle el tomate" if en_mano == "tomate" else "Darle la flor", _hace.bind("regalo", "")])
 	if tareas.actual == "":
@@ -770,6 +1116,12 @@ func _hace(q: String, dicho: String) -> void:
 
 ## Hace lo pedido y devuelve [lo que contesta sin IA, lo que tiene que saber la IA]
 func _accion(q: String) -> Array:
+	if q.begins_with("da:"):
+		return _da(q.substr(3))
+	if q == "trabajo" and con == eclipse:
+		return ["¿Buscas monedas? En la plaza hay un tablero con trabajos. Es por el túnel de la izquierda.", "Te preguntan por trabajo: dile que en la plaza, por el túnel de la izquierda del jardín, hay un tablero con trabajos que se pagan en el día."]
+	if con != eclipse:
+		return _accion_vecino(q)
 	var noche := hora >= 23.4 or hora < 6.8
 	if q in ["invita", "sigue", "baila", "ayuda"] and noche:
 		eclipse.pone_cara("sueño", 8.0)
@@ -783,6 +1135,7 @@ func _accion(q: String) -> Array:
 			if o == "":
 				eclipse.pone_cara("cariño")
 				return ["Por hoy ya hicimos todo, gracias a ti. Ahora toca descansar. ¿Nos sentamos un rato?", "Hoy ya hicieron juntos todo lo que había que hacer: dale las gracias y dile que ahora toca descansar."]
+			trabajos.deja()
 			tareas.empieza(o)
 			eclipse.pone_cara("feliz")
 			eclipse.hace("asiente", 1.2)
@@ -832,6 +1185,43 @@ func _accion(q: String) -> Array:
 			get_tree().create_timer(0.35).timeout.connect(func() -> void: suena("golpe", 2.2))
 	return [Frases.de(Frases.CONTESTA.get(q, ["Bueno."])), {"baila": "Están bailando juntos.", "choca": "Chocaron las manos.", "sienta": "Se sientan un rato."}.get(q, "")]
 
+func _da(id: String) -> Array:
+	var que := str(Plaza.PRODUCTOS.get(id, ["Naranja lunar"])[0]).to_lower()
+	_gasta(id)
+	con.hace("salta", 1.4)
+	con.pone_cara("cariño", 8.0)
+	if con == eclipse:
+		eclipse.alegra(0.25)
+		if suma("regalo_" + id):
+			recorda("te regaló: " + que)
+		var rico: bool = id in ["sopa", "libro", "naranja"]
+		return ["¡%s! ¿Cómo supiste que me encanta?" % que.capitalize() if rico else Frases.de(Frases.CONTESTA["regalo"]), "Te acaba de regalar esto: %s." % que]
+	var fav: bool = con.datos.gusta == id
+	return ["¡%s! Es mi favorito en todo el sistema solar. ¡Gracias!" % que.capitalize() if fav else Frases.de(Vecino.GRACIAS), "Te acaba de regalar esto: %s.%s" % [que, " Es tu favorito." if fav else ""]]
+
+func _accion_vecino(q: String) -> Array:
+	match q:
+		"trabajo":
+			var cual: String = {"cobre": "reparto", "bulon": "bodega", "chispa": "caja"}.get(con.quien, "")
+			if cual == "":
+				return ["¿Trabajo? Mira el tablero de la entrada, o pregúntales a Chispa, Bulón o Cobre.", "Te preguntan por trabajo: dile que mire el tablero de la entrada de la plaza."]
+			if trabajos.actual == cual:
+				return ["Ya estás en eso: " + trabajos.queda().to_lower() + ".", "Ya está haciendo ese trabajo."]
+			tareas.limpia()
+			_termina.call_deferred(false)
+			(func() -> void: trabajos.empieza(cual)).call_deferred()
+			return ["¡Dale!", "Acabas de darle un trabajo."]
+		"juega":
+			return [Frases.de(Frases.JUEGA), ""]
+		"historia":
+			return [Frases.de(Frases.HISTORIAS), ""]
+		"choca", "baila", "saluda", "salta":
+			con.hace(q, {"baila": 6.0, "choca": 1.5}.get(q, 2.0))
+			if q == "choca":
+				get_tree().create_timer(0.35).timeout.connect(func() -> void: suena("golpe", 2.2))
+			return [Frases.de(Frases.CONTESTA[q]), {"baila": "Están bailando juntos.", "choca": "Chocaron las manos."}.get(q, "")]
+	return ["", ""]
+
 func _manda(texto: String) -> void:
 	texto = texto.strip_edges()
 	if texto == "":
@@ -840,7 +1230,7 @@ func _manda(texto: String) -> void:
 		_corta_ia()
 	p.escribe.text = ""
 	cierra_en = -1.0
-	if recuerdos.nombre == "":
+	if recuerdos.nombre == "" and con == eclipse:
 		recuerdos.nombre = _saca_nombre(texto)
 		mia.letrero.text = recuerdos.nombre
 		guarda()
@@ -853,6 +1243,10 @@ func _manda(texto: String) -> void:
 	escribi += 1
 	var q := Frases.pedido(texto)
 	var r := _accion(q) if q != "" else ["", ""]
+	if r[0] == "":      # a los vecinos no todo se les puede pedir: eso lo contestan conversando
+		q = ""
+	if not hablando:
+		return
 	if q != "":
 		_botones()
 	else:
@@ -890,6 +1284,8 @@ static func _saca_nombre(t: String) -> String:
 	return t.capitalize() if t == t.to_lower() else t
 
 func _sin_ia(t: String) -> String:
+	if con != eclipse:
+		return Frases.de(con.datos.dice)
 	var q := t.to_lower()
 	for k in Frases.SIN_IA:
 		for x in k.split("|"):
@@ -910,7 +1306,7 @@ func _llega(d: Dictionary) -> void:
 			if d.has("trozo"):
 				esperando = false
 				if llego == "":
-					eclipse.gesto = ""
+					con.gesto = ""
 					letras = 0.0
 				llego += str(d.trozo)
 				p.dice.text = llego
@@ -924,8 +1320,8 @@ func _llega(d: Dictionary) -> void:
 				else:
 					var c := Frases.cara_de(str(d.texto))
 					if c != "":
-						eclipse.pone_cara(c)
-						if c == "feliz" and "jaja" in str(d.texto).to_lower():
+						con.pone_cara(c)
+						if c == "feliz" and con == eclipse and "jaja" in str(d.texto).to_lower():
 							eclipse.hace("ríe", 1.6)
 		"voz":
 			if hablando and int(d.n) == turno or int(d.n) == -1:
@@ -966,8 +1362,8 @@ func _habla(t: String) -> void:
 	voces.clear()
 	voz3d.stop()
 	var c := Frases.cara_de(t)
-	if c != "" and eclipse.cara_dura <= 0.0:
-		eclipse.pone_cara(c)
+	if c != "" and con.cara_dura <= 0.0:
+		con.pone_cara(c)
 	if con_voz():
 		puente.di({"que": "calla"})
 		puente.di({"que": "di", "n": turno, "texto": t})
@@ -975,11 +1371,11 @@ func _habla(t: String) -> void:
 func _escribe_de_a_poco(d: float) -> void:
 	if not p.panel.visible:
 		return
-	p.quien.text = "Eclipse  ·  " + eclipse.como_esta()
+	p.quien.text = nombre_de(con) + "  ·  " + con.como_esta()
 	if esperando:      # mientras piensa, se nota que está pensando
 		espera += d
-		if espera > 0.5 and eclipse.gesto == "":
-			eclipse.hace("piensa", 60.0)
+		if espera > 0.5 and con.gesto == "":
+			con.hace("piensa", 60.0)
 		p.dice.visible_characters = -1
 		p.dice.text = (PIENSA[turno % PIENSA.size()] if espera > 1.1 else ".".repeat(1 + int(espera * 4.0) % 3))
 		return
@@ -994,21 +1390,25 @@ func _escribe_de_a_poco(d: float) -> void:
 	var n := int(letras)
 	if n > p.dice.visible_characters and not con_voz():
 		if n / 3 != p.dice.visible_characters / 3:
-			suena("blip", randf_range(0.92, 1.12))
-		eclipse.voz = 1.0
+			suena("blip", randf_range(0.92, 1.12) * (1.0 if con == eclipse else float(con.datos.tono)))
+		con.voz = 1.0
 	p.dice.visible_characters = n
 
 func _termina(despide := true) -> void:
 	hablando = false
-	eclipse.hablando = false
-	if eclipse.gesto == "piensa":
-		eclipse.gesto = ""
+	con.hablando = false
+	if con.gesto == "piensa":
+		con.gesto = ""
 	p.panel.visible = false
 	if esperando:
 		_corta_ia()
 	if oyendo:
 		puente.di({"que": "no-oye"})
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if con != eclipse:
+		con = eclipse
+		guarda()
+		return
 	if hay_ia() and escribi >= 2:
 		puente.di({"que": "recuerda"})
 	if despide and recuerdos.nombre != "" and not eclipse.sigue and tareas.actual == "" and charlas % 2 == 1:
@@ -1035,11 +1435,13 @@ func _otra_voz() -> void:
 			sobre.append(m / 32768.0)
 	voz3d.stream = s
 	voz3d.pitch_scale = 0.87 if d.get("aguda", false) else 1.0
+	if habla_quien != eclipse:
+		voz3d.pitch_scale = float(habla_quien.datos.tono)
 	voz3d.play()
 
 func _suena_la_voz() -> void:
 	if voz3d.playing and not sobre.is_empty():
-		eclipse.voz = maxf(eclipse.voz, clampf(sobre[clampi(int(voz3d.get_playback_position() * 30.0), 0, sobre.size() - 1)] * 2.6, 0.0, 1.0))
+		habla_quien.voz = maxf(habla_quien.voz, clampf(sobre[clampi(int(voz3d.get_playback_position() * 30.0), 0, sobre.size() - 1)] * 2.6, 0.0, 1.0))
 
 func _escucha() -> void:
 	if oyendo:
@@ -1069,7 +1471,7 @@ func _oye(d: Dictionary) -> void:
 
 # ---------------------------------------------------------------- recuerdos
 func _nuevos() -> Dictionary:
-	return {"nombre": "", "visitas": 0, "notas": [], "juntos": [], "amistad": 0, "tuerca": false, "voz": true, "musica": false, "ultima": 0}
+	return {"nombre": "", "visitas": 0, "notas": [], "juntos": [], "amistad": 0, "tuerca": false, "voz": true, "musica": false, "ultima": 0, "monedas": 40, "mochila": {}, "trabajos": {}, "ropa": "f0ece4", "ropas": ["f0ece4"]}
 
 func _lee() -> void:
 	recuerdos = _nuevos()
@@ -1089,7 +1491,7 @@ func guarda() -> void:
 ## Borra lo que sabe de la persona. La casa y los muebles se quedan.
 func _borra_recuerdos() -> void:
 	var casa: Dictionary = mia.datos
-	recuerdos = _nuevos().merged({"visitas": 1, "casa": casa, "tuerca": recuerdos.tuerca, "voz": recuerdos.voz, "musica": recuerdos.musica, "antes": 0}, true)
+	recuerdos = _nuevos().merged({"visitas": 1, "casa": casa, "tuerca": recuerdos.tuerca, "monedas": recuerdos.monedas, "mochila": recuerdos.mochila, "ropa": recuerdos.ropa, "ropas": recuerdos.ropas, "voz": recuerdos.voz, "musica": recuerdos.musica, "antes": 0}, true)
 	nota_mia = -1
 	mia.letrero.text = "Tu casa"
 	puente.di({"que": "empieza"})
@@ -1099,7 +1501,7 @@ func _borra_recuerdos() -> void:
 func _abre_cuaderno() -> void:
 	var s := "Visitas: %d\nMi visita se llama: %s\n" % [recuerdos.visitas, recuerdos.nombre if recuerdos.nombre != "" else "todavía no sé"]
 	if recuerdos.nombre != "":
-		s += "Nosotros: %s\n" % amistad()
+		s += "Nosotros: %s\n" % _en_yo(amistad())
 	s += "\nHoy %s.\n" % " y ".join(Frases.hoy().map(Frases.hoy_yo))
 	if not recuerdos.juntos.is_empty():
 		s += "\nLo que hemos hecho juntos:\n– " + "\n– ".join(recuerdos.juntos.map(_en_yo)) + "\n"
@@ -1108,7 +1510,7 @@ func _abre_cuaderno() -> void:
 	_abre(p.cuaderno)
 
 static func _en_yo(q: String) -> String:
-	for c in [["regaron", "regamos"], ["cocinaron", "cocinamos"], ["arreglaron", "arreglamos"], ["encontraron", "encontramos"], ["se dieron", "nos dimos"], ["le regalaste", "le regalé"], ["te regaló", "me regaló"], ["de tu jardín", "de mi jardín"], ["visitaste", "visité"], ["te gustó", "me gustó"]]:
+	for c in [["recién se conocen", "recién nos conocemos"], ["ya son amigos", "ya somos amigos"], ["son muy buenos amigos y se tienen confianza", "somos muy buenos amigos"], ["pasearon", "paseamos"], ["regaron", "regamos"], ["cocinaron", "cocinamos"], ["arreglaron", "arreglamos"], ["encontraron", "encontramos"], ["se dieron", "nos dimos"], ["le regalaste", "le regalé"], ["te regaló", "me regaló"], ["de tu jardín", "de mi jardín"], ["visitaste", "visité"], ["te gustó", "me gustó"]]:
 		q = q.replace(c[0], c[1])
 	return q
 
@@ -1122,7 +1524,7 @@ func _hojas() -> void:
 	p.ajustes = p.hoja("La IA y la voz", [])
 
 func _menu() -> void:
-	p.llena(p.menu, "Caminar: W A S D   ·   Mirar: mouse   ·   Saltar: espacio\nUsar y hablar: E   ·   Cambiar un mueble: C   ·   Hablarle con la voz: Tab\n\nTu casa está al otro lado del túnel de vidrio: elige los muebles y los colores, e invita a Eclipse.\n\nEclipse vive con la hora de tu PC. La IA solo se usa cuando le hablas, y lo que recuerda queda en este PC: míralo o bórralo en su cuaderno, en el escritorio del taller.", [
+	p.llena(p.menu, "Caminar: W A S D   ·   Mirar: mouse   ·   Saltar: espacio\nUsar y hablar: E   ·   Cambiar un mueble: C   ·   Mochila: Q   ·   Hablar con la voz: Tab\n\nPor el túnel de la derecha está tu casa: elige muebles y colores, e invita a Eclipse. Por el de la izquierda está la plaza, con el súper, los vecinos y trabajos para ganar monedas. Son monedas del juego: no se compran.\n\nLa IA solo se usa cuando le hablas a alguien, y lo que Eclipse recuerda queda en este PC: míralo o bórralo en su cuaderno, en el escritorio de su taller.", [
 		["Seguir", func() -> void: _cierra(p.menu)], ["La IA y la voz", _ajustes], ["Música: sí" if recuerdos.musica else "Música: no", func() -> void:
 			recuerdos.musica = not recuerdos.musica
 			sonidos.pone_musica(recuerdos.musica)
@@ -1177,6 +1579,7 @@ func _cual(q: String) -> void:
 		_empieza_ia()
 
 func _abre(q: Control) -> void:
+	p.subtitulo.modulate.a = minf(p.subtitulo.modulate.a, 1.0 if q == p.elige and trabajos.actual == "caja" else 0.0)
 	q.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
