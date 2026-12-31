@@ -535,7 +535,7 @@ func _pelota() -> void:
 	pelota.add_child(f)
 	Piezas.bola(pelota, 0.17, Piezas.mat(Color("f3f5fa"), 0.0, 0.5))
 	for v in [Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(1, 0.4, 0), Vector3(-1, 0.4, 0.2), Vector3(0.2, -0.3, 1), Vector3(-0.1, 0.3, -1)]:
-		Piezas.bola(pelota, 0.075, Piezas.mat(Color("f08a3c")), v.normalized() * 0.115, Vector3.ONE, 12)
+		Piezas.bola(pelota, 0.075, Piezas.mat(Color("f08a3c")), v.normalized() * 0.101, Vector3.ONE, 14)
 	pelota.position = Vector3(2.5, 0.2, 9.6)
 	add_child(pelota)
 	pelota.add_collision_exception_with(visita)
