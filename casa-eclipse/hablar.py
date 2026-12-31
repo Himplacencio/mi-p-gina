@@ -31,8 +31,20 @@ def programa(nombre):
     c = importlib.machinery.SourceFileLoader(nombre.replace("-", "_"), ruta)
     m = importlib.util.module_from_spec(importlib.util.spec_from_loader(c.name, c)); c.exec_module(m); return m
 
-def conmigo():      # lo que se enciende muere con este puente, también si lo cierran a la fuerza
-    ctypes.CDLL(None).prctl(1, signal.SIGTERM)
+_nacer = queue.Queue()
+def _partera():
+    while True:
+        orden, extra, vuelve = _nacer.get()
+        try: vuelve.put(subprocess.Popen(orden, preexec_fn=lambda: ctypes.CDLL(None).prctl(1, signal.SIGTERM), **extra))
+        except OSError as e: vuelve.put(e)
+threading.Thread(target=_partera, daemon=True).start()
+
+def enciende(orden, **extra):
+    """Un programa que muere con este puente, también si lo cierran a la fuerza. Linux lo cuenta por hilo (el programa muere al terminar el hilo que lo
+    encendió, no el puente entero): por eso los enciende siempre el mismo hilo, que no termina."""
+    v = queue.Queue(); _nacer.put((orden, extra, v)); p = v.get()
+    if isinstance(p, OSError): raise p
+    return p
 
 # ------------------------------------------------------------------ quién es Eclipse
 QUIEN = """Eres Eclipse. Vives en una casita redonda en la Luna, con un jardín bajo una cúpula de vidrio, un taller y un telescopio. Esto es un juego y alguien vino a visitarte: conversan en persona, como amigos.
@@ -78,8 +90,8 @@ class IA:
             if not self.p or self.p.poll() is not None:
                 with socket.socket() as s: s.bind(("127.0.0.1", 0)); self.puerto = s.getsockname()[1]
                 n = os.cpu_count() or 4
-                self.p = subprocess.Popen([os.environ.get("CASA_MOTOR") or self.m.motor(), "-m", self.archivo, "--host", "127.0.0.1", "--port", str(self.puerto), "-c", "6144", "-np", "1", "-ngl", "99", "-t", str(max(2, min(8, n if n <= 4 else n // 2))), "--jinja"],
-                                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=open(os.path.join(AQUI, "motor.log"), "w"), preexec_fn=conmigo)
+                self.p = enciende([os.environ.get("CASA_MOTOR") or self.m.motor(), "-m", self.archivo, "--host", "127.0.0.1", "--port", str(self.puerto), "-c", "6144", "-np", "1", "-ngl", "99", "-t", str(max(2, min(8, n if n <= 4 else n // 2))), "--jinja"],
+                                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=open(os.path.join(AQUI, "motor.log"), "w"))
             u = f"http://127.0.0.1:{self.puerto}"; tope = time.time() + 120
             while time.time() < tope:
                 if self.p.poll() is not None: raise OSError("el motor no encendió")
@@ -187,7 +199,7 @@ class Voz:
                 l = self.trae(); f = self.archivo()
                 if not f: continue
                 if not self.p or self.p.poll() is not None:      # se queda encendido: cargar la voz toma más que hablar
-                    self.p = subprocess.Popen([str(l.PIPER), "--model", str(f), "--length_scale", "0.95", *l.PIPER_AJUSTES, "--json-input", "--quiet"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, preexec_fn=conmigo)
+                    self.p = enciende([str(l.PIPER), "--model", str(f), "--length_scale", "0.95", *l.PIPER_AJUSTES, "--json-input", "--quiet"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
                 self.n += 1; wav = os.path.join(self.dir, f"{self.n % 40}.wav")
                 self.p.stdin.write(json.dumps({"text": l.para_decir(texto), "output_file": wav}) + "\n"); self.p.stdin.flush(); self.p.stdout.readline()
                 if corta == self.corta: manda(de="voz", n=n, wav=wav, aguda=not self.propia())
@@ -201,7 +213,7 @@ class Voz:
         if not l or not l.puede_escuchar(): return manda(de="oye", error="No encontré el micrófono o el reconocimiento de voz.")
         import array, math
         try:
-            o = l.Oido(16000); g = subprocess.Popen(["pw-record", "--raw", "--rate", "16000", "--channels", "1", "--format", "s16", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, preexec_fn=conmigo)
+            o = l.Oido(16000); g = enciende(["pw-record", "--raw", "--rate", "16000", "--channels", "1", "--format", "s16", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         except OSError: return manda(de="oye", error="No pude abrir el micrófono.")
         self.oyendo = True; ultimo = ""; quieto = 0; pico = 0.
         manda(de="oye", listo=True)

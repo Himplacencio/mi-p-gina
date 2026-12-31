@@ -24,7 +24,8 @@ if not r["bien"]: print(open(d + "/motor.log").read()[-1500:]); sys.exit(1)
 tiempos = []; largo = 0; n = 0
 def di(q, ahora=""):
     global n, largo; n += 1; r = pide("habla", que="habla", n=n, texto=q, ahora=AHORA.format(ahora).strip()); tiempos.append((r.get("primero", 99), r.get("tarda", 99))); largo += len(r["texto"]); return r
-print("\n== charla")
+if not di("hola")["texto"] or not di("como estas")["texto"]: print("no contesta dos veces seguidas"); print(open(d + "/motor.log").read()[-1500:]); sys.exit(1)
+tiempos.clear(); largo = 0; nueva(); print("\n== charla")
 for q, a in CHARLA: r = di(q, a); print(f"- {q}\n    {r['texto']}  ({r.get('primero')} / {r.get('tarda')} s) {r.get('error', '')}")
 print("recuerda:", pide("recuerda", que="recuerda")["nota"]); print("\n== preguntas"); bien = 0
 for i, (q, ok) in enumerate(SABE):
