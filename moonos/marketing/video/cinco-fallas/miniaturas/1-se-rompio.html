@@ -1,0 +1,17 @@
+<meta charset=utf8><link rel=stylesheet href=base.css><style>body{background:radial-gradient(820px 640px at 76% 46%,#e0344f 0,#7c1230 42%,#1a0713 100%)}
+.pan{box-shadow:0 0 0 3px #ff9aa8}.s{position:absolute;inset:0;background:url(p.png) center/100% 100%;filter:brightness(1.12) saturate(1.5)}.base{background:linear-gradient(#f3cdd4,#a35c6c)}</style>
+<div class=lap style="left:596px;top:150px;width:720px;transform:rotate(-5deg)"><div class=pan id=pan><svg id=c viewBox="0 0 692 389" style="position:absolute;inset:0;width:100%;height:100%;z-index:3"></svg></div><div class=base></div></div>
+<div class=t style="top:66px"><div style="font-size:128px">SE<br>ROMPIÓ</div><div style="font-size:262px;color:#ffd84d;line-height:.9;margin-top:6px;letter-spacing:-.06em">46</div><div style="font-size:128px;color:#ffd84d;margin-top:2px">VECES</div></div>
+<script>
+let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647;
+const W=692,H=389,X=400,Y=190,pan=document.getElementById('pan'),c=document.getElementById('c');
+// pedazos: la pantalla se parte en gajos desde el golpe y cada uno se corre un poco
+const N=11,A=[];for(let i=0;i<N;i++)A.push((i+R()*.55)*2*Math.PI/N);
+const P=(a,r)=>[X+Math.cos(a)*r,Y+Math.sin(a)*r];let h='';
+for(let i=0;i<N;i++){const a=A[i],b=A[(i+1)%N]+(i==N-1?2*Math.PI:0),pts=[[X,Y],P(a,900),P((a+b)/2,1300),P(b,900)].map(p=>`${p[0]/W*100}% ${p[1]/H*100}%`).join(',');
+ const d=document.createElement('div');d.className='s';const m=(a+b)/2,k=5+R()*15;d.style.cssText=`clip-path:polygon(${pts});transform:translate(${Math.cos(m)*k}px,${Math.sin(m)*k}px) rotate(${(R()-.5)*5}deg)`;pan.prepend(d);
+ // grieta en zigzag
+ let q=`M${X} ${Y}`,r=0,an=a;while(r<760){r+=26+R()*46;const e=P(a+(R()-.5)*.1,r);q+=`L${e[0]} ${e[1]}`}
+ h+=`<path d="${q}" stroke="#05070d" stroke-width="6" fill="none"/><path d="${q}" stroke="#fff" stroke-width="1.9" fill="none" opacity=".95"/>`}
+for(const r of [34,74,132]){for(let i=0;i<N;i++){if(R()<.25)continue;const a=P(A[i],r*(.85+R()*.3)),b=P(A[(i+1)%N]+(i==N-1?2*Math.PI:0),r*(.85+R()*.3));h+=`<path d="M${a}L${b}" stroke="#fff" stroke-width="1.5" opacity=".8"/>`}}
+h+=`<circle cx="${X}" cy="${Y}" r="15" fill="#05070d"/>`;c.innerHTML=h;</script>
