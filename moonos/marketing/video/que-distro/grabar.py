@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Graba escenas sueltas de MoonOS o PlanckOS en una máquina virtual, a 30 cuadros por segundo.   grabar.py <moonos|planck> <iso> <carpeta>
+"""Graba escenas sueltas de MoonOS o PlanckOS en una máquina virtual, a 30 cuadros por segundo.   grabar.py <moonos|planck> <iso> <carpeta> [k/n: solo una parte de las escenas]
 La ventana de QEMU se abre en una pantalla virtual y ffmpeg la graba. Cada escena queda en <nombre>.mp4 y <nombre>.json (por dónde pasó el mouse, que se dibuja al montar).
 «vel»: la escena se graba más lenta (animaciones y mouse) y se acelera al montar, porque la máquina virtual no tiene tarjeta de video. Las órdenes van por una consola de más, sin tocar la ISO."""
 import base64, json, os, re, signal, socket, subprocess, sys, time, traceback
 que, iso, d = sys.argv[1], os.path.abspath(sys.argv[2]), os.path.abspath(sys.argv[3]); os.makedirs(d, exist_ok=True)
-W, H = 1920, 1080; D = os.environ["DISPLAY"]; MOON = que == "moonos"; U = "liveuser" if MOON else "planck"
+PK, PN = map(int, (sys.argv[4] if len(sys.argv) > 4 else "0/1").split("/")); W, H = 1920, 1080; D = os.environ["DISPLAY"]; MOON = que == "moonos"; U = "liveuser" if MOON else "planck"
 OJO = "[Unit]\nDescription=Consola\n[Service]\nEnvironment=SYSTEMD_PAGER=cat PAGER=cat LANG=C.UTF-8 TERM=dumb\nExecStart=/bin/bash -c 'stty -echo; echo OJO-LISTO; cat | bash'\nStandardInput=tty-force\nStandardOutput=tty\nStandardError=tty\nTTYPath=/dev/ttyS0\nRestart=always\n"
 cred = lambda n, t: f"value=io.systemd.credential.binary:{n}={base64.b64encode(t.encode()).decode()}"
 SM = "type=11," + cred("systemd.extra-unit.ojo.service", OJO) + "," + cred("systemd.unit-dropin.multi-user.target", "[Unit]\nWants=ojo.service\n") + "," + cred("systemd.unit-dropin.graphical.target", "[Unit]\nWants=ojo.service\n")
-o = ["qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-smp", "4", "-m", "6144" if MOON else "2048", "-machine", "q35", "-smbios", SM, "-device", f"virtio-vga,xres={W},yres={H}", "-display", "gtk,zoom-to-fit=off,show-menubar=off,show-tabs=off",
+o = ["qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-smp", "4", "-m", "6144" if MOON else "2048", "-machine", "q35", "-smbios", SM, "-device", f"virtio-vga,xres={W},yres={H}", "-display", "gtk,full-screen=on,zoom-to-fit=off,show-menubar=off,show-tabs=off",
      "-nic", "user,model=virtio-net-pci", "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd", "-device", "intel-hda", "-audiodev", "none,id=a", "-device", "hda-duplex,audiodev=a",
      "-chardev", f"socket,id=s,path={d}/s,server=on,wait=off,logfile={d}/serie.txt", "-serial", "chardev:s", "-qmp", f"unix:{d}/q,server,nowait", "-drive", f"file={iso},format=raw,if=none,id=u,readonly=on", "-device", "usb-storage,drive=u,removable=on,bootindex=1"]
 if MOON: o += ["-drive", "file=fat:/tmp/demo,format=raw,if=virtio,readonly=on"]
@@ -72,6 +72,13 @@ def corta():
     global rec, vel
     p, rec, = rec, None; p.stdin.write(b"q"); p.stdin.flush(); p.wait(20); json.dump({"vel": vel, "mouse": log}, open(f"{d}/{p.n}.json", "w")); vel = 1
 _v = [1]
+def tamano():      # QEMU le dice al sistema el tamaño de su ventana, que al principio es otro: se pone a mano y se comprueba
+    for _ in range(12):
+        print((sesion("kscreen-doctor output.1.mode.1920x1080@60; kscreen-doctor -o | head -8") if MOON else sesion("export XAUTHORITY=/home/planck/.Xauthority; xrandr --output $(xrandr | awk '/ connected/{print $1; exit}') --mode 1920x1080; xrandr | head -3"))[1][:300], flush=True); time.sleep(5)
+        orden("screendump", filename=f"{d}/x.ppm"); time.sleep(.6); s = open(f"{d}/x.ppm", "rb").read(20).split()[1:3]; print("pantalla", s, flush=True); os.remove(f"{d}/x.ppm")
+        if s == [b"1920", b"1080"]: return
+        time.sleep(4)
+    vm.terminate(); sys.exit("la pantalla no quedó en 1920x1080")
 def animaciones(v):
     if MOON and v != _v[0]:
         _v[0] = v; sesion(f"kwriteconfig6 --notify --file kdeglobals --group KDE --key AnimationDurationFactor {v}; busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure"); time.sleep(1.5)
@@ -89,7 +96,7 @@ if MOON:
         while time.time() < fin and not espera(rb"OJO-LISTO", 2): pass
         while time.time() < fin and hace("pgrep -u liveuser -x plasmashell")[0] != 0: time.sleep(2)
         time.sleep(22)
-    escena(arranque); print(hace("mount -o ro /dev/vda1 /mnt; ls /mnt; cat /etc/os-release | head -3; free -m")[1]); time.sleep(25); sesion("bash /mnt/preparar.sh; bash /mnt/general.sh; python3 - <<'P'\nimport json,os\nf=os.path.expanduser('~/.config/moonos/luna.json');c=json.load(open(f));c['ia']=False;json.dump(c,open(f,'w'))\nP"); cierra()
+    escena(arranque); tamano(); print(hace("mount -o ro /dev/vda1 /mnt; ls /mnt; cat /etc/os-release | head -3; free -m")[1]); time.sleep(25); sesion("bash /mnt/preparar.sh; bash /mnt/general.sh; python3 - <<'P'\nimport json,os\nf=os.path.expanduser('~/.config/moonos/luna.json');c=json.load(open(f));c['ia']=False;json.dump(c,open(f,'w'))\nP"); cierra()
     Y = 1050
     def escritorio(): graba("escritorio"); esp(6)
     def dock():
@@ -125,7 +132,7 @@ if MOON:
     def pagina():
         app("moonos-cenit https://moonoslinux.com || cenit https://moonoslinux.com"); time.sleep(16); tecla("meta_l", "pgup"); time.sleep(2); graba("pagina"); esp(2); mueve(960, 600, .6); [(rueda(2, .08), esp(.35)) for _ in range(9)]; esp(1.5); corta(); print(sesion("ls /usr/local/bin | grep -i cenit")[1]); sesion("pkill firefox; pkill cenit; true"); time.sleep(2)
     def bloqueo(): graba("bloqueo"); esp(.5); tecla("meta_l", "l"); esp(6)
-    for x in (escritorio, dock, isla, fondos, hazlotuyo, noche, launchpad, barra, control, volver, actualizar, tienda, ventanas, musica, terminal, pagina, eclipse, steam, bloqueo): escena(x)
+    for x in (escritorio, dock, isla, fondos, hazlotuyo, noche, launchpad, barra, control, volver, actualizar, tienda, ventanas, musica, terminal, pagina, eclipse, steam, bloqueo)[PK::PN]: escena(x)
 else:
     def cierra(): hace("pkill -f planck-centro; pkill thunar; pkill Thunar; pkill firefox; pkill mousepad; pkill -f xfce4-terminal; true"); time.sleep(1.5); pon(1900, 560)
     def p_arranque():
@@ -133,7 +140,7 @@ else:
         while time.time() < fin and not espera(rb"OJO-LISTO", 2): pass
         while time.time() < fin and hace("pgrep -u planck -x xfce4-panel")[0] != 0: time.sleep(2)
         time.sleep(14)
-    escena(p_arranque); time.sleep(8); cierra(); print(hace("free -m; ls /usr/local/bin")[1])
+    escena(p_arranque); tamano(); time.sleep(5); cierra(); print(hace("free -m; ls /usr/local/bin")[1])
     def p_escritorio(): graba("p_escritorio"); esp(6)
     def p_menu(): graba("p_menu"); esp(.6); clic(24, 1055, 1.1); esp(1.6); mueve(140, 640, .7); mueve(140, 900, 1.1); esp(.8); mueve(470, 700, .6); esp(1.4); tecla("esc"); esp(.8)
     def p_centro():
@@ -147,6 +154,6 @@ else:
     def p_firefox():
         app("firefox https://moonoslinux.com"); time.sleep(28); graba("p_firefox"); esp(2); mueve(960, 600, .6); [(rueda(2, .1), esp(.4)) for _ in range(5)]; esp(1); corta(); cierra()
     def p_memoria():
-        time.sleep(10); app("xfce4-terminal --maximize --zoom=4"); time.sleep(4); graba("p_memoria"); esp(.8); escribe("free -h\n", .13); esp(4); corta(); cierra()
+        time.sleep(10); app("xfce4-terminal --maximize --zoom=3"); time.sleep(4); graba("p_memoria"); esp(.8); escribe("free -h\n", .13); esp(4); corta(); cierra()
     for x in (p_escritorio, p_menu, p_centro, p_paginas, p_ventanas, p_firefox, p_memoria): escena(x)
 vm.terminate()
