@@ -12,7 +12,11 @@ o = ["qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-smp", "4", "-m", "61
      "-nic", "user,model=virtio-net-pci", "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd", "-device", "intel-hda", "-audiodev", "none,id=a", "-device", "hda-duplex,audiodev=a",
      "-chardev", f"socket,id=s,path={d}/s,server=on,wait=off,logfile={d}/serie.txt", "-serial", "chardev:s", "-qmp", f"unix:{d}/q,server,nowait", "-drive", f"file={iso},format=raw,if=none,id=u,readonly=on", "-device", "usb-storage,drive=u,removable=on,bootindex=1"]
 if MOON: o += ["-drive", "file=fat:/tmp/demo,format=raw,if=virtio,readonly=on"]
-vm = subprocess.Popen(o); time.sleep(3)
+vm = subprocess.Popen(o)
+for _ in range(120):      # la primera vez la ventana tarda en abrirse
+    if os.path.exists(f"{d}/q") and os.path.exists(f"{d}/s"): break
+    time.sleep(.5)
+time.sleep(.5)
 q = socket.socket(socket.AF_UNIX); q.connect(f"{d}/q"); f = q.makefile("rw"); f.readline()
 ser = socket.socket(socket.AF_UNIX); ser.connect(f"{d}/s"); ser.settimeout(.3); buf = b""; N = 0
 def orden(x, **a):
