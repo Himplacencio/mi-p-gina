@@ -23,7 +23,10 @@ def frases(t):
 
 def pausas(np, a, sr, tope):
     """Recorta los silencios que pasan de `tope` y los de las puntas, cortando siempre en medio del silencio."""
-    n = int(sr * .01); a = a[:len(a) // n * n]; m = a.reshape(-1, n); e = np.sqrt((m ** 2).mean(1)); suena = np.flatnonzero(e > max(.004, e.max() * .025))
+    n = int(sr * .01); a = a[:len(a) // n * n]; m = a.reshape(-1, n); e = np.sqrt((m ** 2).mean(1)); si = e > max(.004, e.max() * .025)
+    for g in np.split(np.arange(len(e)), np.flatnonzero(np.diff(si)) + 1):      # un respiro o un chasquido suelto no corta el silencio
+        if si[g[0]] and len(g) < 5 and e[g].max() < e.max() * .08: si[g] = False
+    suena = np.flatnonzero(si)
     if not len(suena): return a[:0]
     i, f = max(0, suena[0] - 3), min(len(e), np.flatnonzero(e > e.max() * .05)[-1] + 11); partes = []; antes = suena[0]; desde = i; k = int(tope * 100); funde = np.linspace(0, 1, n)
     for s in suena[suena < f][1:]:
