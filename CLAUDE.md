@@ -411,6 +411,10 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     sonido del logo de TikTok (segundo 31,5) y sigue con la misma canción hasta el final. Ese audio es de otra persona: **no va en el repositorio**, y TikTok puede silenciarlo. La versión
     con música propia es la que arma GitHub.
   - Si un objeto gira con cuaterniones, `q` y `-q` son el mismo giro: si cambia el signo entre dos cuadros, la estela de movimiento da una vuelta entera.
-- **La casa de Eclipse (30 de diciembre de 2026, primera versión):** idea del dueño: un juego donde la IA tiene su casa y su vida, y uno la visita para conversar. Está en `casa-eclipse/` (Godot 4.8, todo dibujado con código; ver su `README.md`).
-  La rutina son reglas fijas con la hora del PC y no gasta IA: la IA (`moonos-ia`, la del PC o «Mi API») se usa solo al hablarle. Recuerda una frase por visita en el PC, y se ve y se borra en su cuaderno.
-  - Prueba: `casa-eclipse/prueba.sh` (fotos, vida, charla y camina). No va en MoonOS todavía ni en PlanckOS. **Falta que el dueño la pruebe en su PC** (rendimiento con su tarjeta de video y la charla con una IA de verdad). El mundo abierto queda para después.
+- **La casa de Eclipse (30 y 31 de diciembre de 2026, segunda versión):** idea del dueño: un juego donde la IA tiene su casa y su vida, y uno la visita para conversar. Está en `casa-eclipse/` (Godot 4.8, todo dibujado con código; ver su `README.md`).
+  La rutina son reglas fijas con la hora del PC y no gasta IA: se usa solo al hablarle a alguien. En la segunda versión pidió más interacción, casa propia, que acepte ayuda, que sea más humano y conteste rápido, y después un juego de rol: ver tu cuerpo, supermercado
+  con otros robots, trabajos y dinero. Lo que se pide con reglas fijas (ayudar, invitar, abrazar) contesta al instante; la IA liviana del juego es Qwen3.5 4B (15 de 16 bien en la prueba; la «Más lista» de MoonOS, 12).
+  - Las monedas son solo del juego: no venderlas por dinero de verdad.
+  - Prueba: `casa-eclipse/prueba.sh` (10 modos). No va en MoonOS ni en PlanckOS: el dueño no ha dicho que sí. **Falta probarla en un PC con tarjeta de video**, con la IA de verdad dentro del juego, la voz y el micrófono.
+  - **Voz propia (31 de diciembre):** el dueño va a mandar unos 18 segundos sacados de Google AI Studio para clonarlos. Las condiciones de Google prohíben copiar partes de su servicio: para probarla en su PC está bien, pero para publicarla conviene una voz nueva (Qwen3-TTS, Apache 2.0,
+    crea voces por descripción y habla español; sin probar todavía).
