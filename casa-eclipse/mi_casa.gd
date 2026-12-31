@@ -62,6 +62,7 @@ func armar() -> void:
 		a.set_meta("marca", true)
 		marcas[k] = a
 	pinta()
+	Piezas.juntar(self, [puerta] + nodos.values())
 	for k in PUESTOS:
 		pone(k)
 

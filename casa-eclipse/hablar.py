@@ -15,7 +15,7 @@ import ctypes, importlib.machinery, importlib.util, json, os, queue, re, signal,
 AQUI = os.path.dirname(os.path.abspath(__file__))
 BIN = os.environ.get("MOONOS_BIN", "/usr/local/bin")
 # La IA liviana del juego: se eligió comparando varias con las mismas preguntas en español (ver prueba-ia.py)
-LIVIANA = ("Liviana", "", "google/gemma-4-E2B-it-qat-q4_0-gguf", "gemma-4-E2B_q4_0-it.gguf", 0, None)
+LIVIANA = ("Liviana", "Qwen3.5 4B", "unsloth/Qwen3.5-4B-GGUF", "Qwen3.5-4B-Q4_K_M.gguf", 2740937888, "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4")
 VOZ = "ald"      # la voz propia de Eclipse; si no está descargada, usa la que la persona eligió para Luna
 _candado = threading.Lock()
 
@@ -90,7 +90,7 @@ class IA:
             if not self.p or self.p.poll() is not None:
                 with socket.socket() as s: s.bind(("127.0.0.1", 0)); self.puerto = s.getsockname()[1]
                 n = os.cpu_count() or 4
-                self.p = enciende([os.environ.get("CASA_MOTOR") or self.m.motor(), "-m", self.archivo, "--host", "127.0.0.1", "--port", str(self.puerto), "-c", "6144", "-np", "1", "-ngl", "99", "-t", str(max(2, min(8, n if n <= 4 else n // 2))), "--jinja"],
+                self.p = enciende([os.environ.get("CASA_MOTOR") or self.m.motor(), "-m", self.archivo, "--host", "127.0.0.1", "--port", str(self.puerto), "-c", "6144", "-np", "1", "--cache-ram", "256", "-ngl", "99", "-t", str(max(2, min(8, n if n <= 4 else n // 2))), "--jinja"],
                                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=open(os.path.join(AQUI, "motor.log"), "w"))
             u = f"http://127.0.0.1:{self.puerto}"; tope = time.time() + 120
             while time.time() < tope:
@@ -136,7 +136,7 @@ class IA:
                     except ValueError: continue
                     if d.get("error"): raise OSError(str(d["error"])[:200])
                     crudo += ((d.get("choices") or [{}])[0].get("delta") or {}).get("content") or ""
-                    nuevo = limpia(crudo)
+                    nuevo = limpia(crudo).rstrip()
                     if len(nuevo) > len(todo):
                         primero = primero or time.time() - t0
                         manda(de="habla", n=n, trozo=nuevo[len(todo):]); todo = nuevo
@@ -168,7 +168,7 @@ def limpia(t, entero=False):
         if "</think>" not in t: return ""
         t = t.split("</think>")[-1]
     elif not entero and len(t) < 8 and "<think>".startswith(t.strip()): return ""
-    t = re.sub(r"[*#`_\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]+", "", t)
+    t = re.sub(r"\s*[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]+", "", re.sub(r"[*#`_]+", "", t))
     return re.sub(r"\s*\n+\s*", " ", re.sub(r"^\s*(\[[^\]]*\]\s*)?(Eclipse:\s*)?", "", t))
 
 # ------------------------------------------------------------------ voz y oído: los de Luna
@@ -253,6 +253,7 @@ def descarga(ia, voz, cual):
     except Exception as e: manda(de="descarga", cual=cual, fin=True, bien=False, dice="No se pudo descargar. Revisa el internet y prueba de nuevo."); print("descarga:", e, file=sys.stderr)
 
 def main():
+    os.dup2(os.open(os.path.join(AQUI, "puente.log"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 2)      # el juego no lee los errores: quedan en este archivo
     ia = IA(); voz = Voz()
     def seguro(f, **si_falla):
         def corre():
@@ -261,7 +262,7 @@ def main():
         threading.Thread(target=corre, daemon=True).start()
     def estado():
         c = ia.cual(); motor = bool(os.environ.get("CASA_MOTOR") or (ia.m and ia.m.motor()))
-        manda(de="estado", ia=c, motor=motor, liviana=os.path.exists(ia.archivo), propia=voz.propia(), voz=bool(voz.archivo()), oye=bool(voz.trae() and voz.luna.puede_escuchar()))
+        manda(de="estado", ia=c, motor=motor, liviana=os.path.exists(ia.archivo), propia=voz.propia(), pesa=f"{LIVIANA[4] / 1e9:.1f} GB".replace(".", ","), voz=bool(voz.archivo()), oye=bool(voz.trae() and voz.luna.puede_escuchar()))
     def despierta():      # mientras se juega, la IA del PC no se apaga por falta de uso: por eso a veces se demoraba tanto
         while True:
             time.sleep(120)
@@ -271,10 +272,14 @@ def main():
         try: d = json.loads(l)
         except ValueError: continue
         q = d.get("que")
-        if q == "estado": seguro(estado, de="estado", ia="")
+        if q == "sal": break
+        elif q == "estado": seguro(estado, de="estado", ia="")
         elif q == "empieza": ia.sistema = persona(d); ia.charla = []; ia.turno += 1
         elif q == "prepara": ia.usada = time.time(); seguro(lambda: (ia.prepara(), manda(de="prepara", bien=True)), de="prepara", bien=False)
         elif q == "habla": ia.usada = time.time(); seguro(lambda d=d: ia.habla(d["n"], d["texto"], d.get("ahora"), (lambda f, n=d["n"]: voz.di(n, f)) if voz.si else None))
+        elif q == "anota":      # algo que se contestó sin la IA: que después se acuerde
+            ia.charla += [{"role": "user", "content": f"[{str(d.get('ahora', ''))[:400]}] {str(d['texto'])[:300]}"}, {"role": "assistant", "content": str(d["respuesta"])[:400]}]
+        elif q == "calla": voz.calla()
         elif q == "corta": ia.turno += 1; voz.calla()
         elif q == "recuerda": seguro(lambda: manda(de="recuerda", nota=ia.recuerda()), de="recuerda", nota="")
         elif q == "di": voz.di(d.get("n", 0), str(d["texto"]))
