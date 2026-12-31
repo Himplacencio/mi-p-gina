@@ -23,3 +23,11 @@ const carga = s => new Promise((r, x) => { const i = new Image(); i.onload = () 
 const cuadro = (n, seg) => IMG[n][lim(Math.round(seg * 30) - IMG[n].i0, 0, IMG[n].length - 1)];
 async function tira(dir, n, a, z, dig = 4) { const i0 = Math.round(a * 30); IMG[n] = await Promise.all([...Array(Math.round((z - a) * 30) + 1)].map((_, i) => carga(`${dir}/c/${n}/${String(i0 + i).padStart(dig, '0')}.jpg`))); IMG[n].i0 = i0; }
 async function letras() { for (const p of [500, 600, 700, 800]) await document.fonts.load(p + ' 90px "Inter Display"'); }
+// lo que entra por abajo, vive un rato y se va
+const vive = (t, a, z, f, y = 780) => { if (t < a || t > z) return; const k = res(t, a, .5), f2 = sua(pr(t, z - .2, .2)); en(540, y + (1 - k) * 260 - f2 * 70, .8 + .2 * k - .08 * f2, pr(t, a, .12) * (1 - f2), f); };
+const dos = (t, a, z, uno, dosl, y = 780, tam = 124) => vive(t, a, z, () => { txt(uno, 0, -70, tam, PLATA, 700); txt(dosl, 0, 74, tam, ORO, 800); }, y);
+const pildora = (y, s, k, col = ORO, tam = 84) => { if (k <= 0) return; letra(800, tam); const w = Math.min(860, g.measureText(s).width + 130); en(0, y, .6 + .4 * k, lim(k * 3), () => { g.save(); g.shadowColor = 'rgba(0,4,14,.5)'; g.shadowBlur = 40; g.shadowOffsetY = 18; g.fillStyle = col; caja(-w / 2, -tam * .82, w, tam * 1.64, tam); g.fill(); g.restore(); txt(s, 0, 5, tam, '#0d1728', 800, w - 80); }); };
+// final: el logo de la empresa y a dónde ir. Necesita IMG.marca
+const cierre = (t, z, abajo = 'Video completo en el canal') => { if (t > z) en(540, 640, .8 + .2 * res(t, z, .5), pr(t, z, .15), () => { g.save(); g.shadowColor = 'rgba(169,188,214,.5)'; g.shadowBlur = 70; g.fillStyle = PLATA; g.beginPath(); g.arc(0, -90, 196, 0, 7); g.fill(); g.restore(); g.save(); g.beginPath(); g.arc(0, -90, 188, 0, 7); g.clip(); g.drawImage(IMG.marca, -188, -278, 376, 376); g.restore(); txt('Himplacencio', 0, 200, 136, PLATA, 800); txt(abajo, 0, 316, 62, ORO, 600); }); };
+// une el texto corregido con los tiempos de la voz: «-» es un espacio y «*» quita la palabra
+async function voz(dir, TEXTO) { const w = await (await fetch(dir + '/w.json')).json(); if (w.length !== TEXTO.length) throw Error(`palabras: ${w.length} en la voz y ${TEXTO.length} en el texto`); frases(TEXTO.map((s, i) => [s.replace('-', ' '), w[i][1], w[i][2]]).filter(x => x[0][0] !== '*')); }
