@@ -10,6 +10,8 @@ Un juego corto donde vas a visitar a Eclipse, la IA de MoonOS, a su casa en la L
 - Las monedas son del juego. No se compran con dinero de verdad ni se deben vender.
 - Lo que Eclipse recuerda (nombre o apodo, lo que hicieron juntos y una frase por visita) queda en `recuerdos.json`, en la carpeta de datos del juego. Se ve y se borra en su cuaderno, en el taller. Con «Mi API», esas frases van dentro de la pregunta al servicio elegido.
 
+Eclipse siente lo que le dices (alegre, orgulloso, preocupado, dolido…): se le nota en la cara, en el cuerpo, en el color de su corona y en la voz, y se le va pasando. Los pedidos claros («abrázame», «¿te ayudo?») los hace al instante con reglas fijas; el resto lo entiende la IA.
+
 Controles: W A S D, mouse, espacio para saltar, E para usar y hablar, C para cambiar un mueble, Q para la mochila, Tab para hablarle con la voz, Esc para salir y F11 para pantalla completa. También con mando (para escribir hace falta teclado).
 
 - Abrirla: `godot --path casa-eclipse` (con `-- --hora=21` se ve a otra hora).

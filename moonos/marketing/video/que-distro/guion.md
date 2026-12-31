@@ -73,7 +73,7 @@ Entonces, hagamos el resumen.
 ¿Quieres reemplazar Windows sin complicarte? Linux Mint.
 ¿Quieres encontrar ayuda para todo? Ubuntu.
 ¿Programas? Fedora. ¿Quieres que no se mueva nada? Debian.
-¿Tu computador es muy modesto? Hoy, Linux Mint en su versión Xfce, que es la más liviana. Y más adelante, PlanckOS.
+¿Tu computador es modesto? Hoy, Linux Mint en su versión Xfce, que es la más liviana de las suyas. Y si tiene todavía menos memoria, busca antiX: es más feo, pero corre casi en cualquier cosa. Más adelante, PlanckOS.
 ¿Y si vives en Valorant, o trabajas con Photoshop? Quédate en Windows. No pasa nada.
 
 **15.**
