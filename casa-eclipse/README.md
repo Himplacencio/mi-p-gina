@@ -16,6 +16,8 @@ Controles: W A S D, mouse, espacio para saltar, E para usar y hablar, C para cam
 - Probarla: `prueba.sh <godot> <carpeta para las fotos> <modo>`; los modos están al principio de `prueba.sh`. Usa un motor de mentira (`prueba-motor.py`). La de «charla» mide tiempos: correrla sola.
 - `prueba-ia.py` compara modelos de IA de verdad en GitHub (`casa-eclipse-ia.yml`).
 - Armarla: `godot --headless --path casa-eclipse --export-release Linux <archivo>`.
+- La voz: `hacer-voz.sh` arma la carpeta `voz`, que va junto al juego. Es un programa suelto con BlueTTS (`voz-motor.py`) y una voz por personaje. Sin esa carpeta se usa la voz de Luna, si está. De dónde sale cada parte: `VOZ-LICENCIAS.md`. La voz de Eclipse es una prueba personal y no está aquí.
+- Las actualizaciones: `actualiza.gd` busca `casa.json` (`version`, `nombre`, `godot` y `sha256`) y `casa-<version>.pck` en el release `casa-eclipse`, y cambia el `.pck` al cerrar el juego. Para sacar una versión: subir `VERSION`, `NOMBRE` y `NOVEDADES`, armar el `.pck` con `--export-pack` y publicar los dos archivos. Si cambia la versión de Godot, el paquete se descarga completo. Prueba: `prueba-actualiza.sh <godot>`.
 
 Lo que se aprendió:
 
@@ -24,3 +26,4 @@ Lo que se aprendió:
 - Comparación de modelos (30 de diciembre de 2026, 4 núcleos sin tarjeta de video, 16 preguntas): Qwen3.5 4B, 15 bien, primera palabra a los 1,7 s y respuesta en 5,9 s; Qwen3 4B, 12 bien y 6,7 s; Gemma 4 E2B, 12 bien y 2,6 s. Los de menos de 2 GB fallan demasiado.
 - Una media esfera (`is_hemisphere`) trae tapa: para el techo se usa `Piezas.domo`.
 - `Piezas.juntar` une lo que no se mueve: de 1.499 dibujos por cuadro a 222.
+- La voz tarda 1,3 s en abrir y medio segundo por frase con 2 núcleos, y usa unos 380 MB de memoria. Se enciende al entrar, para que no la espere nadie.

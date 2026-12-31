@@ -7,7 +7,7 @@ una línea de JSON por mensaje. Al cerrarse el juego se cierra la entrada, y con
   {"que": "con", con}                                   con quién se conversa (los robots de la plaza tienen su propia charla)
   {"que": "prepara"}                                     enciende la IA y le hace leer lo anterior, para que conteste antes
   {"que": "habla", n, texto, ahora}                      contesta de a pedazos: {"de": "habla", n, "trozo"} … {"de": "habla", n, "fin": true}
-  {"que": "corta"} · {"que": "recuerda"} · {"que": "di", n, texto} · {"que": "oye"} · {"que": "descarga", cual} · {"que": "borra"}
+  {"que": "corta"} · {"que": "recuerda"} · {"que": "di", n, texto, quien} · {"que": "oye"} · {"que": "descarga", cual} · {"que": "borra"}
 
 La IA es la liviana del juego (si se descargó) o la que la persona ya usa en Eclipse (la del PC o «Mi API»). Con las dos del PC nada sale del equipo.
 Lo que se escribe nunca llega a la terminal: va por la entrada, no en una orden."""
@@ -189,7 +189,18 @@ def limpia(t, entero=False):
 
 # ------------------------------------------------------------------ voz y oído: los de Luna
 class Voz:
-    def __init__(self): self.luna = None; self.p = None; self.cola = queue.Queue(); self.si = True; self.n = 0; self.corta = 0; self.dir = tempfile.mkdtemp(prefix="casa-voz-"); threading.Thread(target=self.gira, daemon=True).start()
+    """La voz propia del juego (carpeta «voz», con una para cada personaje) o, si no está, la de Luna."""
+    CARPETA = os.environ.get("CASA_VOZ") or os.path.join(sys.argv[1] if len(sys.argv) > 1 else AQUI, "voz")
+
+    def motor(self):
+        p = os.path.join(self.CARPETA, "voz")
+        if self.mala or not os.path.isfile(p) or not os.path.isfile(os.path.join(self.CARPETA, "modelos", "vocoder.onnx")): return None
+        if not os.access(p, os.X_OK):      # algunos programas descomprimen sin el permiso de abrir
+            try: os.chmod(p, 0o755)
+            except OSError: return None
+        return p
+
+    def __init__(self): self.mala = False; self.luna = None; self.p = None; self.cola = queue.Queue(); self.si = True; self.n = 0; self.corta = 0; self.dir = tempfile.mkdtemp(prefix="casa-voz-"); threading.Thread(target=self.gira, daemon=True).start()
 
     def trae(self):
         if self.luna is None:
@@ -198,20 +209,40 @@ class Voz:
         return self.luna
 
     def archivo(self):
+        if self.motor(): return self.motor()
         l = self.trae()
         if not l or not os.access(l.PIPER, os.X_OK): return None
         c = l.leer_conf().get("voz"); return l.ruta_voz(VOZ) or (l.ruta_voz(c) if c in l.VOCES else None) or next((l.ruta_voz(k) for k in l.voces_disponibles()), None)
 
-    def propia(self): l = self.trae(); return bool(l and l.ruta_voz(VOZ))
+    def propia(self): l = self.trae(); return bool(self.motor()) or bool(l and l.ruta_voz(VOZ))
 
-    def di(self, n, texto):
-        if self.si: self.cola.put((self.corta, n, texto))
+    def di(self, n, texto, quien="eclipse"):
+        if self.si: self.cola.put((self.corta, n, texto, quien))
+
+    def prepara(self):
+        if self.si and self.motor(): self.cola.put((None, 0, "", ""))
+
+    @staticmethod
+    def limpia(t): return re.sub(r"\s+", " ", re.sub(r"[*_`#\[\]<>{}|\U0001F000-\U0001FAFF\u2600-\u27BF]", " ", t).replace("…", "...")).strip()
 
     def gira(self):
         while True:
-            corta, n, texto = self.cola.get()
-            if corta != self.corta: continue
+            corta, n, texto, quien = self.cola.get()
+            if corta is not None and corta != self.corta: continue
             try:
+                m = self.motor()
+                if m:
+                    if not self.p or self.p.poll() is not None:
+                        self.p = enciende([m], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+                        if '"listo"' not in self.p.stdout.readline(): self.mala = True; self.p = None; print("voz: el programa de la voz no abrió", file=sys.stderr); manda(de="voz-falla"); m = None
+                if m:
+                    texto = self.limpia(texto)
+                    if corta is None or not re.search(r"\w", texto): continue
+                    self.n += 1; wav = os.path.join(self.dir, f"{self.n % 40}.wav")
+                    self.p.stdin.write(json.dumps({"text": texto, "output_file": wav, "voz": quien}) + "\n"); self.p.stdin.flush()
+                    if self.p.stdout.readline().strip() == wav and corta == self.corta: manda(de="voz", n=n, wav=wav, cada=True)
+                    continue
+                if corta is None: continue
                 l = self.trae(); f = self.archivo()
                 if not f: continue
                 if not self.p or self.p.poll() is not None:      # se queda encendido: cargar la voz toma más que hablar
@@ -278,7 +309,7 @@ def main():
         threading.Thread(target=corre, daemon=True).start()
     def estado():
         c = ia.cual(); motor = bool(os.environ.get("CASA_MOTOR") or (ia.m and ia.m.motor()))
-        manda(de="estado", ia=c, motor=motor, liviana=os.path.exists(ia.archivo), propia=voz.propia(), pesa=f"{LIVIANA[4] / 1e9:.1f} GB".replace(".", ","), voz=bool(voz.archivo()), oye=bool(voz.trae() and voz.luna.puede_escuchar()))
+        manda(de="estado", cada=bool(voz.motor()), ia=c, motor=motor, liviana=os.path.exists(ia.archivo), propia=voz.propia(), pesa=f"{LIVIANA[4] / 1e9:.1f} GB".replace(".", ","), voz=bool(voz.archivo()), oye=bool(voz.trae() and voz.luna.puede_escuchar()))
     def despierta():      # mientras se juega, la IA del PC no se apaga por falta de uso: por eso a veces se demoraba tanto
         while True:
             time.sleep(120)
@@ -293,14 +324,14 @@ def main():
         elif q == "empieza": ia.empieza(d)
         elif q == "con": ia.con = d["con"] if d["con"] in ia.gente else ia.con
         elif q == "prepara": ia.usada = time.time(); seguro(lambda: (ia.prepara(), manda(de="prepara", bien=True)), de="prepara", bien=False)
-        elif q == "habla": ia.usada = time.time(); seguro(lambda d=d: ia.habla(d["n"], d["texto"], d.get("ahora"), (lambda f, n=d["n"]: voz.di(n, f)) if voz.si else None))
+        elif q == "habla": ia.usada = time.time(); seguro(lambda d=d: ia.habla(d["n"], d["texto"], d.get("ahora"), (lambda f, n=d["n"], q=ia.con: voz.di(n, f, q)) if voz.si else None))
         elif q == "anota":      # algo que se contestó sin la IA: que después se acuerde
             ia.charla.extend([{"role": "user", "content": f"[{str(d.get('ahora', ''))[:400]}] {str(d['texto'])[:300]}"}, {"role": "assistant", "content": str(d["respuesta"])[:400]}])
         elif q == "calla": voz.calla()
         elif q == "corta": ia.turno += 1; voz.calla()
         elif q == "recuerda": seguro(lambda: manda(de="recuerda", nota=ia.recuerda()), de="recuerda", nota="")
-        elif q == "di": voz.di(d.get("n", 0), str(d["texto"]))
-        elif q == "voz": voz.si = bool(d.get("si")); voz.calla()
+        elif q == "di": voz.di(d.get("n", 0), str(d["texto"]), str(d.get("quien", "eclipse")))
+        elif q == "voz": voz.si = bool(d.get("si")); voz.calla(); voz.prepara()
         elif q == "oye": seguro(voz.oye, de="oye", error="No pude escuchar.")
         elif q == "no-oye": voz.oyendo = False
         elif q == "elige":

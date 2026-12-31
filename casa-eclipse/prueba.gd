@@ -306,6 +306,34 @@ func _corre() -> void:
 		casa._physics_process(0.0)
 		pasa(1.0)
 		await foto("t4-regalo", 3)
+	elif modo == "voz":      # con la voz de verdad: hace falta CASA_VOZ
+		casa.recuerdos.merge({"nombre": "Cami", "visitas": 2}, true)
+		await hasta(func() -> bool: return casa.estado.has("ia"), 12.0)
+		revisa("encuentra la voz del juego", casa.estado.get("cada", false) and casa.con_voz(), casa.estado)
+		await create_timer(2.5).timeout
+		for q in [e, casa.plaza.de("bulon")]:
+			casa.visita.position = q.global_position + Vector3(0.9, 0, 0.9)
+			var antes := Time.get_ticks_msec()
+			casa._empieza(q)
+			await hasta(func() -> bool: return casa.voz3d.playing, 12.0)
+			revisa("habla " + casa.nombre_de(q), casa.voz3d.playing and casa.habla_quien == q and is_equal_approx(casa.voz3d.pitch_scale, 1.0) and casa.voz3d.stream.mix_rate == 44100, "%d ms, %.1f s" % [Time.get_ticks_msec() - antes, casa.voz3d.stream.get_length() if casa.voz3d.stream else 0.0])
+			casa._manda("¿Por qué la Luna no se cae?")
+			await create_timer(4.0).timeout
+			casa._termina(false)
+		casa.puente.di({"que": "voz", "si": false})
+		casa.recuerdos.voz = false
+		casa.voz3d.stop()
+		casa.voces.clear()
+		casa._empieza()
+		await create_timer(2.0).timeout
+		revisa("apagada no suena", not casa.voz3d.playing)
+		casa._termina(false)
+		casa.actualiza.forzada = true
+		casa.actualiza.dice = "Ya tienes la última versión."
+		casa._menu()
+		await foto("menu")
+		casa._ajustes()
+		await foto("ajustes")
 	elif modo == "plaza":
 		casa.recuerdos.merge({"nombre": "Cami", "monedas": 60}, true)
 		casa.monedas(0)

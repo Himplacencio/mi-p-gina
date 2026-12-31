@@ -75,6 +75,7 @@ var habla_quien: Node3D        ## de quién es la voz que suena
 var conocidos := {}
 var canasta: Array = []
 var naranja := 0.0
+var actualiza: Actualiza
 
 func _ready() -> void:
 	randomize()
@@ -135,6 +136,17 @@ func _ready() -> void:
 		tuerca.position = Vector3(0.35, 0.94, -7.1)
 	mia.letrero.text = recuerdos.nombre if recuerdos.nombre != "" else "Tu casa"
 	mundo.luz_del_dia(hora)
+	actualiza = Actualiza.new()
+	actualiza.sola = recuerdos.actualiza and foto == ""
+	actualiza.cuenta.connect(func(s: String) -> void:
+		aviso_suelto(s)
+		if p.menu.visible:
+			_menu())
+	add_child(actualiza)
+	if int(recuerdos.version) != Actualiza.VERSION:
+		if int(recuerdos.visitas) > 0:
+			aviso_suelto("Versión %s: %s." % [Actualiza.NOMBRE, Actualiza.NOVEDADES])
+		recuerdos.version = Actualiza.VERSION
 	puente = Puente.new()
 	add_child(puente)
 	puente.llega.connect(_llega)
@@ -566,7 +578,7 @@ func _dice_en_voz(x: Node3D, t: String) -> void:
 		voz3d.stop()
 		_voz_de(x)
 		puente.di({"que": "calla"})
-		puente.di({"que": "di", "n": -1, "texto": t})
+		puente.di({"que": "di", "n": -1, "texto": t, "quien": "eclipse" if x == eclipse else x.quien})
 
 func _voz_de(x: Node3D) -> void:
 	habla_quien = x
@@ -1327,6 +1339,8 @@ func _llega(d: Dictionary) -> void:
 			if hablando and int(d.n) == turno or int(d.n) == -1:
 				voces.append(d)
 				_otra_voz()
+		"voz-falla":
+			puente.di({"que": "estado"})
 		"oye":
 			_oye(d)
 		"recuerda":
@@ -1366,7 +1380,7 @@ func _habla(t: String) -> void:
 		con.pone_cara(c)
 	if con_voz():
 		puente.di({"que": "calla"})
-		puente.di({"que": "di", "n": turno, "texto": t})
+		puente.di({"que": "di", "n": turno, "texto": t, "quien": "eclipse" if con == eclipse else con.quien})
 
 func _escribe_de_a_poco(d: float) -> void:
 	if not p.panel.visible:
@@ -1435,7 +1449,7 @@ func _otra_voz() -> void:
 			sobre.append(m / 32768.0)
 	voz3d.stream = s
 	voz3d.pitch_scale = 0.87 if d.get("aguda", false) else 1.0
-	if habla_quien != eclipse:
+	if habla_quien != eclipse and not d.get("cada", false):      # con la voz del juego cada uno ya tiene la suya
 		voz3d.pitch_scale = float(habla_quien.datos.tono)
 	voz3d.play()
 
@@ -1471,7 +1485,7 @@ func _oye(d: Dictionary) -> void:
 
 # ---------------------------------------------------------------- recuerdos
 func _nuevos() -> Dictionary:
-	return {"nombre": "", "visitas": 0, "notas": [], "juntos": [], "amistad": 0, "tuerca": false, "voz": true, "musica": false, "ultima": 0, "monedas": 40, "mochila": {}, "trabajos": {}, "ropa": "f0ece4", "ropas": ["f0ece4"]}
+	return {"nombre": "", "visitas": 0, "notas": [], "juntos": [], "amistad": 0, "tuerca": false, "voz": true, "musica": false, "ultima": 0, "monedas": 40, "mochila": {}, "trabajos": {}, "ropa": "f0ece4", "ropas": ["f0ece4"], "actualiza": true, "version": 0}
 
 func _lee() -> void:
 	recuerdos = _nuevos()
@@ -1491,7 +1505,7 @@ func guarda() -> void:
 ## Borra lo que sabe de la persona. La casa y los muebles se quedan.
 func _borra_recuerdos() -> void:
 	var casa: Dictionary = mia.datos
-	recuerdos = _nuevos().merged({"visitas": 1, "casa": casa, "tuerca": recuerdos.tuerca, "monedas": recuerdos.monedas, "mochila": recuerdos.mochila, "ropa": recuerdos.ropa, "ropas": recuerdos.ropas, "voz": recuerdos.voz, "musica": recuerdos.musica, "antes": 0}, true)
+	recuerdos = _nuevos().merged({"visitas": 1, "casa": casa, "tuerca": recuerdos.tuerca, "monedas": recuerdos.monedas, "mochila": recuerdos.mochila, "ropa": recuerdos.ropa, "ropas": recuerdos.ropas, "actualiza": recuerdos.actualiza, "version": recuerdos.version, "voz": recuerdos.voz, "musica": recuerdos.musica, "antes": 0}, true)
 	nota_mia = -1
 	mia.letrero.text = "Tu casa"
 	puente.di({"que": "empieza"})
@@ -1524,13 +1538,29 @@ func _hojas() -> void:
 	p.ajustes = p.hoja("La IA y la voz", [])
 
 func _menu() -> void:
-	p.llena(p.menu, "Caminar: W A S D   ·   Mirar: mouse   ·   Saltar: espacio\nUsar y hablar: E   ·   Cambiar un mueble: C   ·   Mochila: Q   ·   Hablar con la voz: Tab\n\nPor el túnel de la derecha está tu casa: elige muebles y colores, e invita a Eclipse. Por el de la izquierda está la plaza, con el súper, los vecinos y trabajos para ganar monedas. Son monedas del juego: no se compran.\n\nLa IA solo se usa cuando le hablas a alguien, y lo que Eclipse recuerda queda en este PC: míralo o bórralo en su cuaderno, en el escritorio de su taller.", [
+	p.llena(p.menu, "Versión " + Actualiza.NOMBRE + (". " + actualiza.dice if actualiza.dice != "" else "") + "\n\nCaminar: W A S D   ·   Mirar: mouse   ·   Saltar: espacio\nUsar y hablar: E   ·   Cambiar un mueble: C   ·   Mochila: Q   ·   Hablar con la voz: Tab\n\nPor el túnel de la derecha está tu casa: elige muebles y colores, e invita a Eclipse. Por el de la izquierda está la plaza, con el súper, los vecinos y trabajos para ganar monedas. Son monedas del juego: no se compran.\n\nLa IA solo se usa cuando le hablas a alguien, y lo que Eclipse recuerda queda en este PC: míralo o bórralo en su cuaderno, en el escritorio de su taller.", _del_menu() + [
 		["Seguir", func() -> void: _cierra(p.menu)], ["La IA y la voz", _ajustes], ["Música: sí" if recuerdos.musica else "Música: no", func() -> void:
 			recuerdos.musica = not recuerdos.musica
 			sonidos.pone_musica(recuerdos.musica)
 			guarda()
 			_menu()], ["Pantalla completa", _agranda], ["Volver a la Tierra", _sale]])
 	_abre(p.menu)
+
+## Lo de actualizar sale solo si esta copia puede cambiarse a sí misma
+func _del_menu() -> Array:
+	if not actualiza.puede():
+		return []
+	var l := [["Reiniciar y actualizar", func() -> void:
+		actualiza.reinicia()
+		_sale()]] if actualiza.lista else [["Buscar actualización", func() -> void:
+		actualiza.busca(true)
+		_menu()]]
+	l.append(["Actualizarse sola: sí" if recuerdos.actualiza else "Actualizarse sola: no", func() -> void:
+		recuerdos.actualiza = not recuerdos.actualiza
+		actualiza.sola = recuerdos.actualiza
+		guarda()
+		_menu()])
+	return l
 
 func _ajustes() -> void:
 	p.menu.visible = false
@@ -1547,7 +1577,7 @@ func _ajustes() -> void:
 	else:
 		s += "\n\nPara tener una IA en el PC hace falta el motor de MoonOS: se instala en la app Eclipse, en «Modelo»."
 	if estado.get("voz", false):
-		s += "\n\nVoz: " + ("encendida." if recuerdos.voz else "apagada.")
+		s += "\n\nVoz: " + ("encendida." if recuerdos.voz else "apagada.") + (" Cada personaje tiene la suya, en tu PC y sin internet." if estado.get("cada", false) else "")
 		l.append(["Voz: sí" if recuerdos.voz else "Voz: no", func() -> void:
 			recuerdos.voz = not recuerdos.voz
 			puente.di({"que": "voz", "si": recuerdos.voz})

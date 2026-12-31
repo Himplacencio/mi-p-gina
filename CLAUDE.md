@@ -415,6 +415,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   La rutina son reglas fijas con la hora del PC y no gasta IA: se usa solo al hablarle a alguien. En la segunda versión pidió más interacción, casa propia, que acepte ayuda, que sea más humano y conteste rápido, y después un juego de rol: ver tu cuerpo, supermercado
   con otros robots, trabajos y dinero. Lo que se pide con reglas fijas (ayudar, invitar, abrazar) contesta al instante; la IA liviana del juego es Qwen3.5 4B (15 de 16 bien en la prueba; la «Más lista» de MoonOS, 12).
   - Las monedas son solo del juego: no venderlas por dinero de verdad.
-  - Prueba: `casa-eclipse/prueba.sh` (10 modos). No va en MoonOS ni en PlanckOS: el dueño no ha dicho que sí. **Falta probarla en un PC con tarjeta de video**, con la IA de verdad dentro del juego, la voz y el micrófono.
-  - **Voz propia (31 de diciembre):** el dueño va a mandar unos 18 segundos sacados de Google AI Studio para clonarlos. Las condiciones de Google prohíben copiar partes de su servicio: para probarla en su PC está bien, pero para publicarla conviene una voz nueva (Qwen3-TTS, Apache 2.0,
-    crea voces por descripción y habla español; sin probar todavía).
+  - Prueba: `casa-eclipse/prueba.sh` (11 modos). No va en MoonOS ni en PlanckOS: el dueño no ha dicho que sí. **Falta probarla en un PC con tarjeta de video**, con la IA de verdad dentro del juego, la voz y el micrófono.
+  - **Voz propia (0.3, 31 de diciembre):** clonada con BlueTTS de 9 segundos del audio que el dueño sacó de Google AI Studio; dice cualquier frase y cada vecino tiene la suya. Va en la carpeta `voz` junto al juego (`hacer-voz.sh`, unos 300 MB, sin instalar nada). Las condiciones de Google prohíben copiar partes de su servicio:
+    **la voz de Eclipse y el audio no van en el repositorio ni se publican**; para publicar el juego hay que hacer una voz nueva.
+  - **Se actualiza sola (0.3, la pidió el dueño):** `actualiza.gd` baja `casa-<n>.pck` (unos 240 KB) del release `casa-eclipse`, comprueba su huella y lo cambia al salir. No toca la voz, la IA ni los recuerdos. Se apaga en el menú. Al sacar una versión hay que subir `VERSION`. **El release todavía no existe**: publicarlo
+    necesita el sí del dueño. Prueba: `prueba-actualiza.sh`.

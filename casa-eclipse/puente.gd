@@ -12,7 +12,7 @@ func abre() -> void:
 	var f := FileAccess.open(ruta, FileAccess.WRITE)
 	f.store_string(FileAccess.get_file_as_string("res://hablar.py"))
 	f.close()
-	var r := OS.execute_with_pipe("python3", PackedStringArray(["-u", ruta]))
+	var r := OS.execute_with_pipe("python3", PackedStringArray(["-u", ruta, OS.get_executable_path().get_base_dir()]))
 	if r.is_empty():
 		return
 	tubo = r.stdio
