@@ -16,7 +16,7 @@ const ESC = [], F = {}; let clips = {};
 const e = (a, estilo, html, o = {}) => `<div class="el ${o.c || ''}" data-a="${a}" data-z="${o.z ?? 9999}" data-e="${o.e || 'sube'}" data-d="${o.d || .5}" style="${estilo}">${html}</div>`;
 const cen = (a, y, tam, html, o = {}) => e(a, `top:${y}px;font-size:${tam}px`, html, { ...o, c: 'cen ' + (o.c || 'g') });
 const rot = (a, z, t, s = '', o = {}) => e(a, o.css || '', t + (s ? `<small>${s}</small>` : ''), { c: 'rot', z, ...o });
-const esc = (a, z, html, o = {}) => ESC.push({ a, z, html, ...o });
+const esc = (a, z, html, o = {}) => ESC.push({ ...o, a, z, html });
 // clip a pantalla completa: ini = desde qué segundo de la grabación; zoom = [[segundo del video, x, y, escala], …]
 const clip = (a, z, n, o = {}) => esc(a, z, (o.fondo || '') + `<div class="clip" data-n="${n}" data-ini="${o.ini || 0}" data-t0="${a}" data-r="${o.r || 1}" data-zoom='${JSON.stringify(o.zoom || [])}' ${o.marco ? `style="left:${o.marco[0]}px;top:${o.marco[1]}px;right:auto;bottom:auto;width:${o.marco[2]}px;height:${o.marco[2] * 9 / 16}px"` : ''}><div class="${o.marco ? 'marco' : ''}" style="position:absolute;inset:0;overflow:hidden"><div class="cam" style="position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0"><img><div class="onda"></div><svg class="cur" viewBox="0 0 24 24"><path d="M4 2l15 11.5-7 .9 4 7.6-3 1.5-3.9-7.7L4 20.5z" fill="#fff" stroke="#15131f" stroke-width="1.3"/></svg></div></div></div>` + (o.velo ? `<div class="velo" style="background:rgba(9,8,14,${o.velo})"></div>` : '') + (o.html || ''), o);
 // ---- dibujos propios
@@ -95,7 +95,7 @@ esc(289.5, 294.5, cen(290.0, 180, 60, 'Por eso estamos haciendo otro sistema', {
 clip(294.5, 298.2, 'p_escritorio', { zoom: [[294.5, 960, 540, 1], [298.2, 960, 560, 1.08]], html: rot(295.4, 999, 'Que un PC modesto vuelva a servir') });
 clip(298.2, 301.2, 'p_menu', { ini: 1.0, r: 1.1, zoom: [[298.2, 960, 540, 1], [299.4, 480, 760, 1.6], [301.2, 480, 760, 1.65]], html: '' });
 clip(301.2, 303.3, 'p_ventanas', { ini: 2.6, zoom: [[301.2, 960, 540, 1], [303.3, 960, 540, 1.06]], html: rot(301.3, 999, 'Fácil, y que gaste poco') });
-clip(303.3, 307.65, 'p_memoria', { ini: .6, r: 1.25, zoom: [[303.3, 960, 540, 1], [305.2, 760, 300, 1.35], [307.65, 760, 300, 1.4]], html: rot(305.7, 999, 'Menos de 500 MB de memoria', 'Recién encendido, medido en una máquina virtual') });
+clip(303.3, 307.65, 'p_centro', { ini: 1.5, zoom: [[303.3, 960, 540, 1], [307.65, 960, 520, 1.12]], html: rot(305.7, 999, 'Menos de 500 MB de memoria', 'Recién encendido, medido en una máquina virtual') });
 esc(307.65, 315.2, cen(308.4, 200, 110, 'Pero ojo', { c: 'g am', e: 'pop' }) + e(311.1, 'left:210px;top:420px;width:1500px;height:170px;display:flex;align-items:center;gap:44px;padding:0 56px;font-size:56px', SI(96) + '<span class="m">Medido en una <span class="li">máquina virtual</span></span>', { c: 'caja' }) + e(313.2, 'left:210px;top:630px;width:1500px;height:170px;display:flex;align-items:center;gap:44px;padding:0 56px;font-size:56px', svg(96, 96, '<circle cx="50" cy="50" r="44" stroke="#ffcb7a" stroke-width="8" stroke-dasharray="20 14"/>', '0 0 100 100') + '<span class="m">Falta probarlo en un <span class="am">computador de verdad</span></span>', { c: 'caja' }));
 clip(315.2, 322.5, 'p_escritorio', { velo: .7, html: cen(316.4, 370, 100, 'Aún no se puede descargar') + cen(317.8, 510, 64, 'y no te voy a dar una fecha', { c: 's' }) + cen(319.6, 680, 70, 'Cuando esté listo, <span class="li">lo vas a ver acá</span>', { c: 'm' }) });
 // --- resumen
