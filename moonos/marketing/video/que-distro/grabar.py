@@ -103,7 +103,7 @@ if MOON:
     def dock():
         graba("dock", 2.5); esp(.5); mueve(660, Y, 1.0); mueve(1240, Y, 2.2); mueve(700, Y, 1.8); mueve(975, Y, 1.0); esp(.6); mueve(1300, 640, .9); esp(.6)
     def isla():
-        app("MOONOS_MUSICA_INICIO=1 moonos-musica"); time.sleep(8); tecla("spc"); time.sleep(2); tecla("meta_l", "pgdn"); time.sleep(2); graba("isla"); esp(1); mueve(960, 16, 1.1); esp(4.5); mueve(1130, 300, .8); esp(1.5); mueve(1500, 700, .9); esp(1.5)
+        app("moonos-demo-musica --forzar"); time.sleep(8); print(sesion("busctl --user list --no-legend | grep -i mpris")[1]); graba("isla"); esp(1); mueve(960, 16, 1.1); esp(4.5); mueve(1130, 300, .8); esp(1.5); mueve(1500, 700, .9); esp(1.5)
     def fondos():
         graba("fondos", 2.5); esp(.4); tecla("meta_l", "f"); esp(1.6)
         for _ in range(5): tecla("right"); esp(.55)
@@ -116,10 +116,12 @@ if MOON:
     def noche():
         graba("noche"); esp(1); sesion("moonos-estilo-noche quitar"); esp(4); sesion("moonos-estilo-noche"); esp(4)
     def eclipse():
-        graba("eclipse"); esp(.6); tecla("meta_l", "j"); esp(2.2); clic(1560, 118, .5); esp(.5); escribe("abre steam", .13); esp(.5); tecla("ret"); esp(9); corta(); steam()
-    def steam(): time.sleep(75); graba("steam"); esp(6); corta(); sesion("pkill -9 steam; pkill -9 steamwebhelper; true"); cierra()
+        graba("eclipse"); esp(.6); tecla("meta_l", "j"); esp(2.2); escribe("abre steam", .13); esp(.5); tecla("ret"); esp(9); corta(); steam()
+    def steam(): time.sleep(130); graba("steam"); esp(6); corta(); sesion("pkill -9 steam; pkill -9 steamwebhelper; true"); cierra()
     def barra(): graba("barra"); esp(.6); tecla("meta_l", "g"); esp(3); mueve(600, 700, .9); mueve(900, 760, 1); esp(2); tecla("esc"); esp(1.2)
+    ATAJO = """busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s 'panels().forEach(function (p) { p.widgets("org.moonos.control").forEach(function (w) { w.globalShortcut = "Meta+Ctrl+M"; print("control en la barra") }) })'"""
     def control():
+        print(sesion(ATAJO)[1]); time.sleep(3)
         tecla("meta_l", "ctrl", "m"); time.sleep(2.5); graba("control"); esp(1); clic(1450, 97, 1.0); esp(3.5); clic(1605, 97, .7); esp(3.5); tecla("esc"); esp(1)
     def volver(): app("MOONOS_DRY=1 moonos-volver"); time.sleep(5); graba("volver"); esp(1); mueve(960, 480, .9); mueve(960, 640, 1.2); esp(4); corta(); cierra()
     def actualizar(): app("MOONOS_DRY=1 moonos-actualizar"); time.sleep(6); graba("actualizar"); esp(6); corta(); cierra()
@@ -131,9 +133,9 @@ if MOON:
     def terminal():
         app("konsole"); time.sleep(4); tecla("meta_l", "pgup"); time.sleep(1); [(tecla("ctrl", "kp_add"), time.sleep(.3)) for _ in range(3)]; graba("terminal"); esp(.8); escribe("fastfetch\n", .1); esp(4); corta(); cierra()
     def pagina():
-        app("moonos-cenit https://moonoslinux.com || cenit https://moonoslinux.com"); time.sleep(16); tecla("meta_l", "pgup"); time.sleep(2); graba("pagina"); esp(2); mueve(960, 600, .6); [(rueda(2, .08), esp(.35)) for _ in range(9)]; esp(1.5); corta(); print(sesion("ls /usr/local/bin | grep -i cenit")[1]); sesion("pkill firefox; pkill cenit; true"); time.sleep(2)
+        app("moonos-cenit https://moonoslinux.com || cenit https://moonoslinux.com"); time.sleep(40); tecla("meta_l", "pgup"); time.sleep(2); graba("pagina"); esp(2); mueve(960, 600, .6); [(rueda(2, .08), esp(.35)) for _ in range(9)]; esp(1.5); corta(); print(sesion("ls /usr/local/bin | grep -i cenit")[1]); sesion("pkill firefox; pkill cenit; true"); time.sleep(2)
     def bloqueo(): graba("bloqueo"); esp(.5); tecla("meta_l", "l"); esp(6)
-    for x in (escritorio, dock, isla, fondos, hazlotuyo, launchpad, barra, control, volver, ventanas, pagina, eclipse)[PK::PN]: escena(x)
+    for x in [globals()[n] for n in os.environ.get("ESCENAS", "escritorio,dock,isla,fondos,hazlotuyo,launchpad,barra,control,volver,ventanas,musica,pagina,eclipse").split(",")][PK::PN]: escena(x)      # ESCENAS=isla,control graba solo esas
 else:
     def cierra(): hace("pkill -f [p]lanck-centro; pkill thunar; pkill Thunar; pkill firefox; pkill mousepad; pkill -f xfce4-terminal; true"); time.sleep(1.5); pon(1900, 560)
     def p_arranque():
