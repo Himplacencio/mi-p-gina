@@ -1,0 +1,4 @@
+#!/bin/bash
+# montar.sh <partes.txt> <voz.wav> <musica.wav> <golpes.wav> <salida.mp4>: junta la imagen, la voz, la música propia muy baja y los golpes de sonido
+D=$(python3 -c "import wave,sys;w=wave.open('$3');print(w.getnframes()/w.getframerate())"); V=303.8
+ffmpeg -v error -y -f concat -safe 0 -i "$1" -i "$2" -i "$3" -i "$4" -filter_complex "[1:a]aformat=channel_layouts=stereo,apad,asplit=3[v][k][k2];[2:a]volume='if(lt(t,$V),0.15,min(0.5,0.15+(t-$V)*0.14))':eval=frame[m];[m][k]sidechaincompress=threshold=0.03:ratio=3:attack=60:release=700[b];[3:a]volume=0.6[g];[g][k2]sidechaincompress=threshold=0.06:ratio=2:attack=15:release=250[s];[v][b][s]amix=3:normalize=0,aresample=192000,alimiter=limit=0.84:level=disabled,aresample=48000[a]" -map 0:v -map "[a]" -t "$D" -c:v copy -c:a aac -b:a 256k -ar 48000 -movflags +faststart "$5"

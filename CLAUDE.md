@@ -407,7 +407,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   persona: no va en el repositorio). Logo, perfil y banner: `moonos/marketing/himplacencio/`. Los pidió profesionales, con colores elegantes y **sin una H**; eligió «Horizonte» (la luna de MoonOS sobre las curvas de PlanckOS).
   El banner dice «Creadores de sistemas y software»: no nombrar ahí MoonOS ni PlanckOS, porque todavía no saben qué más van a hacer.
 - **Shorts (31 de diciembre de 2026):** `moonos/marketing/video/shorts/` (ver `LEEME.md`), con la voz de verdad del dueño sacada del video largo. Hechos: «¿Te sirve MoonOS?», «¿Qué Linux elegir?» y «¿PC antiguo?»; falta «Esto lo hace MoonOS».
-- **Video de YouTube «Las 5 peores fallas de mi sistema operativo» (31 de diciembre de 2026):** guion en `moonos/marketing/video/cinco-fallas/guion.md`, con el origen de cada dato. Falta la voz del dueño. Promete una luna escondida: hay que ponerla.
+- **Video de YouTube «Las 5 peores fallas de mi sistema operativo» (31 de diciembre de 2026):** `moonos/marketing/video/cinco-fallas/` (ver `LEEME.md`), de 5 minutos, con la voz de verdad del dueño (no va en el repositorio) y música propia. La luna escondida que promete
+  sale una sola vez, en el minuto 4:25: no dibujar otra luna dorada. Los números (200 armados, 46 fallidos, 22 y 32 computadores) están en `guion.md` con su origen.
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
   prometer un día exacto.
