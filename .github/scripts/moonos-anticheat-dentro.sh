@@ -18,9 +18,11 @@ case $P in
 1)
     echo "== esperar a las actualizaciones del primer día"
     for i in $(seq 140); do { systemctl is-active moonos-drivers | grep -q activating || [ -e /var/lib/pacman/db.lck ] || pgrep -x pacman >/dev/null; } || break; sleep 5; done
-    echo "esperó $((i*5)) s"; pacman -Q linux-zen grub mkinitcpio mokutil nvidia-utils 2>&1; echo "nvidia-en-arch: $(pacman -Si nvidia-utils | sed -n 's/^Version *: *//p')"
+    echo "esperó $((i*5)) s"
+    # recién instalado no trae la lista de paquetes: se actualiza igual que lo haría la persona
+    for i in 1 2 3; do pacman -Syu --noconfirm > /tmp/act.log 2>&1 && break; sleep 20; done; echo "actualizar: $? ($i)"; tail -3 /tmp/act.log
+    pacman -Q linux-zen grub mkinitcpio mokutil nvidia-utils 2>&1; echo "nvidia-en-arch: $(pacman -Si nvidia-utils | sed -n 's/^Version *: *//p')"
     huellas antes; echo "grub-antes: $(grep -c ^menuentry /boot/grub/grub.cfg)"; df -h / | tail -1
-    pacman -S --needed --noconfirm mokutil efibootmgr 2>&1 | tail -2
     pacman -U --noconfirm /var/tmp/moonos-anticheat.pkg.tar.zst; echo "paquete: $?"
     printf 'moonos12\nmoonos12\n' | moonos-anticheat poner; echo "poner: $?"
     tail -5 /tmp/moonos-anticheat.log; ls -la /boot/moonos-anticheat /boot/efi/EFI/MoonOS-EAC; cat /boot/efi/EFI/MoonOS-EAC/grub.cfg
