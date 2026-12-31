@@ -29,7 +29,7 @@ incluir=(
   usr/local/bin/moonos-turbo usr/local/bin/moonos-user-setup
   usr/local/bin/moonos-ia usr/local/bin/gravity usr/share/applications/gravity.desktop usr/share/applications/gravity-disco-c.desktop
   usr/share/applications/gravity-configurar.desktop usr/share/desktop-directories/gravity.directory etc/xdg/menus/applications-merged/gravity.menu
-  usr/local/bin/moonos-barra-juego usr/share/moonos/barra-de-juego usr/share/applications/moonos-barra-juego.desktop
+  usr/local/bin/moonos-barra-juego usr/local/bin/moonos-cerrar-juego usr/share/moonos/barra-de-juego usr/share/applications/moonos-barra-juego.desktop
   usr/share/kglobalaccel/moonos-barra-juego.desktop usr/lib/systemd/user/barra-clips.service etc/xdg/autostart/moonos-barra-juego.desktop etc/xdg/plasma-workspace/env/moonos-atajos.sh
   usr/share/applications/moonos-actualizar.desktop usr/share/applications/moonos-bienvenida.desktop
   usr/share/applications/moonos-luna.desktop usr/share/applications/moonos-tienda.desktop
