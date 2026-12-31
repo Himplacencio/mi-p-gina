@@ -36,8 +36,15 @@ done
 echo "menuentry 'MoonOS para juegos con Easy Anti-Cheat (Secure Boot)' --class moonos --class gnu-linux --class os \$menuentry_id_option 'moonos-anticheat' {"
 echo "	set gfxpayload=keep"
 prepare_grub_to_access_device "$(${grub_probe} --target=device /boot)" | sed 's/^/	/'
-echo "	linux	$(make_system_path_relative_to_its_root "$D/vmlinuz") $ARGS"
-echo "	initrd	${INI# }"
+echo "	if linux	$(make_system_path_relative_to_its_root "$D/vmlinuz") $ARGS; then"
+echo "		initrd	${INI# }"
+echo "	else"   # casi siempre: la llave no quedó aceptada en la pantalla azul
+echo "		echo"
+echo "		echo 'Falta aceptar la llave de Universal Blue. Apaga Secure Boot, entra a MoonOS y ejecuta:'"
+echo "		echo '    sudo moonos-anticheat poner'"
+echo "		echo 'Al reiniciar, en la pantalla azul: Enroll MOK, Continue, Yes, tu clave y Reboot.'"
+echo "		sleep --interruptible 60"
+echo "	fi"
 echo "}"
 echo 'if [ "$lockdown" = "y" ]; then'
 echo '	set default="moonos-anticheat"'

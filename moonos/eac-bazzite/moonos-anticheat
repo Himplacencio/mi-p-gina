@@ -70,7 +70,8 @@ CFG
     grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1; grep -q "'moonos-anticheat'" /boot/grub/grub.cfg || morir "GRUB no tomó la opción nueva"
     decir "3) Pidiendo que el PC confíe en la llave de Universal Blue (la de Bazzite)…"
     n="$(mokutil --test-key "$D/universal-blue.der" 2>&1 || true)"
-    if [[ $n == *already* ]]; then decir "   Ya estaba."
+    if [[ $n == *request* ]]; then decir "   Ya está pedida: falta aceptarla en la pantalla azul, con la contraseña que pusiste antes."
+    elif [[ $n == *already* ]]; then decir "   Ya estaba."
     else decir "   Inventa una contraseña de un solo uso: se escribe una vez, en la pantalla azul, al reiniciar."; mokutil --import "$D/universal-blue.der"; fi
     n="$(ajenas)"
     if [[ -n $n ]]; then
@@ -83,6 +84,7 @@ CFG
     decir ""; decir "Listo. Falta:"
     decir "  1. Reiniciar. En la pantalla azul: «Enroll MOK» → «Continue» → «Yes» → tu contraseña → «Reboot»."
     decir "  2. En la BIOS, encender Secure Boot, el TPM (fTPM o PTT) y la virtualización de E/S (VT-d o AMD-Vi)."
+    decir "La pantalla azul sale una sola vez: si se te pasa, vuelve a ejecutar esto."
     decir "Con Secure Boot encendido arranca «Easy Anti-Cheat», con tus mismas apps, juegos y archivos. Con Secure Boot"
     decir "apagado arranca el MoonOS de siempre. Para revisar: moonos-anticheat estado"
 }
@@ -102,6 +104,7 @@ estado() {
     [[ "$(uname -r)" == "$KV" ]] && si "Kernel de Bazzite: $KV" || no "Este no es el arranque para Easy Anti-Cheat ($(uname -r))"
     v="$(od -An -tu1 -j4 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | tr -d ' ')"
     [[ $v == 1 ]] && si "Secure Boot encendido" || no "Secure Boot apagado"
+    [[ "$(mokutil --test-key "$D/universal-blue.der" 2>&1 || true)" == *"already enrolled"* ]] && si "Llave de Universal Blue aceptada" || no "Falta aceptar la llave de Universal Blue: moonos-anticheat poner, reiniciar y «Enroll MOK» en la pantalla azul"
     [[ "$(cat /sys/class/tpm/tpm0/tpm_version_major 2>/dev/null)" == 2 ]] && si "TPM 2.0" || no "No hay TPM 2.0 (en la BIOS: fTPM o PTT)"
     v="$(cat /sys/kernel/iommu_groups/*/type 2>/dev/null | sort -u | tr '\n' ' ')"
     [[ $v == *DMA* ]] && si "IOMMU encendida (${v% })" || no "IOMMU apagada (en la BIOS: VT-d o AMD-Vi)"
