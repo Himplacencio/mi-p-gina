@@ -1,4 +1,5 @@
-# Tres ideas de logo para Himplacencio (sin letra, como pidió el dueño): escribe el .svg, el perfil (p-*.html) y el banner (b-*.html, 2560×1440; lo importante cabe en 1546×423 al centro).
+# Logo de Himplacencio: el dueño eligió «1-horizonte» (la luna de MoonOS sobre las curvas de PlanckOS); las otras dos ideas quedan de referencia.
+# Escribe el .svg, el perfil (p-*.html) y el banner (b-*.html, 2560×1440; lo importante cabe en 1546×423 al centro).
 import math
 A=('#1a2c48','#0a1220'); PL=('#f7f9fc','#c3cfe0'); OR=('#b98a4a','#f0d9ac'); AZ=('#5f86b8','#bcd3ee'); T='#f4f6fa'; S='#a9bcd6'
 D=f'''<defs><linearGradient id="pl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{PL[0]}"/><stop offset="1" stop-color="{PL[1]}"/></linearGradient><linearGradient id="or" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="{OR[0]}"/><stop offset="1" stop-color="{OR[1]}"/></linearGradient><linearGradient id="az" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{AZ[1]}"/><stop offset="1" stop-color="{AZ[0]}"/></linearGradient><radialGradient id="fo" cx=".5" cy=".3" r=".85"><stop offset="0" stop-color="{A[0]}"/><stop offset="1" stop-color="{A[1]}"/></radialGradient></defs>'''
@@ -30,7 +31,7 @@ def banner(n):
     k=K[n]
     return f"""<meta charset=utf8><style>body{{margin:0;width:2560px;height:1440px;overflow:hidden;position:relative;font-family:"Inter Display";color:{T};background:radial-gradient(1500px 900px at 50% 48%,{A[0]},{A[1]})}}</style><svg style="position:absolute;inset:0" width=2560 height=1440>{raya}</svg>
 <div style="position:absolute;left:507px;width:1546px;top:508px;height:423px;display:flex;align-items:center;justify-content:center;gap:56px"><svg width={W:.0f} height={H:.0f} viewBox="{CAJA[n]}">{D}{k}</svg><div style="width:2px;height:236px;background:linear-gradient({S}00,{S},{S}00)"></div>
-<div><div style="font-size:146px;font-weight:600;letter-spacing:-4px;line-height:1">Himplacencio</div><div style="font-size:34px;font-weight:500;color:#dcc08c;margin-top:30px;letter-spacing:8.5px">LINUX&ensp;·&ensp;JUEGOS&ensp;·&ensp;TECNOLOGÍA</div><div style="font-size:32px;font-weight:400;opacity:.72;margin-top:20px">Creadores de MoonOS y PlanckOS</div></div></div>"""
+<div><div style="font-size:146px;font-weight:600;letter-spacing:-4px;line-height:1">Himplacencio</div><div style="font-size:34px;font-weight:500;color:#dcc08c;margin-top:30px;letter-spacing:8.5px">LINUX&ensp;·&ensp;JUEGOS&ensp;·&ensp;TECNOLOGÍA</div><div style="font-size:32px;font-weight:400;opacity:.72;margin-top:20px">Creadores de sistemas y software</div></div></div>"""
 if __name__=='__main__':
     for n,k in K.items():
         open(n+'.svg','w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">{D}{FO}{k}</svg>')

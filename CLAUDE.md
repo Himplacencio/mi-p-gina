@@ -400,7 +400,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
 - **Video de YouTube «¿Te sirve MoonOS o necesitas otra distro?» (31 de diciembre de 2026):** `moonos/marketing/video/que-distro/` (ver `LEEME.md`), de 7 minutos y con la voz de verdad del dueño. Su voz y la canción de despedida que eligió (de otra persona)
   **no van en el repositorio**, y nada de eso pasa por GitHub: allá solo se graban las escenas (`moonos-video-que-distro.yml`, `ESCENAS=` elige cuáles). Steam no abre en la ISO en vivo por falta de espacio: por eso se muestra en el dock.
 - **Canal de YouTube «Himplacencio» (31 de diciembre de 2026):** el dueño eligió ese nombre como nombre de empresa (no solo MoonOS). El video vertical que lo anuncia está en `moonos/marketing/video/canal/`, con el audio de su video de referencia (de otra
-  persona: no va en el repositorio). Logo, perfil y banner: `moonos/marketing/himplacencio/`. Los pidió profesionales, con colores elegantes y **sin una H**: hay tres ideas (horizonte, terminal y capas) y falta que elija una.
+  persona: no va en el repositorio). Logo, perfil y banner: `moonos/marketing/himplacencio/`. Los pidió profesionales, con colores elegantes y **sin una H**; eligió «Horizonte» (la luna de MoonOS sobre las curvas de PlanckOS).
+  El banner dice «Creadores de sistemas y software»: no nombrar ahí MoonOS ni PlanckOS, porque todavía no saben qué más van a hacer.
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
   prometer un día exacto.
