@@ -3,7 +3,7 @@
 //   node video.js video <escenas> <salida.mp4>            PARTE=k/n dibuja solo un pedazo, para repartir el trabajo
 // <escenas>: una carpeta por escena grabada, con sus cuadros en JPG (c00001.jpg…) y mouse.json (lo prepara preparar.sh)
 const { chromium } = require('playwright'), { spawn } = require('child_process'), fs = require('fs'), path = require('path');
-const [modo, esc, a1, a2] = process.argv.slice(2), FPS = 30, DUR = +(process.env.DUR || 414.4);
+const [modo, esc, a1, a2] = process.argv.slice(2), FPS = 30, DUR = +(process.env.DUR || 433.6);
 (async () => {
   const b = await chromium.launch({ args: ['--allow-file-access-from-files'] }), g = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   g.on('pageerror', e => { console.error('ERROR', e.message); process.exit(1); });

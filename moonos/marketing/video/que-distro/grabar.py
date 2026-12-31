@@ -8,7 +8,7 @@ PK, PN = map(int, (sys.argv[4] if len(sys.argv) > 4 else "0/1").split("/")); W, 
 OJO = "[Unit]\nDescription=Consola\n[Service]\nEnvironment=SYSTEMD_PAGER=cat PAGER=cat LANG=C.UTF-8 TERM=dumb\nExecStart=/bin/bash -c 'stty -echo; echo OJO-LISTO; cat | bash'\nStandardInput=tty-force\nStandardOutput=tty\nStandardError=tty\nTTYPath=/dev/ttyS0\nRestart=always\n"
 cred = lambda n, t: f"value=io.systemd.credential.binary:{n}={base64.b64encode(t.encode()).decode()}"
 SM = "type=11," + cred("systemd.extra-unit.ojo.service", OJO) + "," + cred("systemd.unit-dropin.multi-user.target", "[Unit]\nWants=ojo.service\n") + "," + cred("systemd.unit-dropin.graphical.target", "[Unit]\nWants=ojo.service\n")
-o = ["qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-smp", "4", "-m", "5120" if MOON else "2048", "-machine", "q35", "-smbios", SM, "-device", f"virtio-vga,xres={W},yres={H}", "-display", "gtk,full-screen=on,zoom-to-fit=off,show-menubar=off,show-tabs=off",
+o = ["qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-smp", "4", "-m", "5120" if MOON else "2048", "-machine", "q35", "-smbios", SM, "-device", f"virtio-vga,xres={W},yres={H}", "-display", "gtk,zoom-to-fit=off,show-menubar=off,show-tabs=off",
      "-nic", "user,model=virtio-net-pci", "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd", "-device", "intel-hda", "-audiodev", "none,id=a", "-device", "hda-duplex,audiodev=a",
      "-chardev", f"socket,id=s,path={d}/s,server=on,wait=off,logfile={d}/serie.txt", "-serial", "chardev:s", "-qmp", f"unix:{d}/q,server,nowait", *(["-cdrom", iso] if MOON else ["-drive", f"file={iso},format=raw,if=none,id=u,readonly=on", "-device", "usb-storage,drive=u,removable=on,bootindex=1"])]   # como disco: desde un USB, MoonOS se copia entero a la memoria y la barra mostraría de más
 if MOON: o += ["-drive", "file=fat:/tmp/demo,format=raw,if=virtio,readonly=on"]
@@ -74,6 +74,7 @@ def corta():
 _v = [1]
 def tamano():      # QEMU le dice al sistema el tamaño de su ventana, que al principio es otro: se pone a mano y se comprueba
     for _ in range(12):
+        subprocess.run("for w in $(xdotool search --class qemu); do xdotool windowmove $w 0 0 windowsize $w 1920 1080; done", shell=True); time.sleep(5)
         print((sesion("kscreen-doctor output.1.mode.1920x1080@60; kscreen-doctor -o | head -8") if MOON else sesion("export XAUTHORITY=/home/planck/.Xauthority; xrandr --output $(xrandr | awk '/ connected/{print $1; exit}') --mode 1920x1080; xrandr | head -3"))[1][:300], flush=True); time.sleep(5)
         orden("screendump", filename=f"{d}/x.ppm"); time.sleep(.6); s = open(f"{d}/x.ppm", "rb").read(20).split()[1:3]; print("pantalla", s, flush=True); os.remove(f"{d}/x.ppm")
         if s == [b"1920", b"1080"]: return
@@ -115,7 +116,7 @@ if MOON:
     def noche():
         graba("noche"); esp(1); sesion("moonos-estilo-noche quitar"); esp(4); sesion("moonos-estilo-noche"); esp(4)
     def eclipse():
-        graba("eclipse"); esp(.6); tecla("meta_l", "j"); esp(2.2); clic(1560, 118, .5); esp(.5); escribe("abre steam", .13); esp(.5); tecla("ret"); esp(9)
+        graba("eclipse"); esp(.6); tecla("meta_l", "j"); esp(2.2); clic(1560, 118, .5); esp(.5); escribe("abre steam", .13); esp(.5); tecla("ret"); esp(9); corta(); steam()
     def steam(): time.sleep(75); graba("steam"); esp(6); corta(); sesion("pkill -9 steam; pkill -9 steamwebhelper; true"); cierra()
     def barra(): graba("barra"); esp(.6); tecla("meta_l", "g"); esp(3); mueve(600, 700, .9); mueve(900, 760, 1); esp(2); tecla("esc"); esp(1.2)
     def control():
@@ -132,7 +133,7 @@ if MOON:
     def pagina():
         app("moonos-cenit https://moonoslinux.com || cenit https://moonoslinux.com"); time.sleep(16); tecla("meta_l", "pgup"); time.sleep(2); graba("pagina"); esp(2); mueve(960, 600, .6); [(rueda(2, .08), esp(.35)) for _ in range(9)]; esp(1.5); corta(); print(sesion("ls /usr/local/bin | grep -i cenit")[1]); sesion("pkill firefox; pkill cenit; true"); time.sleep(2)
     def bloqueo(): graba("bloqueo"); esp(.5); tecla("meta_l", "l"); esp(6)
-    for x in (escritorio, dock, isla, fondos, hazlotuyo, noche, launchpad, barra, control, volver, actualizar, tienda, ventanas, musica, terminal, pagina, eclipse, steam, bloqueo)[PK::PN]: escena(x)
+    for x in (escritorio, dock, isla, fondos, hazlotuyo, launchpad, barra, control, volver, ventanas, pagina, eclipse)[PK::PN]: escena(x)
 else:
     def cierra(): hace("pkill -f [p]lanck-centro; pkill thunar; pkill Thunar; pkill firefox; pkill mousepad; pkill -f xfce4-terminal; true"); time.sleep(1.5); pon(1900, 560)
     def p_arranque():

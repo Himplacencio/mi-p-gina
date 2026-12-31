@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        que: [moonos-0, moonos-1, planck]
+        que: [moonos-0, moonos-1, moonos-2, planck]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,10 +34,10 @@ jobs:
           fi; ls -lhR
       - name: Grabar
         run: |
-          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 qemu-system-gui openbox xvfb ffmpeg >/dev/null; pip install -q pillow --break-system-packages || true
+          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 qemu-system-gui xdotool xvfb ffmpeg >/dev/null; pip install -q pillow --break-system-packages || true
           python3 .github/scripts/demo-musica.py /tmp/demo; sudo chmod 666 /dev/kvm
-          Xvfb :9 -screen 0 1920x1080x24 >/dev/null 2>&1 & sleep 2; DISPLAY=:9 openbox >/dev/null 2>&1 & sleep 3
-          DISPLAY=:9 timeout 2100 python3 -u moonos/marketing/video/que-distro/grabar.py "$(echo ${{ matrix.que }} | cut -d- -f1)" "$(find /tmp/iso -name '*.iso' | head -1)" /tmp/escenas "$([ ${{ matrix.que }} = moonos-1 ] && echo 1/2 || { [ ${{ matrix.que }} = moonos-0 ] && echo 0/2 || echo 0/1; })"; ls -lh /tmp/escenas
+          Xvfb :9 -screen 0 1920x1080x24 >/dev/null 2>&1 & sleep 2
+          DISPLAY=:9 timeout 2100 python3 -u moonos/marketing/video/que-distro/grabar.py "$(echo ${{ matrix.que }} | cut -d- -f1)" "$(find /tmp/iso -name '*.iso' | head -1)" /tmp/escenas "$(echo ${{ matrix.que }} | sed 's/moonos-//;s/planck/0/')/$([ ${{ matrix.que }} = planck ] && echo 1 || echo 3)"; ls -lh /tmp/escenas
       - if: always()
         run: cd /tmp/escenas && for f in *.mp4; do ffmpeg -v error -y -i "$f" -c:v libx264 -preset medium -crf 17 -pix_fmt yuv420p "c-$f" && mv "c-$f" "$f"; done; rm -f s q; ls -lh
       - if: always()

@@ -111,7 +111,12 @@ esc(382.6, 386.4, cen(383.2, 120, 84, 'Si lo instalas, <span class="li">primero 
 esc(386.4, 396.3, cen(387.0, 130, 80, '¿Te quedó alguna duda?') + glo(388.2, 330, 300, 1260, '<span style="color:#aaa3c0">Escribe un comentario…</span>') + glo(389.3, 330, 450, 1260, '1.  ¿Qué computador tienes?') + glo(390.9, 330, 600, 1260, '2.  ¿Para qué lo usas?') + cen(392.6, 790, 70, 'Te digo cuál te conviene', { c: 'm' }) + cen(394.4, 890, 58, 'aunque no sea la mía', { c: 's' }));
 clip(396.3, 402.5, 'pagina', { ini: .5, zoom: [[396.3, 960, 540, 1], [402.5, 960, 540, 1.05]], html: rot(397.4, 400.0, 'moonoslinux.com', 'La descarga es gratis') + rot(400.4, 999, 'Discord', 'El enlace está en la descripción') });
 esc(402.5, 409.2, cen(403.4, 230, 62, 'El mejor sistema no es el mío ni el de nadie', { c: 's' }) + cen(406.4, 370, 116, 'Es el que te deja<br>hacer <span class="li">tus cosas</span>') + cen(407.7, 690, 62, 'sin pelear con el computador', { c: 'm' }));
-clip(409.2, 416, 'escritorio', { velo: .62, html: e(409.4, 'left:830px;top:230px;width:260px', `<img src="${L}" width="260">`, { e: 'pop' }) + cen(409.5, 530, 120, 'Gracias por quedarte') + cen(411.4, 690, 60, 'moonoslinux.com', { c: 'm li' }) });
+const FIN = 433.6;      // después de la voz quedan 20 segundos de despedida con música
+clip(409.2, 415.2, 'escritorio', { velo: .62, html: e(409.4, 'left:830px;top:230px;width:260px', `<img src="${L}" width="260">`, { e: 'pop' }) + cen(409.5, 530, 120, 'Gracias por quedarte') + cen(411.4, 690, 60, 'Nos vemos', { c: 'm li' }) });
+clip(415.2, 419.4, 'fondos', { ini: .6 });
+clip(419.4, 422.4, 'isla', { ini: 2.2, zoom: [[419.4, 960, 240, 1.35], [422.4, 960, 240, 1.5]] });
+clip(422.4, 425.2, 'p_menu', { ini: 1.0 });
+clip(425.2, FIN + 1, 'escritorio', { velo: .7, html: e(425.4, 'left:130px;top:130px;width:120px', `<img src="${L}" width="120">`, { e: 'pop' }) + e(425.4, 'left:280px;top:146px;font-size:72px', 'moonoslinux.com', { c: 'g' }) + e(425.9, 'left:130px;top:300px;font-size:50px', 'La descarga y el Discord están en la descripción', { c: 'm' }) + e(426.4, 'left:130px;top:390px;font-size:50px', '¿Qué computador tienes y para qué lo usas?', { c: 'm li' }) });
 // ---- motor
 const sua = k => (k = Math.max(0, Math.min(1, k)), k * k * (3 - 2 * k)), sale = k => (k = Math.max(0, Math.min(1, k)), 1 - Math.pow(1 - k, 3)), reb = k => (k = Math.max(0, Math.min(1, k)), 1 + 2.1 * Math.pow(k - 1, 3) + 1.1 * Math.pow(k - 1, 2)), mez = (a, b, k) => a + (b - a) * k;
 const FUN = .32;
@@ -127,7 +132,7 @@ async function pinta(t) {
   document.getElementById('cielo').style.transform = `scale(1.12) translate(${Math.sin(t / 13) * 50}px,${Math.cos(t / 17) * 36}px)`;
   ESC.forEach((s, i) => {
     const ve = t >= s.a && t < s.z + FUN; s.n.style.display = ve ? 'block' : 'none'; if (!ve) return;
-    s.n.style.opacity = s.clip ? (s.a === 0 ? 1 : sua((t - s.a) / FUN)) : (t < s.z ? 1 : 1 - sua((t - s.z) / FUN)); s.n.style.zIndex = i;
+    s.n.style.opacity = s.clip ? (s.a === 0 ? 1 : sua((t - s.a) / FUN)) : (t < s.z ? 1 : 1 - sua((t - s.z) / FUN)); s.n.style.zIndex = i; if (s.z > FIN) s.n.style.opacity = Math.min(s.n.style.opacity, 1 - sua((t - FIN + 2) / 1.8));
     if (s.clip) {
       const d = s.clip.dataset, c = clips[d.n]; if (c) {
         const tc = +d.ini + (t - +d.t0) * +d.r, f = Math.max(1, Math.min(c.n, 1 + Math.floor(tc * 30))), im = s.n.querySelector('.cam img'), u = `${c.dir}/c${String(f).padStart(5, '0')}.jpg`;
