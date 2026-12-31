@@ -7,7 +7,7 @@ Horizontal (1920×1080, 60 cuadros por segundo), con la voz real del dueño. **L
 3. `preparar.sh <escenas> <capturas de la casa> <material>`: junta las capturas reales y los cuadros de las escenas grabadas.
 4. `video.html` y `dibujos.js`: las escenas. Los tiempos son los de la voz ya cortada: si cambia un corte, hay que correrlos.
 5. `hacer.js`: fotos sueltas para revisar (`fotos`) o el video por partes (`PARTE=k/12 … video`).
-6. `sonido.py`: la música y los golpes de sonido, propios. `montar.sh` lo junta todo.
+6. `sonido.py`: la música y los golpes de sonido, propios. `montar.sh` lo junta todo; la canción de despedida que elija el dueño es opcional y **no va en el repositorio**.
 7. `subtitulos.txt`: los subtítulos con sus tiempos (se pasan a `.srt` para YouTube).
 
 - **La luna dorada sale una sola vez**, en la escena de los 32 computadores. No dibujar otra luna dorada: el logo de MoonOS no cuenta y el video lo dice.
