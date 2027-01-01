@@ -1,16 +1,31 @@
 name: PlanckOS
-# Arma la ISO de PlanckOS, mide la memoria con 1, 2 y 4 GB, y la instala en máquinas virtuales (UEFI con Secure Boot y BIOS). No publica nada.
+# Arma la ISO de PlanckOS, mide la memoria con 1, 2 y 4 GB, y la instala en máquinas virtuales (UEFI con Secure Boot y BIOS).
+# En main, y solo si pasó todo, publica la ISO como versión preliminar y el paquete planck-base en «planck-repo», de donde se actualizan los PCs.
 on:
   push:
-    branches: ['claude/**']
+    branches: ['claude/**', main]
     paths: ['planck/prototipo/**', '.github/workflows/planck-prototipo.yml']
 permissions:
   contents: read
 concurrency:
   group: planck-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
+  canal:      # el repositorio tiene que existir antes de probar «Actualizar», aunque esté vacío
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - run: |
+          gh release view planck-repo -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && exit 0
+          sudo apt-get update -qq && sudo apt-get install -y -qq apt-utils >/dev/null
+          mkdir r && cd r && : > Packages && gzip -nk Packages && apt-ftparchive release . > ../Release && mv ../Release .
+          gh release create planck-repo Packages Packages.gz Release -R "$GITHUB_REPOSITORY" --target main --prerelease --latest=false --title "Repositorio de PlanckOS" \
+            --notes "Archivos que usa el botón «Actualizar» de PlanckOS. No hay nada que descargar a mano: la ISO está en https://moonoslinux.com/#planckos"
   iso:
+    needs: canal
+    if: ${{ !cancelled() && needs.canal.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -32,6 +47,7 @@ jobs:
           path: /tmp/iso/*
   medir:
     needs: iso
+    if: ${{ !cancelled() && needs.iso.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -59,6 +75,7 @@ jobs:
             /tmp/vm/*/serie.txt
   instalar:
     needs: iso
+    if: ${{ !cancelled() && needs.iso.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -82,3 +99,32 @@ jobs:
           path: |
             /tmp/vm/*.png
             /tmp/vm/*.txt
+  publicar:
+    needs: [iso, medir, instalar]
+    if: ${{ github.ref == 'refs/heads/main' && !cancelled() && needs.iso.result == 'success' && needs.medir.result == 'success' && needs.instalar.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: write }
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: PlanckOS-ISO-de-prueba, path: /tmp/iso }
+      - name: La ISO
+        run: |
+          cd /tmp/iso; sha256sum -c ./*.sha256; VER="$(date -u +%Y.%m.%d)"
+          cat > /tmp/notas.md <<'FIN'
+          **PlanckOS Beta.** Un Linux simple, con forma de escritorio clásico, para PCs normales y modestos de 64 bits.
+
+          - Se descarga un solo archivo y se graba en un USB con Rufus o Ventoy (**se borra todo lo que haya en el USB**).
+          - Se puede probar desde el USB sin instalar nada.
+          - Es una versión de prueba: guarda una copia de tus archivos antes de instalar. Todavía no probamos la instalación junto a Windows en un PC real.
+          - Lo que se revisó solo: encendido desde el USB, instalación con UEFI (Secure Boot encendido) y con BIOS, y actualización, en máquinas virtuales.
+          FIN
+          gh release create "planck-$VER-$GITHUB_RUN_NUMBER" ./*.iso ./*.sha256 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "PlanckOS $VER (Beta)" --notes-file /tmp/notas.md \
+            || gh release create "planck-$VER-$GITHUB_RUN_NUMBER" ./*.iso ./*.sha256 -R "$GITHUB_REPOSITORY" --target main --prerelease --latest=false --title "PlanckOS $VER (Beta)" --notes-file /tmp/notas.md
+      - name: El repositorio (primero el paquete, al final el índice)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq apt-utils >/dev/null
+          mkdir /tmp/r && cd /tmp/r && cp /tmp/iso/planck-base_*.deb . && apt-ftparchive packages . > Packages && gzip -nk Packages && apt-ftparchive release . > ../Release && mv ../Release .
+          gh release upload planck-repo ./*.deb -R "$GITHUB_REPOSITORY" --clobber; gh release upload planck-repo Packages Packages.gz Release -R "$GITHUB_REPOSITORY" --clobber
+          sleep 20; curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/planck-repo/./Release" | cmp - Release

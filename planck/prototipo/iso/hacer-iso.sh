@@ -5,7 +5,7 @@ raiz="$1"; iso="$2"; aqui="$(cd "$(dirname "$0")" && pwd)"; t="$(mktemp -d)"; I=
 apt-get install -y -qq --no-install-recommends squashfs-tools xorriso mtools dosfstools grub-pc-bin grub-common >/dev/null
 cp "$raiz"/boot/vmlinuz-* "$I/live/vmlinuz"; cp "$raiz"/boot/initrd.img-* "$I/live/initrd.img"
 mksquashfs "$raiz" "$I/live/filesystem.squashfs" -comp zstd -Xcompression-level 19 -b 1M -noappend -no-progress -quiet -wildcards -e 'proc/*' 'sys/*' 'dev/*' 'run/*' 'tmp/*' 'var/cache/apt/*.bin' 'var/lib/apt/lists/*'
-echo "PlanckOS (prueba) $(date -u +%Y.%m.%d)" > "$I/.disk/info"
+echo "PlanckOS (Beta) $(date -u +%Y.%m.%d)" > "$I/.disk/info"
 cp "$aqui/grub.cfg" "$I/boot/grub/"; cp -r "$raiz/usr/share/planck/arranque" "$I/boot/grub/planck"; cp "$raiz/usr/share/grub/unicode.pf2" "$I/boot/grub/fonts/"
 for x in x86_64-efi i386-pc; do mkdir -p "$I/boot/grub/$x"; cp "$raiz"/usr/lib/grub/$x/*.{mod,lst} "$I/boot/grub/$x/"; done
 cp "$raiz/usr/lib/shim/shimx64.efi.signed" "$I/EFI/BOOT/BOOTX64.EFI"; cp "$raiz/usr/lib/shim/mmx64.efi.signed" "$I/EFI/BOOT/mmx64.efi"; cp "$raiz/usr/lib/grub/x86_64-efi-signed/gcdx64.efi.signed" "$I/EFI/BOOT/grubx64.efi"
