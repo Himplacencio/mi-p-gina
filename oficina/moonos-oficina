@@ -93,10 +93,11 @@ MIMES = {"word": "application/msword;application/vnd.openxmlformats-officedocume
 def accesos(quita=False):
     """Word, Excel y PowerPoint en el menú, solo cuando ya están listos. También salen en «Abrir con»."""
     d = Path(os.environ.get("XDG_DATA_HOME", CASA / ".local/share")) / "applications"; d.mkdir(parents=True, exist_ok=True)
+    programa = CASA / ".local/bin/moonos-oficina"; programa = programa if programa.exists() else "moonos-oficina"
     for a, (n, _) in APPS.items():
         f = d / f"moonos-{a}.desktop"
         if quita: f.unlink(missing_ok=True); continue
-        f.write_text(f"[Desktop Entry]\nType=Application\nName={n}\nComment=Microsoft {n}, con tu cuenta\nExec=moonos-oficina abrir {a} %f\nIcon=moonos-{a}\nCategories=Office;\nMimeType={MIMES[a]}\nStartupWMClass=moonos-{a}\nStartupNotify=false\n")
+        f.write_text(f"[Desktop Entry]\nType=Application\nName={n}\nComment=Microsoft {n}, con tu cuenta\nExec={programa} abrir {a} %f\nIcon=moonos-{a}\nCategories=Office;\nMimeType={MIMES[a]}\nStartupWMClass=moonos-{a}\nStartupNotify=false\n")
     corre("update-desktop-database", str(d))
 
 def en_windows(ruta):

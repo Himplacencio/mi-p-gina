@@ -1,6 +1,7 @@
 #!/bin/bash
 # prueba.sh <carpeta>: con Windows ya preparado, abre Word y después un archivo en Excel, mira que convivan en la misma conexión y que al cerrarlos todo termine solo.
-d="$1"; o="$(dirname "$0")/moonos-oficina"; export DISPLAY=:7 LANG=C.UTF-8 OFICINA_APAGA=-1; mkdir -p "$d" "$HOME/Documentos"; Xvfb :7 -screen 0 1600x900x24 >/dev/null 2>&1 & sleep 2; openbox >/dev/null 2>&1 & xsetroot -solid '#1d3050'; mal=0
+d="$1"; o="$(dirname "$0")/moonos-oficina"; export DISPLAY=:7 LANG=C.UTF-8 OFICINA_APAGA=-1; mkdir -p "$d" "$HOME/Documentos"; Xvnc :7 -geometry 1600x900 -depth 24 -SecurityTypes None >/dev/null 2>&1 &      # Xvfb dice que mide 1280x1024 aunque no sea cierto, y Windows le hace caso
+ sleep 2; openbox >/dev/null 2>&1 & xsetroot -solid '#1d3050'; mal=0
 revisa() { if [ "$2" = 0 ]; then echo "bien: $1"; else echo "MAL: $1"; mal=1; fi; }
 foto() { import -window root "$d/$1.png"; xwininfo -root -tree | grep -E '"moonos-' | grep -v " 1x1" > "$d/$1.txt"; }
 hay() { xwininfo -root -tree | grep "moonos-oficina" | grep -q "$1"; }
