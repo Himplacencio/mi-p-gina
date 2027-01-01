@@ -7,16 +7,18 @@
   moonos-oficina estado | apagar | quitar
 
 Cada persona pone su licencia: aquí no hay claves, activadores ni copias de Office. La contraseña de Microsoft se escribe en la ventana de Microsoft."""
-import json, os, secrets, shutil, socket, string, subprocess, sys, time
+import fcntl, json, os, re, secrets, shutil, socket, string, subprocess, sys, threading, time
 from pathlib import Path
 
 CASA = Path.home(); DATOS = Path(os.environ.get("XDG_DATA_HOME", CASA / ".local/share")) / "moonos/oficina"; AQUI = Path(os.environ.get("OFICINA_COSAS", "/usr/share/moonos/oficina"))
 NOMBRE = "moonos-oficina"; IMAGEN = os.environ.get("OFICINA_IMAGEN", "docker.io/dockurr/windows:latest"); PUERTO = int(os.environ.get("OFICINA_PUERTO", "33890")); VISOR = PUERTO + 1
-APPS = {"word": ("Word", "WINWORD.EXE"), "excel": ("Excel", "EXCEL.EXE"), "powerpoint": ("PowerPoint", "POWERPNT.EXE")}
-OFFICE = r"C:\Program Files\Microsoft Office\root\Office16"
+APPS = {"word": ("Word", ("doc", "docx", "rtf", "odt")), "excel": ("Excel", ("xls", "xlsx", "csv", "ods")), "powerpoint": ("PowerPoint", ("ppt", "pptx", "odp"))}
+APAGA = int(os.environ.get("OFICINA_APAGA", "600"))      # segundos sin usar Office antes de apagar el Windows escondido
 PRODUCTO = {"personal": "O365HomePremRetail", "trabajo": "O365ProPlusRetail"}      # el plan de Microsoft 365 que tiene la persona
 
-def corre(*a, **k): return subprocess.run(a, text=True, capture_output=True, **k)
+def corre(*a, **k):
+    try: return subprocess.run(a, text=True, capture_output=True, **k)
+    except FileNotFoundError: return subprocess.CompletedProcess(a, 127, "", "no está " + a[0])
 def conf():
     try: return json.loads((DATOS / "conf.json").read_text())
     except (OSError, ValueError): return {}
@@ -54,6 +56,7 @@ def preparar(plan="personal", dice=print):
     for d in (oem, comp, DATOS / "windows"): d.mkdir(parents=True, exist_ok=True)
     idioma = (os.environ.get("LANG") or "es_MX").split(".")[0]; es = idioma.startswith("es")
     (oem / "office.xml").write_text((AQUI / "oem/office.xml").read_text().replace("PRODUCTO", PRODUCTO[c["plan"]]).replace("IDIOMA", "es-es" if es else "en-us"))
+    shutil.copy(AQUI / "oem/agente.cs", oem); (comp / "pedidos").mkdir(exist_ok=True)
     (oem / "install.bat").write_bytes((AQUI / "oem/install.bat").read_text().replace("\n", "\r\n").encode())
     if corre("podman", "container", "exists", NOMBRE).returncode:
         dice("PASO Descargando el preparador de Windows…")
@@ -76,17 +79,46 @@ def en_windows(ruta):
     if not p.is_relative_to(CASA): raise ValueError("Por ahora solo se abren archivos de tu carpeta personal")
     return r"\\tsclient\casa" + "\\" + str(p.relative_to(CASA)).replace("/", "\\")
 
-def orden(app, archivo=None):
-    nombre, exe = APPS[app]; c = conf(); esc = os.environ.get("OFICINA_ESCALA", "100"); a = [f"/v:127.0.0.1:{PUERTO}", f"/u:{c['usuario']}", f"/p:{c['clave']}", "/cert:ignore", "/sound", "+clipboard", "+auto-reconnect", f"/drive:casa,{CASA}", f"/scale-desktop:{esc}", f"/wm-class:moonos-{app}", "/network:lan", "+gfx"]
-    return a + [f"/app:program:{OFFICE}\\{exe},hidef:on,name:{nombre}" + (f',cmd:"{en_windows(archivo)}"' if archivo else "")]
+def pantalla():
+    """El tamaño de la pantalla principal: si Windows cree que es otro, las ventanas salen más grandes que el monitor."""
+    m = re.search(r"connected primary (\d+)x(\d+)", t := corre("xrandr", "--current").stdout) or re.search(r" connected (\d+)x(\d+)", t) or re.search(r"current (\d+) x (\d+)", t)
+    return f"{m[1]}x{m[2]}" if m else "1920x1080"
+
+def orden():
+    c = conf(); return [f"/v:127.0.0.1:{PUERTO}", f"/u:{c['usuario']}", f"/p:{c['clave']}", "/cert:ignore", "/sound", "+clipboard", "+auto-reconnect", f"/drive:casa,{CASA}", f"/size:{pantalla()}", f"/scale-desktop:{os.environ.get('OFICINA_ESCALA', '100')}",
+                        "/wm-class:moonos-oficina", "/network:lan", "+gfx", r"/app:program:C:\OEM\agente.exe,hidef:on,name:Oficina"]
+
+def nombra(vive):
+    """Todas las ventanas llegan por la misma conexión: aquí se le dice al escritorio cuál es Word, cuál Excel y cuál PowerPoint, para el ícono y el dock."""
+    ya = {}
+    while vive():
+        for w in re.findall(r"0x[0-9a-f]+", corre("xprop", "-root", "_NET_CLIENT_LIST").stdout):
+            t = corre("xprop", "-id", w, "WM_CLASS", "_NET_WM_NAME", "WM_NAME").stdout
+            if "moonos-oficina" not in t: continue
+            app = next((a for a, (n, _) in APPS.items() if re.search(rf"(Microsoft |- ){n}|usar {n}", t)), None)
+            if app and ya.get(w) != app: ya[w] = app; corre("xprop", "-id", w, "-f", "_KDE_NET_WM_DESKTOP_FILE", "8u", "-set", "_KDE_NET_WM_DESKTOP_FILE", f"moonos-{app}")
+        time.sleep(1)
 
 def abrir(app, archivo=None):
     if not conf().get("listo") and not os.environ.get("OFICINA_IGUAL"): print("ERROR Falta prepararlo"); return 2
+    ruta = en_windows(archivo) if archivo else ""; ped = DATOS / "intercambio/pedidos"; ped.mkdir(parents=True, exist_ok=True); p = ped / f"{time.time_ns()}.txt"; q = p.with_suffix(".nuevo")
+    q.write_text(f"{app}\n{ruta}\n", encoding="utf-8-sig"); q.rename(p); candado = open(DATOS / "conexion", "w")
+    while True:
+        try: fcntl.flock(candado, fcntl.LOCK_EX | fcntl.LOCK_NB); break
+        except BlockingIOError:      # ya hay una conexión abierta: la app se abre ahí
+            if not p.exists(): return 0
+            time.sleep(.3)
     if not encendido(): corre("podman", "start", NOMBRE)
-    if not espera(180): print("ERROR Windows no contesta"); return 3
-    rdp = shutil.which("xfreerdp3") or shutil.which("xfreerdp")
+    if not espera(180): p.unlink(missing_ok=True); print("ERROR Windows no contesta"); return 3
     # la clave va por la entrada y no en la orden: en la lista de procesos la vería cualquiera
-    return subprocess.run([rdp, "/args-from:stdin"], input="\n".join(orden(app, archivo)) + "\n", text=True).returncode
+    x = subprocess.Popen([shutil.which("xfreerdp3") or shutil.which("xfreerdp"), "/args-from:stdin"], stdin=subprocess.PIPE, text=True); x.stdin.write("\n".join(orden()) + "\n"); x.stdin.close()
+    threading.Thread(target=nombra, args=(lambda: x.poll() is None,), daemon=True).start(); c = x.wait(); p.unlink(missing_ok=True); fcntl.flock(candado, fcntl.LOCK_UN); candado.close()
+    if APAGA >= 0 and os.fork() == 0:      # si nadie abre nada más por un rato, se apaga solo y devuelve la memoria
+        os.setsid(); time.sleep(APAGA); g = open(DATOS / "conexion", "w")
+        try: fcntl.flock(g, fcntl.LOCK_EX | fcntl.LOCK_NB); corre("podman", "stop", NOMBRE)
+        except BlockingIOError: pass
+        os._exit(0)
+    return 0 if c in (0, 1, 2, 11, 12) else c
 
 def main():
     q, *r = sys.argv[1:] or ["ayuda"]

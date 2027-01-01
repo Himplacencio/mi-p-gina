@@ -31,8 +31,8 @@ jobs:
       - name: Abrir los tres
         run: |
           python3 oficina/moonos-oficina estado
-          timeout 1500 podman run --rm --net host -e XDG_DATA_HOME=/datos -e OFICINA_IGUAL=1 -v /mnt/oficina/moonos/oficina/conf.json:/datos/moonos/oficina/conf.json:ro -v "$PWD/oficina:/o:ro" -v /tmp/f:/f docker.io/archlinux:latest bash -c '
-            pacman -Syu --noconfirm --needed python freerdp xorg-server-xvfb xorg-xsetroot xorg-xwininfo openbox imagemagick ttf-dejavu procps-ng >/dev/null 2>&1; xfreerdp3 /version || xfreerdp /version
+          timeout 1500 podman run --rm --net host -e XDG_DATA_HOME=/datos -e OFICINA_IGUAL=1 -v /mnt/oficina/moonos/oficina/conf.json:/datos/moonos/oficina/conf.json:ro -v /mnt/oficina/moonos/oficina/intercambio:/datos/moonos/oficina/intercambio -v "$PWD/oficina:/o:ro" -v /tmp/f:/f docker.io/archlinux:latest bash -c '
+            pacman -Syu --noconfirm --needed python freerdp xorg-server-xvfb xorg-xsetroot xorg-xwininfo xorg-xprop xorg-xrandr xdotool openbox imagemagick ttf-dejavu procps-ng >/dev/null 2>&1; xfreerdp3 /version || xfreerdp /version
             printf "#!/bin/bash\n[ \"\$1\" = inspect ] && echo true\n" > /usr/local/bin/podman; chmod +x /usr/local/bin/podman; bash /o/prueba.sh /f'
       - uses: actions/upload-artifact@v4
         if: always()
