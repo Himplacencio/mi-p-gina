@@ -9,3 +9,4 @@ Horizontal (1920×1080, 60 cuadros por segundo), con la voz real del dueño. **L
 - `sonido.py`: música y golpes propios. Montaje: `VOZ=329 ../cinco-fallas/montar.sh …`.
 - `subtitulos.txt`: se pasan a `.srt` para YouTube.
 - El helicóptero y la consola son dibujos, y el video lo dice. No se usan logos de otras empresas.
+- La despedida lleva los primeros 30 segundos de la canción que eligió el dueño (de otra persona: **no va en el repositorio**). Es lo que quiere en todos sus videos largos: no olvidarla.

@@ -421,6 +421,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
 - **Shorts (31 de diciembre de 2026):** `moonos/marketing/video/shorts/` (ver `LEEME.md`), con la voz de verdad del dueño sacada del video largo. Hechos: «¿Te sirve MoonOS?», «¿Qué Linux elegir?» y «¿PC antiguo?»; falta «Esto lo hace MoonOS».
 - **Video de YouTube «Las 5 peores fallas de mi sistema operativo» (31 de diciembre de 2026):** `moonos/marketing/video/cinco-fallas/` (ver `LEEME.md`), de 5 minutos, con la voz de verdad del dueño (no va en el repositorio) y música propia. La luna escondida que promete
   sale una sola vez, en el minuto 4:25: no dibujar otra luna dorada. Los números (200 armados, 46 fallidos, 22 y 32 computadores) están en `guion.md` con su origen.
+- **Video de YouTube «Si Linux es gratis, ¿dónde está la trampa?» (1 de enero de 2027):** `moonos/marketing/video/la-trampa/` (ver `LEEME.md`), de 5 minutos y medio, con la voz de verdad del dueño. En sus videos largos la despedida lleva su canción de The Last of Us
+  (de otra persona: no va en el repositorio): ponerla sin que tenga que recordarlo. Hay otro guion listo, «Le hice una casa a una IA», en `casa-eclipse/`: falta su voz y que grabe la pantalla.
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
   prometer un día exacto.
