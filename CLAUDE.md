@@ -58,7 +58,7 @@ de CachyOS: su política no permite redistribuirlos).
   y lo publica en el canal Beta (ver «Canales» abajo); con «Pasar a Estable» llega a `[moonos]` (release
   «repo»). Así los PCs ya instalados reciben las mejoras al actualizar. Las dependencias nuevas que deban llegar a todos van en el
   `depends=` de `hacer-paquete.sh`.
-- **Canales Estable y Beta (17 de diciembre de 2026)**, primer paso hacia la versión estable de 2027:
+- **Canales Estable y Beta (17 de diciembre de 2026)**, primer paso hacia la versión estable de 2027 (el 1 de enero de 2027 el dueño pidió publicar la Estable: ISO 2026.12.29-491):
   - Las ISO nuevas salen como **Beta** (versión preliminar). La página ofrece la **Estable** («latest») y, si hay una Beta
     más nueva, un enlace aparte.
   - `moonos-repo.yml` publica `moonos-base` solo en el canal Beta (release `repo-beta`, base de datos `moonos-beta`).
@@ -214,7 +214,7 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     Canonical ([lista y requisitos](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)). Epic acepta una entrada de arranque aparte solo para jugar. Condiciones: el kernel y sus módulos sin tocar ni recompilar; el gestor de arranque firmado
     por una llave de la lista (nuestro GRUB no sirve); ninguna llave propia puesta como MOK; el driver de NVIDIA firmado por ellos y con la misma versión en el sistema (un DKMS no pasa); TPM 2.0, IOMMU, `lockdown=integrity`, kexec apagado y BPF. CachyOS lo hace así con su propia llave
     (`wiki.cachyos.org/configuration/easy_anti_cheat`). **Sin probar.** Antes de publicarlo, preguntarle a Epic y a Universal Blue, y verlo en un PC de verdad.
-    Ya está armado como opción «Easy Anti-Cheat» del menú de encendido (`moonos/eac-bazzite/LEEME.md`, prueba `moonos-anticheat.yml`). Pasa las 14 revisiones en la máquina virtual; en el PC del dueño (HP, GTX 1650) cumple todo y el 31 de diciembre contó que **Fortnite abrió y pudo jugar un rato**, hasta que se cerró solo (causa sin revisar). Sin publicar.
+    Ya está armado como opción «Easy Anti-Cheat» del menú de encendido (`moonos/eac-bazzite/LEEME.md`, prueba `moonos-anticheat.yml`). Pasa las 14 revisiones en la máquina virtual; en el PC del dueño (HP, GTX 1650) cumple todo y el 31 de diciembre contó que **Fortnite abrió y pudo jugar un rato**, hasta que se congeló todo el PC (causa sin revisar). Sin publicar.
     Lo que se aprendió: la pantalla azul de la llave sale una sola vez (si se pasa, otra vez `poner`); sin la llave tampoco carga NVIDIA; y con Heroic en Flatpak hay que instalar a mano el servicio de Epic (`sudo ./easyanticheat_eos_setup install standalone`),
     si no, sale «Easy Anti-Cheat service required».
   - **Sin puntero y sin poder cerrarlo:** así le fue al dueño con Fortnite en CachyOS, con el lanzador de Epic para Linux (después del 4 de diciembre). La gente lo resuelve con `PROTON_ENABLE_WAYLAND=0` y «Ventana a pantalla completa»; **sin comprobar en MoonOS**.
@@ -433,12 +433,12 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   La rutina son reglas fijas con la hora del PC y no gasta IA: se usa solo al hablarle a alguien. En la segunda versión pidió más interacción, casa propia, que acepte ayuda, que sea más humano y conteste rápido, y después un juego de rol: ver tu cuerpo, supermercado
   con otros robots, trabajos y dinero. Lo que se pide con reglas fijas (ayudar, invitar, abrazar) contesta al instante; la IA liviana del juego es Qwen3.5 4B (15 de 16 bien en la prueba; la «Más lista» de MoonOS, 12).
   - Las monedas son solo del juego: no venderlas por dinero de verdad.
-  - Prueba: `casa-eclipse/prueba.sh` (12 modos). No va en MoonOS ni en PlanckOS: el dueño no ha dicho que sí. **Falta probarla en un PC con tarjeta de video**, con la IA de verdad dentro del juego, la voz y el micrófono.
+  - Prueba: `casa-eclipse/prueba.sh` (12 modos). Va en MoonOS desde el 1 de enero de 2027 (lo pidió el dueño); en PlanckOS no. **Falta probarla en un PC con tarjeta de video**, con la IA de verdad dentro del juego, la voz y el micrófono.
   - **Voz propia (0.3, 31 de diciembre):** clonada con BlueTTS de 9 segundos del audio que el dueño sacó de Google AI Studio; dice cualquier frase y cada vecino tiene la suya. Va en la carpeta `voz` junto al juego (`hacer-voz.sh`, unos 300 MB, sin instalar nada). Las condiciones de Google prohíben copiar partes de su servicio:
     **la voz de Eclipse y el audio no van en el repositorio ni se publican**; para publicar el juego hay que hacer una voz nueva.
     El dueño la oyó «rara, con errores en la coma»: el motor viene con español de España (va `BLUE_ES_VARIANT=es-419`) y se quedaba callado hasta 1,6 s; `voz-motor.py` dice frase por frase y recorta las pausas. Eligió la muestra «A» (trozo del segundo 5,2 al 14,3 de su audio).
   - **Siente y entiende (0.4, 31 de diciembre):** el dueño contó que «es media tonta, le digo algo y la malinterpreta». La causa eran las reglas fijas: se activaban con cualquier palabra parecida («mi papá perdió el trabajo» buscaba trabajo) y le daban a la IA un contexto falso.
     Ahora una regla exige la frase entera (`Frases.pedido`) y lo demás lo entiende la IA, que empieza cada respuesta con `<emoción | acción>`. Se nota en la cara, la cabeza, la corona y la voz, y se le pasa. Para la visita siguiente se guarda solo la emoción, no lo que se dijo. No debe hacer sentir culpable a nadie.
     Que escriba además qué entendió (`CASA_LEE=1`) salió peor. `prueba-ia.py` mide 26 frases fáciles de malinterpretar: no poner esas mismas frases como ejemplo en `hablar.py`.
-  - **Se actualiza sola (0.3, la pidió el dueño):** `actualiza.gd` baja `casa-<n>.pck` (unos 240 KB) del release `casa-eclipse`, comprueba su huella y lo cambia al salir. No toca la voz, la IA ni los recuerdos. Se apaga en el menú. Al sacar una versión hay que subir `VERSION`. **El release todavía no existe**: publicarlo
-    necesita el sí del dueño. Prueba: `prueba-actualiza.sh`.
+  - **Se actualiza sola (0.3, la pidió el dueño):** `actualiza.gd` baja `casa-<n>.pck` (unos 250 KB) del release `casa-eclipse`, comprueba su huella y lo cambia al salir. No toca la voz, la IA ni los recuerdos. En MoonOS, `moonos-casa-eclipse` descarga el juego la primera vez (22 MB) y cambia el motor si hace falta.
+    Para sacar una versión: subir `VERSION` en `actualiza.gd` y llevarlo a main; `casa-eclipse.yml` la arma, la prueba y la publica sola. La versión pública usa la voz de Luna. Pruebas: `prueba-actualiza.sh` y `prueba-lanzador.sh`.

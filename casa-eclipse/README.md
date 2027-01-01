@@ -19,7 +19,8 @@ Controles: W A S D, mouse, espacio para saltar, E para usar y hablar, C para cam
 - `prueba-ia.py` compara modelos de IA de verdad en GitHub (`casa-eclipse-ia.yml`).
 - Armarla: `godot --headless --path casa-eclipse --export-release Linux <archivo>`.
 - La voz: `hacer-voz.sh` arma la carpeta `voz`, que va junto al juego. Es un programa suelto con BlueTTS (`voz-motor.py`) y una voz por personaje. Sin esa carpeta se usa la voz de Luna, si está. De dónde sale cada parte: `VOZ-LICENCIAS.md`. La voz de Eclipse es una prueba personal y no está aquí.
-- Las actualizaciones: `actualiza.gd` busca `casa.json` (`version`, `nombre`, `godot` y `sha256`) y `casa-<version>.pck` en el release `casa-eclipse`, y cambia el `.pck` al cerrar el juego. Para sacar una versión: subir `VERSION`, `NOMBRE` y `NOVEDADES`, armar el `.pck` con `--export-pack` y publicar los dos archivos. Si cambia la versión de Godot, el paquete se descarga completo. Prueba: `prueba-actualiza.sh <godot>`.
+- Las actualizaciones: `actualiza.gd` busca `casa.json` y `casa-<version>.pck` en el release `casa-eclipse` y cambia el `.pck` al cerrar el juego. Para sacar una versión basta subir `VERSION`, `NOMBRE` y `NOVEDADES` y llevarlo a main: `casa-eclipse.yml` la arma (`armar.sh`), la prueba y la publica. Prueba: `prueba-actualiza.sh <godot>`.
+- En MoonOS: `moonos-casa-eclipse` está en el menú. Descarga el juego la primera vez, comprueba su huella y, si cambia el motor de Godot, lo cambia al cerrar. Prueba: `prueba-lanzador.sh <carpeta de armar.sh>`.
 
 Lo que se aprendió:
 

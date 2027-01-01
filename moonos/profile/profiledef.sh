@@ -62,6 +62,7 @@ file_permissions=(
   ["/usr/local/bin/moonos-tiempo"]="0:0:755"
   ["/usr/local/bin/moonos-vigia"]="0:0:755"
   ["/usr/local/bin/moonos-eclipse"]="0:0:755"
+  ["/usr/local/bin/moonos-casa-eclipse"]="0:0:755"
   ["/usr/local/bin/moonos-clima"]="0:0:755"
   ["/usr/local/bin/moonos-musica"]="0:0:755"
   ["/usr/local/bin/cenit"]="0:0:755"

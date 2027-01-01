@@ -24,6 +24,7 @@ incluir=(
   usr/local/bin/moonos-gamemode-config usr/local/bin/moonos-luna usr/local/bin/moonos-sonido-inicio usr/share/moonos/sonidos usr/local/bin/moonos-luna-rapida usr/local/bin/moonos-brillo usr/local/bin/moonos-novedades usr/local/bin/moonos-postinstall
   usr/local/bin/moonos-steam-gamemode usr/local/bin/moonos-tienda usr/local/bin/moonos-acerca usr/local/bin/moonos-tiempo usr/local/bin/moonos-eclipse usr/local/bin/moonos-clima usr/local/bin/moonos-musica
   usr/share/applications/moonos-acerca.desktop usr/share/applications/moonos-tiempo.desktop usr/share/applications/moonos-eclipse.desktop etc/xdg/autostart/moonos-tiempo.desktop usr/share/applications/moonos-clima.desktop usr/share/applications/moonos-musica.desktop
+  usr/local/bin/moonos-casa-eclipse usr/share/applications/moonos-casa-eclipse.desktop usr/share/pixmaps/moonos-casa-eclipse.png
   usr/local/bin/moonos-vigia etc/xdg/autostart/moonos-mando.desktop
   usr/local/bin/cenit usr/share/applications/cenit.desktop usr/share/cenit usr/lib/firefox/cenit.cfg usr/lib/firefox/defaults/pref/cenit.js usr/share/icons/hicolor
   usr/local/bin/moonos-turbo usr/local/bin/moonos-user-setup
