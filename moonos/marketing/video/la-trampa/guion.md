@@ -3,10 +3,12 @@
 Para YouTube (enero de 2027), con la voz del dueño, unos 5 minutos. Los números son para repetir un trozo si se equivoca: no se leen.
 
 **1.**
-Hola. Windows se paga. Un Mac se paga, y harto. Y Linux… es gratis.
-Lo descargas, lo instalas, y nadie te cobra nunca.
-¿Y cuál es la primera reacción de todos? «Ya… ¿y dónde está la trampa?»
-Yo hice un sistema operativo con Linux, lo regalo, y me lo han preguntado. Así que hoy te voy a decir la verdad: sí hay una trampa. Te la cuento al final, y no es la que crees.
+Hola. Imagínate que vas por la calle y alguien te dice: «Toma, te regalo este auto».
+No te cobra. No te pide el nombre. Te pasa las llaves y se va.
+¿Qué haces? Yo miro debajo del auto. Reviso el maletero. Algo raro tiene que tener.
+Bueno, eso mismo pasa cuando le digo a alguien que Linux es gratis. Me miran igual. «Ya… ¿y dónde está la trampa?»
+Y tengo que confesarte algo, porque yo soy el que anda regalando el auto: hice un sistema operativo, se llama MoonOS, y no lo cobro.
+Así que te voy a decir la verdad. Sí hay una trampa. Te la cuento al final… y no es la que estás pensando.
 
 **2.**
 Primero, la sospecha clásica: «si no pagas, el producto eres tú».
@@ -69,7 +71,8 @@ Un pasatiempo que no iba a ser nada grande.
 
 **14.**
 Ahora dime tú: ¿qué otra duda tienes de Linux? La que te da vergüenza preguntar, esa. Escríbela, y la respondo en un video.
-MoonOS está en moonoslinux punto com. Es gratis. Y ya sabes cuál es la trampa.
+MoonOS está en moonoslinux punto com. Las llaves están puestas.
+Y ahora ya sabes qué había en el maletero.
 Nos vemos.
 
 ## De dónde sale cada dato
