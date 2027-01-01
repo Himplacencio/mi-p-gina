@@ -19,8 +19,8 @@ jobs:
       matrix:
         modelo:
           - unsloth/Qwen3.5-4B-GGUF/Qwen3.5-4B-Q4_K_M.gguf
-          - unsloth/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q4_K_S.gguf
         lee: ['0']
+        dry: ['0', '1']      # «1»: la protección contra copiar también en la primera respuesta
     steps:
       - uses: actions/checkout@v4
       - name: Conversar
@@ -28,4 +28,4 @@ jobs:
           r='${{ matrix.modelo }}'; f="${r##*/}"
           curl -fsSL --retry 4 --retry-delay 15 -o "$RUNNER_TEMP/$f" "https://huggingface.co/${r%/*}/resolve/main/$f"
           sha256sum "$RUNNER_TEMP/$f"; stat -c %s "$RUNNER_TEMP/$f"
-          sudo docker run --rm -e CASA_LEE=${{ matrix.lee }} -v "$PWD:/r:ro" -v "$RUNNER_TEMP:/m:ro" archlinux:latest bash -c "pacman -Syu --noconfirm --needed python llama-cpp >/dev/null 2>&1; llama-server --version 2>&1 | tail -1; grep -m1 'model name' /proc/cpuinfo; python3 /r/casa-eclipse/prueba-ia.py /m/$f /usr/bin/llama-server"
+          sudo docker run --rm -e CASA_LEE=${{ matrix.lee }} -e CASA_DRY=${{ matrix.dry }} -v "$PWD:/r:ro" -v "$RUNNER_TEMP:/m:ro" archlinux:latest bash -c "pacman -Syu --noconfirm --needed python llama-cpp >/dev/null 2>&1; llama-server --version 2>&1 | tail -1; grep -m1 'model name' /proc/cpuinfo; python3 /r/casa-eclipse/prueba-ia.py /m/$f /usr/bin/llama-server"

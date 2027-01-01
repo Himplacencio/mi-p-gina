@@ -223,7 +223,7 @@ class IA:
                     antes = [re.sub(r"^(\[[^\]]*\] )+", "", x["content"])[:200] for x in charla[:-1] if x["role"] == "user"][-2:]
                     mira = [{"role": "user", "content": (f"[Antes te dijo: {' / '.join(antes)}] " if antes else "") + f"[Esto ya lo dijiste, no lo repitas: {' '.join(ya[-2:])[:300]}] " + charla[-1]["content"]}]
                 datos = {"messages": [{"role": "system", "content": sistema}] + mira, "max_tokens": 300, "stream": True, **({"temperature": .9} if otra else {})}
-                if local: datos.update(dry_multiplier=.6, dry_base=1.75, dry_allowed_length=5, dry_penalty_last_n=1200)      # el motor del PC evita copiar frases enteras
+                if local and (otra or os.environ.get("CASA_DRY") == "1"): datos.update(dry_multiplier=.6, dry_base=1.75, dry_allowed_length=5, dry_penalty_last_n=1200)      # el motor del PC evita copiar frases enteras
                 if self.cual() == "liviana": datos["grammar"] = gramatica(self.con != "eclipse")
                 crudo = ""
                 with self.abre(datos) as r:
@@ -236,7 +236,7 @@ class IA:
                         if d.get("error"): raise OSError(str(d["error"])[:200])
                         crudo += ((d.get("choices") or [{}])[0].get("delta") or {}).get("content") or ""
                         c, resto = cabeza(crudo)
-                        if c and insulto(texto) and c[0] in ("alegre", "orgulloso", "divertido", "cariñoso", "nostálgico"): c[0] = "dolido"      # un insulto solo no alegra a nadie
+                        if c and insulto(texto) and c[0] not in ("dolido", "molesto", "triste"): c[0] = "dolido"      # un insulto solo no alegra a nadie
                         cab = c or cab; sale(sin_repetir(limpia(resto), usadas))
                 if yo == self.turno: sale(sin_repetir(limpia(cabeza(crudo)[1]), usadas, True))
                 if todo.strip() or yo != self.turno: break
