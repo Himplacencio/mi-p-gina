@@ -18,11 +18,16 @@ jobs:
     env: { GH_TOKEN: '${{ github.token }}' }
     steps:
       - run: |
-          gh release view planck-repo -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && exit 0
+          hay="$(gh release view planck-repo -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null)" && existe=1 || existe=0
+          ! grep -q '\.deb$' <<< "$hay" || exit 0
           sudo apt-get update -qq && sudo apt-get install -y -qq apt-utils >/dev/null
-          mkdir r && cd r && echo > Packages && gzip -nk Packages && apt-ftparchive release . > ../Release && mv ../Release .
-          gh release create planck-repo Packages Packages.gz Release -R "$GITHUB_REPOSITORY" --target main --prerelease --latest=false --title "Repositorio de PlanckOS" \
-            --notes "Archivos que usa el botón «Actualizar» de PlanckOS. No hay nada que descargar a mano: la ISO está en https://moonoslinux.com/#planckos"
+          mkdir r && cd r && : > Packages && gzip -nk Packages && apt-ftparchive release . > ../Release && mv ../Release . && rm Packages      # vacío no se puede subir, y apt no lo pide
+          if [ $existe = 1 ]; then
+            gh release upload planck-repo Packages.gz Release -R "$GITHUB_REPOSITORY" --clobber; ! grep -qx Packages <<< "$hay" || gh release delete-asset planck-repo Packages -y -R "$GITHUB_REPOSITORY"
+          else
+            gh release create planck-repo Packages.gz Release -R "$GITHUB_REPOSITORY" --target main --prerelease --latest=false --title "Repositorio de PlanckOS" \
+              --notes "Archivos que usa el botón «Actualizar» de PlanckOS. No hay nada que descargar a mano: la ISO está en https://moonoslinux.com/#planckos"
+          fi
   iso:
     needs: canal
     if: ${{ !cancelled() && needs.canal.result != 'failure' }}
