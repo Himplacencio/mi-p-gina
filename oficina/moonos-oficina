@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Oficina: Word, Excel y PowerPoint de escritorio como ventanas de Linux. Por dentro hay un Windows escondido (KVM) que se enciende al abrir uno.
+
+  moonos-oficina revisar                          ¿este PC puede?
+  moonos-oficina preparar [personal|trabajo]      descarga Windows y Office (desde Microsoft) y los deja listos
+  moonos-oficina abrir word|excel|powerpoint [archivo]
+  moonos-oficina estado | apagar | quitar
+
+Cada persona pone su licencia: aquí no hay claves, activadores ni copias de Office. La contraseña de Microsoft se escribe en la ventana de Microsoft."""
+import json, os, secrets, shutil, socket, string, subprocess, sys, time
+from pathlib import Path
+
+CASA = Path.home(); DATOS = Path(os.environ.get("XDG_DATA_HOME", CASA / ".local/share")) / "moonos/oficina"; AQUI = Path(os.environ.get("OFICINA_COSAS", "/usr/share/moonos/oficina"))
+NOMBRE = "moonos-oficina"; IMAGEN = os.environ.get("OFICINA_IMAGEN", "docker.io/dockurr/windows:latest"); PUERTO = int(os.environ.get("OFICINA_PUERTO", "33890")); VISOR = PUERTO + 1
+APPS = {"word": ("Word", "WINWORD.EXE"), "excel": ("Excel", "EXCEL.EXE"), "powerpoint": ("PowerPoint", "POWERPNT.EXE")}
+OFFICE = r"C:\Program Files\Microsoft Office\root\Office16"
+PRODUCTO = {"personal": "O365HomePremRetail", "trabajo": "O365ProPlusRetail"}      # el plan de Microsoft 365 que tiene la persona
+
+def corre(*a, **k): return subprocess.run(a, text=True, capture_output=True, **k)
+def conf():
+    try: return json.loads((DATOS / "conf.json").read_text())
+    except (OSError, ValueError): return {}
+def guarda(d):
+    DATOS.mkdir(parents=True, exist_ok=True); f = os.open(DATOS / "conf.json", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(f, "w") as s: json.dump(d, s)
+
+def revisar():
+    """[(qué, bien, explicación)]"""
+    gb = int(next(l for l in open("/proc/meminfo") if l.startswith("MemTotal")).split()[1]) / 1048576; d = DATOS
+    while not d.exists(): d = d.parent
+    libre = shutil.disk_usage(d).free / 1e9; kvm = os.access("/dev/kvm", os.R_OK | os.W_OK)
+    return [("Virtualización", kvm, "encendida" if kvm else "hay que encenderla en la BIOS (Intel VT-x o AMD SVM)"), ("Memoria", gb >= 7.3, f"{gb:.0f} GB (mínimo 8, mejor 16)"),
+            ("Procesador", (os.cpu_count() or 1) >= 4, f"{os.cpu_count()} hilos (mínimo 4)"), ("Disco", libre >= 45 or bool(conf()), f"{libre:.0f} GB libres (hacen falta 45)")]
+
+def puerto():
+    """El escritorio remoto de Windows contesta de verdad (no basta con que el puerto esté abierto: lo abre el contenedor)."""
+    try:
+        with socket.create_connection(("127.0.0.1", PUERTO), 2) as s:
+            s.settimeout(3); s.sendall(bytes.fromhex("030000130ee000000000000100080003000000")); return s.recv(4)[:2] == b"\x03\x00"
+    except OSError: return False
+def encendido(): return corre("podman", "inspect", "-f", "{{.State.Running}}", NOMBRE).stdout.strip() == "true"
+def espera(tope, cada=2, f=puerto):
+    fin = time.time() + tope
+    while time.time() < fin:
+        if f(): return True
+        time.sleep(cada)
+    return False
+
+def preparar(plan="personal", dice=print):
+    mal = [f"{q}: {e}" for q, b, e in revisar() if not b]
+    if mal and not os.environ.get("OFICINA_IGUAL"): dice("ERROR Este PC no alcanza. " + "; ".join(mal)); return False
+    gb = int(next(l for l in open("/proc/meminfo") if l.startswith("MemTotal")).split()[1]) // 1048576; c = conf() or {"usuario": "moonos", "clave": "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(20)), "plan": plan}
+    guarda(c); oem, comp = DATOS / "oem", DATOS / "intercambio"
+    for d in (oem, comp, DATOS / "windows"): d.mkdir(parents=True, exist_ok=True)
+    idioma = (os.environ.get("LANG") or "es_MX").split(".")[0]; es = idioma.startswith("es")
+    (oem / "office.xml").write_text((AQUI / "oem/office.xml").read_text().replace("PRODUCTO", PRODUCTO[c["plan"]]).replace("IDIOMA", "es-es" if es else "en-us"))
+    (oem / "install.bat").write_bytes((AQUI / "oem/install.bat").read_text().replace("\n", "\r\n").encode())
+    if corre("podman", "container", "exists", NOMBRE).returncode:
+        dice("PASO Descargando el preparador de Windows…")
+        if subprocess.run(["podman", "pull", "-q", IMAGEN], stdout=subprocess.DEVNULL).returncode: dice("ERROR No se pudo descargar"); return False
+        v = {"VERSION": os.environ.get("OFICINA_WINDOWS", "11"), "USERNAME": c["usuario"], "LANGUAGE": "Spanish" if es else "English", "REGION": idioma.replace("_", "-") if es else "en-US", "KEYBOARD": "es-MX" if es else "en-US",
+             "RAM_SIZE": f"{max(4, min(8, gb // 2))}G", "CPU_CORES": str(max(2, min(6, (os.cpu_count() or 4) // 2))), "DISK_SIZE": "64G"}
+        r = subprocess.run(["podman", "create", "--name", NOMBRE, "--device", "/dev/kvm", "--device", "/dev/net/tun", "--cap-add", "NET_ADMIN", "--group-add", "keep-groups", "--stop-timeout", "120", "-p", f"127.0.0.1:{PUERTO}:3389/tcp", "-p", f"127.0.0.1:{VISOR}:8006/tcp",
+                            *(x for k, w in v.items() for x in ("-e", f"{k}={w}")), "-e", "PASSWORD", "-v", f"{DATOS}/windows:/storage", "-v", f"{oem}:/oem:ro", "-v", f"{comp}:/shared", IMAGEN], env={**os.environ, "PASSWORD": c["clave"]}, capture_output=True, text=True)
+        if r.returncode: dice("ERROR " + r.stderr.strip()[-300:]); return False
+    if not encendido(): corre("podman", "start", NOMBRE)
+    dice("PASO Instalando Windows y Office. Demora entre 30 y 60 minutos y puedes seguir usando el PC…")
+    fin = comp / "listo.txt"
+    if not espera(int(os.environ.get("OFICINA_TOPE", "7200")), 10, lambda: fin.exists() or not encendido()) or not fin.exists(): dice("ERROR No terminó de instalarse"); return False
+    bien = "office=si" in fin.read_text(errors="replace"); time.sleep(20); espera(300)
+    c["listo"] = bien; guarda(c); dice("LISTO" if bien else "ERROR Windows quedó, pero Office no se instaló"); return bien
+
+def en_windows(ruta):
+    """La ruta de un archivo de la persona, vista desde Windows. Lo que está fuera de su carpeta (un USB) se copia aparte: no se comparte todo el disco."""
+    p = Path(ruta).resolve()
+    if not p.is_relative_to(CASA): raise ValueError("Por ahora solo se abren archivos de tu carpeta personal")
+    return r"\\tsclient\casa" + "\\" + str(p.relative_to(CASA)).replace("/", "\\")
+
+def orden(app, archivo=None):
+    nombre, exe = APPS[app]; c = conf(); esc = os.environ.get("OFICINA_ESCALA", "100"); a = [f"/v:127.0.0.1:{PUERTO}", f"/u:{c['usuario']}", f"/p:{c['clave']}", "/cert:ignore", "/sound", "+clipboard", "+auto-reconnect", f"/drive:casa,{CASA}", f"/scale-desktop:{esc}", f"/wm-class:moonos-{app}", "/network:lan", "+gfx"]
+    return a + [f"/app:program:{OFFICE}\\{exe},hidef:on,name:{nombre}" + (f',cmd:"{en_windows(archivo)}"' if archivo else "")]
+
+def abrir(app, archivo=None):
+    if not conf().get("listo") and not os.environ.get("OFICINA_IGUAL"): print("ERROR Falta prepararlo"); return 2
+    if not encendido(): corre("podman", "start", NOMBRE)
+    if not espera(180): print("ERROR Windows no contesta"); return 3
+    rdp = shutil.which("xfreerdp3") or shutil.which("xfreerdp")
+    # la clave va por la entrada y no en la orden: en la lista de procesos la vería cualquiera
+    return subprocess.run([rdp, "/args-from:stdin"], input="\n".join(orden(app, archivo)) + "\n", text=True).returncode
+
+def main():
+    q, *r = sys.argv[1:] or ["ayuda"]
+    if q == "revisar":
+        for que, b, e in revisar(): print("bien" if b else "MAL ", que + ":", e)
+        return 0 if all(b for _, b, _ in revisar()) else 1
+    if q == "preparar": return 0 if preparar(r[0] if r and r[0] in PRODUCTO else "personal") else 1
+    if q == "abrir" and r and r[0] in APPS: return abrir(r[0], r[1] if len(r) > 1 else None)
+    if q == "estado": print("encendido" if encendido() else "apagado", "listo" if conf().get("listo") else "sin-preparar", "contesta" if puerto() else "callado"); return 0
+    if q == "apagar": return corre("podman", "stop", NOMBRE).returncode
+    if q == "quitar": corre("podman", "rm", "-f", NOMBRE); subprocess.run(["podman", "unshare", "rm", "-rf", str(DATOS)]); return 0
+    print(__doc__); return 1
+if __name__ == "__main__": sys.exit(main())

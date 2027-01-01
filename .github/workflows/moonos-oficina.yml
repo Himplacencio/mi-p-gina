@@ -1,0 +1,39 @@
+# Prueba de «Oficina»: prepara el Windows escondido con Office en una máquina con KVM y abre Word, Excel y PowerPoint como ventanas de Linux. No publica nada.
+# Windows y Office se descargan de Microsoft y no se activan: aquí solo se mira si abren y si piden la cuenta.
+name: Oficina
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['oficina/**', '.github/workflows/moonos-oficina.yml']
+permissions:
+  contents: read
+concurrency:
+  group: oficina-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: { windows: ['11', '11l'] }
+    env: { OFICINA_IGUAL: '1', OFICINA_TOPE: '5400', LANG: es_MX.UTF-8, XDG_DATA_HOME: /mnt/oficina, OFICINA_WINDOWS: '${{ matrix.windows }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: oficina }
+      - name: Preparar
+        run: |
+          sudo chmod 666 /dev/kvm; sudo mkdir -p /mnt/oficina /tmp/f; sudo chown "$USER" /mnt/oficina /tmp/f; df -h / /mnt | cat; podman --version; free -g
+          export OFICINA_COSAS="$PWD/oficina"
+          ( while sleep 240; do timeout 40 google-chrome --headless --no-sandbox --window-size=1280,800 --virtual-time-budget=9000 --screenshot=/tmp/f/pantalla-$(date +%H%M).png http://127.0.0.1:33891/ >/dev/null 2>&1; podman logs moonos-oficina 2>&1 | tail -2; df -h /mnt | tail -1; done ) & v=$!
+          python3 oficina/moonos-oficina preparar trabajo; r=$?; kill $v; cat /mnt/oficina/moonos/oficina/intercambio/*.txt; podman logs moonos-oficina 2>&1 | tail -40; exit $r
+      - name: Abrir los tres
+        run: |
+          python3 oficina/moonos-oficina estado
+          timeout 1500 podman run --rm --net host -e XDG_DATA_HOME=/datos -e OFICINA_IGUAL=1 -v /mnt/oficina/moonos/oficina/conf.json:/datos/moonos/oficina/conf.json:ro -v "$PWD/oficina:/o:ro" -v /tmp/f:/f docker.io/archlinux:latest bash -c '
+            pacman -Syu --noconfirm --needed python freerdp xorg-server-xvfb xorg-xsetroot xorg-xwininfo openbox imagemagick ttf-dejavu procps-ng >/dev/null 2>&1; xfreerdp3 /version || xfreerdp /version
+            printf "#!/bin/bash\n[ \"\$1\" = inspect ] && echo true\n" > /usr/local/bin/podman; chmod +x /usr/local/bin/podman; bash /o/prueba.sh /f'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'oficina-${{ matrix.windows }}', path: /tmp/f, retention-days: 7 }
