@@ -53,6 +53,19 @@ nombre() {
 nombre firefox-esr "Firefox" "Navega por internet"; nombre thunar "Archivos" "Tus carpetas y documentos"; nombre org.xfce.mousepad "Bloc de notas" "Escribe textos simples"
 nombre org.xfce.ristretto "Fotos" "Mira tus imágenes"; nombre xfce-settings-manager "Configuración" "Todos los ajustes del sistema"; nombre xfce4-terminal "Terminal" "Escribe órdenes"
 nombre galculator "Calculadora" "Haz cuentas"; nombre io.github.celluloid_player.Celluloid "Videos y música" "Reproduce tus archivos"; nombre xfce4-taskmanager "Administrador de tareas" "Mira qué programas están abiertos"
+# la tecla Windows abre el menú, y las combinaciones que la gente ya conoce. Van en lo de fábrica de Xfce: quien cambie las suyas no las pierde
+python3 - "$raiz/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml" <<'PY'
+import sys, xml.etree.ElementTree as E
+f = sys.argv[1]; a = E.parse(f); g = {n: a.find(f"property[@name='{n}']/property[@name='default']") for n in ("commands", "xfwm4")}
+def pon(grupo, tecla, valor):
+    for v in g[grupo].findall("property"):
+        if v.get("name") == tecla: g[grupo].remove(v)
+    E.SubElement(g[grupo], "property", name=tecla, type="string", value=valor)
+for t in ("Super_L", "Super_R"): pon("commands", t, "xfce4-popup-whiskermenu")
+for t, v in {"<Super>i": "xfce4-settings-manager", "<Super>l": "xflock4", "<Shift><Super>s": "xfce4-screenshooter -r"}.items(): pon("commands", t, v)
+for t, v in {"<Super>d": "show_desktop_key", "<Super>Left": "tile_left_key", "<Super>Right": "tile_right_key", "<Super>Up": "maximize_window_key", "<Super>Down": "hide_window_key"}.items(): pon("xfwm4", t, v)
+a.write(f, encoding="UTF-8", xml_declaration=True)
+PY
 # la bandeja y el volumen van dentro de la barra: aparte gastan unos 30 MB y no toman bien el vidrio
 for p in systray pulseaudio; do
         f=/usr/share/xfce4/panel/plugins/$p.desktop; [ -f "$raiz$f" ] || { echo "MAL: falta $f"; exit 1; }
