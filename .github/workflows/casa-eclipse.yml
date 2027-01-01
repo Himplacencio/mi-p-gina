@@ -45,6 +45,7 @@ jobs:
         run: |
           /usr/bin/python3 -c 'import PyQt6'; export PATH="/usr/bin:$PATH"
           casa-eclipse/prueba-lanzador.sh sale
+          python3 casa-eclipse/prueba-repite.py
           casa-eclipse/prueba-actualiza.sh "$RUNNER_TEMP/g/godot"
       - name: Probar el juego
         env: { TOPE: 240 }

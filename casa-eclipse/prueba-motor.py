@@ -11,6 +11,7 @@ class H(http.server.BaseHTTPRequestHandler):
         for x,cab in (("tonto","<me dijo tonto | dolido | nada> "),("perdon","<pide perdón | cariñoso | nada> "),("echar una mano","<quiere ayudarme | alegre | ayuda> "),("siete","<le fue bien | orgulloso | nada> "),("murio","<perdió a su perro | triste | nada> "),("fantasma","<vio algo raro | asustado | nada> ")):
             if x in q.split("] ")[-1]: t=cab+t; break
         else: t="<pregunta algo | curioso | nada> "+t
+        if "año" in q or any("buen año" in m["content"] for m in d["messages"] if m["role"]=="assistant"): t="<saluda | alegre | nada> ¡Ay, no me digas! Me alegra que me digas eso. ¿Y tú? ¿Tuviste un buen año?"      # una IA que se queda pegada copiando lo que ya dijo
         if "Resumes charlas" in d["messages"][0]["content"]: t="Tiene una prueba de ciencias."
         s.send_response(200); s.end_headers()
         if not d.get("stream"): s.wfile.write(json.dumps({"choices":[{"message":{"content":t}}]}).encode()); return

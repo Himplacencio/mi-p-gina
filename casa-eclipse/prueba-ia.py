@@ -48,6 +48,11 @@ print("recuerda:", pide("recuerda", que="recuerda")["nota"]); print("\n== pregun
 for i, (q, ok) in enumerate(SABE):
     if i % 4 == 0: nueva()
     r = di(q); b = bool(re.search(ok, r["texto"], re.I)); bien += b; print(f"{'  ' if b else 'X '}{q}\n    {r['texto']}  ({r.get('primero')} / {r.get('tarda')} s)")
+print("\n== se queda pegada"); nueva(); pego = 0; dichos = []
+for q in ("feliz año eclipse!!", "tonto", "para de decir eso", "que hora es", "te dije que pares de preguntar lo mismo", "como esta tuerca", "hola", "hola", "que comiste hoy", "ya chao"):
+    r = di(q); p_ = "pegado con lo mismo" in r["texto"] or "se me trabó" in r["texto"] or "Me enredé solo" in r["texto"]; rep = [o for o in re.split(r"(?<=[.!?…])\s+", r["texto"]) if len(o.split()) > 2 and o in dichos]; pego += bool(p_ or rep or (q == "tonto" and visto[0] in ("alegre", "orgulloso", "divertido"))); dichos += re.split(r"(?<=[.!?…])\s+", r["texto"])
+    print(f"{'X ' if p_ or rep else '  '}{q}\n    {visto} {r['texto']}  ({r.get('primero')} / {r.get('tarda')} s)")
+print(f"SE PEGÓ {pego} veces de 10")
 print("\n== entiende"); ea = em = et = 0
 for grupo in ENTIENDE:
     nueva(); print()
