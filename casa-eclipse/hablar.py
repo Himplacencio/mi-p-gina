@@ -110,7 +110,7 @@ PEGADO = r"(para|deja|dejes) (ya )?de (decir|repetir|preguntar|hablar de)|no (lo
 SE_PEGO = ("Perdón, me quedé pegado con lo mismo. ¿Me lo dices de otra forma?", "Uy, se me trabó la cabeza un segundo. Cuéntame de nuevo, ahora sí te escucho.", "Me enredé solo. Cambiemos de tema: ¿qué tienes ganas de hacer?")
 def norma(t): return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", t.lower())).strip()
 def oraciones(t): return [x for x in re.split(r"(?<=[.!?…])\s+", t.strip()) if x]
-INSULTO = r"(oye |ya |y |pero |eclipse )*(((que |eres |eri |erees |tu eres |sos )+(un |una |muy |re |mas )*(fe[oa]|mal[oa]|pesad[oa]|aburrid[oa]|fome|penca))|(que |eres |eri |erees |tu eres |sos |un |una |muy |re |mas )*(tont|idiot|est[uú]pid|imb[eé]cil|in[uú]til|we[oó]n)(o|a|it[oa]|es)?)( eres| eri)?( eclipse)?"
+INSULTO = r"(oye |ya |y |pero |eclipse )*(((que |eres |eri |erees |tu eres |sos )+(un |una |muy |re |mas )*(fe[oa]|mal[oa]|pesad[oa]|aburrid[oa]|fome|penca))|(que |eres |eri |erees |tu eres |sos |un |una |muy |re |mas )*(tont|idiot|est[uú]pid|imb[eé]cil|in[uú]til|we[oó]n)(o|a|it[oa]|es)?)( eres| eri)?(( y)? no sirves( pa| para)?( na| nada)?)?( eclipse)?|(eclipse )?no sirves( pa| para) (na|nada)"
 def insulto(t): return bool(re.fullmatch(INSULTO, norma(t)))      # solo si el mensaje entero es eso: «malo» puede ser cómo estuvo el año
 def sin_repetir(t, usadas, fin=False):
     """Saca las frases que ya dijo antes. La que todavía se está escribiendo espera mientras vaya igual a una de esas: apenas cambia, sale.
@@ -223,7 +223,7 @@ class IA:
                     antes = [re.sub(r"^(\[[^\]]*\] )+", "", x["content"])[:200] for x in charla[:-1] if x["role"] == "user"][-2:]
                     mira = [{"role": "user", "content": (f"[Antes te dijo: {' / '.join(antes)}] " if antes else "") + f"[Esto ya lo dijiste, no lo repitas: {' '.join(ya[-2:])[:300]}] " + charla[-1]["content"]}]
                 datos = {"messages": [{"role": "system", "content": sistema}] + mira, "max_tokens": 300, "stream": True, **({"temperature": .9} if otra else {})}
-                if local and (otra or os.environ.get("CASA_DRY") == "1"): datos.update(dry_multiplier=.6, dry_base=1.75, dry_allowed_length=5, dry_penalty_last_n=1200)      # el motor del PC evita copiar frases enteras
+                if local: datos.update(dry_multiplier=.6, dry_base=1.75, dry_allowed_length=5, dry_penalty_last_n=1200)      # el motor del PC evita copiar frases enteras
                 if self.cual() == "liviana": datos["grammar"] = gramatica(self.con != "eclipse")
                 crudo = ""
                 with self.abre(datos) as r:

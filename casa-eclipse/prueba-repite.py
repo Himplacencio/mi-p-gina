@@ -23,7 +23,7 @@ vistas = [b]
 for n, t in enumerate(("para de decir eso", "hola", "que hora es"), 3):
     s, r = di(n, t); revisa(f"«{t}»: no repite ni queda mudo", "buen año" not in r and r and r not in vistas[-2:], r); vistas.append(r)
 p.stdin.close(); p.wait(15); sys.path.insert(0, d); sys.dont_write_bytecode = True; import hablar as h
-for t, b in (("tonto", 1), ("eres tonto", 1), ("oye que eres pesado", 1), ("malo", 0), ("muy mal", 0), ("no eres tonto", 0), ("mi hermano es tonto", 0), ("feo", 0), ("tonto el ultimo", 0)): revisa(f"insulto: «{t}» {'sí' if b else 'no'}", h.insulto(t) == bool(b))
+for t, b in (("tonto", 1), ("eres tonto", 1), ("oye que eres pesado", 1), ("eres tonto no sirves pa na", 1), ("no sirves para nada", 1), ("esto no sirve para nada", 0), ("malo", 0), ("muy mal", 0), ("no eres tonto", 0), ("mi hermano es tonto", 0), ("feo", 0), ("tonto el ultimo", 0)): revisa(f"insulto: «{t}» {'sí' if b else 'no'}", h.insulto(t) == bool(b))
 u = {h.norma("Me alegra que me digas eso.")}
 revisa("espera mientras va igual", h.sin_repetir("Hola. Me alegra que ", u) == "Hola."); revisa("sale apenas cambia", h.sin_repetir("Hola. Me alegra verte", u) == "Hola. Me alegra verte"); revisa("no corta 9.11", h.sin_repetir("Es 9.11 exacto.", u, True) == "Es 9.11 exacto.")
 shutil.rmtree(d); print("RESULTADO:", "todo bien" if not mal else f"{mal} MAL"); sys.exit(bool(mal))
