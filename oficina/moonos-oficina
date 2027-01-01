@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Oficina: Word, Excel y PowerPoint de escritorio como ventanas de Linux. Por dentro hay un Windows escondido (KVM) que se enciende al abrir uno.
 
+  moonos-oficina                                  la ventana
   moonos-oficina revisar                          ¿este PC puede?
   moonos-oficina preparar [personal|trabajo]      descarga Windows y Office (desde Microsoft) y los deja listos
   moonos-oficina abrir word|excel|powerpoint [archivo]
@@ -19,6 +20,17 @@ PRODUCTO = {"personal": "O365HomePremRetail", "trabajo": "O365ProPlusRetail"}   
 def corre(*a, **k):
     try: return subprocess.run(a, text=True, capture_output=True, **k)
     except FileNotFoundError: return subprocess.CompletedProcess(a, 127, "", "no está " + a[0])
+def faltan():
+    """Los programas que hacen falta y no están."""
+    return [p for p, b in (("podman", ("podman",)), ("freerdp", ("xfreerdp3", "xfreerdp")), ("passt", ("pasta",)), ("xorg-xprop", ("xprop",)), ("xorg-xrandr", ("xrandr",))) if not any(map(shutil.which, b))]
+def instala(dice=print):
+    f = faltan(); yo = os.environ.get("USER") or __import__("getpass").getuser(); mapa = any(l.startswith(yo + ":") for l in open("/etc/subuid")) if os.path.exists("/etc/subuid") else False
+    if not f and mapa: return True
+    dice("PASO Instalando lo que hace falta…")
+    if shutil.which("pacman"): p = "(pacman -S --needed --noconfirm {0} || pacman -Syu --needed --noconfirm {0})".format(" ".join(f)) if f else "true"
+    else: p = "apt-get update -q; DEBIAN_FRONTEND=noninteractive apt-get install -y " + " ".join({"freerdp": "freerdp3-x11", "xorg-xprop": "x11-utils", "xorg-xrandr": "x11-xserver-utils"}.get(x, x) for x in f) if f else "true"
+    return subprocess.run(["pkexec", "sh", "-c", p + ("" if mapa else ' && usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$0"'), yo], stdout=subprocess.DEVNULL).returncode == 0
+
 def conf():
     try: return json.loads((DATOS / "conf.json").read_text())
     except (OSError, ValueError): return {}
@@ -51,6 +63,7 @@ def espera(tope, cada=2, f=puerto):
 def preparar(plan="personal", dice=print):
     mal = [f"{q}: {e}" for q, b, e in revisar() if not b]
     if mal and not os.environ.get("OFICINA_IGUAL"): dice("ERROR Este PC no alcanza. " + "; ".join(mal)); return False
+    if not os.environ.get("OFICINA_IGUAL") and not instala(dice): dice("ERROR No se instaló lo que hace falta"); return False
     gb = int(next(l for l in open("/proc/meminfo") if l.startswith("MemTotal")).split()[1]) // 1048576; c = conf() or {"usuario": "moonos", "clave": "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(20)), "plan": plan}
     guarda(c); oem, comp = DATOS / "oem", DATOS / "intercambio"
     for d in (oem, comp, DATOS / "windows"): d.mkdir(parents=True, exist_ok=True)
@@ -67,11 +80,24 @@ def preparar(plan="personal", dice=print):
                             *(x for k, w in v.items() for x in ("-e", f"{k}={w}")), "-e", "PASSWORD", "-v", f"{DATOS}/windows:/storage", "-v", f"{oem}:/oem:ro", "-v", f"{comp}:/shared", IMAGEN], env={**os.environ, "PASSWORD": c["clave"]}, capture_output=True, text=True)
         if r.returncode: dice("ERROR " + r.stderr.strip()[-300:]); return False
     if not encendido(): corre("podman", "start", NOMBRE)
-    dice("PASO Instalando Windows y Office. Demora entre 30 y 60 minutos y puedes seguir usando el PC…")
-    fin = comp / "listo.txt"
-    if not espera(int(os.environ.get("OFICINA_TOPE", "7200")), 10, lambda: fin.exists() or not encendido()) or not fin.exists(): dice("ERROR No terminó de instalarse"); return False
+    dice("PASO Descargando e instalando Windows…"); fin = comp / "listo.txt"; aviso = []
+    def va():
+        if (comp / "paso.txt").exists() and not aviso: aviso.append(1); dice("PASO Descargando e instalando Office…")
+        return fin.exists() or not encendido()
+    if not espera(int(os.environ.get("OFICINA_TOPE", "7200")), 10, va) or not fin.exists(): dice("ERROR No terminó de instalarse"); return False
     bien = "office=si" in fin.read_text(errors="replace"); time.sleep(20); espera(300)
-    c["listo"] = bien; guarda(c); dice("LISTO" if bien else "ERROR Windows quedó, pero Office no se instaló"); return bien
+    c["listo"] = bien; guarda(c); bien and accesos(); dice("LISTO" if bien else "ERROR Windows quedó, pero Office no se instaló"); return bien
+
+MIMES = {"word": "application/msword;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/rtf;", "excel": "application/vnd.ms-excel;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;text/csv;",
+         "powerpoint": "application/vnd.ms-powerpoint;application/vnd.openxmlformats-officedocument.presentationml.presentation;"}
+def accesos(quita=False):
+    """Word, Excel y PowerPoint en el menú, solo cuando ya están listos. También salen en «Abrir con»."""
+    d = Path(os.environ.get("XDG_DATA_HOME", CASA / ".local/share")) / "applications"; d.mkdir(parents=True, exist_ok=True)
+    for a, (n, _) in APPS.items():
+        f = d / f"moonos-{a}.desktop"
+        if quita: f.unlink(missing_ok=True); continue
+        f.write_text(f"[Desktop Entry]\nType=Application\nName={n}\nComment=Microsoft {n}, con tu cuenta\nExec=moonos-oficina abrir {a} %f\nIcon=moonos-{a}\nCategories=Office;\nMimeType={MIMES[a]}\nStartupWMClass=moonos-{a}\nStartupNotify=false\n")
+    corre("update-desktop-database", str(d))
 
 def en_windows(ruta):
     """La ruta de un archivo de la persona, vista desde Windows. Lo que está fuera de su carpeta (un USB) se copia aparte: no se comparte todo el disco."""
@@ -85,7 +111,7 @@ def pantalla():
     return f"{m[1]}x{m[2]}" if m else "1920x1080"
 
 def orden():
-    c = conf(); return [f"/v:127.0.0.1:{PUERTO}", f"/u:{c['usuario']}", f"/p:{c['clave']}", "/cert:ignore", "/sound", "+clipboard", "+auto-reconnect", f"/drive:casa,{CASA}", f"/size:{pantalla()}", f"/scale-desktop:{os.environ.get('OFICINA_ESCALA', '100')}",
+    c = conf(); return [f"/v:127.0.0.1:{PUERTO}", f"/u:{c['usuario']}", f"/p:{c['clave']}", "/cert:ignore", "/auth-pkg-list:!kerberos", "/sound", "+clipboard", "+auto-reconnect", f"/drive:casa,{CASA}", f"/size:{pantalla()}", f"/scale-desktop:{os.environ.get('OFICINA_ESCALA', '100')}",
                         "/wm-class:moonos-oficina", "/network:lan", "+gfx", r"/app:program:C:\OEM\agente.exe,hidef:on,name:Oficina"]
 
 def nombra(vive):
@@ -111,7 +137,7 @@ def abrir(app, archivo=None):
     if not encendido(): corre("podman", "start", NOMBRE)
     if not espera(180): p.unlink(missing_ok=True); print("ERROR Windows no contesta"); return 3
     # la clave va por la entrada y no en la orden: en la lista de procesos la vería cualquiera
-    x = subprocess.Popen([shutil.which("xfreerdp3") or shutil.which("xfreerdp"), "/args-from:stdin"], stdin=subprocess.PIPE, text=True); x.stdin.write("\n".join(orden()) + "\n"); x.stdin.close()
+    x = subprocess.Popen([shutil.which("xfreerdp3") or shutil.which("xfreerdp"), "/args-from:stdin"], stdin=subprocess.PIPE, text=True, env={**os.environ, "KRB5_CONFIG": "/dev/null"}); x.stdin.write("\n".join(orden()) + "\n"); x.stdin.close()
     threading.Thread(target=nombra, args=(lambda: x.poll() is None,), daemon=True).start(); c = x.wait(); p.unlink(missing_ok=True); fcntl.flock(candado, fcntl.LOCK_UN); candado.close()
     if APAGA >= 0 and os.fork() == 0:      # si nadie abre nada más por un rato, se apaga solo y devuelve la memoria
         os.setsid(); time.sleep(APAGA); g = open(DATOS / "conexion", "w")
@@ -120,8 +146,54 @@ def abrir(app, archivo=None):
         os._exit(0)
     return 0 if c in (0, 1, 2, 11, 12) else c
 
+def ventana():
+    from PyQt6.QtCore import QProcess, Qt, QTimer
+    from PyQt6.QtGui import QIcon
+    from PyQt6.QtWidgets import QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QMessageBox, QProgressBar, QPushButton, QRadioButton, QStackedWidget, QVBoxLayout, QWidget
+    app = QApplication(sys.argv); app.setApplicationName("Oficina"); app.setDesktopFileName("moonos-oficina"); cosas = AQUI / "iconos"
+    app.setStyleSheet("""QWidget{background:#0f1424;color:#eef2fb;font-size:15px;font-family:Inter,'Noto Sans'} QLabel#t{font-size:27px;font-weight:700} QLabel#s{color:#a9b6d3} QFrame#c{background:#1a2238;border-radius:16px} QFrame#c QLabel,QFrame#c QRadioButton{background:transparent}
+        QPushButton{background:#26314f;border:0;border-radius:12px;padding:12px 22px;font-weight:600} QPushButton:hover{background:#303e63} QPushButton:disabled{color:#6f7c9c} QPushButton#p{background:#6ea0ff;color:#0b1222} QPushButton#p:hover{background:#8ab2ff} QPushButton#p:disabled{background:#2b3a5e;color:#7f8dae}
+        QPushButton#a{padding:20px 8px;font-size:16px} QPushButton#l{background:transparent;color:#a9b6d3;padding:6px} QProgressBar{background:#1a2238;border:0;border-radius:5px;max-height:10px} QProgressBar::chunk{background:#6ea0ff;border-radius:5px} QRadioButton{spacing:10px;padding:3px}""")
+    v = QWidget(); v.setWindowTitle("Oficina"); v.setWindowIcon(QIcon(str(cosas / "moonos-oficina.svg"))); v.setFixedSize(640, 660); caja = QVBoxLayout(v); caja.setContentsMargins(34, 30, 34, 26); caja.setSpacing(16); pila = QStackedWidget(); caja.addWidget(pila)
+    def l(t, n="", ancho=True): q = QLabel(t); q.setObjectName(n); q.setWordWrap(ancho); return q
+    def boton(t, n, f): b = QPushButton(t); b.setObjectName(n); b.setCursor(Qt.CursorShape.PointingHandCursor); b.clicked.connect(lambda: f()); return b
+    def hoja(): w = QWidget(); x = QVBoxLayout(w); x.setContentsMargins(0, 0, 0, 0); x.setSpacing(16); pila.addWidget(w); return x
+    def tarjeta(x): c = QFrame(); c.setObjectName("c"); y = QVBoxLayout(c); y.setContentsMargins(20, 16, 20, 16); y.setSpacing(9); x.addWidget(c); return y
+    # 1. preparar
+    A = hoja(); A.addWidget(l("Word, Excel y PowerPoint", "t")); A.addWidget(l("El Office de escritorio, cada uno en su ventana. Por dentro usa un Windows escondido que se enciende solo cuando abres un documento.", "s")); R = tarjeta(A); R.addWidget(l("<b>¿Tu PC alcanza?</b>")); todo = revisar()
+    for q, b, e in todo: R.addWidget(l(f"<span style='color:{'#7fdcae' if b else '#ff8a92'}'>{'✓' if b else '✗'}</span>&nbsp; {q}: <span style='color:#a9b6d3'>{e}</span>"))
+    P = tarjeta(A); P.addWidget(l("<b>¿Qué Microsoft 365 tienes?</b>")); g = QButtonGroup(v); uno, dos = QRadioButton("Personal o Familiar"), QRadioButton("Del colegio, la universidad o el trabajo"); uno.setChecked(True)
+    for b in (uno, dos): g.addButton(b); P.addWidget(b)
+    A.addWidget(l("Necesitas tu propio Microsoft 365 y una licencia de Windows: aquí no vienen. Se descargan desde Microsoft y ocupan unos 30 GB. No es una app oficial de Microsoft.", "s")); listo = all(b for _, b, _ in todo)
+    ya = boton("Preparar Office" if listo else "Este PC no alcanza", "p", lambda: empieza()); ya.setEnabled(listo); A.addWidget(ya)
+    # 2. mientras se prepara
+    B = hoja(); B.addWidget(l("Preparando Office", "t")); paso = l("Empezando…"); B.addStretch(); B.addWidget(paso); barra = QProgressBar(); barra.setRange(0, 0); barra.setTextVisible(False); B.addWidget(barra); reloj = l("", "s"); B.addWidget(reloj); B.addStretch()
+    B.addWidget(l("Suele demorar entre 20 y 60 minutos, según tu internet. Puedes seguir usando el PC y minimizar esta ventana, pero no lo apagues.", "s")); cero = [0.0]; tic = QTimer(v); tic.timeout.connect(lambda: reloj.setText(f"Lleva {int((time.time() - cero[0]) // 60)} min"))
+    # 3. listo
+    C = hoja(); C.addWidget(l("Todo listo", "t")); C.addWidget(l("La primera vez, Office te pide tu cuenta de Microsoft en su propia ventana. También los tienes en el menú.", "s")); f = QHBoxLayout(); C.addLayout(f); estado_ = l("", "s")
+    def abre(a): estado_.setText(f"Abriendo {APPS[a][0]}… la primera vez del día demora cerca de un minuto."); QProcess.startDetached(sys.executable, [os.path.abspath(__file__), "abrir", a]); QTimer.singleShot(45000, lambda: estado_.setText(""))
+    for a, (n, _) in APPS.items(): b = boton(n, "a", lambda a=a: abre(a)); b.setIcon(QIcon(str(cosas / f"moonos-{a}.svg"))); b.setIconSize(b.iconSize() * 2); f.addWidget(b)
+    C.addWidget(estado_); C.addStretch(); C.addWidget(l("Cuando cierras la última ventana, el Windows escondido se apaga solo a los 10 minutos.", "s")); C.addWidget(boton("Quitar Office y liberar el espacio", "l", lambda: quita()))
+    hace = QProcess(v); hace.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels); fallo = [""]
+    def lee():
+        for x in bytes(hace.readAllStandardOutput()).decode(errors="replace").splitlines():
+            if x.startswith("PASO "): paso.setText(x[5:])
+            if x.startswith("ERROR "): fallo[0] = x[6:]
+    def termina(c, _):
+        tic.stop(); pila.setCurrentIndex(2 if c == 0 else 0)
+        if c: QMessageBox.warning(v, "Oficina", (fallo[0] or "No se pudo preparar") + ".\n\nPuedes intentarlo de nuevo: sigue desde donde quedó.")
+    def empieza(): fallo[0] = ""; cero[0] = time.time(); reloj.setText(""); tic.start(5000); pila.setCurrentIndex(1); hace.start(sys.executable, ["-u", os.path.abspath(__file__), "preparar", "trabajo" if dos.isChecked() else "personal"])
+    def quita():
+        if QMessageBox.question(v, "Oficina", "Se borran el Windows escondido y Office. Tus documentos de la carpeta personal no se tocan.\n\n¿Quitarlo?") == QMessageBox.StandardButton.Yes: estado_.setText("Quitando…"); app.processEvents(); subprocess.run([sys.executable, os.path.abspath(__file__), "quitar"]); pila.setCurrentIndex(0)
+    hace.readyReadStandardOutput.connect(lee); hace.finished.connect(termina); pila.setCurrentIndex(2 if conf().get("listo") else 0)
+    if t := os.environ.get("MOONOS_SHOT"):
+        for i, b in ((0, True), (1, True), (2, True)): pila.setCurrentIndex(i); v.show(); app.processEvents(); v.grab().save(f"{t}-{i}.png")
+        return 0
+    v.show(); return app.exec()
+
 def main():
-    q, *r = sys.argv[1:] or ["ayuda"]
+    q, *r = sys.argv[1:] or ["ventana"]
+    if q == "ventana": return ventana()
     if q == "revisar":
         for que, b, e in revisar(): print("bien" if b else "MAL ", que + ":", e)
         return 0 if all(b for _, b, _ in revisar()) else 1
@@ -129,6 +201,6 @@ def main():
     if q == "abrir" and r and r[0] in APPS: return abrir(r[0], r[1] if len(r) > 1 else None)
     if q == "estado": print("encendido" if encendido() else "apagado", "listo" if conf().get("listo") else "sin-preparar", "contesta" if puerto() else "callado"); return 0
     if q == "apagar": return corre("podman", "stop", NOMBRE).returncode
-    if q == "quitar": corre("podman", "rm", "-f", NOMBRE); subprocess.run(["podman", "unshare", "rm", "-rf", str(DATOS)]); return 0
+    if q == "quitar": accesos(True); corre("podman", "rm", "-f", NOMBRE); subprocess.run(["podman", "unshare", "rm", "-rf", str(DATOS)]); return 0
     print(__doc__); return 1
 if __name__ == "__main__": sys.exit(main())

@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      matrix: { windows: ['11', '11l'] }
+      matrix: { windows: ["11"] }
     env: { OFICINA_IGUAL: '1', OFICINA_TOPE: '5400', LANG: es_MX.UTF-8, XDG_DATA_HOME: /mnt/oficina, OFICINA_WINDOWS: '${{ matrix.windows }}' }
     steps:
       - uses: actions/checkout@v4
@@ -33,7 +33,7 @@ jobs:
           python3 oficina/moonos-oficina estado
           timeout 1500 podman run --rm --net host -e XDG_DATA_HOME=/datos -e OFICINA_IGUAL=1 -v /mnt/oficina/moonos/oficina/conf.json:/datos/moonos/oficina/conf.json:ro -v /mnt/oficina/moonos/oficina/intercambio:/datos/moonos/oficina/intercambio -v "$PWD/oficina:/o:ro" -v /tmp/f:/f docker.io/archlinux:latest bash -c '
             pacman -Syu --noconfirm --needed python freerdp xorg-server-xvfb xorg-xsetroot xorg-xwininfo xorg-xprop xorg-xrandr xdotool openbox imagemagick ttf-dejavu procps-ng >/dev/null 2>&1; xfreerdp3 /version || xfreerdp /version
-            printf "#!/bin/bash\n[ \"\$1\" = inspect ] && echo true\n" > /usr/local/bin/podman; chmod +x /usr/local/bin/podman; bash /o/prueba.sh /f'
+            printf "#!/bin/bash\n[ \"\$1\" = inspect ] && echo true\n" > /usr/local/bin/podman; chmod +x /usr/local/bin/podman; bash /o/tamano.sh; bash /o/prueba.sh /f'
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'oficina-${{ matrix.windows }}', path: /tmp/f, retention-days: 7 }

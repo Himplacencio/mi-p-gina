@@ -15,6 +15,7 @@ C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /target:winexe /
 mkdir C:\Office 2>nul
 curl.exe -fL --retry 5 -o C:\Office\setup.exe https://officecdn.microsoft.com/pr/wsus/setup.exe >> %L% 2>&1
 echo office %time% >> %L%
+echo office > \\host.lan\Data\paso.txt
 C:\Office\setup.exe /configure C:\OEM\office.xml >> %L% 2>&1
 echo salida %errorlevel% %time% >> %L%
 rem nadie queda con la sesion abierta en la pantalla escondida: si no, las ventanas sueltas no abren
