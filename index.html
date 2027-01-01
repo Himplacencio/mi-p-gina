@@ -191,6 +191,7 @@ pre.cmd { margin: 0; font-family: var(--font-mono); font-size: 0.82rem; padding:
 
 /* MoonOS para Android */
 .droid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 48px; align-items: center; }
+.planck-foto { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5); }
 .droid-copy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }
 .droid-copy ul { margin: 0; padding-left: 18px; color: var(--ink-soft); display: grid; gap: 6px; }
 .droid-copy li::marker { color: var(--lavender); }
@@ -306,6 +307,7 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
       <a href="#requisitos">Requisitos</a>
       <a href="#instalar">Instalar</a>
       <a href="#android">Android</a>
+      <a href="#planckos" data-planck hidden>PlanckOS</a>
       <a href="https://discord.gg/aM3cs5Bpw" target="_blank" rel="noopener">Discord</a>
       <a href="perigeo/" title="Perigeo: optimizador para Windows, de los creadores de MoonOS">Perigeo</a>
       <a class="donate-link" href="#apoyar">Apoyar</a>
@@ -333,6 +335,7 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
         </div>
         <p class="hero-meta"><a href="https://discord.gg/aM3cs5Bpw" target="_blank" rel="noopener" style="color:var(--lavender)">💬 Únete a la comunidad en Discord</a></p>
         <p class="hero-meta"><a href="#android" style="color:var(--lavender)">📱 Nuevo: MoonOS para tu celular Android</a></p>
+        <p class="hero-meta" data-planck hidden><a href="#planckos" style="color:var(--lavender)">💻 Nuevo: PlanckOS, para PCs modestos (Beta)</a></p>
         <p class="hero-meta" id="hero-meta">Gratis · 64 bits (x86_64) · Imagen ISO para USB</p>
       </div>
       <div class="screen-stage">
@@ -532,6 +535,46 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
         <img src="moonos/web/android-2.jpg" width="540" height="1202" loading="lazy" alt="Carrusel de fondos de MoonOS">
         <img src="moonos/web/android-3.jpg" width="540" height="1202" loading="lazy" alt="Cuenta regresiva a 2027">
       </div>
+    </div>
+  </section>
+
+  <section id="planckos" data-planck hidden>
+    <div class="wrap droid">
+      <div class="droid-copy">
+        <span class="eyebrow">Para PCs normales y modestos</span>
+        <h2>PlanckOS</h2>
+        <p class="lead">Nuestro segundo sistema: simple, liviano y con un escritorio como el que ya conoces. Para navegar, estudiar, trabajar y ver videos. Para jugar, sigue siendo mejor MoonOS.</p>
+        <ul>
+          <li>Recién encendido usa menos de 500 MB de memoria (medido en una máquina virtual)</li>
+          <li>Tienda de apps y actualizaciones con un botón</li>
+          <li>Se prueba desde un USB, sin instalar ni borrar nada</li>
+          <li>Hecho sobre Debian 13, gratis y sin anuncios</li>
+        </ul>
+        <span class="status wait" id="pk-status">Beta: versión de prueba</span>
+        <div class="hero-actions">
+          <a class="btn btn-primary" id="pk-iso" href="https://github.com/Himplacencio/mi-p-gina/releases?q=PlanckOS&amp;expanded=true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Descargar PlanckOS</a>
+          <span class="hero-meta" id="pk-meta">Gratis · PC de 64 bits · un solo archivo</span>
+        </div>
+        <details><summary>Cómo se prueba y cómo se instala</summary>
+          <ol>
+            <li>Descarga el archivo <code>.iso</code>.</li>
+            <li>Grábalo en un USB de 4 GB o más con <a href="https://rufus.ie" target="_blank" rel="noopener">Rufus</a> o <a href="https://www.ventoy.net" target="_blank" rel="noopener">Ventoy</a>. <b>Se borra todo lo que haya en el USB.</b></li>
+            <li>Reinicia el PC y elige el USB en el menú de arranque (suele ser F12, F9, F8 o Esc).</li>
+            <li>Pruébalo con calma. Si te gusta, toca «Instalar PlanckOS» en el escritorio.</li>
+          </ol>
+        </details>
+        <details><summary>Lo que todavía no está probado</summary>
+          <ol>
+            <li>Ya encendió desde un USB en un PC real, pero el Wi-Fi, el sonido y el panel táctil falta revisarlos en más equipos. Pruébalos desde el USB antes de instalar.</li>
+            <li>Instalarlo junto a Windows: por ahora no lo recomendamos. Si instalas, guarda antes una copia de tus archivos en otro disco.</li>
+            <li>El driver de NVIDIA se instala con un botón, pero no lo hemos visto andando en un PC real. Las RTX serie 50 no están incluidas.</li>
+          </ol>
+        </details>
+        <p class="small" id="pk-sha-caja" hidden>Huella SHA-256 del archivo:</p>
+        <div class="hash" id="pk-sha-fila" hidden><code id="pk-sha"></code><button type="button" data-copiar="pk-sha">Copiar</button></div>
+        <p class="small">¿Encontraste una falla? Cuéntanos en <a href="https://discord.gg/aM3cs5Bpw" target="_blank" rel="noopener">Discord</a>.</p>
+      </div>
+      <img class="planck-foto" src="moonos/web/planckos.jpg" width="1600" height="900" loading="lazy" alt="Escritorio de PlanckOS con el menú abierto, la barra de tareas abajo y un fondo de curvas de colores">
     </div>
   </section>
 
@@ -834,9 +877,19 @@ footer p { font-size: 0.85rem; color: var(--ink-faint); max-width: 60ch; }
 
   /* Canal Beta: si hay una ISO más nueva que la Estable, se ofrece aparte (sin reemplazar la principal) */
   Promise.all([
-    fetch(`https://api.github.com/repos/${REPO}/releases?per_page=30`, { headers: { Accept: "application/vnd.github+json" } }).then(r => r.ok ? r.json() : []),
+    fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`, { headers: { Accept: "application/vnd.github+json" } }).then(r => r.ok ? r.json() : []),
     fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } }).then(r => r.ok ? r.json() : null),
   ]).then(([todas, estable]) => {
+    const pk = (todas || []).find(r => /^planck-\d/.test(r.tag_name) && (r.assets || []).some(a => /\.iso$/.test(a.name)));
+    if (pk) {
+      const a = pk.assets.find(x => /\.iso$/.test(x.name)), h = (a.digest || "").replace(/^sha256:/, "");
+      document.querySelectorAll("[data-planck]").forEach(e => { e.hidden = false; });      // se muestra solo si ya hay una ISO publicada
+      if (location.hash === "#planckos") $("planckos").scrollIntoView();
+      $("pk-iso").href = a.browser_download_url;
+      $("pk-status").textContent = pk.name;
+      $("pk-meta").textContent = `Gratis · ${fmtSize(a.size)} · PC de 64 bits · un solo archivo`;
+      if (/^[0-9a-f]{64}$/.test(h)) { $("pk-sha").textContent = h; $("pk-sha-caja").hidden = $("pk-sha-fila").hidden = false; }
+    }
     const beta = (todas || []).find(r => r.prerelease && /^moonos-/.test(r.tag_name) && (r.assets || []).some(a => /\.iso/.test(a.name)));
     if (!beta || (estable && new Date(beta.published_at) <= new Date(estable.published_at))) return;
     $("dl-beta-link").href = beta.html_url;

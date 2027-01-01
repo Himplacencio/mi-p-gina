@@ -1,9 +1,9 @@
 #!/bin/bash
 # Actualiza el sistema (lo llama el Centro de PlanckOS con pkexec). «PASO …» es lo que ve la persona.
 set -uo pipefail
-export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 PATH=/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 antes="$(ls /lib/modules | sort -V | tail -1)"
-echo "PASO Buscando novedades…"; dpkg --configure -a || exit 1; apt-get update || exit 1       # termina primero lo que haya quedado a medias
+echo "PASO Buscando novedades…"; dpkg --configure -a || exit 1; planck-lista || exit 1       # termina primero lo que haya quedado a medias
 echo "PASO Descargando…"; apt-get -y --with-new-pkgs --download-only upgrade || exit 1          # si se corta internet, todavía no se tocó nada
 echo "PASO Instalando. No apagues el PC…"; apt-get -y --with-new-pkgs -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade || exit 1
 apt-get clean; mkdir -p /var/lib/planck; echo 0 > /var/lib/planck/novedades      # ya no hay nada que avisar

@@ -76,7 +76,7 @@ echo planck > "$raiz/etc/hostname"; printf '127.0.0.1 localhost\n127.0.1.1 planc
 sed -i -E 's/^# *(es_(CL|MX|AR|ES)\.UTF-8)/\1/' "$raiz/etc/locale.gen"; echo 'LANG=es_CL.UTF-8' > "$raiz/etc/default/locale"; chroot "$raiz" locale-gen >/dev/null
 printf 'XKBMODEL="pc105"\nXKBLAYOUT="latam"\nXKBVARIANT=""\nXKBOPTIONS=""\nBACKSPACE="guess"\n' > "$raiz/etc/default/keyboard"
 chroot "$raiz" dpkg-divert --quiet --local --rename --divert /etc/os-release.debian --add /etc/os-release
-sed -E 's/^PRETTY_NAME=.*/PRETTY_NAME="PlanckOS (prueba)"/; s/^NAME=.*/NAME="PlanckOS"/; s/^ID=.*/ID=planckos\nID_LIKE=debian/; s#^HOME_URL=.*#HOME_URL="https://moonoslinux.com/"#; /^(SUPPORT|BUG_REPORT)_URL=/d' "$raiz/usr/lib/os-release" > "$raiz/etc/os-release"
+sed -E 's/^PRETTY_NAME=.*/PRETTY_NAME="PlanckOS (Beta)"/; s/^NAME=.*/NAME="PlanckOS"/; s/^ID=.*/ID=planckos\nID_LIKE=debian/; s#^HOME_URL=.*#HOME_URL="https://moonoslinux.com/"#; /^(SUPPORT|BUG_REPORT)_URL=/d' "$raiz/usr/lib/os-release" > "$raiz/etc/os-release"
 chmod 755 "$raiz"/usr/local/bin/*; [ ! -d "$raiz/usr/lib/planck" ] || chmod 755 "$raiz"/usr/lib/planck/*
 # el menú de arranque: al español de GRUB le faltan estas líneas, así que van en un catálogo aparte (planck.cfg lo pone primero)
 python3 - "$raiz/usr/share/locale/es@planck/LC_MESSAGES" <<'PY'
@@ -95,6 +95,7 @@ chroot "$raiz" systemctl enable cups.socket avahi-daemon.socket planck-memoria.s
 chroot "$raiz" systemctl --global enable planck-avisar.timer >/dev/null 2>&1      # el aviso de actualizaciones: un reloj, sin programa encendido
 # el paquete que mantiene al día el arranque UEFI: se pone al instalar, solo en equipos UEFI
 cp /etc/resolv.conf "$raiz/etc/resolv.conf"; chroot "$raiz" bash -c 'cd /usr/lib/planck && apt-get update -qq && apt-get download -qq grub-efi-amd64'; rm -f "$raiz/etc/resolv.conf"; ls "$raiz"/usr/lib/planck/grub-efi-amd64_*.deb
+bash "$aqui/hacer-paquete.sh" "$raiz" "$salida"      # lo propio de PlanckOS, como paquete que se actualiza
 sed -i 's/^Exec=.*/&\nNoDisplay=true/' "$raiz/usr/share/applications/calamares.desktop"; chroot "$raiz" update-initramfs -u -k all >/dev/null
 rm -rf "$raiz"/etc/machine-id "$raiz"/var/lib/dbus/machine-id "$raiz"/etc/ssh/ssh_host_* "$raiz"/var/log/*.log "$raiz"/var/log/apt/* ; : > "$raiz/etc/machine-id"
 grep -q '^prueba:' "$raiz/etc/passwd" && { echo "MAL: quedó algo de las pruebas"; exit 1; }
@@ -102,4 +103,4 @@ grep -q '^prueba:' "$raiz/etc/passwd" && { echo "MAL: quedó algo de las pruebas
 mkdir -p "$salida"
 { echo "paquetes: $(chroot "$raiz" dpkg-query -f '.\n' -W | wc -l)"
   echo "disco: $(du -sxm --exclude="$raiz/var/cache/apt" --exclude="$raiz/var/lib/apt/lists" "$raiz" | cut -f1) MB"; } | tee "$salida/tamano.txt"
-bash "$aqui/iso/hacer-iso.sh" "$raiz" "$salida/PlanckOS-prueba-$(date -u +%Y.%m.%d).iso"; chmod a+r "$salida"/*
+bash "$aqui/iso/hacer-iso.sh" "$raiz" "$salida/PlanckOS-beta-$(date -u +%Y.%m.%d).iso"; chmod a+r "$salida"/*

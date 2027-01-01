@@ -1,7 +1,7 @@
 #!/bin/bash
 # Mira una vez al día si hay algo nuevo y anota cuánto en /var/lib/planck/novedades. No instala nada y termina: el que avisa es planck-avisar.
 set -uo pipefail
-export LC_ALL=C.UTF-8 PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export LC_ALL=C.UTF-8 PATH=/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 f=/var/lib/planck/novedades
 if [ "${1:-}" != ya ]; then
     [ -z "$(find "$f" -mmin -1200 2>/dev/null)" ] || exit 0                                                       # ya se miró hace menos de 20 horas
@@ -9,5 +9,5 @@ if [ "${1:-}" != ya ]; then
     ! nmcli -t -g GENERAL.METERED device show 2>/dev/null | grep -q '^yes' || exit 0                                # internet medido (el celular, por ejemplo)
 fi
 mkdir -p "${f%/*}"
-apt-get update -qq -o APT::Update::Error-Mode=any 2>/dev/null || exit 0                                            # sin internet: se prueba más tarde
+planck-lista >/dev/null 2>&1 || exit 0                                            # sin internet: se prueba más tarde
 apt-get -s --with-new-pkgs upgrade | grep -c '^Inst ' > "$f.nuevo"; mv "$f.nuevo" "$f"

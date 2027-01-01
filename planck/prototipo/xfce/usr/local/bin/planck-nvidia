@@ -40,7 +40,7 @@ poner)
     [ "$(df --output=avail -m / | tail -1)" -gt 3000 ] || { echo "Falta espacio: deja 3 GB libres en el disco"; exit 1; }
     echo "PASO Buscando el driver…"; dpkg --configure -a || exit 1
     rm -f "$fuente"; f=$(cat /etc/apt/sources.list /etc/apt/sources.list.d/*.list 2>/dev/null | sed -n -E 's/^(deb .*trixie(-updates|-security)?) main.*/\1 contrib non-free/p'); [ -z "$f" ] || echo "$f" > "$fuente"; [ -s "$fuente" ] || { rm -f "$fuente"; echo "No encuentro los servidores de Debian"; exit 1; }
-    apt-get update || { rm -f "$fuente"; exit 1; }
+    /usr/local/bin/planck-lista || { rm -f "$fuente"; exit 1; }
     p=(nvidia-driver nvidia-kernel-dkms nvidia-vulkan-icd libnvidia-encode1 libgles-nvidia2 libnvidia-allocator1 libnvidia-cfg1 linux-image-amd64 linux-headers-amd64 mokutil)
     echo "PASO Descargando. Puede tardar unos minutos…"; apt-get -y --no-install-recommends --download-only install "${p[@]}" || { rm -f "$fuente"; exit 1; }
     mkdir -p "${lista%/*}"; nombres > /run/planck-antes
