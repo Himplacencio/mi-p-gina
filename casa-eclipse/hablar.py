@@ -104,6 +104,27 @@ def cabeza(crudo):
     e = next((x for x in p if x in EMOCIONES), "tranquilo"); a = next((x for x in reversed(p) if x in ACCIONES), "nada")
     return [e, a], resto
 
+# ------------------------------------------------------------------ que no se quede pegado
+# Una IA chica copia lo que ve: si en la charla hay dos respuestas iguales, la tercera sale igual, le digan lo que le digan.
+PEGADO = r"(para|deja|dejes) (ya )?de (decir|repetir|preguntar|hablar de)|no (lo |me lo |te )?(repitas|preguntes)|repit(es|iendo|ete)|(dices|preguntas|dijiste|respondes|contestas) (siempre )?lo mismo|siempre lo mismo|ya (me )?lo (dijiste|preguntaste)"
+SE_PEGO = ("Perdón, me quedé pegado con lo mismo. ¿Me lo dices de otra forma?", "Uy, se me trabó la cabeza un segundo. Cuéntame de nuevo, ahora sí te escucho.", "Me enredé solo. Cambiemos de tema: ¿qué tienes ganas de hacer?")
+def norma(t): return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", t.lower())).strip()
+def oraciones(t): return [x for x in re.split(r"(?<=[.!?…])\s+", t.strip()) if x]
+INSULTO = r"(oye |ya |y |pero |eclipse )*(((que |eres |eri |erees |tu eres |sos )+(un |una |muy |re |mas )*(fe[oa]|mal[oa]|pesad[oa]|aburrid[oa]|fome|penca))|(que |eres |eri |erees |tu eres |sos |un |una |muy |re |mas )*(tont|idiot|est[uú]pid|imb[eé]cil|in[uú]til|we[oó]n)(o|a|it[oa]|es)?)( eres| eri)?(( y)? no sirves( pa| para)?( na| nada)?)?( eclipse)?|(eclipse )?no sirves( pa| para) (na|nada)"
+def insulto(t): return bool(re.fullmatch(INSULTO, norma(t)))      # solo si el mensaje entero es eso: «malo» puede ser cómo estuvo el año
+def sin_repetir(t, usadas, fin=False):
+    """Saca las frases que ya dijo antes. La que todavía se está escribiendo espera mientras vaya igual a una de esas: apenas cambia, sale.
+    Las muy cortas («¡Sí!», «¿Y tú?») se pueden repetir, pero no quedar solas después de sacar lo demás."""
+    sale = []; cortas = []; saco = False; l = oraciones(t); cerrada = fin or bool(re.search(r"[.!?…][\"»)]*\s$", t))
+    for i, o in enumerate(l):
+        x = norma(o); entera = i < len(l) - 1 or cerrada
+        if not x or not entera and any(u.startswith(x) for u in usadas): continue
+        if x not in usadas: sale += cortas + [o]; cortas = []
+        elif len(x.split()) > 2: saco = True
+        elif sale: sale.append(o)
+        else: cortas.append(o)
+    return " ".join(sale + (cortas if fin and not saco else []))
+
 VECINO = """{es}
 Vives en la plaza de una pequeña colonia en la Luna, bajo una cúpula de vidrio, con un supermercado (el Súper Cráter) y el Correo Lunar. Vecinos: Chispa (cajera), Bulón (bodeguero), Cobre (correo), Pixel (joven, ama los videojuegos), Nona (abuelita) y Eclipse, que vive al lado. Se paga con monedas lunares. Esto es un juego y alguien se acercó a conversar contigo.
 Hablas en español latino, natural, con tu personalidad: una o dos frases cortas. Nada de listas, asteriscos ni emojis. Lo que va entre corchetes es lo que está pasando: úsalo si viene al caso. Si te hacen una pregunta de verdad, contéstala bien y corto; si no sabes, dilo.
@@ -181,33 +202,49 @@ class IA:
             with self.abre({"messages": [{"role": "system", "content": self.sistema}, {"role": "user", "content": "[Entra a la casa.] Hola"}], "max_tokens": 1}) as r: r.read()
 
     def habla(self, n, texto, ahora, frase=None, oido=False):
-        self.turno += 1; yo = self.turno; t0 = time.time(); primero = None; sistema, charla = self.gente[self.con]
+        self.turno += 1; yo = self.turno; t0 = time.time(); primero = None; sistema, charla = self.gente[self.con]; local = self.cual() in ("liviana", "pc")
+        pista = ("[Te pide que no repitas lo mismo: discúlpate corto y habla de otra cosa.] " if re.search(PEGADO, str(texto), re.I) else "") + ("[Te acaba de insultar.] " if insulto(texto) else "")
         # lo que pasa en la casa va con la pregunta y no arriba: así el motor no tiene que leer todo de nuevo cada vez
-        charla.append({"role": "user", "content": (f"[{str(ahora)[:600]}] " if ahora else "") + ("[Te lo dijo hablando.] " if oido else "") + str(texto)[:1500]})
+        charla.append({"role": "user", "content": (f"[{str(ahora)[:600]}] " if ahora else "") + ("[Te lo dijo hablando.] " if oido else "") + pista + str(texto)[:1500]})
         if len(charla) > 25: del charla[:-13]
-        todo = ""; crudo = ""; dicho = 0; cab = None
-        datos = {"messages": [{"role": "system", "content": sistema}] + charla, "max_tokens": 300, "stream": True}
-        if self.cual() == "liviana": datos["grammar"] = gramatica(self.con != "eclipse")
+        ya = [cabeza(x["content"])[1] for x in charla if x["role"] == "assistant"][-8:]; usadas = {o for x in ya for o in map(norma, oraciones(x))}
+        todo = ""; dicho = 0; cab = None
+        def sale(nuevo):
+            nonlocal todo, dicho, primero
+            if len(nuevo) <= len(todo): return
+            if not todo: manda(de="siente", n=n, con=self.con, emocion=(cab or ["tranquilo"])[0], accion=cab[1] if cab and re.search(SI_DICE.get(cab[1], "."), str(texto), re.I) else "nada") if cab else None
+            primero = primero or time.time() - t0
+            manda(de="habla", n=n, trozo=nuevo[len(todo):]); todo = nuevo
+            while frase and (f := re.search(r"[.!?…]+[\"»)]*\s", todo[dicho:])): frase(todo[dicho:dicho + f.end()]); dicho += f.end()
         try:
-            with self.abre(datos) as r:
-                for l in r:
-                    if yo != self.turno: break
-                    l = l.decode("utf-8", "replace").strip()
-                    if not l.startswith("data:") or l.endswith("[DONE]"): continue
-                    try: d = json.loads(l[5:])
-                    except ValueError: continue
-                    if d.get("error"): raise OSError(str(d["error"])[:200])
-                    crudo += ((d.get("choices") or [{}])[0].get("delta") or {}).get("content") or ""
-                    c, resto = cabeza(crudo)
-                    if c and not cab: cab = c; manda(de="siente", n=n, con=self.con, emocion=c[0], accion=c[1] if re.search(SI_DICE.get(c[1], "."), str(texto), re.I) else "nada")
-                    nuevo = limpia(resto).rstrip()
-                    if len(nuevo) > len(todo):
-                        primero = primero or time.time() - t0
-                        manda(de="habla", n=n, trozo=nuevo[len(todo):]); todo = nuevo
-                        while frase and (f := re.search(r"[.!?…]+[\"»)]*\s", todo[dicho:])): frase(todo[dicho:dicho + f.end()]); dicho += f.end()
-            if not todo.strip(): raise OSError("respuesta vacía")
+            for otra in (False, True):
+                mira = charla
+                if otra:      # todo lo que dijo ya lo había dicho: se le pregunta de nuevo sin sus respuestas a la vista, que son las que copia
+                    antes = [re.sub(r"^(\[[^\]]*\] )+", "", x["content"])[:200] for x in charla[:-1] if x["role"] == "user"][-2:]
+                    mira = [{"role": "user", "content": (f"[Antes te dijo: {' / '.join(antes)}] " if antes else "") + f"[Esto ya lo dijiste, no lo repitas: {' '.join(ya[-2:])[:300]}] " + charla[-1]["content"]}]
+                datos = {"messages": [{"role": "system", "content": sistema}] + mira, "max_tokens": 300, "stream": True, **({"temperature": .9} if otra else {})}
+                if local: datos.update(dry_multiplier=.6, dry_base=1.75, dry_allowed_length=5, dry_penalty_last_n=1200)      # el motor del PC evita copiar frases enteras
+                if self.cual() == "liviana": datos["grammar"] = gramatica(self.con != "eclipse")
+                crudo = ""
+                with self.abre(datos) as r:
+                    for l in r:
+                        if yo != self.turno: break
+                        l = l.decode("utf-8", "replace").strip()
+                        if not l.startswith("data:") or l.endswith("[DONE]"): continue
+                        try: d = json.loads(l[5:])
+                        except ValueError: continue
+                        if d.get("error"): raise OSError(str(d["error"])[:200])
+                        crudo += ((d.get("choices") or [{}])[0].get("delta") or {}).get("content") or ""
+                        c, resto = cabeza(crudo)
+                        if c and insulto(texto) and c[0] not in ("dolido", "molesto", "triste"): c[0] = "dolido"      # un insulto solo no alegra a nadie
+                        cab = c or cab; sale(sin_repetir(limpia(resto), usadas))
+                if yo == self.turno: sale(sin_repetir(limpia(cabeza(crudo)[1]), usadas, True))
+                if todo.strip() or yo != self.turno: break
+                if not limpia(cabeza(crudo)[1]).strip(): raise OSError("respuesta vacía")
+            if not todo.strip() and yo == self.turno: sale(next((x for x in SE_PEGO if norma(oraciones(x)[-1]) not in usadas), SE_PEGO[n % len(SE_PEGO)]))
             if frase and yo == self.turno and todo[dicho:].strip(): frase(todo[dicho:])
-            charla.append({"role": "assistant", "content": crudo.strip() if cab else todo.strip()})      # con la forma completa, para que no la olvide
+            if todo.strip(): charla.append({"role": "assistant", "content": (f"<{cab[0]} | {cab[1]}> " if cab and not LEE else "") + todo.strip()})      # con su forma, para que no la olvide, y sin lo repetido, para que no lo copie
+            else: charla.pop()
             manda(de="habla", n=n, fin=True, texto=todo.strip(), primero=round(primero or 0, 2), tarda=round(time.time() - t0, 2))
         except Exception as e:
             charla.pop(); manda(de="habla", n=n, fin=True, texto=todo.strip(), error=type(e).__name__ + ": " + str(e)[:200])
