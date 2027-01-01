@@ -1,0 +1,44 @@
+# Lleva MoonOS al 19 de enero de 2038 en una máquina virtual y graba lo que pasa de verdad (video moonos/marketing/video/2038). No publica nada.
+name: MoonOS en 2038
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/moonos-2038.yml']
+permissions:
+  contents: read
+jobs:
+  grabar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github
+            moonos/marketing/video/que-distro
+      - name: Bajar la ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/iso && cd /tmp/iso
+          if false; then gh run download 52793817955 -R "$GITHUB_REPOSITORY" -n PlanckOS-ISO-de-prueba; else
+            TAG="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select((.tag_name | startswith("moonos-")) and any(.assets[]; .name | test("\\.iso")))][0].tag_name')"
+            echo "Versión: $TAG"; gh release download "$TAG" -R "$GITHUB_REPOSITORY" --pattern '*.iso*'
+            if ls *.iso.part* >/dev/null 2>&1; then I="$(ls *.iso.part0 | sed 's/\.part0$//')"; cat "$I".part* > "$I" && rm -f "$I".part*; fi
+            sha256sum -c *.sha256
+          fi; ls -lhR
+      - name: Grabar
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 qemu-system-gui xdotool xvfb ffmpeg >/dev/null; pip install -q pillow --break-system-packages || true
+          python3 .github/scripts/demo-musica.py /tmp/demo; sudo chmod 666 /dev/kvm
+          Xvfb :9 -screen 0 1920x1080x24 >/dev/null 2>&1 & sleep 2
+          ESCENAS=f2038,d2038,w2038 DISPLAY=:9 timeout 2100 python3 -u moonos/marketing/video/que-distro/grabar.py moonos "$(find /tmp/iso -name '*.iso' | head -1)" /tmp/escenas 0/1; ls -lh /tmp/escenas
+      - if: always()
+        run: cd /tmp/escenas && for f in *.mp4; do ffmpeg -v error -y -i "$f" -c:v libx264 -preset medium -crf 17 -pix_fmt yuv420p "c-$f" && mv "c-$f" "$f"; done; rm -f s q; ls -lh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: escenas-moonos
+          path: /tmp/escenas
+          retention-days: 7

@@ -135,6 +135,27 @@ if MOON:
     def pagina():
         app("moonos-cenit https://moonoslinux.com || cenit https://moonoslinux.com"); time.sleep(40); tecla("meta_l", "pgup"); time.sleep(2); graba("pagina"); esp(2); mueve(960, 600, .6); [(rueda(2, .08), esp(.35)) for _ in range(9)]; esp(1.5); corta(); print(sesion("ls /usr/local/bin | grep -i cenit")[1]); sesion("pkill firefox; pkill cenit; true"); time.sleep(2)
     def bloqueo(): graba("bloqueo"); esp(.5); tecla("meta_l", "l"); esp(6)
+    # MoonOS en 2038: el reloj de la máquina virtual se adelanta de verdad y se graba el segundo en que se llena la caja de 32 bits (video/2038)
+    RELOJ = """import time, datetime as d
+M = "ene feb mar abr may jun jul ago sep oct nov dic".split(); Z = d.timezone(d.timedelta(hours=-3))
+def f(n): x = d.datetime(1970, 1, 1, tzinfo=d.timezone.utc) + d.timedelta(seconds=n); x = x.astimezone(Z); return f"{x.day} {M[x.month-1]} {x.year}   {x:%H:%M:%S}"
+v = 0
+while True:
+    n = int(time.time())
+    if n != v:
+        v = n; c = (n + 2**31) % 2**32 - 2**31; mal = c != n
+        print(f"\\033[2J\\033[H\\n\\n   \\033[1;32mMoonOS, 64 bits\\033[0m\\n\\n   {n:>14,}   {f(n)}\\n\\n\\n   \\033[1;{31 if mal else 33}mUna caja de 32 bits\\033[0m\\n\\n   {c:>14,}   {f(c)}\\n\\n   {c & 0xffffffff:032b}", flush=True)
+    time.sleep(.02)
+"""
+    def futuro(n): print(hace(f"systemctl stop systemd-timesyncd chronyd ntpd 2>/dev/null; timedatectl set-ntp false; timedatectl set-timezone America/Santiago; date -s @{n}; hwclock -w; date")[1], flush=True)
+    def f2038():
+        hace(f"cat > /tmp/reloj.py <<'P'\n{RELOJ}P\nchmod 644 /tmp/reloj.py"); futuro(2147483600); app("konsole -e python3 /tmp/reloj.py"); time.sleep(4); tecla("meta_l", "pgup"); time.sleep(1); [(tecla("ctrl", "kp_add"), time.sleep(.4)) for _ in range(9)]; hace("date -s @2147483624"); graba("f2038"); esp(50); corta()
+        print("DESPUES", hace("date; date +%s; uname -m; pgrep -c -x plasmashell; pgrep -c -x kwin_wayland; systemctl --failed --no-legend --plain; coredumpctl list --no-pager 2>&1 | tail -5; journalctl -p 3 --since '2038-01-19 00:14:05' --no-pager | tail -25")[1], flush=True); cierra()
+    def d2038():
+        graba("d2038"); esp(1); mueve(1840, 14, 1); clic(); esp(4); tecla("esc"); esp(1); app("dolphin"); esp(4); app("moonos-tiempo"); esp(4); corta(); print("DESPUES2", hace("touch /tmp/hola; ls -l --full-time /tmp/hola; pgrep -c -x plasmashell; pgrep -a dolphin | head -2; coredumpctl list --no-pager 2>&1 | tail -3")[1], flush=True); cierra()
+    def w2038():
+        print("WEB", hace("curl -sS -m 20 -o /dev/null -w '%{http_code}\\n' https://moonoslinux.com; curl -sS -m 20 -o /dev/null -w '%{http_code}\\n' https://www.wikipedia.org; openssl s_client -connect moonoslinux.com:443 -servername moonoslinux.com </dev/null 2>/dev/null | openssl x509 -noout -dates; pacman -Sy 2>&1 | tail -4", 90)[1], flush=True)
+        app("moonos-cenit https://www.wikipedia.org || cenit https://www.wikipedia.org"); time.sleep(40); tecla("meta_l", "pgup"); time.sleep(2); graba("w2038"); esp(7); corta(); cierra()
     for x in [globals()[n] for n in os.environ.get("ESCENAS", "escritorio,dock,isla,fondos,hazlotuyo,launchpad,barra,control,volver,ventanas,musica,pagina,eclipse").split(",")][PK::PN]: escena(x)      # ESCENAS=isla,control graba solo esas
 else:
     def cierra(): hace("pkill -f [p]lanck-centro; pkill thunar; pkill Thunar; pkill firefox; pkill mousepad; pkill -f xfce4-terminal; true"); time.sleep(1.5); pon(1900, 560)
