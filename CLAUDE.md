@@ -58,7 +58,7 @@ de CachyOS: su política no permite redistribuirlos).
   y lo publica en el canal Beta (ver «Canales» abajo); con «Pasar a Estable» llega a `[moonos]` (release
   «repo»). Así los PCs ya instalados reciben las mejoras al actualizar. Las dependencias nuevas que deban llegar a todos van en el
   `depends=` de `hacer-paquete.sh`.
-- **Canales Estable y Beta (17 de diciembre de 2026)**, primer paso hacia la versión estable de 2027:
+- **Canales Estable y Beta (17 de diciembre de 2026)**, primer paso hacia la versión estable de 2027 (el 1 de enero de 2027 el dueño pidió publicar la Estable: ISO 2026.12.29-491):
   - Las ISO nuevas salen como **Beta** (versión preliminar). La página ofrece la **Estable** («latest») y, si hay una Beta
     más nueva, un enlace aparte.
   - `moonos-repo.yml` publica `moonos-base` solo en el canal Beta (release `repo-beta`, base de datos `moonos-beta`).
@@ -136,7 +136,9 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   sin cargar (no sale en `LoadedPlugins`). `moonos-vigia mando` (autostart) pide que no se bloquee mientras se usa y lo retira al minuto de soltarlo. Prueba: `moonos-mando.yml`.
 - **Dock pegado (28 de diciembre, lo contaron dos personas en el Discord):** con una ventana maximizada la barra se escondía con el mouse encima y los íconos grandes quedaban flotando (al abrir una app
   con un atajo, o al subir desde el borde). La lupa vuelve a ser ventana hija de la barra (`transientParent`). Prueba: `moonos-dock.yml` (dock de la ISO, 23 de 34; con el arreglo, 34 de 34). Mira la papelera en
-  las capturas, porque Plasma dice que la barra se ve aunque esté escondida. **El dueño quiere probarlo en su PC antes de publicarlo.**
+  las capturas, porque Plasma dice que la barra se ve aunque esté escondida. El 29 de diciembre
+  el dueño dijo que le seguía pasando. En la copia de la ISO (dos monitores, animación encendida, mouse al azar) el dock anterior falla 8 veces y el nuevo ninguna: puede que su Plasma siguiera con el dock viejo en memoria,
+  porque Actualizaciones no pedía reiniciar (arreglado ese mismo día). **Falta que lo confirme.**
 - **El dock se iba de golpe (28 de diciembre, lo pidió el dueño):** el Estilo fluido apaga `slidingpopups` de KDE, y ese efecto también deslizaba las barras que se esconden. Ahora lo hace `barraMoonOS`, dentro de
   `moonos-menu`: escucha `windowHiddenChanged` y, si la barra cambia de idea a mitad de camino, vuelve desde donde está. Sin el Estilo fluido sigue la animación de KDE. **Falta verlo en un PC real.**
 - **Isla que se abre sola (28 de diciembre, la pidió el dueño «como en el launcher»):** al pasar el puntero crece desde la píldora; un clic (o el alfiler) la deja fija, y la rueda cambia el volumen. Trae hora, RAM y temperatura,
@@ -157,7 +159,8 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   nombre, y el lanzador lo usa si está al día.
 - **Micrófono saturado (28 de diciembre, lo reportó el dueño en su PC):** PipeWire pone los micrófonos al 100 %, y en muchas placas eso incluye todo el refuerzo (hasta 60 dB). `moonos-microfono` lo baja una vez por micrófono al
   iniciar sesión (solo si sigue justo al 100 %) y tiene una ventana que mide la voz y lo ajusta. `50-moonos-microfono.conf` impide que Discord y los navegadores lo suban solos. Se probó con un micrófono virtual:
-  **falta que el dueño lo confirme en su PC**.
+  en el PC del dueño **seguía al 100 % (60 dB)** el 29. Dos fallas arregladas ese día: se anotaba como hecho sin mirar si el cambio quedó, y no distinguía las entradas de la placa (WirePlumber guarda un volumen por
+  cada una y empieza al 100 %). Falta que lo confirme. No cubre una entrada que se enchufa después de iniciar sesión: esa se revisa en el inicio siguiente.
 - **Pantallas al revés (28 de diciembre, lo reportó el dueño):** el menú de KDE (Meta + P, y el de la bandeja) toma como «principal» la primera pantalla de su lista cuando no hay una de notebook, no la que la persona eligió: por eso
   «izquierda» dejaba la otra a la derecha y «solo la externa» apagaba la que no era (`osdaction.cpp` de KScreen; se comprobó en 6.8.4 y sigue así en su versión de desarrollo). Lo reemplaza `moonos-pantallas` (`usr/share/moonos/pantallas/`), que ocupa el mismo
   lugar en D-Bus con `plasma-kscreen-osd.service.d/50-moonos.conf` y, si no puede abrirse, llama al de KDE. También elige la principal (la que lleva la barra y el dock) sin mover los monitores. El de la bandeja se quita con `sin-pantallas-kde.js`. Lo que se aprendió:
@@ -207,6 +210,15 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   distribuciones grandes en su lista; más adelante buscarán una forma segura para las pequeñas. Hoy MoonOS no está aceptada.
   Video que lo cuenta: `montar-fortnite-respuesta.js` (20 de diciembre).
   Fortnite **ya salió en Linux** el 2 de diciembre de 2026, en beta y con Proton. Pide Secure Boot con una llave que Epic reconozca, TPM 2.0 e IOMMU; lo probaron en Ubuntu, Fedora, Bazzite, CachyOS y Omarchy (prensa, 27 de diciembre).
+  - **Idea del dueño (31 de diciembre): usar el kernel de Bazzite.** Podría servir, sin trucos: Epic pide que el kernel esté firmado con una llave de su lista, y ahí está la de Universal Blue («Bazzite, Bluefin, Aurora y derivadas»), también Fedora, Debian y
+    Canonical ([lista y requisitos](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)). Epic acepta una entrada de arranque aparte solo para jugar. Condiciones: el kernel y sus módulos sin tocar ni recompilar; el gestor de arranque firmado
+    por una llave de la lista (nuestro GRUB no sirve); ninguna llave propia puesta como MOK; el driver de NVIDIA firmado por ellos y con la misma versión en el sistema (un DKMS no pasa); TPM 2.0, IOMMU, `lockdown=integrity`, kexec apagado y BPF. CachyOS lo hace así con su propia llave
+    (`wiki.cachyos.org/configuration/easy_anti_cheat`). **Sin probar.** Antes de publicarlo, preguntarle a Epic y a Universal Blue, y verlo en un PC de verdad.
+    Ya está armado como opción «Easy Anti-Cheat» del menú de encendido (`moonos/eac-bazzite/LEEME.md`, prueba `moonos-anticheat.yml`). Pasa las 14 revisiones en la máquina virtual; en el PC del dueño (HP, GTX 1650) cumple todo y el 31 de diciembre contó que **Fortnite abrió y pudo jugar un rato**, hasta que se congeló todo el PC (causa sin revisar). Sin publicar.
+    Lo que se aprendió: la pantalla azul de la llave sale una sola vez (si se pasa, otra vez `poner`); sin la llave tampoco carga NVIDIA; y con Heroic en Flatpak hay que instalar a mano el servicio de Epic (`sudo ./easyanticheat_eos_setup install standalone`),
+    si no, sale «Easy Anti-Cheat service required».
+  - **Sin puntero y sin poder cerrarlo:** así le fue al dueño con Fortnite en CachyOS, con el lanzador de Epic para Linux (después del 4 de diciembre). La gente lo resuelve con `PROTON_ENABLE_WAYLAND=0` y «Ventana a pantalla completa»; **sin comprobar en MoonOS**.
+    Para lo segundo está `moonos-cerrar-juego` (Super + Alt + Q): cierra a la fuerza el juego abierto sin usar el puntero. Probado con programas de mentira; falta verlo con un juego.
 - **«Volver atrás» (10 de diciembre):** copias del sistema antes de cada actualización (snapper + snap-pac +
   grub-btrfs, `moonos-copias` y la app `moonos-volver`), arrancables desde GRUB. Prueba: `moonos-volver-prueba.yml`.
   Falta probar en un PC real arrancar una copia desde el menú de GRUB.
@@ -369,6 +381,40 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
   - Reddit y Mapas (openstreetmap) no están en la Tienda: el primero no se pudo comprobar y el segundo apagaba el celular virtual. Con miles de toques al azar sobre la demo de la página, una vez Android avisó que MoonOS no
     respondía; no se repitió. Si vuelve a pasar, la prueba guarda en qué estaba (`pegada.txt`) o por qué lo cerró Android.
   - La 0.1.0 y la 0.1.1 se le mandaron al dueño el 26 de diciembre. **Falta que la pruebe en su celular**; no anunciarla antes.
+- **PlanckOS (30 de diciembre de 2026, prototipo):** el dueño quiere un segundo sistema, tipo Mint: lo más parecido a Windows, muy fácil y con 500 MB de memoria o menos recién encendido. Va en **la misma página y el mismo
+  repositorio** que MoonOS («ninguno va a estar aparte»), en `planck/`. `planck/prototipo/` arma Debian 13 con LXQt y con XFCE y mide la memoria (`planck-prototipo.yml`). Lo que se sabe del nombre:
+  - AtomOS (su primera idea) es el sistema de los monitores Atomos. PlanckOS también lo usan otros: planck-os.org es un Linux técnico, planckos.com tiene dueño y «PLANCK» es marca registrada en computación en Estados Unidos.
+    **Revisarlo antes de anunciarlo**; la alternativa propuesta es «MoonOS Planck».
+  - Memoria recién encendido en la VM (30 de diciembre, sin tienda ni actualizaciones): LXQt 360, 386 y 483 MB con 1, 2 y 4 GB; XFCE 446, 461 y 579. Con Firefox y 2 GB, unos 800 a 950 MB los dos (varía entre corridas). **Falta medirlo
+    en un PC real** y que el dueño elija escritorio y logo. QEMU guarda torcidas las fotos con 1366 de ancho: usar 1600×900.
+  - Elegido el 30 de diciembre: logo **«Espectro»** (`planck/logo/`, la curva de Planck) y aspecto de vidrio («que sea liviano pero que no pierda su belleza de liquid glass»). El vidrio no se desenfoca en vivo: `planck-vidrio` desenfoca el
+    fondo una vez al iniciar sesión y la barra y el menú usan ese pedazo como imagen (`gtk.css`). El escritorio que se está armando es XFCE, el recomendado.
+  - `planck-prototipo.yml` arma la ISO (`construir.sh`, `iso/hacer-iso.sh`), mide la memoria (`medir.py`) y la instala con Calamares en UEFI con Secure Boot y en BIOS (`probar-iso.py`). La ISO queda como archivo de la corrida: no se publica.
+    La prueba mira adentro de la ISO sin cambiarla: le pasa a systemd una consola de más por SMBIOS. El arranque es el firmado de Debian: su carpeta en EFI tiene que llamarse `debian`.
+  - «Centro de PlanckOS» (`planck-centro`): tienda, actualizaciones, fondos y ajustes en una ventana que al cerrarse termina. De MoonOS solo se traen cosas que no quedan encendidas.
+  - Lo que se aprendió: con «páginas enormes» apagadas (`planck-memoria.service`, equipos de menos de 6 GB) se ahorran unos 150 MB. uBlock de fábrica gasta hasta 1,3 GB al abrir Firefox y dejaba pegado un PC de 1 GB: por eso no viene.
+    Con Secure Boot, GRUB solo acepta la letra que trae adentro (`(memdisk)/unicode.pf2`). El instalador no achica las láminas: las corta.
+  - **Estado (30 de diciembre de 2026):** la ISO de la corrida 52793817955 pasó todo en máquinas virtuales (USB, instalador, clave, actualizar, aviso, driver de NVIDIA e instalar una app). Memoria recién encendido: unos 330 a 400 MB según el PC tenga 1, 2 o 4 GB. **Falta** probarla en un PC
+    real (Wi-Fi, sonido, tarjeta de video), instalar junto a Windows, un repositorio para que lleguen las mejoras propias de PlanckOS (hoy «Actualizar» trae solo lo de Debian y las apps) y revisar el nombre. No está publicada.
+  - **Primer PC real (31 de diciembre):** el dueño la encendió desde un USB y funciona. Faltaba la tecla Windows (las pruebas abrían el menú solo con el mouse): ahora la pone `construir.sh` con otros atajos de Windows, y `medir.py` la prueba.
+  - **Aviso y driver de NVIDIA (30 de diciembre):** los dos relojes de systemd (`planck-revisar`, `planck-avisar`) no dejan nada encendido y avisan una vez al día; actualizar sigue siendo a mano. `planck-nvidia` pone el driver de Debian (550: de la
+    GTX 900 a la RTX 40; **las RTX 50 no**), y el botón del Centro sale solo si la tarjeta está en `nvidia.ids`. Con Secure Boot hay que aceptar una llave en la pantalla azul de MOK, con un número que muestra el Centro. En la máquina virtual se probó con una tarjeta de
+    mentira que se arma, se firma y Secure Boot lo acepta. **Falta verlo andando en un PC con NVIDIA**, sobre todo en notebooks con dos tarjetas.
+  - `lxpolkit` trae `NotShowIn=XFCE`: lo enciende `planck-permisos.desktop`. Sin él no se abre la ventana de la contraseña.
+  - **Bordes redondeados (30 de diciembre, los pidió el dueño):** los hace picom (`etc/xdg/picom.conf`, lo enciende `planck-ventanas.desktop`), porque xfwm4 solo redondea arriba. picom gasta 3 MB, pero guarda copias de la pantalla en Xorg: en total
+    son unos 20 MB más recién encendido (a 1600×900 y sin tarjeta de video). Se apaga en el Centro. Las «ventanas de gelatina» necesitan Compiz: unos 70 MB más, y se pierden estas esquinas y las barras de título. No se pusieron.
+  - GTK: una etiqueta que puede partirse en la barra del costado hacía que el Centro pidiera 790 de alto; «Abrir un archivo» solo respeta el tamaño si la persona ya tiene guardados tamaño **y** lugar (por eso va un dconf en `/etc/skel`).
+  - Nada de órbitas ni átomos en el logo ni en el fondo: tres órbitas cruzadas es el de React, y el dueño avisó que las órbitas se parecen al de Quantum. Parecido a Windows, pero sin su logo, sus íconos ni sus fondos.
+- **Video de anuncio de PlanckOS (30 de diciembre de 2026):** `moonos/marketing/video/planck/`, vertical y sin voz, con el estilo y el audio de un video que mandó el dueño (el audio es de otra persona: no va en el repositorio). Dice que ya estamos en
+  eso, sin fecha. El dueño sabía que otros usan el nombre y que «PLANCK» es marca registrada en Estados Unidos, y eligió mostrar «PlanckOS» igual. La memoria va como «Menos de 500 MB» con «medido en una máquina virtual» debajo: no quitar esa aclaración.
+- **Video de YouTube «¿Te sirve MoonOS o necesitas otra distro?» (31 de diciembre de 2026):** `moonos/marketing/video/que-distro/` (ver `LEEME.md`), de 7 minutos y con la voz de verdad del dueño. Su voz y la canción de despedida que eligió (de otra persona)
+  **no van en el repositorio**, y nada de eso pasa por GitHub: allá solo se graban las escenas (`moonos-video-que-distro.yml`, `ESCENAS=` elige cuáles). Steam no abre en la ISO en vivo por falta de espacio: por eso se muestra en el dock.
+- **Canal de YouTube «Himplacencio» (31 de diciembre de 2026):** el dueño eligió ese nombre como nombre de empresa (no solo MoonOS). El video vertical que lo anuncia está en `moonos/marketing/video/canal/`, con el audio de su video de referencia (de otra
+  persona: no va en el repositorio). Logo, perfil y banner: `moonos/marketing/himplacencio/`. Los pidió profesionales, con colores elegantes y **sin una H**; eligió «Horizonte» (la luna de MoonOS sobre las curvas de PlanckOS).
+  El banner dice «Creadores de sistemas y software»: no nombrar ahí MoonOS ni PlanckOS, porque todavía no saben qué más van a hacer.
+- **Shorts (31 de diciembre de 2026):** `moonos/marketing/video/shorts/` (ver `LEEME.md`), con la voz de verdad del dueño sacada del video largo. Hechos: «¿Te sirve MoonOS?», «¿Qué Linux elegir?» y «¿PC antiguo?»; falta «Esto lo hace MoonOS».
+- **Video de YouTube «Las 5 peores fallas de mi sistema operativo» (31 de diciembre de 2026):** `moonos/marketing/video/cinco-fallas/` (ver `LEEME.md`), de 5 minutos, con la voz de verdad del dueño (no va en el repositorio) y música propia. La luna escondida que promete
+  sale una sola vez, en el minuto 4:25: no dibujar otra luna dorada. Los números (200 armados, 46 fallidos, 22 y 32 computadores) están en `guion.md` con su origen.
 - **Video de felices fiestas (24 de diciembre de 2026):** `moonos/marketing/video/fiestas/`, sin voz y con música propia («Jingle Bells» es de
   dominio público). Se dibuja en GitHub con `moonos-video-fiestas.yml` al cambiar `render.json`. Dice «2027, el año de MoonOS completo»: no
   prometer un día exacto.
@@ -383,3 +429,16 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
     sonido del logo de TikTok (segundo 31,5) y sigue con la misma canción hasta el final. Ese audio es de otra persona: **no va en el repositorio**, y TikTok puede silenciarlo. La versión
     con música propia es la que arma GitHub.
   - Si un objeto gira con cuaterniones, `q` y `-q` son el mismo giro: si cambia el signo entre dos cuadros, la estela de movimiento da una vuelta entera.
+- **La casa de Eclipse (30 y 31 de diciembre de 2026, segunda versión):** idea del dueño: un juego donde la IA tiene su casa y su vida, y uno la visita para conversar. Está en `casa-eclipse/` (Godot 4.8, todo dibujado con código; ver su `README.md`).
+  La rutina son reglas fijas con la hora del PC y no gasta IA: se usa solo al hablarle a alguien. En la segunda versión pidió más interacción, casa propia, que acepte ayuda, que sea más humano y conteste rápido, y después un juego de rol: ver tu cuerpo, supermercado
+  con otros robots, trabajos y dinero. Lo que se pide con reglas fijas (ayudar, invitar, abrazar) contesta al instante; la IA liviana del juego es Qwen3.5 4B (15 de 16 bien en la prueba; la «Más lista» de MoonOS, 12).
+  - Las monedas son solo del juego: no venderlas por dinero de verdad.
+  - Prueba: `casa-eclipse/prueba.sh` (12 modos). Va en MoonOS desde el 1 de enero de 2027 (lo pidió el dueño); en PlanckOS no. **Falta probarla en un PC con tarjeta de video**, con la IA de verdad dentro del juego, la voz y el micrófono.
+  - **Voz propia (0.3, 31 de diciembre):** clonada con BlueTTS de 9 segundos del audio que el dueño sacó de Google AI Studio; dice cualquier frase y cada vecino tiene la suya. Va en la carpeta `voz` junto al juego (`hacer-voz.sh`, unos 300 MB, sin instalar nada). Las condiciones de Google prohíben copiar partes de su servicio:
+    **la voz de Eclipse y el audio no van en el repositorio ni se publican**; para publicar el juego hay que hacer una voz nueva.
+    El dueño la oyó «rara, con errores en la coma»: el motor viene con español de España (va `BLUE_ES_VARIANT=es-419`) y se quedaba callado hasta 1,6 s; `voz-motor.py` dice frase por frase y recorta las pausas. Eligió la muestra «A» (trozo del segundo 5,2 al 14,3 de su audio).
+  - **Siente y entiende (0.4, 31 de diciembre):** el dueño contó que «es media tonta, le digo algo y la malinterpreta». La causa eran las reglas fijas: se activaban con cualquier palabra parecida («mi papá perdió el trabajo» buscaba trabajo) y le daban a la IA un contexto falso.
+    Ahora una regla exige la frase entera (`Frases.pedido`) y lo demás lo entiende la IA, que empieza cada respuesta con `<emoción | acción>`. Se nota en la cara, la cabeza, la corona y la voz, y se le pasa. Para la visita siguiente se guarda solo la emoción, no lo que se dijo. No debe hacer sentir culpable a nadie.
+    Que escriba además qué entendió (`CASA_LEE=1`) salió peor. `prueba-ia.py` mide 26 frases fáciles de malinterpretar: no poner esas mismas frases como ejemplo en `hablar.py`.
+  - **Se actualiza sola (0.3, la pidió el dueño):** `actualiza.gd` baja `casa-<n>.pck` (unos 250 KB) del release `casa-eclipse`, comprueba su huella y lo cambia al salir. No toca la voz, la IA ni los recuerdos. En MoonOS, `moonos-casa-eclipse` descarga el juego la primera vez (22 MB) y cambia el motor si hace falta.
+    Para sacar una versión: subir `VERSION` en `actualiza.gd` y llevarlo a main; `casa-eclipse.yml` la arma, la prueba y la publica sola. La versión pública usa la voz de Luna. Pruebas: `prueba-actualiza.sh` y `prueba-lanzador.sh`.

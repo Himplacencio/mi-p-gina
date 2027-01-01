@@ -1,0 +1,10 @@
+#!/bin/bash
+# La persona de la sesión de prueba. Vive en la memoria: el sistema instalado no la tiene (planck-terminar también borra este archivo).
+set -e
+id planck &>/dev/null || useradd -m -s /bin/bash -c "PlanckOS" -G sudo,audio,video,netdev,plugdev,cdrom planck
+passwd -d planck >/dev/null
+echo 'planck ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/planck-vivo; chmod 440 /etc/sudoers.d/planck-vivo
+mkdir -p /etc/lightdm/lightdm.conf.d
+printf '[Seat:*]\nautologin-user=planck\nautologin-user-timeout=0\nuser-session=xfce\nautologin-session=xfce\n' > /etc/lightdm/lightdm.conf.d/90-vivo.conf
+install -d -o planck -g planck /home/planck/Escritorio
+install -m 755 -o planck -g planck /usr/share/applications/planck-instalar.desktop /home/planck/Escritorio/

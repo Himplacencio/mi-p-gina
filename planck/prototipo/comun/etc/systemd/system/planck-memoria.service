@@ -1,0 +1,13 @@
+[Unit]
+Description=Menos memoria reservada en equipos de menos de 6 GB
+Documentation=https://docs.kernel.org/admin-guide/mm/transhuge.html
+# Con «páginas enormes» Linux aparta cerca de 100 MB que nadie usa. En equipos grandes ayudan a los juegos: ahí se dejan.
+ConditionMemory=<6G
+DefaultDependencies=no
+After=sysinit.target
+# min_ttl_ms: si la memoria no alcanza, se cierra lo que más ocupa en vez de quedarse todo pegado.
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'echo never > /sys/kernel/mm/transparent_hugepage/enabled; echo y > /sys/kernel/mm/lru_gen/enabled; echo 1000 > /sys/kernel/mm/lru_gen/min_ttl_ms'
+[Install]
+WantedBy=basic.target

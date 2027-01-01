@@ -1,0 +1,84 @@
+# La casa de Eclipse: arma el juego, lo prueba y, desde main, publica la versión nueva en el release «casa-eclipse».
+# De ahí lo baja MoonOS la primera vez (moonos-casa-eclipse) y el propio juego cuando se actualiza.
+# Para sacar una versión: subir VERSION, NOMBRE y NOVEDADES en casa-eclipse/actualiza.gd y llevarlo a main. Sin subir VERSION no se publica nada.
+name: La casa de Eclipse
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - 'casa-eclipse/**'
+      - '!casa-eclipse/README.md'
+      - '!casa-eclipse/prueba-ia.py'
+      - 'moonos/profile/airootfs/usr/local/bin/moonos-casa-eclipse'
+      - '.github/workflows/casa-eclipse.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: casa-eclipse-${{ github.ref }}
+
+env:
+  GODOT: 4.8-stable
+  SUMA_GODOT: 3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b
+  SUMA_PLANTILLAS: 1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Traer Godot
+        run: |
+          u="https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v$GODOT"; d="$RUNNER_TEMP/g"; mkdir -p "$d"; cd "$d"
+          curl -fsSL --retry 4 -o g.zip "${u}_linux.x86_64.zip" & curl -fsSL --retry 4 -o t.zip "${u}_export_templates.tpz" & wait
+          printf '%s  g.zip\n%s  t.zip\n' "$SUMA_GODOT" "$SUMA_PLANTILLAS" | sha512sum -c
+          unzip -q g.zip; mv Godot_v* godot; chmod +x godot
+          p="$HOME/.local/share/godot/export_templates/${GODOT/-/.}"; mkdir -p "$p"; unzip -qj t.zip 'templates/linux_release.x86_64' 'templates/linux_debug.x86_64' 'templates/version.txt' -d "$p"; rm t.zip
+          sudo apt-get update -q >/dev/null; sudo apt-get install -yq xvfb python3-pyqt6 libgl1-mesa-dri libglx-mesa0 libxcursor1 libxinerama1 libxrandr2 libxi6 >/dev/null
+      - name: Armar
+        run: casa-eclipse/armar.sh "$RUNNER_TEMP/g/godot" sale
+      - name: Probar que se descarga, se abre y se actualiza sola
+        run: |
+          /usr/bin/python3 -c 'import PyQt6'; export PATH="/usr/bin:$PATH"
+          casa-eclipse/prueba-lanzador.sh sale
+          casa-eclipse/prueba-actualiza.sh "$RUNNER_TEMP/g/godot"
+      - name: Probar el juego
+        env: { TOPE: 240 }
+        run: |
+          for m in vida ayuda micasa plaza trabajos camina siente; do casa-eclipse/prueba.sh "$RUNNER_TEMP/g/godot" "$RUNNER_TEMP/fotos" $m 2>&1 | tee "$RUNNER_TEMP/$m.txt"; done
+          ! grep -hE "PRUEBA .* MAL" "$RUNNER_TEMP"/*.txt
+          [ "$(cat "$RUNNER_TEMP"/*.txt | grep -c 'RESULTADO todo bien')" -eq 7 ]   # las siete llegaron al final
+      - uses: actions/upload-artifact@v4
+        with: { name: casa-eclipse, path: sale, retention-days: 7 }
+
+  publicar:
+    needs: probar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: casa-eclipse, path: sale }
+      - name: Publicar si es más nueva
+        run: |
+          v=$(jq .version sale/casa.json); n=$(jq -r .nombre sale/casa.json); hay=0
+          if gh release view casa-eclipse -R "$R" >/dev/null 2>&1; then
+            rm -rf hoy; gh release download casa-eclipse -R "$R" -p casa.json -D hoy && hay=$(jq .version hoy/casa.json) || hay=0
+          else
+            gh release create casa-eclipse -R "$R" --prerelease --latest=false --title "La casa de Eclipse" \
+              --notes "El juego donde visitas a Eclipse en la Luna. En MoonOS está en el menú: se descarga la primera vez y después se actualiza solo."
+          fi
+          [ "$v" -gt "$hay" ] || { echo "Ya está publicada la versión $hay: nada que hacer." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+          # casa.json al final: nadie se entera de la versión nueva hasta que sus archivos ya están
+          gh release upload casa-eclipse -R "$R" --clobber sale/casa-"$v".pck sale/casa-de-eclipse-"$v".tar.xz
+          gh release upload casa-eclipse -R "$R" --clobber sale/casa.json
+          echo "### La casa de Eclipse $n publicada" >> "$GITHUB_STEP_SUMMARY"

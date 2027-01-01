@@ -24,12 +24,13 @@ incluir=(
   usr/local/bin/moonos-gamemode-config usr/local/bin/moonos-luna usr/local/bin/moonos-sonido-inicio usr/share/moonos/sonidos usr/local/bin/moonos-luna-rapida usr/local/bin/moonos-brillo usr/local/bin/moonos-novedades usr/local/bin/moonos-postinstall
   usr/local/bin/moonos-steam-gamemode usr/local/bin/moonos-tienda usr/local/bin/moonos-acerca usr/local/bin/moonos-tiempo usr/local/bin/moonos-eclipse usr/local/bin/moonos-clima usr/local/bin/moonos-musica
   usr/share/applications/moonos-acerca.desktop usr/share/applications/moonos-tiempo.desktop usr/share/applications/moonos-eclipse.desktop etc/xdg/autostart/moonos-tiempo.desktop usr/share/applications/moonos-clima.desktop usr/share/applications/moonos-musica.desktop
+  usr/local/bin/moonos-casa-eclipse usr/share/applications/moonos-casa-eclipse.desktop usr/share/pixmaps/moonos-casa-eclipse.png
   usr/local/bin/moonos-vigia etc/xdg/autostart/moonos-mando.desktop
   usr/local/bin/cenit usr/share/applications/cenit.desktop usr/share/cenit usr/lib/firefox/cenit.cfg usr/lib/firefox/defaults/pref/cenit.js usr/share/icons/hicolor
   usr/local/bin/moonos-turbo usr/local/bin/moonos-user-setup
   usr/local/bin/moonos-ia usr/local/bin/gravity usr/share/applications/gravity.desktop usr/share/applications/gravity-disco-c.desktop
   usr/share/applications/gravity-configurar.desktop usr/share/desktop-directories/gravity.directory etc/xdg/menus/applications-merged/gravity.menu
-  usr/local/bin/moonos-barra-juego usr/share/moonos/barra-de-juego usr/share/applications/moonos-barra-juego.desktop
+  usr/local/bin/moonos-barra-juego usr/local/bin/moonos-cerrar-juego usr/share/moonos/barra-de-juego usr/share/applications/moonos-barra-juego.desktop
   usr/share/kglobalaccel/moonos-barra-juego.desktop usr/lib/systemd/user/barra-clips.service etc/xdg/autostart/moonos-barra-juego.desktop etc/xdg/plasma-workspace/env/moonos-atajos.sh
   usr/share/applications/moonos-actualizar.desktop usr/share/applications/moonos-bienvenida.desktop
   usr/share/applications/moonos-luna.desktop usr/share/applications/moonos-tienda.desktop

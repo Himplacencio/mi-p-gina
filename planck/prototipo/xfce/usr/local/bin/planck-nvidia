@@ -1,0 +1,55 @@
+#!/bin/bash
+# El driver oficial de NVIDIA, desde los servidores de Debian. Lo usa el Centro de PlanckOS.
+#   planck-nvidia estado     nada | se-puede | reiniciar | llave | andando | falla
+#   planck-nvidia poner|quitar|llave     (como administrador) «PASO …» es lo que ve la persona; «LLAVE …», el número para la pantalla azul
+set -uo pipefail
+export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 PATH=/usr/sbin:/usr/bin:/sbin:/bin
+pci="${PLANCK_PCI:-/sys/bus/pci/devices}"; mok=/var/lib/dkms/mok.pub; lista=/var/lib/planck/nvidia.paquetes; fuente=/etc/apt/sources.list.d/planck-nvidia.list
+puesto() { dpkg-query -W -f '${db:Status-Status}' nvidia-driver 2>/dev/null | grep -qx installed; }
+segura() { [ "$(od -An -tu1 /sys/firmware/efi/efivars/SecureBoot-* 2>/dev/null | awk '{print $NF}')" = 1 ]; }
+sirve() {       # ¿hay una tarjeta que este driver conozca? La lista es la de Debian (paquete nvidia-detect)
+    local d v i; for d in "$pci"/*/; do
+        read -r v < "$d/vendor" && [ "$v" = 0x10de ] && grep -q '^0x03' "$d/class" && read -r i < "$d/device" && grep -qix "10de${i#0x}" /usr/share/planck/nvidia.ids && return 0
+    done 2>/dev/null; return 1; }
+sin_llave() { segura && ! mokutil --test-key "$mok" 2>/dev/null | grep -q 'already enrolled'; }
+llave() {       # con arranque seguro, el PC pide permiso una sola vez: al reiniciar, en una pantalla azul, con este número
+    sin_llave || return 0
+    local n; umask 077; n=$(shuf -i 10000000-99999999 -n 1); mokutil --revoke-import >/dev/null 2>&1; mokutil --generate-hash="$n" > /run/planck-mok && mokutil --import "$mok" --hash-file /run/planck-mok >/dev/null || return 1
+    rm -f /run/planck-mok; echo "LLAVE $n"; }
+nombres() { dpkg-query -W -f '${db:Status-Status} ${Package}\n' | sed -n 's/^installed //p' | sort -u; }
+quitar() {
+    local q; mapfile -t q < <(dpkg-query -W -f '${db:Status-Status} ${source:Package} ${Package}\n' | awk '$1 != "not-installed" && $2 ~ /^(nvidia-|glx-alternatives|update-glx)/ {print $3}')
+    [ ${#q[@]} = 0 ] || apt-get -y purge "${q[@]}" || return 1
+    if [ -s "$lista" ]; then      # lo que vino con el driver (compilador, etc.) se va, salvo que otra cosa lo use
+        mapfile -t q < <(comm -12 "$lista" <(nombres) | grep -v '^linux-image'); [ ${#q[@]} = 0 ] || apt-mark auto "${q[@]}" >/dev/null; apt-get -y --purge autoremove
+        # apt no suelta solo las cabeceras del sistema en uso, ni lo que alguien «sugiere»: se quitan aparte, si con eso no se va nada más
+        mapfile -t q < <( { comm -12 "$lista" <(nombres) | grep -v '^linux-image'; grep -qx linux-headers-amd64 "$lista" && nombres | grep '^linux-\(headers\|kbuild\)-'; } | sort -u)
+        if [ ${#q[@]} != 0 ] && [ -z "$(apt-get -s purge "${q[@]}" | awk '$1 == "Purg" || $1 == "Remv" {sub(/:.*/, "", $2); print $2}' | sort -u | comm -23 - <(printf '%s\n' "${q[@]}"))" ]; then apt-get -y purge "${q[@]}"; fi
+    fi
+    rm -f "$fuente" "$lista" /etc/modprobe.d/planck-nvidia.conf /run/planck-nvidia; update-initramfs -u; }
+
+case "${1:-}" in
+estado)
+    if ! puesto; then sirve && echo se-puede || echo nada
+    elif [ -d /sys/module/nvidia ]; then echo andando
+    elif sin_llave; then echo llave
+    elif [ -e /run/planck-nvidia ]; then echo reiniciar
+    else echo falla; fi ;;
+poner)
+    sirve || { echo "Este PC no tiene una tarjeta NVIDIA compatible"; exit 1; }
+    [ "$(df --output=avail -m / | tail -1)" -gt 3000 ] || { echo "Falta espacio: deja 3 GB libres en el disco"; exit 1; }
+    echo "PASO Buscando el driver…"; dpkg --configure -a || exit 1
+    rm -f "$fuente"; f=$(cat /etc/apt/sources.list /etc/apt/sources.list.d/*.list 2>/dev/null | sed -n -E 's/^(deb .*trixie(-updates|-security)?) main.*/\1 contrib non-free/p'); [ -z "$f" ] || echo "$f" > "$fuente"; [ -s "$fuente" ] || { rm -f "$fuente"; echo "No encuentro los servidores de Debian"; exit 1; }
+    apt-get update || { rm -f "$fuente"; exit 1; }
+    p=(nvidia-driver nvidia-kernel-dkms nvidia-vulkan-icd libnvidia-encode1 libgles-nvidia2 libnvidia-allocator1 libnvidia-cfg1 linux-image-amd64 linux-headers-amd64 mokutil)
+    echo "PASO Descargando. Puede tardar unos minutos…"; apt-get -y --no-install-recommends --download-only install "${p[@]}" || { rm -f "$fuente"; exit 1; }
+    mkdir -p "${lista%/*}"; nombres > /run/planck-antes
+    echo "PASO Instalando. No apagues el PC: esta parte es larga…"; echo 'options nvidia-drm modeset=1' > /etc/modprobe.d/planck-nvidia.conf
+    apt-get -y --no-install-recommends -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install "${p[@]}"; r=$?
+    comm -13 /run/planck-antes <(nombres) > "$lista"; rm -f /run/planck-antes; nuevo=$(ls /lib/modules | sort -V | tail -1)
+    if [ $r != 0 ] || ! modinfo -k "$nuevo" nvidia-current >/dev/null 2>&1 && ! modinfo -k "$nuevo" nvidia >/dev/null 2>&1; then echo "PASO No funcionó: dejo todo como estaba…"; quitar; echo "No se pudo armar el driver para este sistema"; exit 1; fi
+    apt-get clean; touch /run/planck-nvidia; llave || echo "PASO No se pudo pedir el permiso de arranque seguro"; echo REINICIAR ;;
+llave) llave && echo REINICIAR ;;
+quitar) echo "PASO Quitando el driver…"; quitar && echo REINICIAR ;;
+*) sed -n 2,4p "$0"; exit 1 ;;
+esac

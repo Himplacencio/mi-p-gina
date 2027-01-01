@@ -1,0 +1,84 @@
+name: PlanckOS
+# Arma la ISO de PlanckOS, mide la memoria con 1, 2 y 4 GB, y la instala en máquinas virtuales (UEFI con Secure Boot y BIOS). No publica nada.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['planck/prototipo/**', '.github/workflows/planck-prototipo.yml']
+permissions:
+  contents: read
+concurrency:
+  group: planck-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            planck
+            moonos/profile/airootfs/usr
+      - name: Construir
+        run: |
+          mkdir -p /tmp/iso
+          docker run --rm --privileged -v "$PWD:/p:ro" -v /tmp/iso:/iso debian:trixie bash /p/planck/prototipo/construir.sh /iso
+          { echo '```'; cat /tmp/iso/tamano.txt; ls -lh /tmp/iso; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PlanckOS-ISO-de-prueba
+          retention-days: 14
+          compression-level: 0
+          path: /tmp/iso/*
+  medir:
+    needs: iso
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: planck }
+      - uses: actions/download-artifact@v4
+        with: { name: PlanckOS-ISO-de-prueba, path: /tmp/iso }
+      - name: Encender y medir
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 python3-pil squashfs-tools >/dev/null
+          sudo bash planck/prototipo/iso/preparar-medir.sh /tmp/iso/*.iso /tmp/vm; cp /tmp/iso/tamano.txt /tmp/vm/ || sudo cp /tmp/iso/tamano.txt /tmp/vm/
+          sudo chown -R "$USER" /tmp/vm; sudo chmod 666 /dev/kvm
+          for m in 1024 2048 4096; do /usr/bin/python3 planck/prototipo/medir.py /tmp/vm $m xfce > /tmp/vm/r-$m.txt 2>&1 & pids+=($!); done
+          mal=0; for p in "${pids[@]}"; do wait $p || mal=1; done
+          { cat /tmp/vm/tamano.txt /tmp/vm/r-*.txt; } | tee /tmp/vm/resultado.txt
+          { echo '```'; cat /tmp/vm/resultado.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; exit $mal
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planck-xfce
+          retention-days: 7
+          path: |
+            /tmp/vm/resultado.txt
+            /tmp/vm/*/*.png
+            /tmp/vm/*/serie.txt
+  instalar:
+    needs: iso
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { modo: [uefi, bios] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: planck }
+      - uses: actions/download-artifact@v4
+        with: { name: PlanckOS-ISO-de-prueba, path: /tmp/iso }
+      - name: Instalar como una persona y revisar
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf python3-pil >/dev/null; sudo chmod 666 /dev/kvm; mkdir -p /tmp/vm
+          (cd /tmp/iso && sha256sum -c ./*.sha256)
+          set -o pipefail; /usr/bin/python3 planck/prototipo/probar-iso.py ${{ matrix.modo }} /tmp/iso/*.iso /tmp/vm 2>&1 | tee /tmp/vm/resultado.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planck-instalar-${{ matrix.modo }}
+          retention-days: 7
+          path: |
+            /tmp/vm/*.png
+            /tmp/vm/*.txt

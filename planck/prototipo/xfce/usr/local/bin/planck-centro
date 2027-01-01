@@ -1,0 +1,270 @@
+#!/usr/bin/python3
+"""Centro de PlanckOS: bienvenida, tienda, actualizaciones, fondos y ajustes en una sola ventana.
+Se abre cuando la persona la usa y al cerrarla termina: no deja nada encendido.
+
+  planck-centro [inicio|tienda|actualizar|fondos|ajustes]     abre esa página
+  planck-centro --primera                                     solo la primera vez que se inicia sesión
+  planck-centro --poner <ajuste> si|no                        cambia un ajuste sin abrir la ventana
+  planck-centro --fondo <archivo>                             pone ese fondo"""
+import glob, json, os, subprocess, sys, time
+
+CONF = (os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")) + "/planck"
+DATOS = "/usr/share/planck"
+FLATHUB = "https://dl.flathub.org/repo/flathub.flatpakrepo"
+
+def corre(*o):
+    try: return subprocess.run(o, capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired) as e: return subprocess.CompletedProcess(o, 1, "", str(e))
+def lee(canal, prop): return corre("xfconf-query", "-c", canal, "-p", prop).stdout.strip()
+def pone(canal, prop, tipo, valor): return corre("xfconf-query", "-c", canal, "-p", prop, "-n", "-t", tipo, "-s", valor).returncode == 0
+
+# ---- ajustes: cada uno sabe decir cómo está y cambiarse
+def oscuro(v=None):
+    if v is None: return lee("xsettings", "/Net/ThemeName") == "Arc-Dark"
+    return pone("xsettings", "/Net/ThemeName", "string", "Arc-Dark" if v else "Arc-Lighter") and pone("xsettings", "/Net/IconThemeName", "string", "Papirus-Dark" if v else "Papirus") and pone("xfwm4", "/general/theme", "string", "Planck-Oscuro" if v else "Planck")
+def despierto(v=None):
+    p = ("xfce4-power-manager", "/xfce4-power-manager/presentation-mode")
+    return lee(*p) == "true" if v is None else pone(*p, "bool", "true" if v else "false")
+def sonido(v=None):
+    if v is None: return corre("planck-sonido-inicio", "estado").stdout.strip() == "si"
+    return corre("planck-sonido-inicio", "si" if v else "no").returncode == 0
+def avisos(v=None):       # el reloj planck-avisar.timer mira esta marca
+    m = CONF + "/sin-avisos"
+    if v is None: return not os.path.exists(m)
+    os.makedirs(CONF, exist_ok=True)
+    if not v: open(m, "w").close()
+    elif os.path.exists(m): os.remove(m)
+    return True
+def efectos(v=None):      # picom hace las sombras y las esquinas; planck-ventanas.desktop lo enciende al entrar si no está esta marca
+    m = CONF + "/sin-efectos"
+    if v is None: return not os.path.exists(m)
+    os.makedirs(CONF, exist_ok=True); corre("pkill", "-x", "-u", str(os.getuid()), "picom")
+    if not v: open(m, "w").close(); return True
+    if os.path.exists(m): os.remove(m)
+    time.sleep(.3); subprocess.Popen(["picom"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); return True
+AJUSTES = [("oscuro", oscuro, "Modo oscuro", "Ventanas oscuras, más descansadas de noche."),
+           ("despierto", despierto, "Que el PC no se duerma", "No apaga la pantalla ni suspende por inactividad."),
+           ("avisos", avisos, "Avisar si hay actualizaciones", "Mira una vez al día y te avisa. No instala nada solo."),
+           ("sonido", sonido, "Sonido al encender", "Suena una vez al iniciar el PC."),
+           ("efectos", efectos, "Sombras y bordes redondeados", "Apágalo solo si el PC es muy antiguo y va lento.")]
+
+def fondo_actual():
+    for p in corre("xfconf-query", "-c", "xfce4-desktop", "-l").stdout.split():
+        if p.endswith("/last-image") and "/workspace0/" in p: return lee("xfce4-desktop", p)
+    return f"{DATOS}/fondo.jpg"
+def poner_fondo(archivo):
+    lugares = [p for p in corre("xfconf-query", "-c", "xfce4-desktop", "-l").stdout.split() if p.endswith("/last-image")]
+    s = corre("xrandr", "--listactivemonitors").stdout.split("\n")[1:]
+    lugares += [f"/backdrop/screen0/monitor{l.split()[-1]}/workspace0/last-image" for l in s if l.strip()]
+    for p in dict.fromkeys(lugares): pone("xfce4-desktop", p, "string", archivo)
+    corre("planck-vidrio", archivo); corre("xfce4-panel", "-r")      # la barra lee el vidrio nuevo al volver a abrirse
+
+if len(sys.argv) == 4 and sys.argv[1] == "--poner":
+    f = {k: f for k, f, *_ in AJUSTES}.get(sys.argv[2])
+    if not f or sys.argv[3] not in ("si", "no"): sys.exit(__doc__)
+    v = sys.argv[3] == "si"; f(v); sys.exit(0 if f() == v else 1)
+if len(sys.argv) == 3 and sys.argv[1] == "--fondo":
+    if not os.path.isfile(sys.argv[2]): sys.exit("No existe ese archivo")
+    poner_fondo(os.path.abspath(sys.argv[2])); sys.exit(0)
+if "--primera" in sys.argv:
+    if os.path.exists(f"{CONF}/bienvenida"): sys.exit(0)
+    os.makedirs(CONF, exist_ok=True); open(f"{CONF}/bienvenida", "w").close()
+
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango
+
+CSS = """
+#centro { background: #12141f; color: #eef1f8; }
+#centro label { color: #eef1f8; } #centro .suave { color: #a9b1c6; } #centro .grande { font-size: 23px; font-weight: 700; } #centro .fuerte { font-weight: 600; }
+#centro .lado { background: rgba(255,255,255,.045); border-right: 1px solid rgba(255,255,255,.08); padding: 12px; }
+#centro scrolledwindow, #centro viewport, #centro stack, #centro flowbox, #centro flowboxchild { background: transparent; border: none; }
+#centro flowboxchild { padding: 0; }
+#centro button { background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.13); border-radius: 9px; color: #eef1f8; box-shadow: none; text-shadow: none; padding: 7px 14px; }
+#centro button:hover { background: rgba(255,255,255,.17); } #centro button:disabled { opacity: .55; }
+#centro button.si { background: #3f7bff; border-color: #6f9cff; } #centro button.si:hover { background: #5a8dff; }
+#centro .lado button { background: transparent; border-color: transparent; padding: 9px 12px; } #centro .lado button:hover { background: rgba(255,255,255,.09); }
+#centro .lado button:checked { background: rgba(255,255,255,.17); border-color: rgba(255,255,255,.16); }
+#centro .carta { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.09); border-radius: 13px; padding: 13px; }
+#centro button.foto { padding: 4px; border-radius: 13px; } #centro button.puesto { border: 2px solid #ffb35c; }
+#centro entry { background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.15); border-radius: 10px; color: #fff; box-shadow: none; }
+#centro switch { background: rgba(255,255,255,.18); border: none; border-radius: 14px; padding: 3px; min-width: 46px; min-height: 22px; font-size: 1px; color: transparent; }
+#centro switch:checked { background: #3f7bff; } #centro switch slider { background: #fff; border: none; border-radius: 11px; min-width: 20px; min-height: 20px; margin: 0; box-shadow: none; }
+"""
+def texto(t, *clases, ancho=0):
+    l = Gtk.Label(label=t, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR)
+    if ancho: l.set_max_width_chars(ancho); l.set_width_chars(1)
+    for c in clases: l.get_style_context().add_class(c)
+    return l
+def caja(vertical, espacio, *cosas, clase=None):
+    b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL if vertical else Gtk.Orientation.HORIZONTAL, spacing=espacio)
+    for c in cosas: b.pack_start(c, False, False, 0)
+    if clase: b.get_style_context().add_class(clase)
+    return b
+def boton(t, accion, *clases):
+    b = Gtk.Button(label=t, valign=Gtk.Align.CENTER); b.connect("clicked", lambda *_: accion())
+    for c in clases: b.get_style_context().add_class(c)
+    return b
+def imagen(nombres, tam):
+    i = Gtk.IconTheme.get_default().choose_icon([n for n in nombres if n], tam, Gtk.IconLookupFlags.FORCE_SIZE)
+    if i:
+        try: return Gtk.Image.new_from_pixbuf(i.load_icon())
+        except GLib.Error: pass
+    return Gtk.Image.new_from_icon_name("application-x-executable", Gtk.IconSize.DIALOG)
+
+class Centro(Gtk.Application):
+    PAGINAS = [("inicio", "Inicio", "user-home"), ("tienda", "Tienda", "system-software-install"), ("actualizar", "Actualizaciones", "system-software-update"),
+               ("fondos", "Fondos", "preferences-desktop-wallpaper"), ("ajustes", "Ajustes", "preferences-system")]
+    def __init__(self):
+        super().__init__(application_id="com.moonoslinux.planck", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE); self.v = None; self.fila = []; self.trabajando = False
+    def do_command_line(self, orden):
+        if not self.v: self.ventana()
+        p = next((a for a in orden.get_arguments()[1:] if a in dict((k, 1) for k, *_ in self.PAGINAS)), "inicio")
+        self.menu[p].set_active(True); self.ir(p); self.v.present(); return 0
+    def ventana(self):
+        c = Gtk.CssProvider(); c.load_from_data(CSS.encode()); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), c, 850)
+        self.v = v = Gtk.ApplicationWindow(application=self, title="Centro de PlanckOS", icon_name="planck", name="centro")
+        z = Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0); z = z.get_workarea()
+        v.set_default_size(min(960, z.width - 40), min(620, z.height - 60)); v.set_position(Gtk.WindowPosition.CENTER)
+        self.hojas = Gtk.Stack(transition_type=Gtk.StackTransitionType.NONE, hexpand=True); self.hechas = set(); self.menu = {}; lado = caja(True, 5, clase="lado"); grupo = None
+        for k, n, i in self.PAGINAS:
+            b = Gtk.RadioButton.new_from_widget(grupo); grupo = grupo or b; b.set_mode(False); l = texto(n); l.set_line_wrap(False)      # si puede partirse, GTK cree que la ventana necesita 790 de alto
+            b.add(caja(False, 10, imagen([i], 22), l)); b.connect("toggled", lambda b, k: b.get_active() and self.ir(k), k)
+            self.menu[k] = b; lado.pack_start(b, False, False, 0)
+        r = Gtk.Box(); r.pack_start(lado, False, False, 0); r.pack_start(self.hojas, True, True, 0); v.add(r); v.show_all()
+        v.connect("delete-event", self.cerrar)
+    def cerrar(self, *_):
+        if not self.trabajando: return False
+        d = Gtk.MessageDialog(transient_for=self.v, modal=True, buttons=Gtk.ButtonsType.OK, text="Todavía estoy trabajando", secondary_text="Espera a que termine para cerrar: cortar una instalación puede dejarla a medias.")
+        d.run(); d.destroy(); return True
+    def ir(self, k):
+        if k not in self.hechas:      # cada página se arma recién cuando se abre
+            self.hechas.add(k); s = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER); b = getattr(self, "p_" + k)(); b.set_border_width(26); s.add(b); s.show_all(); self.hojas.add_named(s, k)
+        self.hojas.set_visible_child_name(k)
+
+    def p_inicio(self):
+        b = caja(True, 14, caja(False, 16, imagen(["planck"], 84), caja(True, 4, texto("Te damos la bienvenida a PlanckOS", "grande"), texto("Liviano, simple y en español.", "suave"))))
+        if "boot=live" in open("/proc/cmdline").read():      # desde el USB lo primero es instalar
+            f = caja(False, 14, imagen(["planck"], 40), caja(True, 2, texto("Instala PlanckOS en este PC", "fuerte"), texto("Lo estás probando desde el USB: al apagar no se guarda nada.", "suave")), clase="carta")
+            f.pack_end(boton("Instalar", lambda: (subprocess.Popen(["planck-instalar"], start_new_session=True), self.v.close()), "si"), False, False, 0); b.pack_start(f, False, False, 0)
+        for k, t, d in (("tienda", "Instala tus apps", "Navegadores, música, oficina y juegos con un clic."), ("actualizar", "Mantén el PC al día", "Un botón actualiza el sistema y las apps."),
+                        ("fondos", "Cambia el fondo", "La barra y el menú toman los colores del que elijas."), ("ajustes", "Déjalo a tu gusto", "Modo oscuro, sonido y que no se duerma.")):
+            f = caja(False, 14, imagen([dict((a, c) for a, _, c in self.PAGINAS)[k]], 40), caja(True, 2, texto(t, "fuerte"), texto(d, "suave")), clase="carta")
+            f.pack_end(boton("Abrir", lambda k=k: self.menu[k].set_active(True)), False, False, 0); b.pack_start(f, False, False, 0)
+        return b
+
+    # ---- tienda (Flathub, instalada en la carpeta de la persona: no pide contraseña)
+    def p_tienda(self):
+        self.busca = Gtk.SearchEntry(placeholder_text="Buscar una app"); self.busca.connect("search-changed", self.filtrar); self.dice = texto("Las apps vienen de Flathub.", "suave"); self.barra = Gtk.ProgressBar(no_show_all=True)
+        b = caja(True, 12, texto("Tienda", "grande"), self.dice, self.barra, self.busca); self.cartas = []; self.grupos = []
+        puestas = set(corre("flatpak", "list", "--app", "--columns=application").stdout.split())
+        for grupo, apps in json.load(open(f"{DATOS}/catalogo.json")).items():
+            t = texto(grupo, "fuerte"); fb = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, min_children_per_line=1, max_children_per_line=2, row_spacing=10, column_spacing=10); suyas = []
+            for nombre, id_, desc in apps:
+                bo = Gtk.Button(valign=Gtk.Align.CENTER); f = caja(False, 12, imagen([id_, nombre.lower().replace(" ", "-"), id_.split(".")[-1].lower()], 40), clase="carta")
+                f.pack_start(caja(True, 2, texto(nombre, "fuerte"), texto(desc, "suave", ancho=30)), True, True, 0); f.pack_end(bo, False, False, 0)
+                h = Gtk.FlowBoxChild(); h.add(f); fb.add(h); a = dict(id=id_, nombre=nombre, boton=bo, hijo=h, texto=f"{nombre} {desc}".lower()); self.pinta(a, id_ in puestas); bo.connect("clicked", self.toca, a); suyas.append(a)
+            self.cartas += suyas; self.grupos.append((t, fb, suyas)); b.pack_start(t, False, False, 0); b.pack_start(fb, False, False, 0)
+        return b
+    def pinta(self, a, puesta):
+        a["puesta"] = puesta; a["boton"].set_label("Quitar" if puesta else "Instalar"); s = a["boton"].get_style_context(); (s.remove_class if puesta else s.add_class)("si"); a["boton"].set_sensitive(True)
+    def filtrar(self, e):
+        q = e.get_text().lower().strip()
+        for t, fb, suyas in self.grupos:
+            for a in suyas: a["hijo"].set_visible(q in a["texto"])
+            hay = any(q in a["texto"] for a in suyas); t.set_visible(hay); fb.set_visible(hay)
+    def toca(self, _, a):
+        a["boton"].set_sensitive(False); a["boton"].set_label("En espera"); self.fila.append(a); self.siguiente()
+    def siguiente(self):
+        if self.trabajando or not self.fila: return
+        a = self.fila.pop(0); quita = a["puesta"]; a["boton"].set_label("Quitando…" if quita else "Instalando…"); self.dice.set_text(f"{'Quitando' if quita else 'Instalando'} {a['nombre']}…"); self.barra.show()
+        pasos = [["flatpak", "uninstall", "--user", "-y", "--noninteractive", a["id"]]] if quita else [["flatpak", "remote-add", "--user", "--if-not-exists", "flathub", FLATHUB], ["flatpak", "install", "--user", "-y", "--noninteractive", "flathub", a["id"]]]
+        def fin(bien, ultimo):
+            self.barra.hide(); self.pinta(a, quita != bien if bien else quita)
+            self.dice.set_text(f"{a['nombre']}: {'listo' if bien else 'no se pudo. Revisa tu conexión y el espacio del disco, y prueba de nuevo'}."); self.siguiente()
+        self.haz(pasos, fin, self.barra)
+    def haz(self, pasos, fin, barra=None, linea=None):
+        """hace las órdenes una tras otra sin trabar la ventana; se corta en la primera que falla"""
+        self.trabajando = True; pulso = GLib.timeout_add(120, lambda: (barra.pulse(), True)[1]) if barra else 0; ultimo = [""]
+        def acaba(bien): self.trabajando = False; pulso and GLib.source_remove(pulso); fin(bien, ultimo[0])
+        def paso(i):
+            if i == len(pasos): return acaba(True)
+            try: p = Gio.Subprocess.new(pasos[i], Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE)
+            except GLib.Error as e: ultimo[0] = e.message; return acaba(False)
+            s = Gio.DataInputStream.new(p.get_stdout_pipe())
+            def leyo(s, r):
+                try: l, _ = s.read_line_finish_utf8(r)
+                except GLib.Error: l = ""
+                if l is None: return p.wait_check_async(None, termino)
+                if l.strip(): ultimo[0] = l.strip(); linea and linea(l.strip())
+                s.read_line_async(GLib.PRIORITY_DEFAULT, None, leyo)
+            def termino(p, r):
+                try: p.wait_check_finish(r); bien = True
+                except GLib.Error: bien = False
+                paso(i + 1) if bien else acaba(False)
+            s.read_line_async(GLib.PRIORITY_DEFAULT, None, leyo)
+        paso(0)
+
+    def p_actualizar(self):
+        est = texto("Toca el botón para buscar e instalar lo nuevo. Te pide tu contraseña una vez.", "suave"); det = texto("", "suave"); barra = Gtk.ProgressBar(no_show_all=True); reinicia = []
+        def linea(l):
+            if l == "REINICIAR": reinicia.append(1)
+            elif l.startswith("PASO "): est.set_text(l[5:])
+            else: det.set_text(l[:110])
+        def fin(bien, ultimo):
+            barra.hide(); b.set_sensitive(True); det.set_text("" if bien else ultimo[:200])
+            est.set_text(("Todo al día. Reinicia el PC cuando puedas para terminar." if reinicia else "Todo al día.") if bien else "No se pudo terminar. No se rompió nada: prueba de nuevo en un rato.")
+        def va(): b.set_sensitive(False); barra.show(); est.set_text("Buscando novedades…"); self.haz([["pkexec", "/usr/local/bin/planck-actualizar"], ["flatpak", "update", "--user", "-y", "--noninteractive"]], fin, barra, linea)
+        b = boton("Actualizar ahora", va, "si"); b.set_halign(Gtk.Align.START); return caja(True, 14, texto("Actualizaciones", "grande"), est, barra, det, b)
+
+    def p_fondos(self):
+        fb = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, min_children_per_line=2, max_children_per_line=4, row_spacing=10, column_spacing=10); botones = []; archivos = [f"{DATOS}/fondo.jpg"] + sorted(glob.glob(f"{DATOS}/fondos/*.jpg")); ahora = fondo_actual()
+        def pon(a, b):
+            for x in botones: x.get_style_context().remove_class("puesto")
+            b.get_style_context().add_class("puesto"); GLib.idle_add(lambda: (poner_fondo(a), False)[1])
+        def carga():
+            if not archivos: return False
+            a = archivos.pop(0); i = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(a, 208, 117, False)); b = Gtk.Button(image=i, always_show_image=True); b.get_style_context().add_class("foto"); a == ahora and b.get_style_context().add_class("puesto")
+            b.connect("clicked", lambda *_: pon(a, b)); botones.append(b); fb.add(b); fb.show_all(); return True
+        GLib.idle_add(carga)
+        def elegir():
+            d = Gtk.FileChooserNative.new("Elige una foto", self.v, Gtk.FileChooserAction.OPEN, "Poner", "Cancelar"); f = Gtk.FileFilter(); f.set_name("Fotos"); f.add_pixbuf_formats(); d.add_filter(f)
+            if d.run() == Gtk.ResponseType.ACCEPT: poner_fondo(d.get_filename()); [x.get_style_context().remove_class("puesto") for x in botones]
+            d.destroy()
+        m = boton("Usar una foto mía", elegir); m.set_halign(Gtk.Align.START); return caja(True, 14, texto("Fondos", "grande"), texto("La barra y el menú toman los colores del fondo.", "suave"), fb, m)
+
+    NVIDIA = {"se-puede": ("Tu tarjeta funciona con el driver libre. El oficial suele rendir más en juegos; ocupa unos 700 MB.", "Instalar", "poner"),
+              "reiniciar": ("Listo. Reinicia el PC para empezar a usarlo.", "Quitar", "quitar"),
+              "llave": ("Falta un paso: darle permiso al reiniciar.", "Ver cómo", "llave"),
+              "andando": ("Está funcionando. Para que también lo usen las apps de la Tienda, toca «Actualizar ahora» una vez.", "Quitar", "quitar"),
+              "falla": ("Está instalado, pero no encendió. Quítalo para volver al driver libre.", "Quitar", "quitar")}
+    def nvidia(self):
+        """solo aparece si el PC tiene una tarjeta NVIDIA que el driver de Debian conozca"""
+        c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); numero = []
+        def pinta(dice=None):
+            for x in c.get_children(): x.destroy()
+            e = corre("planck-nvidia", "estado").stdout.strip()
+            if e not in self.NVIDIA: return
+            d, b, orden = self.NVIDIA[e]; barra = Gtk.ProgressBar(no_show_all=True, margin_top=8); t = texto(dice or d, "suave"); bo = boton(b, lambda: va(orden, t, barra, bo), *(["si"] if orden != "quitar" else [])); bo.set_sensitive(not self.trabajando)
+            f = caja(False, 14); f.pack_start(caja(True, 2, texto("Driver oficial de NVIDIA", "fuerte"), t, barra), True, True, 0); f.pack_end(bo, False, False, 0)
+            c.pack_start(caja(True, 10, f, clase="carta"), False, False, 0)
+            if numero: c.get_children()[0].pack_start(texto(f"Tu PC tiene arranque seguro. Sácale una foto a esto: al reiniciar sale una pantalla azul en inglés, una sola vez.\n1. Toca cualquier tecla antes de 10 segundos.\n2. Con las flechas y Enter, elige «Enroll MOK», después «Continue» y «Yes».\n3. Escribe {numero[-1]} y Enter. No se ve nada mientras escribes: es normal.\n4. Elige «Reboot».\nSi no alcanzas, el PC enciende igual: vuelve aquí y toca «Ver cómo»."), False, False, 0)
+            c.show_all()
+        def va(orden, t, barra, bo):
+            if self.trabajando: return
+            bo.set_sensitive(False); barra.show()
+            def linea(l):
+                if l.startswith("LLAVE "): numero.append(l[6:])
+                elif l.startswith("PASO "): t.set_text(l[5:])
+            def fin(bien, ultimo): pinta(("Listo. Reinicia el PC para terminar." if orden != "quitar" else "Listo. Reinicia el PC para volver al driver libre.") if bien else f"No se pudo: {ultimo[:160]}")
+            if orden == "quitar": numero.clear()
+            self.haz([["pkexec", "/usr/local/bin/planck-nvidia", orden]], fin, barra, linea)
+        pinta(); return c
+
+    def p_ajustes(self):
+        b = caja(True, 12, texto("Ajustes", "grande"), self.nvidia())
+        for _, f, t, d in AJUSTES:
+            s = Gtk.Switch(active=f(), valign=Gtk.Align.CENTER); s.connect("state-set", lambda s, v, f=f: (f(v), False)[1]); c = caja(False, 14, caja(True, 2, texto(t, "fuerte"), texto(d, "suave")), clase="carta"); c.pack_end(s, False, False, 0); b.pack_start(c, False, False, 0)
+        t = boton("Todos los ajustes del sistema", lambda: subprocess.Popen(["xfce4-settings-manager"], start_new_session=True)); t.set_halign(Gtk.Align.START); b.pack_start(t, False, False, 0); return b
+
+sys.exit(Centro().run([sys.argv[0]] + [a for a in sys.argv[1:] if not a.startswith("--")]))

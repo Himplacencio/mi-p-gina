@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Cierra a la fuerza el juego que está abierto, aunque no haya puntero ni responda (Super + Alt + Q).
+
+Reconoce un juego por lo que Steam, Heroic, Lutris o Proton le dejan anotado al abrirlo. No toca
+los lanzadores ni las demás apps. Un programa de Windows abierto con Wine cuenta como juego.
+    moonos-cerrar-juego            lo cierra y avisa
+    moonos-cerrar-juego --ver      solo dice qué cerraría
+"""
+import os
+import signal
+import subprocess
+import sys
+import time
+
+LANZADORES = {"steam", "steamwebhelper", "steam-runtime-l", "steamerrorrepor", "heroic", "lutris", "bottles", "faugus-launcher", "gamemoded", "moonos-luna"}
+DE_WINDOWS = {"services.exe", "explorer.exe", "plugplay.exe", "svchost.exe", "winedevice.exe", "rpcss.exe", "tabtip.exe", "conhost.exe", "steam.exe", "wineboot.exe", "start.exe"}
+
+
+def leer(pid, que):
+    try:
+        with open(f"/proc/{pid}/{que}", "rb") as f:
+            return f.read()
+    except OSError:
+        return b""
+
+
+def es_juego(pid):
+    # Lo que también tiene este programa viene de la sesión entera (alguien lo puso para todo): no dice que sea un juego.
+    ent = {k: v for k, v in (x.split(b"=", 1) for x in leer(pid, "environ").split(b"\0") if b"=" in x) if os.environb.get(k) != v}
+    return ent.get(b"SteamAppId", b"0") not in (b"0", b"") or bool(ent.get(b"STEAM_COMPAT_DATA_PATH") or ent.get(b"WINEPREFIX"))
+
+
+def abiertos():
+    """[(pid, nombre, memoria)] de los procesos de esta persona que son del juego."""
+    lista, yo = [], {os.getpid(), os.getppid()}
+    for d in os.listdir("/proc"):
+        if not d.isdigit() or int(d) in yo:
+            continue
+        try:
+            if os.stat(f"/proc/{d}").st_uid != os.getuid():
+                continue
+        except OSError:
+            continue
+        comm = leer(d, "comm").decode(errors="replace").strip()
+        if comm.lower() in LANZADORES or not es_juego(d):
+            continue
+        args = leer(d, "cmdline").decode(errors="replace").split("\0")
+        exe = next((a for a in args if a.lower().endswith(".exe")), "") or args[0] or comm
+        nombre = exe.replace("\\", "/").rsplit("/", 1)[-1]
+        mem = leer(d, "statm").split()
+        lista.append((int(d), nombre, int(mem[1]) if len(mem) > 1 else 0))
+    return lista
+
+
+def principal(lista):
+    """El nombre para el aviso: el .exe que más memoria usa, sin contar los que son de Windows."""
+    exes = [x for x in lista if x[1].lower().endswith(".exe") and x[1].lower() not in DE_WINDOWS]
+    n = max(exes or lista, key=lambda x: x[2])[1]
+    return n[:-4] if n.lower().endswith(".exe") else n
+
+
+def mandar(lista, senal):
+    for pid, _, _ in lista:
+        try:
+            os.kill(pid, senal)
+        except OSError:
+            pass
+
+
+def avisar(titulo, texto):
+    print(f"{titulo}. {texto}")
+    try:
+        subprocess.run(["notify-send", "-a", "MoonOS", "-i", "input-gaming", titulo, texto], timeout=5, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def main():
+    lista = abiertos()
+    if "--ver" in sys.argv:
+        for pid, nombre, _ in lista:
+            print(pid, nombre)
+        return 0
+    if not lista:
+        avisar("No hay ningún juego abierto", "Este atajo solo cierra juegos. Las demás apps siguen igual.")
+        return 1
+    nombre = principal(lista)
+    mandar(lista, signal.SIGTERM)
+    fin = time.monotonic() + 2.5                    # primero por las buenas: así algunos alcanzan a guardar
+    while time.monotonic() < fin and abiertos():
+        time.sleep(0.1)
+    for _ in range(3):                              # lo que siga (o se vuelva a abrir solo), a la fuerza
+        queda = abiertos()
+        if not queda:
+            break
+        mandar(queda, signal.SIGKILL)
+        time.sleep(0.3)
+    if abiertos():
+        avisar("No se pudo cerrar del todo", "Quedó algo del juego abierto. Cierra la sesión o reinicia el PC.")
+        return 1
+    avisar("Juego cerrado", f"Se cerró «{nombre}» a la fuerza.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

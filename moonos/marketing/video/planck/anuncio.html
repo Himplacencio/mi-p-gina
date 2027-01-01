@@ -1,0 +1,172 @@
+<!doctype html>
+<!-- Las escenas del anuncio de PlanckOS. pinta(t) deja la página como se ve en el segundo t; anuncio.js la fotografía cuadro por cuadro.
+     Se abre con ?a=<carpeta con lo que dibujó equipos.py>. Los golpes del audio están en el guion del README. -->
+<html lang="es"><meta charset="utf8"><title>Anuncio de PlanckOS</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#f1f1f2}
+body{font-family:"Inter Display","Inter",sans-serif;font-weight:600;color:#1a1a1d;letter-spacing:-.045em}
+.esc{position:absolute;inset:0;display:none;overflow:hidden}
+.m{position:absolute;left:0;top:0;width:0;height:0}
+.t{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.2;text-shadow:0 .035em .075em #0000002e}
+.g{font-size:150px}
+i{font-style:normal}
+/* B: el círculo */
+#Bl{position:absolute;left:-2100px;top:-2100px;width:4200px;height:4200px;background:radial-gradient(circle,#fdfdfd 0,#fcfbfa 350px,#ffe9d8 470px,#ffc9a0 620px,#ffa368 800px,#ff8a4a 1010px,#fb7238 1300px,#ee5a2c 1700px)}
+.eq{position:absolute;width:452px;height:602.7px;left:-226px;top:-476px;transform-origin:226px 476px}
+#Bt{position:absolute;text-align:center}
+/* C: el buscador */
+.pil{position:absolute;border-radius:200px;background:#e5e5e7;box-shadow:inset 0 0 0 4px #bcbcc0;overflow:hidden}
+.pil>*{position:absolute}
+.fle{border-radius:26px;background:#c3c3c7;display:grid;place-items:center}
+/* D: la tarjeta */
+#car{position:absolute;left:-460px;top:-620px;width:920px;height:1240px;border-radius:84px;overflow:hidden;box-shadow:inset 0 0 0 2px #ffffff66}
+.ton{position:absolute;inset:0}
+#not{position:absolute;left:-20px;top:6px;width:960px;height:691.2px;transform-origin:50% 45%}
+#som{position:absolute;left:60px;top:560px;width:800px;height:190px;border-radius:50%;background:radial-gradient(closest-side,#0b0d1cb0 0,#0b0d1c66 45%,#0b0d1c00 100%)}
+#pan{position:absolute;overflow:hidden;background:#0a0b12}
+#pan img{position:absolute;inset:0;width:100%;height:100%}
+.chi{position:absolute;top:976px;height:74px;border-radius:22px;font-size:38px;line-height:70px;padding:0 26px;border:2.5px solid #1a1a1d66;letter-spacing:-.03em}
+.col{position:absolute;top:1086px;width:80px;height:80px;border-radius:50%}
+.aro{position:absolute;inset:-7px;border-radius:50%;border:5px solid #2f7bff}
+#bot{position:absolute;width:244px;height:102px;border-radius:30px;background:#0a7cff;color:#fff;font-size:48px;line-height:100px;text-align:center;letter-spacing:-.035em}
+canvas{position:absolute}
+</style>
+<div class="esc" id="A"><div class="m" id="Am">
+  <div class="t" id="a1" style="font-size:206px">¿tu</div><div class="t" id="a2" style="font-size:206px">PC</div>
+  <div class="t g" id="b1">anda</div><div class="t g" id="b2">lento</div>
+  <div id="ven" style="position:absolute;overflow:hidden;width:1500px;height:200px"><div class="t g" id="c0"><i id="c01">al</i> <i id="c02">encender?</i></div><div class="t g" id="c1">al navegar?</div><div class="t g" id="c2">al trabajar?</div><div class="t" id="c3" style="font-size:172px;font-weight:700">con tod<i id="oo">o</i>?</div></div>
+</div></div>
+<div class="esc" id="B"><div class="m" id="Bm"><div id="Bl"></div><div class="m" id="Br"></div></div><div class="m" id="Bt"></div></div>
+<div class="esc" id="C"><div class="m" id="Cm">
+  <div class="pil" id="pil" style="left:-440px;top:-74px;width:880px;height:148px"><svg id="lup" viewBox="0 0 24 24" style="left:40px;top:44px;width:62px" fill="none" stroke="#1a1a1d" stroke-width="2.1" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15.300 15.300 21 21"/></svg>
+    <div class="t" id="bus" style="font-size:57px;color:#77777d;text-shadow:none;letter-spacing:-.03em">Buscar</div><div class="t" id="esc" style="font-size:57px;text-shadow:none;letter-spacing:-.035em;white-space:pre"></div><div id="cur" style="width:4px;height:62px;background:#1a1a1d;border-radius:2px"></div></div>
+  <div id="rec" style="position:absolute;left:-440px;top:-74px;width:880px;height:148px;border-radius:200px"><div class="fle" id="fle" style="position:absolute;left:766px;top:28px;width:92px;height:92px"><svg viewBox="0 0 24 24" style="width:54px" fill="none" stroke="#1a1a1d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4.500M5.500 11 12 4.500l6.500 6.500"/></svg></div></div>
+  <svg id="man" viewBox="-6 -6 112 132" style="position:absolute;left:0;top:0;width:84px;overflow:visible"></svg>
+</div></div>
+<div class="esc" id="D"><canvas id="ds"></canvas><div id="Dp" style="position:absolute;inset:0;perspective:2400px"><div class="m" id="Dm" style="transform-style:preserve-3d"><div id="car">
+  <div class="ton" id="to0" style="background:linear-gradient(142deg,#ecedf1 0,#dcdde3 30%,#c0c2cd 55%,#8588a0 78%,#23253d 99%)"></div><div class="ton" id="to1" style="background:linear-gradient(142deg,#e8f0ef 0,#d3e2e0 30%,#aecbc9 55%,#5f9094 78%,#0a2c36 99%)"></div>
+  <div id="som"></div><div style="position:absolute;inset:0;perspective:1700px"><div id="not"><img id="nob" style="position:absolute;inset:0;width:100%;height:100%"><div id="pan"><img id="p0"><img id="p1"><img id="p2"><div style="position:absolute;inset:0;background:linear-gradient(118deg,#ffffff17 0,#ffffff0a 34%,#ffffff00 34.500%)"></div></div></div></div>
+  <div class="t" id="d1" style="left:54px;top:712px;font-size:106px;font-weight:700;text-shadow:none">PlanckOS</div>
+  <div class="t" id="d2" style="left:58px;top:842px;font-size:56px;font-weight:700;text-shadow:none;letter-spacing:-.04em">Menos de 500 MB de memoria</div>
+  <div class="t" id="d3" style="left:59px;top:911px;font-size:34px;font-weight:500;text-shadow:none;letter-spacing:-.025em">recién encendido, medido en una máquina virtual</div>
+  <div class="chi" id="h0" style="left:56px">Menú</div><div class="chi" id="h1">Tienda</div><div class="chi" id="h2">Archivos</div>
+  <div class="t" id="d4" style="left:58px;top:1103px;font-size:38px;text-shadow:none;letter-spacing:-.03em">Fondos <span style="opacity:.6">›</span></div>
+  <div class="col" id="k0" style="left:222px;background:linear-gradient(115deg,#3f62ff 12%,#8fb0ff 34%,#ffc27d 54%,#ff5a3c 82%)"></div><div class="col" id="k1" style="left:316px;background:linear-gradient(140deg,#d9ccff,#5b41b8)"></div><div class="col" id="k2" style="left:410px;background:linear-gradient(150deg,#ef2a2a,#7a0a10)"></div><div class="col" id="k3" style="left:504px;background:linear-gradient(150deg,#6a5cd8 5%,#1fc7a8 52%,#0c4b57)"></div>
+  <div id="bot" style="left:626px;top:1075px">Lo quiero</div>
+</div></div></div></div>
+<div class="esc" id="E"><canvas id="es"></canvas><div class="m" id="Em">
+  <div id="vn" style="position:absolute;overflow:hidden;width:1080px;height:230px"><div class="t" id="n1" style="font-size:172px;font-weight:700">PlanckOS</div></div>
+  <div class="t" id="e1" style="font-size:98px">Ya estamos</div><div class="t" id="e2" style="font-size:98px">en eso</div>
+  <div class="t" id="n2" style="font-size:57px;font-weight:500;text-shadow:none;letter-spacing:-.03em;color:#4b4b52">De los creadores de MoonOS</div>
+  <div id="fic" style="position:absolute;overflow:hidden;background:#36c05b"><canvas id="log" width="1024" height="1024"></canvas><div id="bri" style="position:absolute;width:44%;height:200%;top:-50%;background:linear-gradient(90deg,#fff0,#ffffff70,#fff0);transform:rotate(22deg)"></div><svg id="vis" viewBox="0 0 24 24" style="position:absolute;left:0;top:0;width:100%;height:100%" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path id="vp" d="M7 12.600l3.400 3.300L17.200 8.700"/></svg></div>
+  <div class="pil" id="cop" style="width:900px;height:150px"><div class="t" id="cot" style="left:54px;top:39px;font-size:60px;text-shadow:none;letter-spacing:-.035em">Cuéntanos qué PC tienes</div><div id="coc" style="top:43px;width:4px;height:64px;background:#1a1a1d;border-radius:2px"></div><div class="fle" id="cof" style="left:776px;top:28px;width:94px;height:94px;background:#0a7cff"><svg viewBox="0 0 24 24" style="width:56px" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4.500M5.500 11 12 4.500l6.500 6.500"/></svg></div></div>
+</div></div>
+<script>
+const $ = i => document.getElementById(i), A = 'file://' + new URLSearchParams(location.search).get('a') + '/', X = {};
+const lim = x => x < 0 ? 0 : x > 1 ? 1 : x, tr = (t, a, d) => lim((t - a) / d), sal = (x, p = 4) => 1 - Math.pow(1 - lim(x), p), ent = (x, p = 3) => Math.pow(lim(x), p), sua = x => { x = lim(x); return x * x * x * (x * (x * 6 - 15) + 10); }, mez = (a, b, x) => a + (b - a) * x;
+// un resorte que parte en «a»: se pasa un poco y vuelve
+const reb = (t, a, w = 19, z = .58) => { const s = t - a; if (s <= 0) return 0; const d = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * s) * (Math.cos(d * s) + z * w / d * Math.sin(d * s)); };
+const golpe = (t, a, d) => Math.sin(Math.PI * tr(t, a, d));                                  // baja y vuelve, como un botón apretado
+const est = (i, o) => Object.assign((typeof i == 'string' ? $(i) : i).style, o), ver = (i, s) => est(i, { display: s ? 'block' : 'none' }), an = i => $(i).offsetWidth;
+const pon = (i, x, y, z = 1, r = 0, o = 1) => est(i, { transform: `translate(${x}px,${y}px) rotate(${r}deg) scale(${z})`, opacity: o });
+const cam = (i, x, y, z, sx = 540, sy = 940, r = 0) => est(i, { transform: `translate(${sx}px,${sy}px) rotate(${r}deg) scale(${z}) translate(${-x}px,${-y}px)` });
+// la cámara va de un lugar al siguiente; si un movimiento empieza antes de que termine el otro, se mezclan
+const camino = (t, v, pasos) => { v = { ...v }; for (const [a, d, f, o] of pasos) { const q = f(tr(t, a, d)); for (const k in o) v[k] = k == 'z' ? Math.exp(mez(Math.log(v[k]), Math.log(o[k]), q)) : mez(v[k], o[k], q); } return v; };
+
+const X2 = 1900, CEN = [540, 940], ORDEN = ['notebook', 'crt', 'pendrive', 'torre', 'memoria', 'netbook', 'disco', 'lcd', 'mouse', 'torre-negra', 'cd', 'teclado', 'minipc'], TXT = 'revivir mi PC';
+const FRASE = [['Un', 92, 500], ['sistema', 92, 500], ['operativo', 92, 500], ['para PCs', 116, 700], ['modestos', 146, 700]];
+
+// una sombra larga y suave, como la de un objeto sobre papel con la luz arriba a la izquierda
+function larga(i, w, h, r, dx, dy, fuerza, borde) {
+  const c = $(i), e = 2, m = 170; c.width = (w + dx + m * 2) / e; c.height = (h + dy + m * 2) / e; est(c, { width: c.width * e + 'px', height: c.height * e + 'px' }); const g = c.getContext('2d'); g.scale(1 / e, 1 / e); const n = 46;
+  for (let k = n; k > 0; k--) { const u = k / n; g.filter = `blur(${(3 + u * borde) / e}px)`; g.globalAlpha = fuerza * Math.pow(1 - u, 1.35); g.fillStyle = '#191a24'; g.beginPath(); g.roundRect(m + dx * u, m + dy * u, w, h, r); g.fill(); }
+  return m;
+}
+// el hueco de la «o» de «todo»: por ahí entra la cámara
+function hueco(px, peso) {
+  const c = document.createElement('canvas'); c.width = c.height = 600; const g = c.getContext('2d'); g.font = `${peso} 400px "Inter Display"`; g.fillText('o', 100, 450); const d = g.getImageData(0, 0, 600, 600).data, L = (x, y) => d[(y * 600 + x) * 4 + 3] > 127; const w = g.measureText('o').width, cx = Math.round(100 + w / 2); let cy = 450 - 105, x0 = cx, x1 = cx, y0 = cy, y1 = cy;
+  while (!L(x0, cy)) x0--; while (!L(x1, cy)) x1++; const mx = Math.round((x0 + x1) / 2); while (!L(mx, y0)) y0--; while (!L(mx, y1)) y1++; const k = px / 400; return { rx: (x1 - x0) / 2 * k, ry: (y1 - y0) / 2 * k, dx: ((x0 + x1) / 2 - 100) * k, dy: ((y0 + y1) / 2 - 450) * k };
+}
+function mano() {
+  const f = (x, y, w, h, r, g = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" transform="rotate(${g} ${x + w / 2} ${y + h})"/>`, P = f(30, 2, 17, 72, 8.5) + f(46, 36, 16, 50, 8) + f(61, 41, 16, 48, 8) + f(76, 48, 14.5, 44, 7.2) + f(20, 46, 16, 50, 8, -34) + '<path d="M30 62h60.500v26c0 7-3 12-6 17l-3 14H42l-3-10c-9-9-15-19-19-29z"/>';
+  $('man').innerHTML = `<g stroke="#111" stroke-width="9.500" stroke-linejoin="round" fill="#111">${P}</g><g fill="#fff">${P}</g><g stroke="#111" stroke-width="4.200" stroke-linecap="round"><path d="M47 60v22M61.500 60v22M76 62v20"/></g>`;
+}
+async function arma() {
+  for (const i of 'ABCDE') ver(i, 1); mano();
+  const F = await (await fetch(A + 'frente.json')).json(), [x0, y0, x1, y1] = F; est('pan', { left: x0 * 960 - 1 + 'px', top: y0 * 691.2 - 1 + 'px', width: (x1 - x0) * 960 + 2 + 'px', height: (y1 - y0) * 691.2 + 2 + 'px' });
+  const carga = [[$('nob'), 'frente.png'], [$('p0'), 'menu-espectro.png'], [$('p1'), 'tienda.png'], [$('p2'), 'menu-aurora.png']], n = ORDEN.length;
+  X.eq = ORDEN.map((q, i) => { const e = new Image(); e.className = 'eq'; $('Br').append(e); carga.push([e, q + '.png']); e._g = i * 360 / n; return e; });
+  $('Bt').innerHTML = FRASE.map(([s, p, w], i) => `<div class="t" id="f${i}" style="font-size:${p}px;font-weight:${w}">${s}</div>`).join('');
+  await Promise.all(carga.map(([e, f]) => { e.src = A + f; return e.decode(); })); const s = new Image(); s.src = A + 'planck.svg'; await s.decode(); $('log').getContext('2d').drawImage(s, 0, 0, 1024, 1024);
+  X.a1 = an('a1'); X.a2 = an('a2'); X.b1 = an('b1'); X.b2 = an('b2'); X.c = [0, 1, 2, 3].map(i => an('c' + i)); X.es = 40; X.f = FRASE.map((_, i) => an('f' + i)); X.e1 = an('e1'); X.e2 = an('e2'); X.n1 = an('n1'); X.n2 = an('n2'); X.cot = an('cot');
+  X.sD = larga('ds', 920, 1240, 84, 470, 400, .017, 95); X.sE = larga('es', 350, 350, 96, 330, 330, .014, 70);
+  const H = hueco(172, 700), o = $('oo'), b = document.createElement('i'); b.style.cssText = 'display:inline-block;width:0;height:0'; o.before(b); const rb = b.getBoundingClientRect(), rc = $('c3').getBoundingClientRect(); X.o = { x: rb.left - rc.left + H.dx, y: rb.bottom - rc.top + H.dy, rx: H.rx, ry: H.ry }; b.remove();
+  est('h1', { left: 56 + an('h0') + 14 + 'px' }); est('h2', { left: 56 + an('h0') + 28 + an('h1') + 'px' }); X.w = [...TXT].map((_, i) => { $('esc').textContent = TXT.slice(0, i + 1); return an('esc'); });
+}
+
+function pinta(t) {
+  let v;
+  // ---- A: «¿tu PC» · «anda lento al encender?» · «al navegar?» · «al trabajar?» · «con todo?»
+  v = t < 4.62; ver('A', v); X.hoyo = null; if (v) {
+    const q1 = sal(tr(t, .03, .85), 5), q2 = sal(tr(t, .785, .5), 5), d = sua(tr(t, .66, .42)), tot = X.a1 + 50 + X.a2, der = -12 * (t - .9);
+    const xa = mez(-X.a1 / 2, -tot / 2, d) + der; pon('a1', xa + (1 - q1) * 210, -124 + (1 - q1) * 900); pon('a2', Math.max(-tot / 2 + der, xa) + X.a1 + 50 + (1 - q2) * 190, -124, 1, 0, lim(q2 * 1.6));
+    const l1 = X.b1 + X.es + X.b2, L = X2 - l1 / 2, p1 = sal(tr(t, 1.735, .26), 4), p2 = sal(tr(t, 1.93, .24), 4), p3 = sal(tr(t, 2.10, .26), 4);
+    pon('b1', L, -178, 1, 0, t > 1.4 ? 1 : 0); pon('b2', L + X.b1 + X.es + (1 - p1) * 150, -178, 1, 0, lim(p1 * 1.7)); pon('ven', X2 - 750, -8);
+    est('c01', { display: 'inline-block', transform: `translateX(${(1 - p2) * 90}px)`, opacity: lim(p2 * 1.7) }); est('c02', { display: 'inline-block', transform: `translateX(${(1 - p3) * 130}px)`, opacity: lim(p3 * 1.7) });
+    const S = [[2, 3.045], [3.045, 3.445], [3.445, 3.815], [3.815, 9]];                       // cada frase sube y se va; la siguiente llega desde abajo
+    S.forEach(([a, b], i) => { const e = i ? sal(tr(t, a, .24), 4) : 1, s = ent(tr(t, b - .055, .115), 1.6); pon('c' + i, 750 - X.c[i] / 2, (i == 3 ? -3 : 10) + (1 - e) * 205 - s * 215, 1, 0, i && t < a ? 0 : s >= 1 ? 0 : 1); });
+    const c = camino(t, { x: 0, y: 0, z: 1 }, [[1.47, .17, sua, { x: X2 - 165, y: -88, z: 2.05 }], [1.60, .37, sua, { x: X2 + 118 }], [1.905, .15, sua, { x: X2 - 190, y: 92 }], [2.03, .33, sua, { x: X2 + 178 }], [2.305, .27, x => sal(x, 4), { x: X2, y: 0, z: 1 }], [2.5, 1.3, x => x, { z: 1.025 }], [3.83, .5, x => sal(x, 4), { z: 1.1 }], [4.0, .5, x => x, { z: 1.12 }]]);
+    if (t > 4.2) {                                                                              // el acercamiento por la «o»
+      const u = tr(t, 4.245, .355), z = c.z * Math.exp(Math.log(62) * ent(u, 2.5)), px = X2 - X.c[3] / 2 + X.o.x, py = -11 + X.o.y, P = [mez(540 + c.z * (px - c.x), CEN[0], sua(u * 1.15)), mez(940 + c.z * (py - c.y), CEN[1], sua(u * 1.15))];
+      c.x = px - (P[0] - 540) / z; c.y = py - (P[1] - 940) / z; c.z = z; X.hoyo = { P, rx: X.o.rx * z, ry: X.o.ry * z };
+    }
+    cam('Am', c.x, c.y, c.z);
+  }
+  // ---- B: el círculo de PCs modestos
+  v = t > 4.24 && t < 6.26; ver('B', v); if (v) {
+    const h = X.hoyo, [cx, cy] = h ? h.P : CEN, sale = ent(tr(t, 5.93, .315), 2.3), k = mez(.30, 1, sal(tr(t, 4.36, .52), 3.4)) * Math.exp(Math.log(3.3) * sale), th = 172 * (sal(tr(t, 4.34, 1.28), 3.1) - 1) - 104 * ent(tr(t, 5.50, .76), 2.7) + 5;
+    est('B', { clipPath: h ? `ellipse(${h.rx}px ${h.ry}px at ${cx}px ${cy}px)` : 'none' }); cam('Bm', 0, 0, k, cx, cy); est('Br', { transform: `rotate(${th}deg)` });
+    X.eq.forEach((e, i) => { const p = 1 + .055 * golpe(t, 5.235 + (i % 3) * .02, .2) + .045 * golpe(t, 5.44, .22); e.style.transform = `rotate(${e._g}deg) translateY(-452px) scale(${p})`; });
+    est('Bt', { transform: `translate(${cx}px,${cy}px) scale(${mez(.8, 1, sal(tr(t, 4.55, .5)))})` });
+    const w = X.f, dos = w[0] + 25 + w[1], pos = [[-dos / 2, -262], [-dos / 2 + w[0] + 25, -262], [-w[2] / 2, -166], [-w[3] / 2, -52], [-w[4] / 2, 72]];
+    pos.forEach(([x, y], i) => { const e = sal(tr(t, [4.665, 4.71, 4.80, 4.905, 5.03][i], .42), 5), s = ent(tr(t, 5.80 + i * .032, .22), 2.2); pon('f' + i, x, y + (1 - e) * 130 - s * 170, mez(.86, 1, e), 0, lim(e * 1.5) * (1 - s)); });
+  }
+  // ---- C: el buscador
+  v = t >= 6.225 && t < 8.66; ver('C', v); if (v) {
+    const q = sal(tr(t, 6.20, .62), 5), c = camino(t, { x: 0, y: 0, z: 1.06 }, [[6.25, .7, x => sal(x, 3), { z: 1 }], [6.875, .19, sua, { x: -330, z: 2.02 }], [7.0, .42, x => sal(x, 3), { x: -212 }], [7.35, .4, sua, { x: -186 }], [7.685, .235, sua, { x: 236 }], [7.9, .6, x => sal(x, 3), { x: 246 }]]);
+    cam('Cm', c.x, c.y, c.z); const sube = (a, d = .5) => (1 - sal(tr(t, a, d), 5)) * 118, dy = (1 - q) * 470; for (const i of ['pil', 'rec']) est(i, { transform: `translateY(${dy}px) scale(${mez(.8, 1, q)},${mez(1.12, 1, q)})` }); est('rec', { overflow: t < 6.86 ? 'hidden' : 'visible' }); est('lup', { transform: `translateY(${sube(6.29)}px)` });
+    pon('bus', 124, 39 + sube(6.255), 1, 0, t < 6.985 ? 1 - tr(t, 6.955, .03) : 0); const n = Math.max(0, Math.min(TXT.length, Math.floor((t - 6.99) / .0405) + 1)), xt = n ? X.w[n - 1] : 0; $('esc').textContent = TXT.slice(0, n); pon('esc', 124, 39); pon('cur', 130 + xt, 43, 1, 0, t > 6.985 && (t < 7.52 ? n % 4 != 2 : Math.floor((t - 7.52) / .24) % 2 == 0) ? 1 : 0);
+    const cl = golpe(t, 8.13, .2), infla = ent(tr(t, 8.425, .16), 2), hx = camino(t, { x: -505, y: 170, r: -34 }, [[7.12, .3, x => sal(x, 4), { x: -330, y: 62, r: -20 }], [7.24, .42, sua, { x: -96, y: 56, r: -13 }], [7.66, .33, sua, { x: 342, y: 34, r: 0 }], [7.95, .5, x => sal(x, 3), { x: 350, y: 26 }]]);
+    est('fle', { transform: `translateY(${sube(6.27)}px) scale(${(1 - .1 * cl) * (1 + .55 * infla)})`, background: `rgb(${mez(195, 158, cl)},${mez(195, 158, cl)},${mez(199, 164, cl)})` });
+    pon('man', hx.x, hx.y, 1 - .13 * cl, hx.r, t > 7.12 ? 1 - tr(t, 8.50, .06) : 0); est('pil', { opacity: 1 - tr(t, 8.52, .07) });
+  }
+  // ---- D: el botón crece y se vuelve la tarjeta
+  v = t >= 8.495 && t < 10.965; ver('D', v); if (v) {
+    const q = sal(tr(t, 8.495, .34), 3.2), r = reb(t, 8.53, 15, .66), fin = ent(tr(t, 10.825, .135), 1.7), ab = golpe(t, 10.72, .15), c3 = `rotateY(${mez(-26, 0, r) + 2.6 * Math.sin((t - 8.6) * 1.1) - 1.2}deg) rotateX(${mez(16, 0, r)}deg)`;
+    est('Dm', { transform: `translate3d(${mez(780, 540, q)}px,${mez(952, 880, q)}px,0) ${c3} rotate(${mez(-19, 0, r)}deg) scale(${mez(.13, 1, q) * mez(1, .235, fin) * (1 + .012 * tr(t, 8.9, 1.9))})` });
+    est('car', { opacity: 1 - tr(t, 10.925, .035), borderRadius: mez(84, 560, fin) + 'px', clipPath: fin > 0 ? `inset(${mez(0, 160, fin)}px 0 round ${mez(84, 460, fin)}px)` : 'none' });
+    const sm = sal(tr(t, 8.60, .4), 2) * (1 - tr(t, 10.81, .07)); est('ds', { left: 540 - 460 - X.sD + 'px', top: 880 - 620 - X.sD + 'px', opacity: sm, transform: `scale(${mez(.9, 1, sm)})`, transformOrigin: '0 0' });
+    const nr = reb(t, 8.565, 13, .72); est('not', { transform: `translateZ(${30}px) rotateY(${mez(-96, 0, nr)}deg) scale(${mez(.8, 1, nr) * (1 + .018 * golpe(t, 9.30, .22) + .018 * golpe(t, 10.10, .24))})`, opacity: t > 8.55 ? 1 : 0 });
+    const ti = tr(t, 9.325, .07), au = tr(t, 10.125, .09); est('p1', { opacity: ti }); est('p2', { opacity: au }); est('to1', { opacity: sua(tr(t, 10.11, .3)) });
+    const en = (i, a, dy, x = 0) => { const p = reb(t, a, 17, .68); est(i, { transform: `translate(${(1 - p) * x}px,${(1 - p) * dy}px)`, opacity: lim((t - a) * 14) }); };
+    const sn = sal(tr(t, 8.66, .3), 2); est('som', { opacity: sn, transform: `scale(${mez(.6, 1, sn)})` }); en('d1', 8.585, 90); en('d2', 8.625, 80); en('d3', 8.655, 70); en('d4', 8.70, 70);
+    const el = au > 0 ? 0 : ti > .5 ? 1 : 0; [0, 1, 2].forEach(i => { const p = reb(t, 8.67 + i * .035, 17, .66), b = golpe(t, i == 1 ? 9.245 : 90, .17); est('h' + i, { transform: `translateY(${(1 - p) * 110}px) scale(${1 - .1 * b})`, opacity: lim((t - 8.67 - i * .035) * 14), background: el == i ? '#fff' : '#ffffff00', borderColor: el == i ? '#fff' : '#1a1a1d59' }); });
+    [0, 1, 2, 3].forEach(i => { const p = reb(t, 8.665 + i * .045, 15, .6), b = golpe(t, i == 3 ? 10.01 : 90, .22), s = (au > .3 ? 3 : 0) == i; est('k' + i, { transform: `translateY(${(1 - p) * 230}px) scale(${1 - .34 * b})`, boxShadow: s ? '0 0 0 5px #e9eaee, 0 0 0 10px #2f7bff' : '0 0 0 2px #ffffff40' }); });
+    const pb = reb(t, 8.735, 15, .62); est('bot', { transform: `translateY(${(1 - pb) * 210}px) scale(${1 - .13 * ab})`, background: ab > .3 ? '#0866d6' : '#0a7cff' });
+  }
+  // ---- E: el visto verde, el logo, el nombre y la pregunta
+  v = t >= 10.845; ver('E', v); if (v) {
+    const p = reb(t, 10.86, 17, .52), m = sua(tr(t, 11.625, .16)), g = reb(t, 11.64, 14, .6), br = reb(t, 13.10, 12, .6), n = reb(t, 12.375, 13, .74), f = sua(tr(t, 13.60, .42)), y = mez(-70, 0, 0) - 40 * n - 235 * f, z = (1 + .085 * br - .055 * f) * (1 + .010 * tr(t, 14.05, 1.4)), lado = mez(268, 350, g) * mez(.42, 1, t < 11.6 ? p : 1) * (1 - .10 * golpe(t, 11.585, .1)), rot = t < 11.63 ? 0 : -58 * (1 - g);
+    cam('Em', 0, 0, z, 540, 940); const cy = y - 60;
+    est('fic', { width: lado + 'px', height: lado + 'px', borderRadius: mez(50, 27.5, m) + '%', transform: `translate(${-lado / 2}px,${cy - lado / 2}px) rotate(${rot}deg)`, background: `rgb(${mez(54, 24, m)},${mez(192, 26, m)},${mez(91, 44, m)})`, opacity: lim((t - 10.87) * 26) });
+    const lg = lado / .875; est('log', { left: (lado - lg) / 2 + 'px', top: (lado - lg) / 2 + 'px', width: lg + 'px', height: lg + 'px', opacity: sua(tr(t, 11.665, .09)) }); est('bri', { left: mez(-70, 150, sua(tr(t, 12.27, .55))) + '%', opacity: t > 12.2 && t < 12.9 ? 1 : 0 });
+    est('vis', { opacity: 1 - tr(t, 11.645, .05) }); est('vp', { strokeDasharray: 15.200, strokeDashoffset: 15.200 * (1 - sua(tr(t, 10.90, .2))) });
+    const so = sal(tr(t, 11.74, .4), 2); est('es', { left: 540 - 175 * z - X.sE * z + 'px', top: 940 + (cy - 175 - X.sE) * z + 'px', opacity: so, transform: `scale(${z})`, transformOrigin: '0 0' });
+    // las palabras salen de atrás del círculo y vuelven a esconderse ahí
+    const te = X.e1 + 20 + X.e2; [['e1', -te / 2, 10.925], ['e2', -te / 2 + X.e1 + 20, 10.97]].forEach(([i, x, a], k) => { const e = reb(t, a, 15, .72), s = ent(tr(t, 11.585 + (1 - k) * .035, .13), 1.8), q = e * (1 - s); pon(i, x * mez(.2, 1, q), mez(cy - 40, cy + 178, q), mez(.7, 1, q), 0, t < a || s >= 1 ? 0 : lim((t - a) * 16)); });
+    pon('vn', -540, cy + 194); pon('n1', 540 - X.n1 / 2, mez(-215, 0, n), 1, 0, t > 12.38 ? 1 : 0); const d = sal(tr(t, 12.80, .5), 5); pon('n2', -X.n2 / 2, cy + 406 + (1 - d) * 70, 1, 0, lim(d * 1.3));
+    const c = reb(t, 13.70, 13.5, .74), ap = golpe(t, 13.965, .2); pon('cop', -450, mez(1300, cy + 580, c), 1, 0, t > 13.6 ? 1 : 0); est('cof', { transform: `scale(${1 - .14 * ap})`, background: ap > .3 ? '#0866d6' : '#0a7cff' }); est('coc', { left: 62 + X.cot + 'px', opacity: Math.floor((t - 13.7) / .5) % 2 == 0 ? 1 : 0 });
+  }
+}
+</script></html>

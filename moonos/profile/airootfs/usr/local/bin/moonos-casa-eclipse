@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""La casa de Eclipse: el juego donde visitas a Eclipse en la Luna.
+
+MoonOS trae este lanzador y no el juego. La primera vez lo descarga (con permiso) a la carpeta de la persona, comprueba su
+huella y lo abre; después abre al instante. El juego se actualiza solo (casa-eclipse/actualiza.gd) y, si cambia el motor, que
+es lo único que el juego no puede cambiar por dentro, lo cambia este lanzador al cerrarlo. No toca la partida, la voz ni la IA.
+
+Pruebas: CASA_ACTUALIZA=<dirección> usa otro sitio, MOONOS_SHOT=foto.png guarda una captura y sale, --descargar lo baja sin ventana.
+"""
+import fcntl
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.request
+from pathlib import Path
+
+SITIO = os.environ.get("CASA_ACTUALIZA") or "https://github.com/Himplacencio/mi-p-gina/releases/download/casa-eclipse/"
+DATOS = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "moonos"
+CARPETA = DATOS / "casa-eclipse"
+PROGRAMA = CARPETA / "casa-de-eclipse"
+PAQUETE = CARPETA / "casa-de-eclipse.pck"
+MARCA = CARPETA / "motor.sha256"             # huella del programa que está puesto (el .pck lo cambia el propio juego)
+PERMITIDOS = {"casa-de-eclipse", "casa-de-eclipse.pck", "LICENCIAS.txt"}
+TOPE = 300 * 1024 * 1024
+ICONO = "/usr/share/pixmaps/moonos-casa-eclipse.png"
+
+
+class Falla(Exception):
+    """Algo que se le puede contar a la persona tal cual."""
+
+
+def huella_de(ruta):
+    with open(ruta, "rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def esta():
+    return PROGRAMA.exists() and PAQUETE.exists()
+
+
+def pregunta():
+    """Lo que hay publicado: {"programa": {"archivo", "sha256", "peso", "motor"}, …}"""
+    try:
+        with urllib.request.urlopen(SITIO + "casa.json", timeout=20) as r:
+            p = json.loads(r.read(65536))["programa"]
+        archivo, huella, peso, motor = str(p["archivo"]), str(p["sha256"]), int(p["peso"]), str(p["motor"])
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        raise Falla("No pude buscar el juego. Revisa el internet y prueba de nuevo.") from e
+    if "/" in archivo or len(huella) != 64 or not 0 < peso <= TOPE:
+        raise Falla("El sitio del juego contestó algo raro. Prueba más tarde.")
+    return archivo, huella, peso, motor
+
+
+def instala(avance=lambda parte: None, sigue=lambda: True, que=None):
+    """Baja el paquete completo, comprueba su huella y recién ahí cambia los archivos."""
+    archivo, huella, peso, motor = que or pregunta()
+    CARPETA.mkdir(parents=True, exist_ok=True)
+    if shutil.disk_usage(CARPETA).free < peso * 5:
+        raise Falla("No hay espacio suficiente en el disco para el juego.")
+    with tempfile.TemporaryDirectory(prefix=".baja-", dir=CARPETA) as t:
+        bajado, suma, van = Path(t) / "paquete", hashlib.sha256(), 0
+        try:
+            with urllib.request.urlopen(SITIO + archivo, timeout=30) as r, open(bajado, "wb") as f:
+                while trozo := r.read(262144):
+                    if not sigue():
+                        return False
+                    van += len(trozo)
+                    if van > peso:
+                        break
+                    f.write(trozo)
+                    suma.update(trozo)
+                    avance(van / peso)
+        except OSError as e:
+            raise Falla("La descarga se cortó. Prueba de nuevo.") from e
+        if van != peso or suma.hexdigest() != huella:
+            raise Falla("La descarga no llegó bien. Prueba de nuevo.")
+        fuera = Path(t) / "fuera"
+        fuera.mkdir()
+        try:
+            with tarfile.open(bajado) as tar:
+                for m in tar:
+                    if m.name not in PERMITIDOS or not m.isfile():
+                        raise Falla("El paquete del juego no es el que se esperaba.")
+                    with open(fuera / m.name, "wb") as f:
+                        shutil.copyfileobj(tar.extractfile(m), f)
+            os.chmod(fuera / PROGRAMA.name, 0o755)
+            (fuera / PAQUETE.name).stat()
+            if huella_de(fuera / PROGRAMA.name) != motor:
+                raise Falla("El paquete del juego no es el que se esperaba.")
+            MARCA.unlink(missing_ok=True)        # si se corta a la mitad, la próxima vez se vuelve a poner completo
+            for f in fuera.iterdir():
+                os.replace(f, CARPETA / f.name)
+            MARCA.write_text(motor)
+        except (OSError, tarfile.TarError) as e:
+            raise Falla("No pude guardar el juego en tu carpeta.") from e
+    return True
+
+
+def juega():
+    return subprocess.call([str(PROGRAMA), *sys.argv[1:]], cwd=CARPETA)
+
+
+def motor_nuevo():
+    """Al cerrar el juego: si se publicó otro motor, lo cambia. Sin internet no pasa nada."""
+    try:
+        que = pregunta()
+        if not MARCA.exists() or MARCA.read_text() != que[3]:
+            instala(que=que)
+    except (Falla, OSError) as e:
+        print("casa de Eclipse:", e, file=sys.stderr)
+
+
+def ventana():
+    """Pide permiso y descarga. Devuelve True si el juego quedó puesto."""
+    from PyQt6.QtCore import Qt, QThread, QTimer, pyqtSignal
+    from PyQt6.QtGui import QIcon, QPixmap
+    from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
+
+    class Baja(QThread):
+        va, fin = pyqtSignal(int), pyqtSignal(str)
+        para = False
+
+        def run(self):
+            try:
+                instala(lambda p: self.va.emit(int(p * 100)), lambda: not self.para)
+                self.fin.emit("")
+            except Falla as e:
+                self.fin.emit(str(e))
+            except Exception as e:  # noqa: BLE001 - que la ventana nunca se quede esperando
+                print("casa de Eclipse:", repr(e), file=sys.stderr)
+                self.fin.emit("Algo falló al descargar. Prueba de nuevo.")
+
+    app = QApplication(sys.argv[:1])
+    app.setApplicationName("La casa de Eclipse")
+    app.setDesktopFileName("moonos-casa-eclipse")
+    icono = ICONO if os.path.exists(ICONO) else str(Path(__file__).resolve().parents[2] / "share/pixmaps/moonos-casa-eclipse.png")
+    app.setWindowIcon(QIcon(icono))
+    v = QWidget()
+    v.setWindowTitle("La casa de Eclipse")
+    v.setFixedWidth(480)
+    v.setStyleSheet("""
+        QWidget { background: #0f0d24; color: #eeeaff; font-family: 'Inter', 'Noto Sans', sans-serif; font-size: 14px; }
+        QLabel#titulo { font-size: 24px; font-weight: 800; } QLabel#nota { color: #a9a3d6; font-size: 13px; }
+        QProgressBar { background: #221d48; border: 0; border-radius: 5px; height: 10px; } QProgressBar::chunk { background: #ffb35c; border-radius: 5px; }
+        QPushButton { border: 0; border-radius: 12px; padding: 11px 20px; font-weight: 700; background: #2a2456; color: #e4dcff; }
+        QPushButton:hover { background: #38306f; } QPushButton#si { background: #ffb35c; color: #241500; } QPushButton#si:hover { background: #ffc580; }""")
+    c = QVBoxLayout(v)
+    c.setContentsMargins(34, 30, 34, 28)
+    c.setSpacing(14)
+    foto = QLabel(alignment=Qt.AlignmentFlag.AlignCenter)
+    foto.setPixmap(QPixmap(icono).scaled(104, 104, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+    titulo = QLabel("La casa de Eclipse", objectName="titulo", alignment=Qt.AlignmentFlag.AlignCenter)
+    texto = QLabel("Visita a Eclipse en la Luna: conversa, ayúdale en su jardín, arma tu propia casa y trabaja en la plaza.",
+                   wordWrap=True, alignment=Qt.AlignmentFlag.AlignCenter)
+    nota = QLabel("Se descarga una sola vez (unos 22 MB) y después se actualiza solo.", objectName="nota", wordWrap=True,
+                  alignment=Qt.AlignmentFlag.AlignCenter)
+    barra = QProgressBar(textVisible=False)
+    barra.hide()
+    no, si = QPushButton("Ahora no"), QPushButton("Descargar y jugar", objectName="si", default=True)
+    botones = QHBoxLayout()
+    botones.addWidget(no)
+    botones.addWidget(si, 1)
+    for w in (foto, titulo, texto, nota, barra):
+        c.addWidget(w)
+    c.addLayout(botones)
+    baja, puesto = Baja(), []
+
+    def empieza():
+        baja.para = False
+        si.setEnabled(False)
+        si.setText("Descargando…")
+        no.setText("Cancelar")
+        barra.setValue(0)
+        barra.show()
+        baja.start()
+
+    def termina(falla):
+        if falla:
+            nota.setText(falla)
+            barra.hide()
+            no.setText("Cerrar")
+            si.setText("Probar de nuevo")
+            si.setEnabled(True)
+        elif not baja.para:
+            puesto.append(True)
+            app.quit()
+
+    si.clicked.connect(empieza)
+    no.clicked.connect(app.quit)
+    baja.va.connect(barra.setValue)
+    baja.fin.connect(termina)
+    v.show()
+    if os.environ.get("MOONOS_SHOT"):
+        QTimer.singleShot(500, lambda: (v.grab().save(os.environ["MOONOS_SHOT"]), app.quit()))
+    if os.environ.get("CASA_ACEPTA"):        # para la prueba: como si se tocara el botón
+        QTimer.singleShot(300, si.click)
+    app.exec()
+    baja.para = True
+    baja.wait()
+    return bool(puesto)
+
+
+def main():
+    DATOS.mkdir(parents=True, exist_ok=True)
+    candado = open(DATOS / "casa-eclipse.lock", "w")
+    try:
+        fcntl.flock(candado, fcntl.LOCK_EX | fcntl.LOCK_NB)      # dos a la vez se pisarían la partida
+    except OSError:
+        print("La casa de Eclipse ya está abierta.", file=sys.stderr)
+        return 0
+    if "--descargar" in sys.argv:
+        try:
+            instala()
+        except Falla as e:
+            print(e, file=sys.stderr)
+            return 1
+        return 0
+    if (not esta() or os.environ.get("MOONOS_SHOT")) and not ventana():
+        return 0
+    r = juega()
+    motor_nuevo()
+    return r
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,38 @@
+/* Vidrio: la foto del fondo ya desenfocada (planck-vidrio), un velo oscuro para que se lea y un borde de luz arriba */
+.xfce4-panel.background {
+    background-color: #141726;
+    background-image: linear-gradient(to bottom, rgba(255,255,255,.38) 1px, rgba(255,255,255,.10) 1px, rgba(255,255,255,.02) 55%, rgba(0,0,0,.10)),
+                      linear-gradient(rgba(14,17,32,.42), rgba(14,17,32,.42)), url("vidrio-barra.png");
+    background-size: 100% 100%; background-repeat: no-repeat; color: #f4f6fb;
+}
+.xfce4-panel.background button { border: none; border-radius: 9px; margin: 3px 1px; background: transparent; box-shadow: none; color: #f4f6fb; text-shadow: none; }
+.xfce4-panel.background button:hover { background: rgba(255,255,255,.16); }
+.xfce4-panel.background button:checked, .xfce4-panel.background button:active { background: rgba(255,255,255,.24); box-shadow: inset 0 1px rgba(255,255,255,.28); }
+
+#whiskermenu-window {
+    background-color: #141726;
+    background-image: linear-gradient(135deg, rgba(255,255,255,.17), rgba(255,255,255,.02) 38%, rgba(255,255,255,.05)),
+                      linear-gradient(rgba(16,19,36,.50), rgba(16,19,36,.50)), url("vidrio-menu.png");
+    background-size: 100% 100%; background-repeat: no-repeat; border: 1px solid rgba(255,255,255,.26); border-radius: 14px; color: #f4f6fb;
+}
+#whiskermenu-window > *, #whiskermenu-window box, #whiskermenu-window frame, #whiskermenu-window frame > border, #whiskermenu-window scrolledwindow, #whiskermenu-window viewport,
+#whiskermenu-window .view, #whiskermenu-window treeview.view, #whiskermenu-window iconview { background-color: transparent; background-image: none; border-color: transparent; color: #f4f6fb; }
+#whiskermenu-window .view:selected, #whiskermenu-window treeview.view:selected, #whiskermenu-window .view:hover { background-color: rgba(255,255,255,.18); border-radius: 9px; color: #fff; }
+#whiskermenu-window entry { background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.22); border-radius: 10px; color: #fff; box-shadow: none; }
+#whiskermenu-window button { background: transparent; border: none; border-radius: 9px; box-shadow: none; color: #f4f6fb; text-shadow: none; }
+#whiskermenu-window button:hover { background: rgba(255,255,255,.14); }
+#whiskermenu-window button:checked { background: rgba(255,255,255,.22); box-shadow: inset 0 1px rgba(255,255,255,.25); }
+
+/* esquinas redondeadas también adentro: menús, botones y cuadros de texto (las de las ventanas las hace picom) */
+.csd.popup { background-color: transparent; background-image: none; }
+.csd.popup decoration { border-radius: 11px; }
+menu, .menu, .context-menu { border-radius: 10px; padding: 5px; }
+menu menuitem, .menu menuitem { border-radius: 7px; }
+tooltip, tooltip.background, tooltip decoration { border-radius: 8px; }
+popover.background { border-radius: 12px; }
+button, entry { border-radius: 8px; }
+.linked:not(.vertical) > button, .linked:not(.vertical) > entry, .linked:not(.vertical) > combobox > box > button { border-radius: 0; }
+.linked:not(.vertical) > button:first-child, .linked:not(.vertical) > entry:first-child, .linked:not(.vertical) > combobox:first-child > box > button { border-radius: 8px 0 0 8px; }
+.linked:not(.vertical) > button:last-child, .linked:not(.vertical) > entry:last-child, .linked:not(.vertical) > combobox:last-child > box > button { border-radius: 0 8px 8px 0; }
+.linked:not(.vertical) > button:only-child, .linked:not(.vertical) > entry:only-child, .linked:not(.vertical) > combobox:only-child > box > button { border-radius: 8px; }
+.linked.vertical > button, .linked.vertical > entry, spinbutton button, scrollbar button, .titlebutton, .path-bar button { border-radius: 4px; }

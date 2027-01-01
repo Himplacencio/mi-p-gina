@@ -132,3 +132,34 @@ widgets en la isla y tablets) van como pregunta, «¿Qué más funciones podemos
     FPS=60 node corto.js video musica.wav salida.mp4      # PARTE=0/4, 1/4… reparte el trabajo (sale sin audio y se une después)
 
 El audio del video de referencia es de otra persona: **no va en el repositorio**, y TikTok puede silenciarlo.
+
+## Video: el anuncio de PlanckOS (`planck/`, 9:16, 60 cuadros por segundo, 15,6 s, sin voz)
+
+Lo pidió el dueño el 30 de diciembre de 2026, con el estilo de un anuncio de referencia: letras negras sobre gris muy claro, golpes de cámara
+y un objeto que se convierte en el siguiente. Dice que ya estamos haciendo un sistema operativo para PCs modestos. Lo que se decidió con él:
+el nombre se muestra (**PlanckOS**), la memoria va como «Menos de 500 MB» y con la aclaración de que se midió en una máquina virtual, no
+hay fecha («Ya estamos en eso»), firma «De los creadores de MoonOS» y termina con «Cuéntanos qué PC tienes». En el comienzo solo se usan
+frases de «¿Anda lento con todo?»: no agregar las otras ideas (PC antiguo, 2 GB de memoria, Windows 11), que descartó.
+
+| Segundo | Qué pasa |
+| --- | --- |
+| 0,0 – 4,5 | «¿tu PC anda lento al encender? / al navegar? / al trabajar? / con todo?» y la cámara entra por la «o» de «todo» |
+| 4,5 – 6,2 | Esa «o» es el centro de un círculo de PCs y piezas modestas: «Un sistema operativo para PCs modestos» |
+| 6,2 – 8,5 | Un buscador donde se escribe «revivir mi PC» y una mano aprieta la flecha (8,20) |
+| 8,5 – 10,9 | La flecha crece y es la tarjeta de PlanckOS: menú, tienda (9,34) y otro fondo (10,13); «Lo quiero» (10,81) |
+| 10,9 – 11,6 | El visto verde: «Ya estamos en eso» |
+| 11,6 – 15,6 | El logo, el nombre (12,43), la firma y la pregunta (14,01, el golpe más fuerte) |
+
+Los equipos son modelos propios (`equipos.py`, con Blender como módulo de Python: `pip install bpy`) y la pantalla de la tarjeta es una captura de
+verdad. Hace falta una carpeta con:
+
+- lo que dibuja `python equipos.py <carpeta> todos 56 80` (los 13 equipos, el notebook de frente y `frente.json`, que dice dónde va su pantalla);
+- `menu-espectro.png`, `tienda.png` y `menu-aurora.png`: capturas de PlanckOS a 1366×768 (menú abierto, la Tienda, y el menú con el fondo Aurora);
+- `planck.svg`, el logo (`planck/logo/planck.svg`).
+
+      cd planck
+      node anuncio.js boceto <carpeta> fotos 5.3,9.1,14.6      # unas fotos sueltas
+      PARTE=0/4 node anuncio.js video <carpeta> 0.mp4          # 1/4, 2/4 y 3/4 a la vez; después se unen y se les pone el audio
+
+Las escenas están en `anuncio.html` (`pinta(t)` deja la página como se ve en el segundo `t`). El audio es el del video de referencia, porque así lo
+pidió el dueño: es de otra persona, **no va en el repositorio**, y TikTok puede silenciarlo. No usar logos, productos ni imágenes de otras marcas.
