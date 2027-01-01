@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf8"><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id="c" width="1920" height="1080"></canvas><script src="../cinco-fallas/dibujos.js"></script><script src="cosas.js"></script><script>
+// hacer.js fotos <material> <carpeta> 1,2   → dos miniaturas
+const FIN = 3;
+async function arma() { for (const p of [700, 800, 900]) await document.fonts.load(p + ' 90px "Inter Display"'); IMG.moon = await carga('../../../iconos/logos/moonos.svg'); }
+const gordo = (s, x, y, tam, c, al = 'left') => { letra(900, tam, -.035); g.textAlign = al; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = tam * .16; g.strokeStyle = '#08101e'; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); };
+function pinta(t) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
+  if (t < 1.5) { g.fillStyle = grad(0, 0, W, H, '#ffcf5c', '#ff8f4a'); g.fillRect(0, 0, W, H); halo(1300, 620, 900, 'rgba(255,255,255,.5)'); for (let i = 0; i < 18; i++) { const a = i * Math.PI / 9; g.fillStyle = 'rgba(255,255,255,.13)'; g.beginPath(); g.moveTo(1330, 640); g.arc(1330, 640, 1800, a, a + .17); g.fill(); }
+    en(1330, 800, 1, 1, () => ratonera(0, 0, 1.55, 0, 0), -.06); auto(1395, 905, 1.16, { lazo: 1, logo: 1 }); en(0, 0, 1, 1, () => {}); gordo('¿GRATIS?', 80, 210, 330, '#ffffff'); gordo('Aquí hay', 90, 520, 150, '#ffffff'); gordo('TRAMPA', 90, 690, 210, '#ff4d5e'); }
+  else { g.fillStyle = grad(0, 0, W, H, '#1d3a6b', '#0a1322'); g.fillRect(0, 0, W, H); halo(1330, 560, 900, 'rgba(255,110,120,.42)'); en(1330, 660, 1, 1, () => ratonera(0, 0, 1.75, 0, 0), -.08); en(1560, 660, 1, 1, () => { sombra(50, 20, () => { g.fillStyle = ORO; circ(0, 0, 205); g.fill(); }); g.strokeStyle = PLATA; g.lineWidth = 12; circ(0, 0, 205); g.stroke(); txt('Linux', 0, 6, 128, NEG, 900); }); gordo('LINUX ES', 80, 180, 190, '#ffffff'); gordo('GRATIS', 80, 380, 260, '#7fdcae'); gordo('¿Y la', 80, 700, 190, '#ffffff'); gordo('TRAMPA?', 80, 900, 250, '#ff6b75'); } }
+</script>

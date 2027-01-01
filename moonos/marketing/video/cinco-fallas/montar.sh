@@ -2,7 +2,7 @@
 # montar.sh <partes.txt> <voz.wav> <musica.wav> <golpes.wav> <salida.mp4> [canción de despedida]: junta la imagen, la voz, la música propia
 # muy baja y los golpes de sonido. Con una canción, sus primeros 30 segundos cierran el video: entra suave bajo la voz y sube al final.
 # Si la canción es de otra persona, no va en el repositorio.
-D=$(python3 -c "import wave;w=wave.open('$3');print(w.getnframes()/w.getframerate())"); V=304.2; I=$(python3 -c "print($D-30)"); T=$(python3 -c "print($V-$I)"); A=$(mktemp -d)
+D=$(python3 -c "import wave;w=wave.open('$3');print(w.getnframes()/w.getframerate())"); V=${VOZ:-304.2}; I=$(python3 -c "print($D-30)"); T=$(python3 -c "print($V-$I)"); A=$(mktemp -d)
 if [ -n "$6" ]; then
   ffmpeg -v error -y -t 30 -i "$6" -ar 48000 -ac 2 -af "volume='if(lt(t,$T),0.055*min(1,t/2.5),0.055+0.325*min(1,(t-$T)/2.2))':eval=frame,afade=t=out:st=26.5:d=3.5,adelay=$(python3 -c "print(int($I*1000))"):all=1" $A/c.wav
   F="volume=0.15,afade=t=out:st=$(python3 -c "print($I-2)"):d=3"; H="volume=0.6,afade=t=out:st=$I:d=1"
