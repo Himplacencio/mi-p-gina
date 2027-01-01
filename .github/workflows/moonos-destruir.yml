@@ -1,0 +1,49 @@
+# El experimento del video «Destruí mi sistema operativo»: instala MoonOS en una máquina virtual, lo destruye de tres formas y mira si revive. No publica nada.
+name: Destruir MoonOS
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['moonos/marketing/video/destruir/destruir.py', '.github/workflows/moonos-destruir.yml']
+permissions:
+  contents: read
+jobs:
+  destruir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github
+            moonos/marketing/video/destruir
+      - name: Descargar la ISO más nueva publicada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/iso && cd /tmp/iso
+          # la ISO más nueva (Beta o Estable): sin etiqueta, gh bajaría solo la Estable («latest»)
+          TAG="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq \
+            '[.[] | select((.tag_name | startswith("moonos-")) and any(.assets[]; .name | test("\\.iso")))][0].tag_name')"
+          echo "Versión: $TAG"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" --pattern '*.iso*'
+          if ls *.iso.part* >/dev/null 2>&1; then
+            ISO="$(ls *.iso.part0 | sed 's/\.part0$//')"
+            cat "$ISO".part* > "$ISO" && rm -f "$ISO".part*
+          fi
+          sha256sum -c *.sha256
+
+      - name: Instalar
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 qemu-utils xorriso python3-pil socat >/dev/null; sudo chmod 666 /dev/kvm
+          mkdir -p /tmp/vm && cd /tmp/vm; ISO="$(ls /tmp/iso/*.iso | head -1)"; LABEL="$(xorriso -indev "$ISO" -pvd_info 2>/dev/null | sed -n 's/^Volume Id *: *//p')"
+          xorriso -osirrox on -indev "$ISO" -extract /arch/boot/x86_64/vmlinuz-linux-zen vmlinuz -extract /arch/boot/x86_64/initramfs-linux-zen.img initrd.img; chmod 644 vmlinuz initrd.img; qemu-img create -q -f qcow2 disco.qcow2 40G
+          qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 5120 -device virtio-vga -display none -nic user,model=virtio-net-pci -drive file=disco.qcow2,if=virtio,format=qcow2 -serial unix:/tmp/vm/serie.sock,server,nowait -kernel vmlinuz -initrd initrd.img \
+            -append "archisobasedir=arch archisolabel=$LABEL cow_spacesize=50% console=tty0 console=ttyS0,115200" -drive file="$ISO",media=cdrom,readonly=on -daemonize -pidfile qemu.pid
+          python3 "$GITHUB_WORKSPACE/.github/scripts/moonos-instalar-test.py" instalar serie.sock instalacion.log bios; for i in $(seq 60); do kill -0 "$(cat qemu.pid)" 2>/dev/null || break; sleep 2; done; kill "$(cat qemu.pid)" 2>/dev/null || true
+          echo "LABEL=$LABEL" >> "$GITHUB_ENV"; echo "ISO=$ISO" >> "$GITHUB_ENV"
+      - name: Destruir
+        run: timeout 3600 /usr/bin/python3 -u moonos/marketing/video/destruir/destruir.py /tmp/vm "$ISO" "$LABEL" /tmp/fotos
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: destruir, path: /tmp/fotos, retention-days: 7 }
