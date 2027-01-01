@@ -30,7 +30,7 @@ fallas = subprocess.run(["systemctl", "--failed", "--no-legend", "--plain"], cap
 di("FALLAS", fallas.replace("\n", " | ") or "ninguna")
 picom = lambda: any(n == "picom" for n, _ in procesos(999))
 di("PRUEBA esquinas redondeadas", "bien" if picom() else "MAL: picom no está encendido")
-foto("1-escritorio"); di("LISTO reposo"); time.sleep(32)        # acá se sacan las fotos del escritorio y del menú
+foto("1-escritorio"); di("LISTO reposo"); time.sleep(70)        # acá se sacan las fotos del escritorio y del menú, y se prueba la tecla Windows
 uid = subprocess.run(["id", "-u", "prueba"], capture_output=True, text=True).stdout.strip()
 def navegador(como, espera):
     f = subprocess.Popen(["runuser", "-u", "prueba", "--", "env", "DISPLAY=:0", f"XDG_RUNTIME_DIR=/run/user/{uid}", "XAUTHORITY=/home/prueba/.Xauthority", "LANG=es_CL.UTF-8", "firefox-esr", "about:support"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd="/home/prueba")
