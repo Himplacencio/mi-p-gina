@@ -2,13 +2,14 @@ Menú de arranque (uefi), intento 1
   menú visto por la serie: b'MoonOS Live'
 La ISO arrancó por su menú
 --- Sesión en vivo:
-[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN7220054_$((40+2))__
+systemctl is-active sddm; pgrep -x plasmashell >/dev/null && echo PLASMA-SI || echo PLASMA-NO; echo __FIN8304786_$((40+2))__
+[liveuser@moonos ~]$ <SI || echo PLASMA-NO; echo __FIN8304786_$((40+2))__
 active
 PLASMA-SI
 VIVO-OK: la sesión en vivo llegó al escritorio
 --- Arranque en vivo:
-[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN7246933_$((40+2))__
-initrd=\arch\boot\x86_64\initramfs-linux-zen.img cow_spacesize=50% archisobasedir=arch archisosearchuuid=2027-01-01-03-35-31-00 moonos.demo=instalador console=tty0 console=ttyS0,115200
+[liveuser@moonos ~]$ <| echo FIRMWARE=BIOS; echo __FIN8331560_$((40+2))__
+initrd=\arch\boot\x86_64\initramfs-linux-zen.img cow_spacesize=50% archisobasedir=arch archisosearchuuid=2027-01-01-04-03-11-00 moonos.demo=instalador console=tty0 console=ttyS0,115200
 7.3.11-zen1-2-zen
 FIRMWARE=UEFI
 Instalador abierto: True
@@ -16,82 +17,81 @@ Calamares en x=444 y=215 ancho=1032
 Esperando que Calamares monte el disco de destino…
 Calamares está instalando
 --- Registro de Calamares (resumen):
-[liveuser@moonos ~]$ <stall.log | tail -60; echo __FIN7734616_$((40+2))__
-22:26:27 [6]: bool SetKeyboardLayoutJob::writeX11Data(const QString&) const
-22:26:27 [6]: virtual void Calamares::JobThread::run()
+[liveuser@moonos ~]$ <stall.log | tail -60; echo __FIN8797169_$((40+2))__
+20:44:24 [6]: virtual void Calamares::JobThread::run()
     Starting job "localecfg" ( 17 / 34 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-[PYTHON JOB]: "/tmp/calamares-root-r639co6j/etc/locale.gen done" 
-[PYTHON JOB]: "/tmp/calamares-root-r639co6j/etc/locale.conf done" 
-[PYTHON JOB]: "/tmp/calamares-root-r639co6j/etc/default done" 
-22:26:34 [6]: virtual void Calamares::JobThread::run()
+[PYTHON JOB]: "/tmp/calamares-root-wr1_8n7j/etc/locale.gen done" 
+[PYTHON JOB]: "/tmp/calamares-root-wr1_8n7j/etc/locale.conf done" 
+[PYTHON JOB]: "/tmp/calamares-root-wr1_8n7j/etc/default done" 
+20:44:30 [6]: virtual void Calamares::JobThread::run()
     Starting job "Configuring <pre>sudo</pre> users…" ( 18 / 34 ) 
-22:26:34 [6]: virtual void Calamares::JobThread::run()
+20:44:30 [6]: virtual void Calamares::JobThread::run()
     Starting job "Preparing groups…" ( 19 / 34 ) 
-22:26:34 [6]: virtual void Calamares::JobThread::run()
+20:44:31 [6]: virtual void Calamares::JobThread::run()
     Starting job "Crear usuario lunam" ( 20 / 34 ) 
-22:26:34 [6]: virtual Calamares::JobResult CreateUserJob::exec()
-22:26:34 [6]: virtual void Calamares::JobThread::run()
+20:44:31 [6]: virtual Calamares::JobResult CreateUserJob::exec()
+20:44:31 [6]: virtual void Calamares::JobThread::run()
     Starting job "Definir contraseña para el usuario lunam." ( 21 / 34 ) 
-22:26:34 [6]: virtual void Calamares::JobThread::run()
+    .. Running "usermod" "-p" "$y$j9T$c52wcVpIQeiWQegxaK0OY/$ydnqEdIYIbx4e6tb1m8VruJobB6UHinOazmLqkCyUj2" "lunam" 
+20:44:31 [6]: virtual void Calamares::JobThread::run()
     Starting job "Definir contraseña para el usuario root." ( 22 / 34 ) 
-22:26:34 [6]: virtual void Calamares::JobThread::run()
+20:44:31 [6]: virtual void Calamares::JobThread::run()
     Starting job "Hostname: moonos-x8664" ( 23 / 34 ) 
-22:26:34 [6]: virtual void Calamares::JobThread::run()
+20:44:31 [6]: virtual void Calamares::JobThread::run()
     Starting job "displaymanager" ( 24 / 34 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-[PYTHON JOB]: "Using rootMountPoint '/tmp/calamares-root-r639co6j'" 
+[PYTHON JOB]: "Using rootMountPoint '/tmp/calamares-root-wr1_8n7j'" 
 [PYTHON JOB]: ".. selected DE plasma" 
     WARNING: Unknown GS key autoLoginUser 
 [PYTHON JOB]: "Unsetting autologin." 
-22:26:34 [6]: virtual void Calamares::JobThread::run()
+20:44:31 [6]: virtual void Calamares::JobThread::run()
     Starting job "networkcfg" ( 25 / 34 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-22:26:34 [6]: virtual void Calamares::JobThread::run()
+20:44:31 [6]: virtual void Calamares::JobThread::run()
     Starting job "hwclock" ( 26 / 34 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
 [PYTHON JOB]: "Hwclock set using RTC method." 
-22:26:35 [6]: virtual void Calamares::JobThread::run()
+20:44:31 [6]: virtual void Calamares::JobThread::run()
     Starting job "Running shell processes…" ( 27 / 34 ) 
-22:28:23 [6]: virtual void Calamares::JobThread::run()
+20:46:01 [6]: virtual void Calamares::JobThread::run()
     Starting job "Performing contextual processes' job…" ( 28 / 34 ) 
-22:28:23 [6]: virtual void Calamares::JobThread::run()
+20:46:01 [6]: virtual void Calamares::JobThread::run()
     Starting job "services-systemd" ( 29 / 34 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-22:28:23 [6]: virtual void Calamares::JobThread::run()
+20:46:02 [6]: virtual void Calamares::JobThread::run()
     Starting job "initcpiocfg" ( 30 / 34 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-22:28:23 [6]: virtual void Calamares::JobThread::run()
+20:46:02 [6]: virtual void Calamares::JobThread::run()
     Starting job "Creating initramfs with mkinitcpio…" ( 31 / 34 ) 
-22:28:23 [6]: virtual Calamares::JobResult InitcpioJob::exec()
-22:28:41 [6]: virtual void Calamares::JobThread::run()
+20:46:02 [6]: virtual Calamares::JobResult InitcpioJob::exec()
+20:46:17 [6]: virtual void Calamares::JobThread::run()
     Starting job "grubcfg" ( 32 / 34 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
-22:28:41 [6]: virtual void Calamares::JobThread::run()
+20:46:18 [6]: virtual void Calamares::JobThread::run()
     Starting job "bootloader" ( 33 / 34 ) 
 [PYTHON JOB]: Found gettext "es_MX" in "/usr/share/locale/es_MX" 
 [PYTHON JOB]: "Bootloader: grub (efi)" 
 [PYTHON JOB]: "install_hybrid_grub: False" 
 [PYTHON JOB]: "UEFI Fallback: True" 
 [PYTHON JOB]: "  .. installing 'bootx64.efi' fallback firmware" 
-22:28:43 [6]: virtual void Calamares::JobThread::run()
+20:46:19 [6]: virtual void Calamares::JobThread::run()
     Starting job "Unmounting file systems…" ( 34 / 34 ) 
-22:28:43 [6]: Calamares::JobResult unmountTargetMounts(const QString&)
---- Líneas de error en el registro: grep -aciE 'installation failed|instalación falló|Boost.Python error|ERROR:' /tmp/moonos-install.log; echo __FIN7734703_$((40+2))__
-[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN7734703_$((40+2))__
+20:46:19 [6]: Calamares::JobResult unmountTargetMounts(const QString&)
+--- Líneas de error en el registro: grep -aciE 'installation failed|instalación falló|Boost.Python error|ERROR:' /tmp/moonos-install.log; echo __FIN8797259_$((40+2))__
+[liveuser@moonos ~]$ <p/moonos-install.log; echo __FIN8797259_$((40+2))__
 0
 --- Disco al terminar:
-sudo lsblk -f /dev/vda; echo __FIN7734730_$((40+2))__
-[liveuser@moonos ~]$ sudo lsblk -f /dev/vda; echo __FIN7734730_$((40+2))__
+sudo lsblk -f /dev/vda; echo __FIN8797281_$((40+2))__
+[liveuser@moonos ~]$ sudo lsblk -f /dev/vda; echo __FIN8797281_$((40+2))__
 NAME FSTYPE FSVER LABEL UUID                                 FSAVAIL FSUSE% MOUNTPOINTS
 vda                                                                         
 ├─vda1
-│    vfat   FAT32       A044-1078                                           
+│    vfat   FAT32       E41D-0345                                           
 └─vda2
-     btrfs              f386a36e-8789-4f22-bd50-7622a35eab9e
+     btrfs              255740a0-56ad-46dc-902d-a158650cc714
 --- Calamares y los sistemas de archivos:
-pacman -Q calamares kpmcore btrfs-progs 2>&1; command -v mkfs.btrfs btrfs; mkfs.btrfs --version 2>&1 | head -2; sudo grep -ahiE 'btrfs|ext4|defaultFileSystem|filesystem type|FileSystem::|not supported|unsupported|fsType' /root/.cache/calamares/session.log ~/.cache/calamares/session.log 2>/dev/null | head -60; echo __FIN7735187_$((40+2))__
-[liveuser@moonos ~]$ </dev/null | head -60; echo __FIN7735187_$((40+2))__
+[liveuser@moonos ~]$ </dev/null | head -60; echo __FIN8797758_$((40+2))__
 advertencia: database file for 'moonos' does not exist (use '-Sy' to download)
 advertencia: database file for 'core' does not exist (use '-Sy' to download)
 advertencia: database file for 'extra' does not exist (use '-Sy' to download)
@@ -103,16 +103,16 @@ btrfs-progs 7.3-1
 /usr/bin/btrfs
 mkfs.btrfs, part of btrfs-progs v7.3
 -EXPERIMENTAL -INJECT -STATIC +LZO +ZSTD +UDEV +FSVERITY +ZONED CRYPTO=libgcrypt
-2027-01-01 - 04:20:49 [2]: void Config::fillConfigurationFSTypes(const QVariantMap&)
+2027-01-01 - 04:38:53 [2]: void Config::fillConfigurationFSTypes(const QVariantMap&)
      fs: :   "btrfs" 
      fsName :   "Btrfs" 
      fs: :   "btrfs" 
      fsName :   "Btrfs" 
      fs: :   "btrfs" 
      fsName :   "Btrfs" 
-2026-12-31 - 22:22:32 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "defaults,noatime,compress=zstd", "/dev/vda2", "/tmp/calamares-root-r639co6j/") 
-2026-12-31 - 22:22:32 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "subvol=/@,defaults,noatime,compress=zstd", "/dev/vda2", "/tmp/calamares-root-r639co6j/") 
-2026-12-31 - 22:22:32 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "subvol=/@home,defaults,noatime,compress=zstd", "/dev/vda2", "/tmp/calamares-root-r639co6j/home") 
-2026-12-31 - 22:22:32 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "subvol=/@cache,defaults,noatime,compress=zstd", "/dev/vda2", "/tmp/calamares-root-r639co6j/var/cache") 
-2026-12-31 - 22:22:32 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "subvol=/@log,defaults,noatime,compress=zstd", "/dev/vda2", "/tmp/calamares-root-r639co6j/var/log")
-INSTALACION-OK en 375 s; apagando
+2026-12-31 - 20:40:37 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "defaults,noatime,compress=zstd", "/dev/vda2", "/tmp/calamares-root-wr1_8n7j/") 
+2026-12-31 - 20:40:37 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "subvol=/@,defaults,noatime,compress=zstd", "/dev/vda2", "/tmp/calamares-root-wr1_8n7j/") 
+2026-12-31 - 20:40:37 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "subvol=/@home,defaults,noatime,compress=zstd", "/dev/vda2", "/tmp/calamares-root-wr1_8n7j/home") 
+2026-12-31 - 20:40:37 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "subvol=/@cache,defaults,noatime,compress=zstd", "/dev/vda2", "/tmp/calamares-root-wr1_8n7j/var/cache") 
+2026-12-31 - 20:40:37 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "subvol=/@log,defaults,noatime,compress=zstd", "/dev/vda2", "/tmp/calamares-root-wr1_8n7j/var/log")
+INSTALACION-OK en 353 s; apagando
