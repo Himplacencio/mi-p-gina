@@ -1,0 +1,10 @@
+#!/bin/bash
+# Trae la lista de novedades. Si el repositorio de PlanckOS no responde, sigue solo con Debian: los arreglos de seguridad no pueden depender de él.
+export LC_ALL=C.UTF-8 PATH=/usr/sbin:/usr/bin:/sbin:/bin
+trae() { apt-get update -o APT::Update::Error-Mode=any "$@"; }
+trae && exit 0
+sleep "${PLANCK_ESPERA:-10}"; trae && exit 0
+p=/etc/apt/sources.list.d/planck.list; [ -s "$p" ] || exit 1
+d="$(mktemp -d)"; chmod 755 "$d"; trap 'rm -rf "$d"' EXIT
+find /etc/apt/sources.list.d -maxdepth 1 \( -name '*.list' -o -name '*.sources' \) ! -name planck.list -exec cp -t "$d" {} +
+trae -o Dir::Etc::sourceparts="$d" -o APT::Get::List-Cleanup=0 && echo "El repositorio de PlanckOS no responde: por ahora solo lo de Debian"
