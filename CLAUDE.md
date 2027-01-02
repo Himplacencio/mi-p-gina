@@ -224,6 +224,7 @@ Los videos están en `moonos/marketing/` y sus scripts en `moonos/marketing/vide
 - **«Volver atrás» (10 de diciembre):** copias del sistema antes de cada actualización (snapper + snap-pac +
   grub-btrfs, `moonos-copias` y la app `moonos-volver`), arrancables desde GRUB. Prueba: `moonos-volver-prueba.yml`.
   Falta probar en un PC real arrancar una copia desde el menú de GRUB.
+  En la máquina virtual sí arranca, se restaura y revive (2 de enero de 2027, `moonos/marketing/video/destruir/destruir.py`). Ni `rm` sobre la raíz borra las copias (son de solo lectura), pero **los documentos no están en ellas**.
   **Guardado antes de root (14 de diciembre, idea de la gente):** lo que Eclipse hace como administrador pasa por
   `moonos-copias antes "<qué>" -- <orden>` (una sola contraseña): guarda una copia «Antes de <qué>» y, si la orden falla,
   llega un aviso con «Restaurar» que abre `moonos-volver`.

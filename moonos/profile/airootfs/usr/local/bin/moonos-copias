@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # MoonOS: «Volver atrás». Antes de cada actualización (cada vez que pacman instala, actualiza o quita algo)
 # se guarda una copia instantánea del sistema (btrfs + snapper + snap-pac). Si algo sale mal, en el menú de
-# arranque (GRUB) aparece «MoonOS: volver atrás» con esas copias, y desde ahí se puede arrancar una.
+# arranque (GRUB) aparece «MoonOS: volver a una copia» con esas copias, y desde ahí se puede arrancar una.
 # Tus archivos (/home) no se tocan nunca: las copias son solo del sistema.
 #
 #   moonos-copias preparar [--instalando]  deja todo listo (lo llaman el instalador y el paquete moonos-base)
@@ -118,7 +118,7 @@ preparar() {
     #    el sistema arranca con una capa en la memoria encima, así que funciona normal pero no guarda cambios).
     local g=/etc/default/grub-btrfs/config
     if [[ -f $g ]]; then
-        poner $g GRUB_BTRFS_SUBMENUNAME "MoonOS: volver atrás"
+        poner $g GRUB_BTRFS_SUBMENUNAME "MoonOS: volver a una copia"      # sin tildes: sin la letra gráfica, GRUB las muestra como «?»
         poner $g GRUB_BTRFS_LIMIT "10"
         poner $g GRUB_BTRFS_SHOW_SNAPSHOTS_FOUND "false"
         # en el menú: solo la fecha y qué se hizo (sin la tabla con las rutas)
