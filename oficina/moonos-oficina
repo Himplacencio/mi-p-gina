@@ -29,7 +29,9 @@ def instala(dice=print):
     dice("PASO Instalando lo que hace falta…")
     if shutil.which("pacman"): p = "(pacman -S --needed --noconfirm {0} || pacman -Syu --needed --noconfirm {0})".format(" ".join(f)) if f else "true"
     else: p = "apt-get update -q; DEBIAN_FRONTEND=noninteractive apt-get install -y " + " ".join({"freerdp": "freerdp3-x11", "xorg-xprop": "x11-utils", "xorg-xrandr": "x11-xserver-utils"}.get(x, x) for x in f) if f else "true"
-    return subprocess.run(["pkexec", "sh", "-c", p + ("" if mapa else ' && usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$0"'), yo], stdout=subprocess.DEVNULL).returncode == 0
+    bien = subprocess.run(["pkexec", "sh", "-c", p + ("" if mapa else ' && usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$0"'), yo], stdout=subprocess.DEVNULL).returncode == 0
+    if bien and not mapa: corre("podman", "system", "migrate")
+    return bien
 
 def conf():
     try: return json.loads((DATOS / "conf.json").read_text())
