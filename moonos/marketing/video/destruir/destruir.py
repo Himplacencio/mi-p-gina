@@ -48,7 +48,7 @@ class VM:
         self.n += 1; self.b = b""; self.manda(f"{{ {x} ; }} 2>&1; echo FIN{self.n}=$?=\r"); m = None; fin = time.time() + tope
         while time.time() < fin and not m: self.lee(); m = re.search(rb"FIN%d=(\d+)=" % self.n, self.b)
         x = (self.b[:m.start()] if m else self.b[-1500:]).decode(errors="replace").replace("\r", "")
-        return (int(m[1]) if m else None), re.sub(r"\x1b\][^\x1b\x07]*(\x1b\\|\x07)|\x1b\[[0-9;?]*[a-zA-Z]|^# ", "", x).strip()
+        return (int(m[1]) if m else None), re.sub(r"\x1b\][^\x1b\x07]*(\x1b\\|\x07)|\x1b\[[0-9;?]*[a-zA-Z]", "", x).strip().removeprefix("# ").strip()
     def reinicia(self): self.orden("system_reset"); self.b = b""
     def apaga(self): self.p.terminate(); self.p.wait(); time.sleep(1)
 U = "runuser -u prueba -- env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus "
